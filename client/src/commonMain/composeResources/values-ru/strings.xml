@@ -335,7 +335,7 @@
     <string name="details_meta_status_ongoing">Идет</string>
     <string name="details_meta_status_completed">Завершен</string>
     <string name="details_meta_status_canceled">Отменен</string>
-    <string name="details_seasons_mark_btn">ОТМЕТИТЬ СЕЗОН</string>
+    <string name="details_seasons_mark_btn">Отметить сезон</string>
     <string name="details_seasons_unmark_btn">Снять отметку</string>
     <string name="details_seasons_header">Сезоны и серии</string>
     <string name="details_seasons_show_all">ПОКАЗАТЬ ВСЕ</string>

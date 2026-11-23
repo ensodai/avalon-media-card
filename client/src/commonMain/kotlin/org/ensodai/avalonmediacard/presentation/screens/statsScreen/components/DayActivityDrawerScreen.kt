@@ -48,6 +48,7 @@ import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.model.DayActivityDto
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
 import org.ensodai.avalonmediacard.contract.model.DayActivityItemDto
 import org.ensodai.avalonmediacard.contract.ui.navigation.Navigation
 import org.ensodai.avalonmediacard.domain.repository.StatsRepository
@@ -392,30 +393,6 @@ private fun DayActivityItemCard(
     }
 }
 
-internal fun formatHumanDate(dateStr: String): String {
-    val parts = dateStr.split("-")
-    if (parts.size != 3) return dateStr
-    val year = parts[0]
-    val month = parts[1].toIntOrNull() ?: return dateStr
-    val day = parts[2].toIntOrNull() ?: return dateStr
-
-    val monthName = when (month) {
-        1 -> "января"
-        2 -> "февраля"
-        3 -> "марта"
-        4 -> "апреля"
-        5 -> "мая"
-        6 -> "июня"
-        7 -> "июля"
-        8 -> "августа"
-        9 -> "сентября"
-        10 -> "октября"
-        11 -> "ноября"
-        12 -> "декабря"
-        else -> return dateStr
-    }
-    return "$day $monthName $year"
-}
 
 @Composable
 private fun pluralizeTitles(count: Int): String {

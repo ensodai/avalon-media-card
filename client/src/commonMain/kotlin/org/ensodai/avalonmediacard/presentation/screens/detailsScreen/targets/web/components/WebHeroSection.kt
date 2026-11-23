@@ -221,7 +221,7 @@ fun WebHeroSection(
                             AvalonText(
                                 text = description,
                                 style = AvalonTheme.typography.bodySynopsis,
-                                color = AvalonTheme.colors.textSecondary,
+                                color = AvalonTheme.colors.textBody,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.widthIn(max = 560.dp)

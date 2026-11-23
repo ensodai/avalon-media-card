@@ -62,6 +62,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeDetailsDialog
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
@@ -180,7 +181,7 @@ fun WebTvSeasonsSection(
             .fillMaxWidth()
             .padding(vertical = 16.dp)
     ) {
-            // === CARD HEADER ===
+            // === HEADER ROW: Title + Meta Badge (Left) vs Action + Page Controls (Right) ===
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -207,8 +208,8 @@ fun WebTvSeasonsSection(
                             val seasonRes = getPluralSeasonRes(seasonsCount)
                             val episodeRes = getPluralEpisodeRes(totalEpisodes)
                             val seasonCountText = stringResource(seasonRes, seasonsCount)
-                            val episodesText = if (totalEpisodes > 0) " • " + stringResource(episodeRes, totalEpisodes) else ""
-                            val specialsText = if (hasSpecials && regularSeasons.isNotEmpty()) " • " + stringResource(Res.string.details_seasons_specials) else ""
+                            val episodesText = if (totalEpisodes > 0) " · " + stringResource(episodeRes, totalEpisodes) else ""
+                            val specialsText = if (hasSpecials && regularSeasons.isNotEmpty()) " · " + stringResource(Res.string.details_seasons_specials) else ""
                             AvalonText(
                                 text = "$seasonCountText$episodesText$specialsText",
                                 style = AvalonTheme.typography.metadata,
@@ -218,65 +219,89 @@ fun WebTvSeasonsSection(
                     }
                 }
 
-                // Page Navigation Arrows (Top Right)
-                if (totalPages > 1 || episodes.size > EPISODES_PAGE_SIZE) {
-                    val count = if (episodes.isNotEmpty()) episodes.size else expectedEpisodesCount
-                    val startIndex = pagerState.currentPage * EPISODES_PAGE_SIZE + 1
-                    val endIndex = ((pagerState.currentPage + 1) * EPISODES_PAGE_SIZE).coerceAtMost(count.coerceAtLeast(1))
+                // Action + Page Navigation (Top Right)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (selectedSeason != null) {
+                        WebMarkSeasonButton(
+                            season = selectedSeason,
+                            onAction = onAction
+                        )
+                    }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (count > 0) {
-                            AvalonText(
-                                text = stringResource(Res.string.details_seasons_page_range_fmt, startIndex, endIndex, count),
-                                style = AvalonTheme.typography.labelSmall,
-                                color = AvalonTheme.colors.textSecondary
-                            )
+                    if (totalPages > 1 || episodes.size > EPISODES_PAGE_SIZE) {
+                        // Page indicator pills (Apple TV / Netflix style)
+                        if (totalPages > 1) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            ) {
+                                repeat(totalPages) { pageIndex ->
+                                    val isCurrent = pageIndex == pagerState.currentPage
+                                    Box(
+                                        modifier = Modifier
+                                            .height(3.dp)
+                                            .width(if (isCurrent) 16.dp else 6.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isCurrent) AvalonTheme.colors.accentPrimary
+                                                else AvalonTheme.colors.chartTrack
+                                            )
+                                    )
+                                }
+                            }
                         }
 
-                        val canGoPrev = !isEpisodesLoading && pagerState.currentPage > 0
-                        AvalonIconButton(
-                            icon = {
-                                AvalonIcon(
-                                    imageVector = Lucide.ChevronLeft,
-                                    contentDescription = "Назад",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            onClick = {
-                                if (canGoPrev) {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                        // Arrow Buttons
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val canGoPrev = !isEpisodesLoading && pagerState.currentPage > 0
+                            AvalonIconButton(
+                                icon = {
+                                    AvalonIcon(
+                                        imageVector = Lucide.ChevronLeft,
+                                        contentDescription = stringResource(Res.string.common_previous),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                onClick = {
+                                    if (canGoPrev) {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                        }
                                     }
-                                }
-                            },
-                            variant = AvalonButtonVariant.Secondary,
-                            size = AvalonButtonSize.Compact,
-                            enabled = canGoPrev
-                        )
+                                },
+                                variant = AvalonButtonVariant.Secondary,
+                                size = AvalonButtonSize.Compact,
+                                enabled = canGoPrev
+                            )
 
-                        val canGoNext = !isEpisodesLoading && pagerState.currentPage < totalPages - 1
-                        AvalonIconButton(
-                            icon = {
-                                AvalonIcon(
-                                    imageVector = Lucide.ChevronRight,
-                                    contentDescription = "Вперед",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            onClick = {
-                                if (canGoNext) {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            val canGoNext = !isEpisodesLoading && pagerState.currentPage < totalPages - 1
+                            AvalonIconButton(
+                                icon = {
+                                    AvalonIcon(
+                                        imageVector = Lucide.ChevronRight,
+                                        contentDescription = stringResource(Res.string.common_next),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                onClick = {
+                                    if (canGoNext) {
+                                        coroutineScope.launch {
+                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                        }
                                     }
-                                }
-                            },
-                            variant = AvalonButtonVariant.Secondary,
-                            size = AvalonButtonSize.Compact,
-                            enabled = canGoNext
-                        )
+                                },
+                                variant = AvalonButtonVariant.Secondary,
+                                size = AvalonButtonSize.Compact,
+                                enabled = canGoNext
+                            )
+                        }
                     }
                 }
             }
@@ -307,95 +332,84 @@ fun WebTvSeasonsSection(
                     Column(
                         modifier = Modifier
                             .width(240.dp)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .fillMaxHeight()
                     ) {
-                    if (isLoading && component.seasons.isEmpty()) {
-                        repeat(5) {
+                        if (isLoading && component.seasons.isEmpty()) {
+                            repeat(5) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(40.dp)
+                                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
+                                )
+                            }
+                        } else {
+                            // Scrollable seasons list container
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(40.dp)
-                                    .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                            )
-                        }
-                    } else {
-                        // Scrollable seasons list container (fills available height above button)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        ) {
-                            LazyColumn(
-                                state = seasonsScrollState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    .fillMaxSize()
                             ) {
-                                items(
-                                    items = component.seasons,
-                                    key = { it.id.ifBlank { "season_${it.seasonNumber}" } }
-                                ) { season ->
-                                    val isSelected = season.seasonNumber == component.selectedSeasonNumber
-                                    WebSeasonSidebarItem(
-                                        season = season,
-                                        isSelected = isSelected,
-                                        onClick = {
-                                            if (!isSelected || activeSeasonContent?.episodes.isNullOrEmpty()) {
-                                                season.selectAction?.let(onAction)
+                                LazyColumn(
+                                    state = seasonsScrollState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(vertical = 4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(
+                                        items = component.seasons,
+                                        key = { it.id.ifBlank { "season_${it.seasonNumber}" } }
+                                    ) { season ->
+                                        val isSelected = season.seasonNumber == component.selectedSeasonNumber
+                                        WebSeasonSidebarItem(
+                                            season = season,
+                                            isSelected = isSelected,
+                                            onClick = {
+                                                if (!isSelected || activeSeasonContent?.episodes.isNullOrEmpty()) {
+                                                    season.selectAction?.let(onAction)
+                                                }
                                             }
-                                        }
+                                        )
+                                    }
+                                }
+
+                                // Top subtle fade indicator
+                                if (seasonsScrollState.canScrollBackward) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(16.dp)
+                                            .align(Alignment.TopCenter)
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    colors = listOf(
+                                                        AvalonTheme.colors.bgCanvas,
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
+                                    )
+                                }
+
+                                // Bottom subtle fade indicator
+                                if (seasonsScrollState.canScrollForward) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(20.dp)
+                                            .align(Alignment.BottomCenter)
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    colors = listOf(
+                                                        Color.Transparent,
+                                                        AvalonTheme.colors.bgCanvas
+                                                    )
+                                                )
+                                            )
                                     )
                                 }
                             }
-
-                            // Top subtle fade indicator
-                            if (seasonsScrollState.canScrollBackward) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(16.dp)
-                                        .align(Alignment.TopCenter)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    AvalonTheme.colors.bgCanvas,
-                                                    Color.Transparent
-                                                )
-                                            )
-                                        )
-                                )
-                            }
-
-                            // Bottom subtle fade indicator
-                            if (seasonsScrollState.canScrollForward) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(20.dp)
-                                        .align(Alignment.BottomCenter)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(
-                                                    Color.Transparent,
-                                                    AvalonTheme.colors.bgCanvas
-                                                )
-                                            )
-                                        )
-                                )
-                            }
-                        }
-
-                        // Mark season watched action button (pinned at the bottom of the sidebar)
-                        if (selectedSeason != null) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            WebMarkSeasonButton(
-                                season = selectedSeason,
-                                onAction = onAction
-                            )
                         }
                     }
-                }
 
                 // --- VERTICAL DIVIDER ---
                 Box(
@@ -738,7 +752,7 @@ private fun WebEpisodeGridCard(
                                 AvalonText(
                                     text = "$userRating",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = colors.accentGold
                                 )
                             }
@@ -819,8 +833,8 @@ private fun WebEpisodeGridCard(
                     val airDate = episode.airDate
                     if (!airDate.isNullOrEmpty()) {
                         AvalonText(
-                            text = airDate,
-                            style = AvalonTheme.typography.metadata,
+                            text = formatHumanDate(airDate),
+                            style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
                             color = colors.textSecondary
                         )
                     }
@@ -830,9 +844,9 @@ private fun WebEpisodeGridCard(
                     if (userRating != null && userRating > 0) {
                         if (!airDate.isNullOrEmpty()) {
                             AvalonText(
-                                text = "•",
-                                color = colors.textSecondary.copy(alpha = 0.5f),
-                                fontSize = 12.sp
+                                text = "·",
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textMuted
                             )
                         }
                         Row(
@@ -847,7 +861,7 @@ private fun WebEpisodeGridCard(
                             )
                             AvalonText(
                                 text = "$userRating",
-                                style = AvalonTheme.typography.metadata,
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
                                 color = colors.accentGold,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -859,25 +873,26 @@ private fun WebEpisodeGridCard(
                         val formattedRating = ((rating * 10).toInt() / 10.0).toString()
                         if (!airDate.isNullOrEmpty()) {
                             AvalonText(
-                                text = "•",
-                                color = colors.textSecondary.copy(alpha = 0.5f),
-                                fontSize = 12.sp
+                                text = "·",
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textMuted
                             )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             AvalonIcon(
                                 imageVector = Lucide.Star,
                                 contentDescription = null,
-                                tint = colors.textSecondary,
+                                tint = colors.accentGold,
                                 modifier = Modifier.size(12.dp)
                             )
                             AvalonText(
                                 text = formattedRating,
-                                style = AvalonTheme.typography.metadata,
-                                color = colors.textSecondary
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -1022,7 +1037,8 @@ private fun WebSeasonSidebarItem(
 @Composable
 private fun WebMarkSeasonButton(
     season: SeasonItem,
-    onAction: (Action) -> Unit
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isWatched = season.isFullyWatched
     AvalonButton(
@@ -1039,7 +1055,7 @@ private fun WebMarkSeasonButton(
         },
         variant = AvalonButtonVariant.Secondary,
         size = AvalonButtonSize.Compact,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
     )
 }
 

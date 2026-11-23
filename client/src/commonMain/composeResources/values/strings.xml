@@ -335,7 +335,7 @@
     <string name="details_meta_status_ongoing">Ongoing</string>
     <string name="details_meta_status_completed">Completed</string>
     <string name="details_meta_status_canceled">Canceled</string>
-    <string name="details_seasons_mark_btn">MARK SEASON</string>
+    <string name="details_seasons_mark_btn">Mark season</string>
     <string name="details_seasons_unmark_btn">Unmark</string>
     <string name="details_seasons_header">Seasons and Episodes</string>
     <string name="details_seasons_show_all">SHOW ALL</string>

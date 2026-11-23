@@ -220,6 +220,7 @@ fun LibraryCountersCard(
                 AvalonSegmentedControl(
                     items = listOf(LibraryStatsMode.MOVIES, LibraryStatsMode.SHOWS),
                     selectedItem = selectedMode,
+                    isCompact = true,
                     onItemSelected = {
                         selectedMode = it
                         hoveredCategory = null
@@ -231,6 +232,7 @@ fun LibraryCountersCard(
                                 LibraryStatsMode.SHOWS -> stringResource(Res.string.stats_library_tab_shows)
                             },
                             style = AvalonTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
                                 color = if (mode == selectedMode) colors.textPrimary else colors.textSecondary,
                                 fontWeight = if (mode == selectedMode) FontWeight.SemiBold else FontWeight.Medium
                             )
@@ -357,6 +359,7 @@ private fun KpiPill(
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
     val elevation = AvalonTheme.elevation
+    val isTv = AvalonTheme.isTv
 
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -365,23 +368,22 @@ private fun KpiPill(
     val isActive = isInteractive && (isHovered || isFocused)
 
     val animatedBg by animateColorAsState(
-        if (isSelected) {
-            colors.bgOverlay
-        } else if (isActive) {
-            colors.bgElevated.copy(alpha = 0.9f)
-        } else {
-            colors.bgElevated
+        when {
+            isSelected -> colors.bgOverlay
+            isActive -> colors.bgElevated.copy(alpha = 0.9f)
+            else -> colors.bgElevated
         }
     )
-    val animatedBorder by animateColorAsState(
-        if (isSelected) {
-            colors.borderFocus
-        } else if (isActive) {
-            colors.borderFocus.copy(alpha = 0.6f)
-        } else {
-            colors.borderSubtle
+    val animatedBorderColor by animateColorAsState(
+        when {
+            isTv && isFocused -> colors.borderFocus
+            isSelected -> colors.borderStrong
+            isActive -> colors.borderStrong.copy(alpha = 0.6f)
+            else -> colors.borderSubtle
         }
     )
+    val targetBorderWidth = if (isTv && isFocused) elevation.focusBorderWidth else elevation.borderWidth
+
     val animatedIconColor by animateColorAsState(
         if (isSelected || isActive) colors.textPrimary else colors.textSecondary
     )
@@ -393,7 +395,7 @@ private fun KpiPill(
         interactionSource = interactionSource,
         shape = shapes.control,
         color = animatedBg,
-        border = BorderStroke(if (isSelected) elevation.focusBorderWidth.coerceAtLeast(1.dp) else elevation.borderWidth, animatedBorder)
+        border = BorderStroke(targetBorderWidth, animatedBorderColor)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -569,6 +571,7 @@ private fun StatusTag(
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
     val elevation = AvalonTheme.elevation
+    val isTv = AvalonTheme.isTv
 
     val currentHovered by rememberUpdatedState(hoveredCategory)
     val isHovered = hoveredCategory == category
@@ -577,9 +580,15 @@ private fun StatusTag(
     val animatedBg by animateColorAsState(
         if (isHovered) colors.bgOverlay else colors.bgElevated
     )
-    val animatedBorder by animateColorAsState(
-        if (isHovered) colors.borderFocus else colors.borderSubtle
+    val animatedBorderColor by animateColorAsState(
+        when {
+            isTv && isHovered -> colors.borderFocus
+            isHovered -> colors.borderStrong
+            else -> colors.borderSubtle
+        }
     )
+    val targetBorderWidth = if (isTv && isHovered) elevation.focusBorderWidth else elevation.borderWidth
+
     val animatedDotSize by animateDpAsState(
         if (isHovered) 8.dp else 6.dp
     )
@@ -612,7 +621,7 @@ private fun StatusTag(
             },
         shape = shapes.control,
         color = animatedBg,
-        border = BorderStroke(if (isHovered) elevation.focusBorderWidth.coerceAtLeast(1.dp) else elevation.borderWidth, animatedBorder)
+        border = BorderStroke(targetBorderWidth, animatedBorderColor)
     ) {
         Row(
             modifier = Modifier

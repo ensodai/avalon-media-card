@@ -57,7 +57,7 @@ fun EpisodesNotificationsLayoutWeb(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AvalonTheme.colors.background)
+            .background(AvalonTheme.colors.bgCanvas)
     ) {
         Column(
             modifier = Modifier
@@ -127,13 +127,10 @@ fun EpisodesNotificationsLayoutWeb(
                             filteredSections.forEach { section ->
                                 item(key = "header_${section.sectionId}") {
                                     AvalonText(
-                                        text = section.title.uppercase(),
-                                        style = AvalonTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = AvalonTheme.colors.primary,
-                                            letterSpacing = TextUnit(1.2f, TextUnitType.Sp)
-                                        ),
-                                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                                        text = section.title,
+                                        style = AvalonTheme.typography.sectionTitle,
+                                        color = AvalonTheme.colors.textPrimary,
+                                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                                     )
                                 }
 
@@ -171,13 +168,10 @@ fun EpisodesNotificationsLayoutWeb(
                             if (slotData.rollups.isNotEmpty() && state.selectedFilter == EpisodeFilter.ALL) {
                                 item(key = "header_missed_rollups") {
                                     AvalonText(
-                                        text = stringResource(Res.string.episodes_notifications_missed_title).uppercase(),
-                                        style = AvalonTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = AvalonTheme.colors.onSurfaceVariant,
-                                            letterSpacing = TextUnit(1.2f, TextUnitType.Sp)
-                                        ),
-                                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                                        text = stringResource(Res.string.episodes_notifications_missed_title),
+                                        style = AvalonTheme.typography.sectionTitle,
+                                        color = AvalonTheme.colors.textPrimary,
+                                        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
                                     )
                                 }
 

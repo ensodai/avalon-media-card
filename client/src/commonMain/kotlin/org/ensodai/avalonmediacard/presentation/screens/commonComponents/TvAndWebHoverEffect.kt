@@ -206,7 +206,7 @@ fun Modifier.tvAndWebHoverEffect(
         .focusable(enabled = focusEnabled)
         .pointerHoverIcon(
             if (onClick != null && clickEnabled) PointerIcon.Hand else PointerIcon.Default,
-            overrideDescendants = true
+            overrideDescendants = onClick != null && clickEnabled
         )
         .then(
             if (clickEnabled && onClick != null) {

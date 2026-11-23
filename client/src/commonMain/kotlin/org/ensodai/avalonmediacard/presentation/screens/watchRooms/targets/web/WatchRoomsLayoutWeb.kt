@@ -61,19 +61,31 @@ fun WatchRoomsLayoutWeb(
             // 2. User Rooms Section Title (full width)
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AvalonText(
-                        text = stringResource(Res.string.watch_rooms_history_title),
-                        style = AvalonTheme.typography.sectionTitle,
-                        color = AvalonTheme.colors.textPrimary
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AvalonText(
+                            text = stringResource(Res.string.watch_rooms_history_title),
+                            style = AvalonTheme.typography.sectionTitle,
+                            color = AvalonTheme.colors.textPrimary
+                        )
+                        if (state.rooms.isNotEmpty()) {
+                            AvalonText(
+                                text = "${state.rooms.size}",
+                                style = AvalonTheme.typography.metadata,
+                                color = AvalonTheme.colors.textMuted
+                            )
+                        }
+                    }
 
                     if (state.isLoading) {
                         AvalonCircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
                             color = AvalonTheme.colors.accentPrimary
                         )
@@ -94,13 +106,13 @@ fun WatchRoomsLayoutWeb(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 40.dp),
+                                .padding(vertical = 48.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             AvalonText(
                                 text = stringResource(Res.string.watch_rooms_history_empty),
-                                fontSize = 14.sp,
-                                color = AvalonTheme.colors.onBackground.copy(alpha = 0.5f)
+                                style = AvalonTheme.typography.bodySynopsis,
+                                color = AvalonTheme.colors.textSecondary
                             )
                         }
                     }

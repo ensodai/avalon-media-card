@@ -73,13 +73,13 @@ fun MovieNotificationCard(
     AvalonCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f)
+            containerColor = AvalonTheme.colors.bgSurface
         ),
         modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
+                color = AvalonTheme.colors.borderSubtle,
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
@@ -278,13 +278,15 @@ fun MovieNotificationCard(
                         Row(
                             modifier = Modifier
                                 .tvAndWebHoverEffect(
-                                    scaleTarget = 1.03f,
-                                    shape = RoundedCornerShape(8.dp),
+                                    scaleTarget = 1.0f,
+                                    shape = AvalonTheme.shapes.control,
+                                    activeBorderWidth = 2.dp,
+                                    activeBorderColor = AvalonTheme.colors.accentPrimary,
                                     tiltEnabled = false,
                                     onClick = { onAction(playAction) }
                                 )
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(AvalonTheme.colors.primary)
+                                .clip(AvalonTheme.shapes.control)
+                                .background(AvalonTheme.colors.accentPrimary)
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
@@ -292,13 +294,14 @@ fun MovieNotificationCard(
                             AvalonIcon(
                                 imageVector = Lucide.Play,
                                 contentDescription = null,
-                                tint = AvalonTheme.colors.onPrimary,
+                                tint = AvalonTheme.colors.bgCanvas,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             AvalonText(
                                 text = stringResource(Res.string.episodes_notifications_watch_episode),
-                                color = AvalonTheme.colors.onPrimary,
+                                style = AvalonTheme.typography.uiLabel,
+                                color = AvalonTheme.colors.bgCanvas,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -309,14 +312,19 @@ fun MovieNotificationCard(
                         Row(
                             modifier = Modifier
                                 .tvAndWebHoverEffect(
-                                    scaleTarget = 1.03f,
-                                    shape = RoundedCornerShape(8.dp),
+                                    scaleTarget = 1.0f,
+                                    shape = AvalonTheme.shapes.control,
+                                    defaultBorderWidth = 1.dp,
+                                    defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                                    webHoverBorderWidth = 1.dp,
+                                    webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                                    activeBorderWidth = 2.dp,
+                                    activeBorderColor = AvalonTheme.colors.accentPrimary,
                                     tiltEnabled = false,
                                     onClick = { onAction(markWatchedAction) }
                                 )
-                                .clip(RoundedCornerShape(8.dp))
-                                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                                .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.35f))
+                                .clip(AvalonTheme.shapes.control)
+                                .background(AvalonTheme.colors.bgElevated)
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
@@ -324,13 +332,14 @@ fun MovieNotificationCard(
                             AvalonIcon(
                                 imageVector = Lucide.Check,
                                 contentDescription = null,
-                                tint = AvalonTheme.colors.onSurface,
+                                tint = AvalonTheme.colors.textSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             AvalonText(
                                 text = stringResource(Res.string.episodes_notifications_mark_watched),
-                                color = AvalonTheme.colors.onSurface,
+                                style = AvalonTheme.typography.uiLabel,
+                                color = AvalonTheme.colors.textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -341,25 +350,27 @@ fun MovieNotificationCard(
                         Row(
                             modifier = Modifier
                                 .tvAndWebHoverEffect(
-                                    scaleTarget = 1.03f,
-                                    shape = RoundedCornerShape(8.dp),
+                                    scaleTarget = 1.0f,
+                                    shape = AvalonTheme.shapes.control,
+                                    defaultBorderWidth = 1.dp,
+                                    defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                                    webHoverBorderWidth = 1.dp,
+                                    webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                                    activeBorderWidth = 2.dp,
+                                    activeBorderColor = AvalonTheme.colors.accentPrimary,
                                     tiltEnabled = false,
                                     onClick = { onAction(openDetailsAction) }
                                 )
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                                .border(
-                                    1.dp,
-                                    AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                                    RoundedCornerShape(8.dp)
-                                )
+                                .clip(AvalonTheme.shapes.control)
+                                .background(AvalonTheme.colors.bgElevated)
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
                             AvalonText(
                                 text = stringResource(Res.string.episodes_notifications_about_movie),
-                                color = AvalonTheme.colors.onSurface,
+                                style = AvalonTheme.typography.uiLabel,
+                                color = AvalonTheme.colors.textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -367,7 +378,7 @@ fun MovieNotificationCard(
                             AvalonIcon(
                                 imageVector = Lucide.ChevronRight,
                                 contentDescription = null,
-                                tint = AvalonTheme.colors.onSurfaceVariant,
+                                tint = AvalonTheme.colors.textSecondary,
                                 modifier = Modifier.size(14.dp)
                             )
                         }

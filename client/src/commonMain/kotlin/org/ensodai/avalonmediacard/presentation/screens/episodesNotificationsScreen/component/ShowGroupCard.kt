@@ -74,13 +74,13 @@ fun ShowGroupCard(
     AvalonCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f)
+            containerColor = AvalonTheme.colors.bgSurface
         ),
         modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
+                color = AvalonTheme.colors.borderSubtle,
                 shape = RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
@@ -108,7 +108,7 @@ fun ShowGroupCard(
                             .width(36.dp)
                             .height(52.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(AvalonTheme.colors.surfaceVariant)
+                            .background(AvalonTheme.colors.bgCanvas)
                             .clickable(enabled = openDetailsAction != null) {
                                 openDetailsAction?.let(onAction)
                             }
@@ -126,10 +126,9 @@ fun ShowGroupCard(
                     Column(modifier = Modifier.weight(1f)) {
                         AvalonText(
                             text = showTitle,
-                            style = AvalonTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = AvalonTheme.colors.onSurface
-                            ),
+                            style = AvalonTheme.typography.cardTitle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AvalonTheme.colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clickable(enabled = openDetailsAction != null) {
@@ -152,28 +151,27 @@ fun ShowGroupCard(
 
                             AvalonText(
                                 text = countText,
-                                style = AvalonTheme.typography.bodySmall.copy(
-                                    color = AvalonTheme.colors.onSurfaceVariant
-                                )
+                                style = AvalonTheme.typography.metadata,
+                                color = AvalonTheme.colors.textSecondary
                             )
 
                             if (newCount > 0) {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(AvalonTheme.colors.primary.copy(alpha = 0.2f))
+                                        .background(AvalonTheme.colors.statusLive.copy(alpha = 0.16f))
                                         .border(
                                             1.dp,
-                                            AvalonTheme.colors.primary.copy(alpha = 0.5f),
+                                            AvalonTheme.colors.statusLive.copy(alpha = 0.35f),
                                             RoundedCornerShape(4.dp)
                                         )
-                                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     AvalonText(
                                         text = stringResource(Res.string.episodes_notifications_new_count, newCount),
-                                        color = AvalonTheme.colors.primary,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        color = AvalonTheme.colors.statusLive,
+                                        style = AvalonTheme.typography.monoTech,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -183,38 +181,40 @@ fun ShowGroupCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Правая часть: кнопка перехода к сериалу с поддержкой пульта ТВ и мыши
+                // Правая часть: кнопка перехода к сериалу
                 if (openDetailsAction != null) {
                     Row(
                         modifier = Modifier
                             .tvAndWebHoverEffect(
-                                scaleTarget = 1.04f,
-                                shape = RoundedCornerShape(8.dp),
+                                scaleTarget = 1.0f,
+                                shape = AvalonTheme.shapes.control,
+                                defaultBorderWidth = 1.dp,
+                                defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                                webHoverBorderWidth = 1.dp,
+                                webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                                activeBorderWidth = 2.dp,
+                                activeBorderColor = AvalonTheme.colors.accentPrimary,
                                 tiltEnabled = false,
                                 onClick = { onAction(openDetailsAction) }
                             )
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                            .border(
-                                1.dp,
-                                AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                                RoundedCornerShape(8.dp)
-                            )
+                            .clip(AvalonTheme.shapes.control)
+                            .background(AvalonTheme.colors.bgElevated)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AvalonText(
                             text = stringResource(Res.string.episodes_notifications_to_show),
+                            style = AvalonTheme.typography.uiLabel,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = AvalonTheme.colors.onSurface
+                            color = AvalonTheme.colors.textPrimary
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         AvalonIcon(
                             imageVector = Lucide.ChevronRight,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = AvalonTheme.colors.onSurfaceVariant
+                            tint = AvalonTheme.colors.textSecondary
                         )
                     }
                 }

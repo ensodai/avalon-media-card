@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -73,10 +74,11 @@ fun <T> AvalonSegmentedControl(
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    isCompact: Boolean = false,
     itemLabel: @Composable (T) -> Unit = { item ->
         BasicText(
             text = item.toString(),
-            style = AvalonTheme.typography.uiLabel.copy(
+            style = (if (isCompact) AvalonTheme.typography.labelSmall.copy(fontSize = 11.sp) else AvalonTheme.typography.uiLabel).copy(
                 color = if (item == selectedItem) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary,
                 fontWeight = if (item == selectedItem) FontWeight.SemiBold else FontWeight.Medium
             ),
@@ -88,15 +90,18 @@ fun <T> AvalonSegmentedControl(
     trailingBadge: (@Composable (T) -> Unit)? = null
 ) {
     val colors = AvalonTheme.colors
-    val outerShape = AvalonTheme.shapes.media // 12.dp
-    val innerShape = AvalonTheme.shapes.segmentThumb // 8.dp (concentric)
+    val outerShape = if (isCompact) AvalonTheme.shapes.control else AvalonTheme.shapes.media // 10dp vs 12dp
+    val innerShape = if (isCompact) RoundedCornerShape(8.dp) else AvalonTheme.shapes.segmentThumb // 8dp concentric
+    val containerPadding = if (isCompact) 2.dp else 3.dp
+    val thumbHeight = if (isCompact) 26.dp else 34.dp
+    val horizontalPadding = if (isCompact) 8.dp else 10.dp
 
     Row(
         modifier = modifier
             .clip(outerShape)
             .background(colors.bgSurface)
             .border(AvalonTheme.elevation.borderWidth, colors.borderSubtle, outerShape)
-            .padding(3.dp),
+            .padding(containerPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -113,9 +118,8 @@ fun <T> AvalonSegmentedControl(
             )
 
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
+                modifier = (if (isCompact) Modifier else Modifier.weight(1f))
+                    .height(thumbHeight)
                     .clip(innerShape)
                     .background(segmentBg)
                     .border(AvalonTheme.elevation.borderWidth, segmentBorder, innerShape)
@@ -130,7 +134,7 @@ fun <T> AvalonSegmentedControl(
                         ),
                         onClick = { if (enabled) onItemSelected(item) }
                     )
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = horizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {

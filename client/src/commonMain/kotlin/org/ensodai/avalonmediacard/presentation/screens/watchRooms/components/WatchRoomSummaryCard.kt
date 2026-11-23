@@ -69,10 +69,13 @@ fun WatchRoomSummaryCard(
             .height(210.dp)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.02f,
-                defaultBorderWidth = AvalonTheme.elevation.borderWidth,
+                webHoverScale = 1.0f,
+                defaultBorderWidth = 1.dp,
                 defaultBorderColor = AvalonTheme.colors.borderSubtle,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
+                webHoverBorderWidth = 1.dp,
+                webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                activeBorderWidth = 2.dp,
+                activeBorderColor = AvalonTheme.colors.accentPrimary,
                 shape = AvalonTheme.shapes.media,
                 tiltEnabled = false,
                 onClick = onClick
@@ -89,17 +92,18 @@ fun WatchRoomSummaryCard(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Светофильтр для идеальной читаемости текста и бейджей
+            // Кинематографичный светофильтр Obsidian Cinema для сочного кадра и читаемости текста
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.45f),
-                                0.30f to Color.Black.copy(alpha = 0.15f),
-                                0.55f to Color.Black.copy(alpha = 0.60f),
-                                1.0f to Color.Black.copy(alpha = 0.95f)
+                                0.0f to Color.Black.copy(alpha = 0.35f),
+                                0.22f to Color.Transparent,
+                                0.45f to Color.Transparent,
+                                0.72f to Color.Black.copy(alpha = 0.65f),
+                                1.0f to Color.Black.copy(alpha = 0.94f)
                             )
                         )
                     )
@@ -138,28 +142,28 @@ fun WatchRoomSummaryCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF4CAF50).copy(alpha = 0.25f))
-                                .border(1.dp, Color(0xFF4CAF50).copy(alpha = 0.60f), RoundedCornerShape(6.dp))
+                                .background(AvalonTheme.colors.statusLive.copy(alpha = 0.16f))
+                                .border(1.dp, AvalonTheme.colors.statusLive.copy(alpha = 0.40f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF4CAF50))
+                                        .background(AvalonTheme.colors.statusLive)
                                 )
                                 val timeStr = if (currentPositionSeconds > 0L) {
-                                    " • ${formatTimeSeconds(currentPositionSeconds)}"
+                                    " · ${formatTimeSeconds(currentPositionSeconds)}"
                                 } else ""
                                 AvalonText(
                                     text = "${stringResource(Res.string.watch_party_live_badge)}$timeStr",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF81C784)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AvalonTheme.colors.statusLive
                                 )
                             }
                         }
@@ -168,8 +172,8 @@ fun WatchRoomSummaryCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF2196F3).copy(alpha = 0.25f))
-                                .border(1.dp, Color(0xFF2196F3).copy(alpha = 0.60f), RoundedCornerShape(6.dp))
+                                .background(AvalonTheme.colors.statusWarn.copy(alpha = 0.16f))
+                                .border(1.dp, AvalonTheme.colors.statusWarn.copy(alpha = 0.40f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             val pauseLabel = if (currentPositionSeconds > 0L) {
@@ -180,8 +184,8 @@ fun WatchRoomSummaryCard(
                             AvalonText(
                                 text = pauseLabel,
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF90CAF9)
+                                fontWeight = FontWeight.SemiBold,
+                                color = AvalonTheme.colors.statusWarn
                             )
                         }
                     }
@@ -189,15 +193,15 @@ fun WatchRoomSummaryCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFFFF9800).copy(alpha = 0.25f))
-                                .border(1.dp, Color(0xFFFF9800).copy(alpha = 0.60f), RoundedCornerShape(6.dp))
+                                .background(AvalonTheme.colors.statusWarn.copy(alpha = 0.16f))
+                                .border(1.dp, AvalonTheme.colors.statusWarn.copy(alpha = 0.40f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             AvalonText(
                                 text = stringResource(Res.string.watch_party_status_buffering),
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFFFFB74D)
+                                fontWeight = FontWeight.SemiBold,
+                                color = AvalonTheme.colors.statusWarn
                             )
                         }
                     }
@@ -211,29 +215,44 @@ fun WatchRoomSummaryCard(
                 if (room.isHost) {
                     Box(
                         modifier = Modifier
-                            .clip(AvalonTheme.shapes.micro)
-                            .background(AvalonTheme.colors.accentPrimary.copy(alpha = 0.25f))
-                            .border(AvalonTheme.elevation.borderWidth, AvalonTheme.colors.accentPrimary.copy(alpha = 0.50f), AvalonTheme.shapes.micro)
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(AvalonTheme.colors.bgOverlay.copy(alpha = 0.80f))
+                            .border(1.dp, AvalonTheme.colors.borderOverlay, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         AvalonText(
                             text = stringResource(Res.string.watch_party_host_badge),
-                            style = AvalonTheme.typography.microCaption,
-                            fontWeight = FontWeight.Bold,
-                            color = AvalonTheme.colors.accentPrimary
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AvalonTheme.colors.textSecondary
                         )
                     }
                 }
             }
 
             // Нижний блок: Заголовок + Метаданные + Социальная строка
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val cleanTitle = room.title.trim()
+                val mediaTitle = room.mediaTitle?.trim()
+                val isAutoTitle = mediaTitle != null && (
+                    cleanTitle.equals(mediaTitle, ignoreCase = true) ||
+                    cleanTitle.equals("Просмотр: $mediaTitle", ignoreCase = true) ||
+                    cleanTitle.equals("Смотрим: $mediaTitle", ignoreCase = true)
+                )
+
+                val displayHeadline = if (isAutoTitle && !mediaTitle.isNullOrBlank()) {
+                    mediaTitle
+                } else {
+                    cleanTitle
+                }
+
                 // Название комнаты
                 AvalonText(
-                    text = room.title,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    text = displayHeadline,
+                    style = AvalonTheme.typography.cardTitle,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AvalonTheme.colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -244,23 +263,27 @@ fun WatchRoomSummaryCard(
                 } else null
 
                 val subtitleText = buildString {
-                    if (!room.mediaTitle.isNullOrBlank() && !room.mediaTitle.equals(room.title, ignoreCase = true)) {
-                        append(room.mediaTitle)
-                        if (episodeInfo != null) append(" • ")
+                    if (!isAutoTitle && !mediaTitle.isNullOrBlank()) {
+                        append(mediaTitle)
+                        if (episodeInfo != null) append(" · ")
                     }
                     if (episodeInfo != null) {
                         append(episodeInfo)
                     } else if (room.mediaType == MediaType.TV) {
-                        if (isNotEmpty()) append(" • ")
+                        if (isNotEmpty()) append(" · ")
                         append("Сериал")
+                    } else if (room.mediaType == MediaType.MOVIE) {
+                        if (isNotEmpty()) append(" · ")
+                        append("Фильм")
                     }
                 }
 
                 if (subtitleText.isNotBlank()) {
                     AvalonText(
                         text = subtitleText,
+                        style = AvalonTheme.typography.metadata,
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = AvalonTheme.colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -289,15 +312,15 @@ fun WatchRoomSummaryCard(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.20f))
-                                        .border(1.5.dp, AvalonTheme.colors.bgCanvas, CircleShape),
+                                        .background(AvalonTheme.colors.bgElevated)
+                                        .border(1.dp, AvalonTheme.colors.borderSubtle, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     AvalonText(
                                         text = "+$remaining",
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AvalonTheme.colors.textMuted
                                     )
                                 }
                             }
@@ -306,24 +329,39 @@ fun WatchRoomSummaryCard(
 
                     // Счетчик участников
                     val hasOnline = room.onlineParticipantsCount > 0
-                    val (participantsLabel, labelColor) = when {
-                        isLive && hasOnline -> {
-                            "● " + stringResource(Res.string.watch_party_online_watching, room.onlineParticipantsCount) to Color(0xFF81C784)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (hasOnline) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(AvalonTheme.colors.statusLive)
+                            )
                         }
-                        hasOnline -> {
-                            "● " + stringResource(Res.string.watch_party_participants_count, room.onlineParticipantsCount) to AvalonTheme.colors.accentPrimary
-                        }
-                        else -> {
-                            formatParticipantsCount(room.participantsCount) to Color.White.copy(alpha = 0.65f)
-                        }
-                    }
 
-                    AvalonText(
-                        text = participantsLabel,
-                        fontSize = 12.sp,
-                        fontWeight = if (hasOnline) FontWeight.Medium else FontWeight.Normal,
-                        color = labelColor
-                    )
+                        val (participantsLabel, labelColor) = when {
+                            isLive && hasOnline -> {
+                                stringResource(Res.string.watch_party_online_watching, room.onlineParticipantsCount) to AvalonTheme.colors.statusLive
+                            }
+                            hasOnline -> {
+                                stringResource(Res.string.watch_party_participants_count, room.onlineParticipantsCount) to AvalonTheme.colors.textPrimary
+                            }
+                            else -> {
+                                formatParticipantsCount(room.participantsCount) to AvalonTheme.colors.textSecondary
+                            }
+                        }
+
+                        AvalonText(
+                            text = participantsLabel,
+                            style = AvalonTheme.typography.metadata,
+                            fontSize = 12.sp,
+                            fontWeight = if (hasOnline) FontWeight.Medium else FontWeight.Normal,
+                            color = labelColor
+                        )
+                    }
                 }
             }
         }
@@ -335,7 +373,6 @@ private fun ParticipantMiniAvatar(
     participant: WatchRoomParticipantDto,
     modifier: Modifier = Modifier
 ) {
-    val isHost = participant.role == WatchRoomParticipantRole.HOST
     val isOnline = participant.isOnline
 
     Box(
@@ -346,36 +383,28 @@ private fun ParticipantMiniAvatar(
             modifier = Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(
-                    when {
-                        !isOnline -> Color.White.copy(alpha = 0.10f)
-                        isHost -> Color(0xFF64B5F6).copy(alpha = 0.35f)
-                        else -> AvalonTheme.colors.accentPrimary.copy(alpha = 0.35f)
-                    }
-                )
-                .border(1.5.dp, AvalonTheme.colors.bgCanvas, CircleShape),
+                .background(AvalonTheme.colors.bgElevated)
+                .border(1.dp, AvalonTheme.colors.borderSubtle, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             AvalonText(
                 text = participant.username.take(1).uppercase(),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = when {
-                    !isOnline -> Color.White.copy(alpha = 0.4f)
-                    isHost -> Color(0xFF90CAF9)
-                    else -> Color.White
-                }
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isOnline) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted
             )
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(if (isOnline) AvalonTheme.colors.statusLive else Color.Gray.copy(alpha = 0.6f))
-                .border(1.dp, AvalonTheme.colors.bgCanvas, CircleShape)
-        )
+        if (isOnline) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(AvalonTheme.colors.statusLive)
+                    .border(1.dp, AvalonTheme.colors.bgCanvas, CircleShape)
+            )
+        }
     }
 }
 

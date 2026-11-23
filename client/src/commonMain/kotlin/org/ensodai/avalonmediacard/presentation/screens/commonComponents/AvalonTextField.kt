@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -63,28 +66,27 @@ fun AvalonTextField(
 
     var isFocused by remember { mutableStateOf(false) }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isCompact = height < 56.dp
+
     val colors = AvalonTheme.colors
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) colors.borderStrong else colors.borderSubtle,
+        targetValue = when {
+            isFocused -> colors.borderStrong
+            isHovered -> colors.borderStrong
+            else -> colors.borderSubtle
+        },
         label = "TextFieldBorder"
     )
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isCompact = height < 56.dp
 
     Row(
         modifier = modifier
             .height(height)
-            .tvAndWebHoverEffect(
-                shape = shape,
-                clickEnabled = false,
-                focusEnabled = false, // Row сам не является focusable-узлом, фокус принадлежит BasicTextField
-                activeBorderWidth = 0.dp,
-                defaultBorderWidth = 0.dp
-            )
             .clip(shape)
             .background(colors.bgElevated)
             .border(AvalonTheme.elevation.borderWidth, borderColor, shape)
+            .pointerHoverIcon(PointerIcon.Text)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null
@@ -110,6 +112,7 @@ fun AvalonTextField(
             cursorBrush = SolidColor(colors.accentPrimary),
             modifier = Modifier
                 .weight(1f)
+                .pointerHoverIcon(PointerIcon.Text)
                 .focusRequester(effectiveRequester)
                 .initialFocus(effectiveRequester, enabled = initialFocus)
                 .onFocusChanged { focusState ->
@@ -162,9 +165,11 @@ fun AvalonTextField(
             Box(
                 modifier = Modifier
                     .size(clearBtnSize)
+                    .pointerHoverIcon(PointerIcon.Hand)
                     .tvAndWebHoverEffect(
                         shape = CircleShape,
-                        scaleTarget = 1.15f,
+                        scaleTarget = 1.05f,
+                        webHoverScale = 1.0f,
                         clickEnabled = true,
                         onClick = {
                             onValueChange("")

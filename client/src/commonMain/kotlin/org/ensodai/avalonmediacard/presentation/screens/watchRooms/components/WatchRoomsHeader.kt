@@ -47,14 +47,16 @@ fun WatchRoomsHeader(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             AvalonText(
                 text = stringResource(Res.string.watch_rooms_title),
+                style = AvalonTheme.typography.pageTitle,
                 fontSize = titleFontSize,
-                fontWeight = FontWeight.Bold,
-                color = AvalonTheme.colors.onBackground
+                fontWeight = FontWeight.SemiBold,
+                color = AvalonTheme.colors.textPrimary
             )
             AvalonText(
                 text = stringResource(Res.string.watch_rooms_subtitle),
+                style = AvalonTheme.typography.metadata,
                 fontSize = subtitleFontSize,
-                color = AvalonTheme.colors.onBackground.copy(alpha = 0.6f)
+                color = AvalonTheme.colors.textSecondary
             )
         }
 
@@ -62,17 +64,20 @@ fun WatchRoomsHeader(
         Box(
             modifier = Modifier
                 .then(if (buttonFocusRequester != null) Modifier.focusRequester(buttonFocusRequester) else Modifier)
-                .height(42.dp)
+                .height(38.dp)
+                .background(AvalonTheme.colors.bgElevated, AvalonTheme.shapes.control)
                 .tvAndWebHoverEffect(
                     scaleTarget = 1.03f,
-                    shape = RoundedCornerShape(12.dp),
+                    webHoverScale = 1.0f,
+                    shape = AvalonTheme.shapes.control,
                     defaultBorderWidth = 1.dp,
-                    defaultBorderColor = Color.White.copy(alpha = 0.15f),
-                    activeBorderColor = Color.White,
-                    activeBorderWidth = 1.5.dp,
+                    defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                    webHoverBorderWidth = 1.dp,
+                    webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                    activeBorderWidth = 2.dp,
+                    activeBorderColor = AvalonTheme.colors.accentPrimary,
                     onClick = onJoinByPin
                 )
-                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -83,14 +88,14 @@ fun WatchRoomsHeader(
                 AvalonIcon(
                     imageVector = Lucide.KeyRound,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.9f),
-                    modifier = Modifier.size(16.dp)
+                    tint = AvalonTheme.colors.textSecondary,
+                    modifier = Modifier.size(15.dp)
                 )
                 AvalonText(
                     text = stringResource(Res.string.watch_rooms_btn_connect),
-                    fontSize = 13.sp,
+                    style = AvalonTheme.typography.uiLabel,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White
+                    color = AvalonTheme.colors.textPrimary
                 )
             }
         }

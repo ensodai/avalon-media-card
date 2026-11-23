@@ -4,6 +4,7 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,33 +67,32 @@ fun EpisodesNotificationsHeader(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(AvalonTheme.colors.primaryContainer),
+                        .background(AvalonTheme.colors.bgElevated)
+                        .border(1.dp, AvalonTheme.colors.borderSubtle, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     AvalonIcon(
                         imageVector = Lucide.Bell,
                         contentDescription = null,
-                        tint = AvalonTheme.colors.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
+                        tint = AvalonTheme.colors.textSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     AvalonText(
                         text = stringResource(Res.string.episodes_notifications_title),
-                        style = AvalonTheme.typography.pageTitle.copy(
-                            color = AvalonTheme.colors.textPrimary
-                        )
+                        style = AvalonTheme.typography.pageTitle,
+                        color = AvalonTheme.colors.textPrimary
                     )
                     AvalonText(
                         text = stringResource(Res.string.episodes_notifications_subtitle),
-                        style = AvalonTheme.typography.bodySynopsis.copy(
-                            color = AvalonTheme.colors.textSecondary
-                        )
+                        style = AvalonTheme.typography.metadata,
+                        color = AvalonTheme.colors.textSecondary
                     )
                 }
             }
@@ -101,31 +101,35 @@ fun EpisodesNotificationsHeader(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .height(36.dp)
                         .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 1.5.dp,
-                            activeBorderColor = AvalonTheme.colors.primary,
+                            scaleTarget = 1.0f,
+                            shape = AvalonTheme.shapes.control,
                             defaultBorderWidth = 1.dp,
-                            defaultBorderColor = AvalonTheme.colors.primary.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(12.dp),
+                            defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                            webHoverBorderWidth = 1.dp,
+                            webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                            activeBorderWidth = 2.dp,
+                            activeBorderColor = AvalonTheme.colors.accentPrimary,
                             onClick = onMarkAllReadClicked
                         )
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AvalonTheme.colors.primary.copy(alpha = 0.08f))
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .clip(AvalonTheme.shapes.control)
+                        .background(AvalonTheme.colors.bgElevated)
+                        .padding(horizontal = 14.dp)
                 ) {
                     AvalonIcon(
                         imageVector = Lucide.CheckCheck,
                         contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(16.dp)
+                        tint = AvalonTheme.colors.textSecondary,
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     AvalonText(
                         text = stringResource(Res.string.episodes_notifications_mark_all_read),
-                        color = AvalonTheme.colors.primary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = AvalonTheme.typography.uiLabel,
+                        color = AvalonTheme.colors.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -167,35 +171,33 @@ private fun NotificationFilterTab(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = AvalonTheme.colors
+
     val animatedBgColor by animateColorAsState(
-        if (isSelected) AvalonTheme.colors.primary else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.35f)
+        if (isSelected) colors.bgOverlay else colors.bgElevated.copy(alpha = 0.6f),
+        label = "TabBg"
+    )
+    val animatedBorderColor by animateColorAsState(
+        if (isSelected) colors.borderStrong else colors.borderSubtle,
+        label = "TabBorder"
     )
     val animatedTextColor by animateColorAsState(
-        if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.onSurface
+        if (isSelected) colors.textPrimary else colors.textSecondary,
+        label = "TabText"
     )
-    val badgeBgColor = if (isSelected) {
-        AvalonTheme.colors.onPrimary.copy(alpha = 0.22f)
-    } else {
-        AvalonTheme.colors.onSurface.copy(alpha = 0.08f)
-    }
-    val badgeTextColor = if (isSelected) {
-        AvalonTheme.colors.onPrimary
-    } else {
-        AvalonTheme.colors.onSurfaceVariant
-    }
 
     Row(
         modifier = Modifier
             .tvAndWebHoverEffect(
-                scaleTarget = 1.04f,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.primary,
-                defaultBorderWidth = if (isSelected) 0.dp else 1.dp,
-                defaultBorderColor = if (isSelected) Color.Transparent else AvalonTheme.colors.outlineVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(20.dp),
+                scaleTarget = 1.0f,
+                activeBorderWidth = 1.dp,
+                activeBorderColor = colors.borderStrong,
+                defaultBorderWidth = 1.dp,
+                defaultBorderColor = animatedBorderColor,
+                shape = RoundedCornerShape(10.dp),
                 onClick = onClick
             )
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(animatedBgColor)
             .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -203,24 +205,26 @@ private fun NotificationFilterTab(
     ) {
         AvalonText(
             text = label,
+            style = AvalonTheme.typography.uiLabel,
             fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             color = animatedTextColor
         )
         if (count > 0) {
             Spacer(modifier = Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(badgeBgColor)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isSelected) colors.accentPrimary.copy(alpha = 0.15f) else colors.bgSurface)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AvalonText(
                     text = count.toString(),
+                    style = AvalonTheme.typography.monoTech,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = badgeTextColor
+                    color = if (isSelected) colors.textPrimary else colors.textMuted
                 )
             }
         }

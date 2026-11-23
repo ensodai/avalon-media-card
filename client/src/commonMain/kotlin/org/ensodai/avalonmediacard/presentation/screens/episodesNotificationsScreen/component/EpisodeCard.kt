@@ -1,12 +1,12 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.designsystem.components.AvalonBadge
-import org.ensodai.avalonmediacard.designsystem.components.AvalonBadgeVariant
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -14,6 +14,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,15 +27,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,12 +57,13 @@ import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeDetailsDialog
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
@@ -132,355 +137,321 @@ fun EpisodeCard(
 
     val isTouch = LocalDeviceTarget.current.isTouch
     var isHovered by remember { mutableStateOf(false) }
-    var isPlayHovered by remember { mutableStateOf(false) }
     var isSelectedOnTouch by remember { mutableStateOf(false) }
     var isRatingPopupOpen by remember { mutableStateOf(false) }
     var isDetailsDialogOpen by remember { mutableStateOf(false) }
 
     val isControlsVisible = if (isTouch) isSelectedOnTouch || isRatingPopupOpen else isHovered || isRatingPopupOpen
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
 
     val cardBgColor by animateColorAsState(
-        targetValue = if (isControlsVisible) Color(0xFF1E1E24) else Color(0xFF141418),
-        label = "EpisodeCardBg"
+        targetValue = if (isControlsVisible) colors.bgElevated else colors.bgSurface,
+        label = "CardBgColor"
+    )
+    val cardBorderColor by animateColorAsState(
+        targetValue = if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
+        label = "CardBorderColor"
     )
 
-    Box(
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isCardHovered by interactionSource.collectIsHoveredAsState()
+
+    LaunchedEffect(isCardHovered) {
+        if (!isTouch) isHovered = isCardHovered
+    }
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.98f else 1.0f,
+        animationSpec = if (isPressed) tween(50) else spring(),
+        label = "CardScale"
+    )
+
+    Column(
         modifier = modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = if (isTouch) 1f else 1.02f,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = Color.White.copy(alpha = 0.35f),
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = if (isSelectedOnTouch) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(12.dp),
-                tiltEnabled = false,
-                clickEnabled = isTouch,
-                onClick = if (isTouch) { { isSelectedOnTouch = !isSelectedOnTouch } } else null,
-                onStateChange = { if (!isTouch) isHovered = it }
-            )
-            .clip(RoundedCornerShape(12.dp))
-            .background(cardBgColor)
-            .padding(10.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 1. Превью 16:9 с оверлеями, Action Pill и центральной кнопкой Play
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF0D0D10))
-                    .clickable(enabled = playAction != null || openDetailsAction != null) {
-                        if (playAction != null) onAction(playAction)
-                        else openDetailsAction?.let(onAction)
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                val imageAlpha = if (item.isWatched && !isControlsVisible) 0.65f else 1.0f
-
-                val still = item.stillUrl ?: item.showPosterUrl
-                if (!still.isNullOrEmpty() && still != "placeholder") {
-                    ShimmerImage(
-                        model = still,
-                        contentDescription = item.episodeTitle ?: item.showTitle,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = imageAlpha }
-                    )
-                } else {
-                    AvalonIcon(
-                        imageVector = Lucide.Film,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.2f),
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-
-                // Бейдж "NEW"
-                if (item.isNew && !item.isWatched) {
-                    AvalonBadge(
-                        text = stringResource(Res.string.episodes_notifications_badge_new),
-                        variant = AvalonBadgeVariant.Accent,
-                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-                    )
-                }
-
-                // Дата выхода (когда капсула действий скрыта)
-                if (!isControlsVisible && formattedDate != null) {
-                    AvalonBadge(
-                        text = formattedDate,
-                        variant = AvalonBadgeVariant.Glass,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
-                    )
-                }
-
-                // Длительность (bottom-start)
-                if (durationMinutes != null && durationMinutes > 0) {
-                    AvalonBadge(
-                        text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
-                        variant = AvalonBadgeVariant.Glass,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                    )
-                }
-
-                // Центральная кнопка Play при ховере/фокусе
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isControlsVisible,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.4f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val playBg by animateColorAsState(
-                            targetValue = if (isPlayHovered) Color.White else Color.Black.copy(alpha = 0.75f),
-                            label = "PlayBg"
-                        )
-                        val playIconTint by animateColorAsState(
-                            targetValue = if (isPlayHovered) Color.Black else Color.White,
-                            label = "PlayIconTint"
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .shadow(8.dp, CircleShape)
-                                .tvAndWebHoverEffect(
-                                    scaleTarget = 1.12f,
-                                    shape = CircleShape,
-                                    activeBorderWidth = 2.dp,
-                                    activeBorderColor = Color.White,
-                                    defaultBorderWidth = 1.5.dp,
-                                    defaultBorderColor = Color.White.copy(alpha = 0.8f),
-                                    tiltEnabled = false,
-                                    onStateChange = { isPlayHovered = it },
-                                    onClick = {
-                                        if (playAction != null) onAction(playAction)
-                                        else openDetailsAction?.let(onAction)
-                                    }
-                                )
-                                .background(playBg, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvalonIcon(
-                                imageVector = Lucide.Play,
-                                contentDescription = stringResource(Res.string.episodes_notifications_watch_episode),
-                                tint = playIconTint,
-                                modifier = Modifier.size(22.dp).offset(x = 1.5.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Top-Right Action Pill (Статус просмотра + Рейтинг ⭐)
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isControlsVisible,
-                    enter = fadeIn() + slideInVertically { -it / 2 },
-                    exit = fadeOut() + slideOutVertically { -it / 2 },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                ) {
-                    var isWatchHovered by remember { mutableStateOf(false) }
-                    var isRatingHovered by remember { mutableStateOf(false) }
-
-                    val watchColor = if (isWatched) Color(0xFF4CAF50) else Color.White.copy(alpha = 0.9f)
-                    val currentWatchBg by animateColorAsState(
-                        targetValue = if (isWatched) {
-                            if (isWatchHovered) Color(0xFF4CAF50).copy(alpha = 0.35f) else Color(0xFF4CAF50).copy(alpha = 0.2f)
-                        } else {
-                            if (isWatchHovered) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f)
-                        },
-                        label = "WatchBg"
-                    )
-                    val currentWatchBorder by animateColorAsState(
-                        targetValue = if (isWatched) {
-                            if (isWatchHovered) Color(0xFF4CAF50).copy(alpha = 0.7f) else Color(0xFF4CAF50).copy(alpha = 0.4f)
-                        } else {
-                            if (isWatchHovered) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.15f)
-                        },
-                        label = "WatchBorder"
-                    )
-
-                    val hasRating = userRating != null && userRating > 0
-                    val ratingColor = if (hasRating) Color(0xFFFFC107) else Color.White.copy(alpha = 0.9f)
-                    val currentRatingBg by animateColorAsState(
-                        targetValue = if (hasRating) {
-                            if (isRatingHovered) Color(0xFFFFC107).copy(alpha = 0.35f) else Color(0xFFFFC107).copy(alpha = 0.2f)
-                        } else {
-                            if (isRatingHovered) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f)
-                        },
-                        label = "RatingBg"
-                    )
-                    val currentRatingBorder by animateColorAsState(
-                        targetValue = if (hasRating) {
-                            if (isRatingHovered) Color(0xFFFFC107).copy(alpha = 0.7f) else Color(0xFFFFC107).copy(alpha = 0.4f)
-                        } else {
-                            if (isRatingHovered) Color.White.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.15f)
-                        },
-                        label = "RatingBorder"
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .shadow(10.dp, RoundedCornerShape(20.dp))
-                            .background(Color(0xFF141418).copy(alpha = 0.96f), RoundedCornerShape(20.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(20.dp))
-                            .padding(horizontal = 5.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        // Watch Status Button
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .tvAndWebHoverEffect(
-                                    scaleTarget = 1.08f,
-                                    shape = CircleShape,
-                                    activeBorderWidth = 1.5.dp,
-                                    activeBorderColor = currentWatchBorder,
-                                    defaultBorderWidth = 1.dp,
-                                    defaultBorderColor = currentWatchBorder,
-                                    tiltEnabled = false,
-                                    onStateChange = { isWatchHovered = it },
-                                    onClick = onToggleWatched
-                                )
-                                .background(currentWatchBg, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvalonIcon(
-                                imageVector = if (isWatched) Lucide.CheckCheck else Lucide.Eye,
-                                contentDescription = if (isWatched) {
-                                    stringResource(Res.string.episodes_notifications_mark_watched)
-                                } else {
-                                    stringResource(Res.string.episodes_dialog_mark_watched)
-                                },
-                                tint = watchColor,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-
-                        // Divider
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(16.dp)
-                                .background(Color.White.copy(alpha = 0.18f))
-                        )
-
-                        // Rating Button
-                        Box(contentAlignment = Alignment.Center) {
-                            Row(
-                                modifier = Modifier
-                                    .height(30.dp)
-                                    .then(
-                                        if (hasRating) Modifier.padding(horizontal = 6.dp)
-                                        else Modifier.size(30.dp)
-                                    )
-                                    .tvAndWebHoverEffect(
-                                        scaleTarget = 1.06f,
-                                        shape = if (hasRating) RoundedCornerShape(15.dp) else CircleShape,
-                                        activeBorderWidth = 1.5.dp,
-                                        activeBorderColor = currentRatingBorder,
-                                        defaultBorderWidth = 1.dp,
-                                        defaultBorderColor = currentRatingBorder,
-                                        tiltEnabled = false,
-                                        onStateChange = { isRatingHovered = it },
-                                        onClick = { isRatingPopupOpen = true }
-                                    )
-                                    .background(currentRatingBg, if (hasRating) RoundedCornerShape(15.dp) else CircleShape),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                AvalonIcon(
-                                    imageVector = Lucide.Star,
-                                    contentDescription = if (hasRating) "$userRating" else null,
-                                    tint = ratingColor,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                if (hasRating) {
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    AvalonText(
-                                        text = "$userRating",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = ratingColor
-                                    )
-                                }
-                            }
-
-                            if (isRatingPopupOpen) {
-                                EpisodeRatingPopup(
-                                    currentRating = userRating,
-                                    alignment = Alignment.TopEnd,
-                                    offset = IntOffset(0, -60),
-                                    onDismiss = { isRatingPopupOpen = false },
-                                    onRate = { rating ->
-                                        isRatingPopupOpen = false
-                                        onAction(RateEpisodeCommand(item.mediaKey, seasonNum, epNum, rating))
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Зеленая полоска прогресса снизу превью (если серия просмотрена)
-                if (isWatched) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(Color(0xFF4CAF50))
-                    )
-                }
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Номер и название серии
-            val seasonPart = item.seasonNumber?.let { "S${it.toString().padStart(2, '0')}" }
-            val epPart = item.episodeNumber?.let { "E${it.toString().padStart(2, '0')}" }
-            val epCode = listOfNotNull(seasonPart, epPart).joinToString(" · ")
-            val fallbackTitle = item.episodeNumber?.let { stringResource(Res.string.episodes_notifications_episode_fallback, it) } ?: ""
-            val epTitle = item.episodeTitle?.ifBlank { null } ?: fallbackTitle
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (item.isWatched) {
-                    AvalonIcon(
-                        imageVector = Lucide.CheckCheck,
-                        contentDescription = stringResource(Res.string.episodes_notifications_mark_watched),
-                        tint = Color(0xFF4CAF50),
-                        modifier = Modifier.size(15.dp)
-                    )
+            .border(1.dp, cardBorderColor, shapes.media)
+            .clip(shapes.media)
+            .background(cardBgColor, shapes.media)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .hoverable(interactionSource = interactionSource, enabled = !isTouch)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    if (isTouch) {
+                        isSelectedOnTouch = !isSelectedOnTouch
+                    } else if (playAction != null) {
+                        onAction(playAction)
+                    } else if (openDetailsAction != null) {
+                        onAction(openDetailsAction)
+                    } else {
+                        isDetailsDialogOpen = true
+                    }
                 }
+            )
+    ) {
+        // 1. Превью 16:9
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                .background(colors.bgCanvas),
+            contentAlignment = Alignment.Center
+        ) {
+            val imageAlpha = if (item.isWatched && !isControlsVisible) 0.65f else 1.0f
 
-                AvalonText(
-                    text = if (epCode.isNotEmpty()) "$epCode • $epTitle" else epTitle,
-                    style = AvalonTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+            val still = item.stillUrl ?: item.showPosterUrl
+            if (!still.isNullOrEmpty() && still != "placeholder") {
+                ShimmerImage(
+                    model = still,
+                    contentDescription = item.episodeTitle ?: item.showTitle,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = imageAlpha }
+                )
+            } else {
+                AvalonIcon(
+                    imageVector = Lucide.Film,
+                    contentDescription = null,
+                    tint = colors.textSecondary.copy(alpha = 0.35f),
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
-            // Мета-строка: дата релиза + TMDB рейтинг (если есть)
-            val voteAverage = item.voteAverage
-            val hasVote = voteAverage != null && voteAverage > 0.0
-            if (formattedDate != null || hasVote) {
-                Spacer(modifier = Modifier.height(3.dp))
+            // Бейдж "NEW" (top-left)
+            if (item.isNew && !item.isWatched) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(shapes.micro)
+                        .background(colors.statusLive.copy(alpha = 0.20f))
+                        .border(1.dp, colors.statusLive.copy(alpha = 0.45f), shapes.micro)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    AvalonText(
+                        text = stringResource(Res.string.episodes_notifications_badge_new),
+                        style = AvalonTheme.typography.monoTech,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.statusLive
+                    )
+                }
+            }
+
+            // Длительность серии (bottom-left)
+            if (durationMinutes != null && durationMinutes > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .clip(shapes.micro)
+                        .background(colors.bgCanvas.copy(alpha = 0.85f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    AvalonText(
+                        text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
+                        style = AvalonTheme.typography.monoTech,
+                        color = colors.textPrimary
+                    )
+                }
+            }
+
+            // Top-Right Action Pill (Статус просмотра + Рейтинг)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isControlsVisible,
+                enter = fadeIn() + slideInVertically { -it / 2 },
+                exit = fadeOut() + slideOutVertically { -it / 2 },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+            ) {
+                var isWatchHovered by remember { mutableStateOf(false) }
+                var isRatingHovered by remember { mutableStateOf(false) }
+
+                val hasRating = userRating != null && userRating > 0
+
+                // Монолитная стеклянная капсула Obsidian Cinema
+                Row(
+                    modifier = Modifier
+                        .shadow(8.dp, CircleShape)
+                        .background(colors.bgOverlay.copy(alpha = 0.88f), CircleShape)
+                        .border(1.dp, colors.borderOverlay, CircleShape)
+                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    // 1. Кнопка просмотра
+                    val watchIconTint = if (isWatched) colors.statusLive else if (isWatchHovered) colors.textPrimary else colors.textSecondary
+                    val watchHoverBg by animateColorAsState(
+                        targetValue = if (isWatchHovered) {
+                            if (isWatched) colors.statusLive.copy(alpha = 0.20f) else colors.stateLayerHover
+                        } else Color.Transparent,
+                        label = "WatchHoverBg"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(watchHoverBg)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .tvAndWebHoverEffect(
+                                scaleTarget = 1.0f,
+                                shape = CircleShape,
+                                activeBorderColor = Color.Transparent,
+                                defaultBorderColor = Color.Transparent,
+                                tiltEnabled = false,
+                                onStateChange = { isWatchHovered = it },
+                                onClick = onToggleWatched
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AvalonIcon(
+                            imageVector = if (isWatched) Lucide.CheckCheck else Lucide.Eye,
+                            contentDescription = if (isWatched) {
+                                stringResource(Res.string.episodes_notifications_mark_watched)
+                            } else {
+                                stringResource(Res.string.episodes_dialog_mark_watched)
+                            },
+                            tint = watchIconTint,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    // 2. Разделитель
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(14.dp)
+                            .background(colors.borderSubtle)
+                    )
+
+                    // 3. Кнопка рейтинга
+                    val ratingIconTint = if (hasRating || isRatingHovered) colors.accentGold else colors.textSecondary
+                    val ratingHoverBg by animateColorAsState(
+                        targetValue = if (isRatingHovered) colors.accentGold.copy(alpha = 0.16f) else Color.Transparent,
+                        label = "RatingHoverBg"
+                    )
+
+                    Box(contentAlignment = Alignment.Center) {
+                        Row(
+                            modifier = Modifier
+                                .height(28.dp)
+                                .then(
+                                    if (hasRating) Modifier.padding(horizontal = 7.dp)
+                                    else Modifier.size(28.dp)
+                                )
+                                .clip(CircleShape)
+                                .background(ratingHoverBg)
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .tvAndWebHoverEffect(
+                                    scaleTarget = 1.0f,
+                                    shape = CircleShape,
+                                    activeBorderColor = Color.Transparent,
+                                    defaultBorderColor = Color.Transparent,
+                                    tiltEnabled = false,
+                                    onStateChange = { isRatingHovered = it },
+                                    onClick = { isRatingPopupOpen = true }
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            AvalonIcon(
+                                imageVector = Lucide.Star,
+                                contentDescription = if (hasRating) "$userRating" else null,
+                                tint = ratingIconTint,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            if (hasRating) {
+                                Spacer(modifier = Modifier.width(3.dp))
+                                AvalonText(
+                                    text = "$userRating",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.accentGold
+                                )
+                            }
+                        }
+
+                        if (isRatingPopupOpen) {
+                            EpisodeRatingPopup(
+                                currentRating = userRating,
+                                alignment = Alignment.TopEnd,
+                                offset = IntOffset(0, -50),
+                                onDismiss = { isRatingPopupOpen = false },
+                                onRate = { rating ->
+                                    isRatingPopupOpen = false
+                                    onAction(RateEpisodeCommand(item.mediaKey, seasonNum, epNum, rating))
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Полоска прогресса снизу (2dp)
+            if (isWatched) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(colors.statusLive)
+                )
+            }
+        }
+
+        // 2. Текстовый контент (116dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(116.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                val seasonPart = item.seasonNumber?.let { "S${it.toString().padStart(2, '0')}" }
+                val epPart = item.episodeNumber?.let { "E${it.toString().padStart(2, '0')}" }
+                val epCode = listOfNotNull(seasonPart, epPart).joinToString(" · ")
+                val fallbackTitle = item.episodeNumber?.let { stringResource(Res.string.episodes_notifications_episode_fallback, it) } ?: ""
+                val epTitle = item.episodeTitle?.ifBlank { null } ?: fallbackTitle
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isWatched) {
+                        AvalonIcon(
+                            imageVector = Lucide.CheckCheck,
+                            contentDescription = "Просмотрено",
+                            tint = colors.statusLive,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+
+                    AvalonText(
+                        text = if (epCode.isNotEmpty()) "$epCode · $epTitle" else epTitle,
+                        style = AvalonTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Строка метаданных: дата релиза · рейтинг
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -488,72 +459,64 @@ fun EpisodeCard(
                     if (formattedDate != null) {
                         AvalonText(
                             text = formattedDate,
-                            fontSize = 11.sp,
-                            color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = 0.7f)
+                            style = AvalonTheme.typography.metadata,
+                            color = colors.textSecondary
                         )
                     }
 
-                    if (hasVote) {
+                    val effectiveRating = userRating?.toDouble() ?: item.voteAverage
+                    if (effectiveRating != null && effectiveRating > 0.0) {
                         if (formattedDate != null) {
                             AvalonText(
-                                text = "•",
-                                fontSize = 11.sp,
-                                color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = 0.4f)
+                                text = "·",
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textSecondary.copy(alpha = 0.5f)
                             )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             AvalonIcon(
                                 imageVector = Lucide.Star,
                                 contentDescription = null,
-                                tint = Color(0xFFFFC107),
-                                modifier = Modifier.size(11.dp)
+                                tint = colors.accentGold,
+                                modifier = Modifier.size(12.dp)
                             )
-                            val formattedVote = ((voteAverage * 10).toInt() / 10.0).toString()
+                            val ratingText = if (userRating != null && userRating > 0) {
+                                "$userRating"
+                            } else {
+                                ((effectiveRating * 10).toInt() / 10.0).toString()
+                            }
                             AvalonText(
-                                text = formattedVote,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFFFFC107)
+                                text = ratingText,
+                                style = AvalonTheme.typography.metadata,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.accentGold
                             )
                         }
                     }
                 }
             }
 
-            // Синопсис (2 строки) — кликабельный, открывающий модальное окно EpisodeDetailsDialog
+            // Синопсис
             val overview = item.overview?.trim()
             if (!overview.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(5.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.0f,
-                            shape = RoundedCornerShape(4.dp),
-                            tiltEnabled = false,
-                            onClick = { isDetailsDialogOpen = true }
-                        ),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    AvalonText(
-                        text = overview,
-                        style = AvalonTheme.typography.bodySmall.copy(
-                            color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = if (isHovered) 0.9f else 0.75f),
-                            lineHeight = 15.sp
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                AvalonText(
+                    text = overview,
+                    style = AvalonTheme.typography.metadata,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = 16.sp
+                )
+            } else {
+                Spacer(modifier = Modifier.height(1.dp))
             }
         }
     }
 
-    // Модальный диалог с подробным описанием серии
+    // Модальный диалог деталей серии
     if (isDetailsDialogOpen) {
         EpisodeDetailsDialog(
             title = item.episodeTitle ?: item.showTitle,
@@ -576,4 +539,3 @@ fun EpisodeCard(
         )
     }
 }
-

@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
@@ -93,6 +94,7 @@ fun TopPeopleCard(
                         AvalonSegmentedControl(
                             items = listOf(0, 1),
                             selectedItem = selectedTab,
+                            isCompact = true,
                             onItemSelected = { selectedTab = it },
                             itemLabel = { tab ->
                                 BasicText(
@@ -102,6 +104,7 @@ fun TopPeopleCard(
                                         stringResource(Res.string.stats_people_actors)
                                     },
                                     style = AvalonTheme.typography.labelSmall.copy(
+                                        fontSize = 11.sp,
                                         color = if (tab == selectedTab) colors.textPrimary else colors.textSecondary,
                                         fontWeight = if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Medium
                                     )
@@ -202,6 +205,7 @@ private fun PersonRow(
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
     val elevation = AvalonTheme.elevation
+    val isTv = AvalonTheme.isTv
 
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -211,15 +215,20 @@ private fun PersonRow(
     val animatedBg by animateColorAsState(
         if (isActive) colors.bgOverlay else colors.bgElevated
     )
-    val animatedBorder by animateColorAsState(
-        if (isActive) colors.borderFocus else colors.borderSubtle
+    val animatedBorderColor by animateColorAsState(
+        when {
+            isTv && isFocused -> colors.borderFocus
+            isActive -> colors.borderStrong
+            else -> colors.borderSubtle
+        }
     )
+    val targetBorderWidth = if (isTv && isFocused) elevation.focusBorderWidth else elevation.borderWidth
 
     AvalonSurface(
         onClick = onClick,
         shape = shapes.control,
         color = animatedBg,
-        border = BorderStroke(if (isActive) elevation.focusBorderWidth.coerceAtLeast(1.dp) else elevation.borderWidth, animatedBorder),
+        border = BorderStroke(targetBorderWidth, animatedBorderColor),
         interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()

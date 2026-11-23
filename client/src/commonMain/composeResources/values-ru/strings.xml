@@ -445,7 +445,7 @@
     <!-- Episode Details Dialog -->
     <string name="episodes_dialog_watch_episode">Смотреть серию</string>
     <string name="episodes_dialog_close">Закрыть</string>
-    <string name="episodes_dialog_season_episode">Сезон %1$d • Серия %2$d</string>
+    <string name="episodes_dialog_season_episode">Сезон %1$d · Серия %2$d</string>
     <string name="episodes_dialog_episode_prefix">Серия %1$d</string>
     <string name="episodes_dialog_watched">Просмотрено</string>
     <string name="episodes_dialog_mark_watched">Отметить</string>
@@ -520,7 +520,7 @@
     <string name="player_btn_confirm_source">Подтвердить источник</string>
     <string name="watch_party_ready_counter_all">Все зрители готовы (%1$d/%2$d) ✓</string>
     <string name="watch_party_ready_counter_waiting">Ожидание готовности: %1$d из %2$d</string>
-    <string name="watch_party_media_info_season_ep">Сезон %1$d • Серия %2$d</string>
+    <string name="watch_party_media_info_season_ep">Сезон %1$d · Серия %2$d</string>
     <string name="watch_party_participant_offline">Офлайн</string>
     <string name="watch_party_participant_online">В сети</string>
     <string name="watch_party_btn_invite">Пригласить</string>

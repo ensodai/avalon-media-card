@@ -25,7 +25,7 @@ internal object AvalonPalette {
     val Obsidian950 = Color(0xFF0B0B0D)
     val Obsidian900 = Color(0xFF131316)
     val Obsidian850 = Color(0xFF1B1B1F)
-    val Obsidian800 = Color(0xFF242429)
+    val Obsidian800 = Color(0xFF17171C)
     val Obsidian780 = Color(0xFF26262C)
     val Obsidian740 = Color(0xFF323235)
     val Graphite750 = Color(0xFF232328)
@@ -56,7 +56,7 @@ data class AvalonColors(
     val bgElevated: Color,            // #1B1B1F — level 2: secondary buttons, tabs, inputs
     val bgElevatedHover: Color,       // #26262C — tonal elevation for hover on PC
     val bgElevatedPressed: Color,     // #323235 — tactile press
-    val bgOverlay: Color,             // #242429 — level 3: modals, dropdowns, tooltips
+    val bgOverlay: Color,             // #17171C — level 3: modals, dropdowns, tooltips
     val borderSubtle: Color,          // #232328 — 1dp hairline border on canvas/surface
     val borderStrong: Color,          // #34343C — hover border for cards/active input
     val borderOverlay: Color,         // white@9% — visible border on bgOverlay

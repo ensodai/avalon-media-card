@@ -528,6 +528,7 @@ fun EpisodeCard(
             voteAverage = item.voteAverage,
             overview = item.overview,
             isWatched = isWatched,
+            userRating = userRating,
             onPlay = playAction?.let { act ->
                 {
                     isDetailsDialogOpen = false
@@ -535,6 +536,9 @@ fun EpisodeCard(
                 }
             },
             onToggleWatch = onToggleWatched,
+            onRate = { rating ->
+                onAction(RateEpisodeCommand(item.mediaKey, seasonNum, epNum, rating))
+            },
             onDismiss = { isDetailsDialogOpen = false }
         )
     }

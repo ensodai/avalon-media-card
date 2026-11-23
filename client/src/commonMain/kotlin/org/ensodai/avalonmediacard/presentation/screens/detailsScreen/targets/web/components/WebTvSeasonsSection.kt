@@ -918,11 +918,14 @@ private fun WebEpisodeGridCard(
             episode = episode,
             seasonNumber = seasonNumber,
             onDismiss = { isDetailsDialogOpen = false },
-            onPlay = {
-                isDetailsDialogOpen = false
-                onPlay()
-            },
-            onToggleWatch = onToggleWatch
+            onPlay = null,
+            onToggleWatch = onToggleWatch,
+            onRate = { rating ->
+                val playAct = episode.playAction as? org.ensodai.avalonmediacard.contract.slot.ActionPreparePlayer
+                if (playAct != null) {
+                    onAction(RateEpisodeCommand(playAct.key, seasonNumber, episode.episodeNumber, rating))
+                }
+            }
         )
     }
 }

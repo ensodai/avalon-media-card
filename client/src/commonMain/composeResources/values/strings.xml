@@ -445,7 +445,7 @@
     <!-- Episode Details Dialog -->
     <string name="episodes_dialog_watch_episode">Watch Episode</string>
     <string name="episodes_dialog_close">Close</string>
-    <string name="episodes_dialog_season_episode">Season %1$d • Episode %2$d</string>
+    <string name="episodes_dialog_season_episode">Season %1$d · Episode %2$d</string>
     <string name="episodes_dialog_episode_prefix">Episode %1$d</string>
     <string name="episodes_dialog_watched">Watched</string>
     <string name="episodes_dialog_mark_watched">Mark as watched</string>
@@ -520,7 +520,7 @@
     <string name="player_btn_confirm_source">Confirm Source</string>
     <string name="watch_party_ready_counter_all">All participants ready (%1$d/%2$d) ✓</string>
     <string name="watch_party_ready_counter_waiting">Waiting for readiness: %1$d of %2$d</string>
-    <string name="watch_party_media_info_season_ep">Season %1$d • Episode %2$d</string>
+    <string name="watch_party_media_info_season_ep">Season %1$d · Episode %2$d</string>
     <string name="watch_party_participant_offline">Offline</string>
     <string name="watch_party_participant_online">Online</string>
     <string name="watch_party_btn_invite">Invite</string>

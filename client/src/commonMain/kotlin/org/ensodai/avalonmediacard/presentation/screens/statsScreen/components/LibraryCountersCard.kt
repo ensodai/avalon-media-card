@@ -138,14 +138,6 @@ fun LibraryCountersCard(
 
     AvalonBentoCard(
         title = stringResource(Res.string.stats_library_title),
-        icon = {
-            AvalonIcon(
-                imageVector = Lucide.Folder,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-        },
         modifier = modifier.defaultMinSize(minHeight = 160.dp),
         contentPadding = 24.dp
     ) {

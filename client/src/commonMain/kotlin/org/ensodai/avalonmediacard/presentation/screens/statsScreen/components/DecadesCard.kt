@@ -60,14 +60,6 @@ fun DecadesCard(
 
     AvalonBentoCard(
         title = stringResource(Res.string.stats_decades_title),
-        icon = {
-            AvalonIcon(
-                imageVector = Lucide.Calendar,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-        },
         modifier = modifier.defaultMinSize(minHeight = 260.dp),
         contentPadding = 24.dp
     ) {
@@ -102,13 +94,13 @@ fun DecadesCard(
                         )
                         val animatedTopCountColor by animateColorAsState(
                             if (isHovered) colors.textPrimary
-                            else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.4f)
+                            else if (isAnyHovered) colors.textMuted
                             else if (isPeak) colors.chartBarPeak
                             else colors.textSecondary
                         )
                         val animatedBottomTextColor by animateColorAsState(
                             if (isHovered) colors.textPrimary
-                            else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.4f)
+                            else if (isAnyHovered) colors.textMuted
                             else if (isPeak) colors.textPrimary
                             else colors.textSecondary
                         )
@@ -172,11 +164,8 @@ fun DecadesCard(
                             ) {
                                 AvalonText(
                                     text = if (decade.watchedCount > 0) decade.watchedCount.toString() else "",
-                                    style = AvalonTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    fontWeight = if (isHovered || isPeak) FontWeight.Bold else FontWeight.Normal,
+                                    style = AvalonTheme.typography.microCaption,
+                                    fontWeight = if (isHovered || isPeak) FontWeight.SemiBold else FontWeight.Normal,
                                     color = animatedTopCountColor
                                 )
 
@@ -194,10 +183,8 @@ fun DecadesCard(
 
                                 AvalonText(
                                     text = label,
-                                    style = AvalonTheme.typography.labelSmall.copy(
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    fontWeight = if (isHovered || isPeak) FontWeight.Bold else FontWeight.Medium,
+                                    style = AvalonTheme.typography.microCaption,
+                                    fontWeight = if (isHovered || isPeak) FontWeight.SemiBold else FontWeight.Medium,
                                     color = animatedBottomTextColor
                                 )
                             }

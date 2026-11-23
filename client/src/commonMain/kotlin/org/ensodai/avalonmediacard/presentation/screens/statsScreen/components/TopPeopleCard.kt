@@ -77,20 +77,11 @@ fun TopPeopleCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvalonIcon(
-                            imageVector = Lucide.Users,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        AvalonText(
-                            text = stringResource(Res.string.stats_people_title),
-                            style = AvalonTheme.typography.sectionTitle,
-                            color = colors.textPrimary
-                        )
-                    }
+                    AvalonText(
+                        text = stringResource(Res.string.stats_people_title),
+                        style = AvalonTheme.typography.bentoTitle,
+                        color = colors.textSecondary
+                    )
 
                     // Табы показываем только если экран узкий и не помещаются 2 колонки
                     if (!isDualColumn) {
@@ -287,7 +278,7 @@ private fun PersonRow(
                 style = AvalonTheme.typography.labelMedium.copy(
                     fontFeatureSettings = "tnum"
                 ),
-                fontWeight = if (isHovered || rank == 1) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (isHovered || rank == 1) FontWeight.SemiBold else FontWeight.Medium,
                 color = animatedRankColor,
                 modifier = Modifier.width(18.dp)
             )
@@ -314,7 +305,7 @@ private fun PersonRow(
                     AvalonText(
                         text = person.name.firstOrNull()?.uppercase() ?: "?",
                         style = AvalonTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = colors.textSecondary
                     )
                 }
@@ -347,15 +338,15 @@ private fun PersonRow(
                         imageVector = Lucide.Star,
                         contentDescription = null,
                         tint = animatedRatingColor,
-                        modifier = Modifier.size(12.dp)
+                        modifier = Modifier.size(11.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(Modifier.width(3.dp))
                     AvalonText(
                         text = ((avg * 10).toInt() / 10.0).toString(),
                         style = AvalonTheme.typography.labelSmall.copy(
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = animatedRatingColor
                     )
                 }

@@ -101,29 +101,18 @@ fun MilestonesDialog(
         modifier = Modifier.widthIn(max = 520.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Header with flame icon, title and close button
+            // Header with title and close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Flame,
-                        contentDescription = null,
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    AvalonText(
-                        text = stringResource(Res.string.stats_milestones_dialog_title),
-                        style = AvalonTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary
-                    )
-                }
+                AvalonText(
+                    text = stringResource(Res.string.stats_milestones_dialog_title),
+                    style = AvalonTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
 
                 AvalonIconButton(
                     onClick = onDismiss,

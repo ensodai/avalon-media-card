@@ -70,14 +70,6 @@ fun RatingDistributionCard(
 
     AvalonBentoCard(
         title = stringResource(Res.string.stats_ratings_title),
-        icon = {
-            AvalonIcon(
-                imageVector = Lucide.Star,
-                contentDescription = null,
-                tint = colors.accentGold,
-                modifier = Modifier.size(16.dp)
-            )
-        },
         trailingHeader = if (avg != null) {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -85,16 +77,18 @@ fun RatingDistributionCard(
                         imageVector = Lucide.Star,
                         contentDescription = null,
                         tint = colors.accentGold,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(Modifier.width(4.dp))
                     AvalonText(
                         text = ((avg * 10).toInt() / 10.0).toString(),
                         style = AvalonTheme.typography.uiLabel.copy(
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accentGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -131,7 +125,7 @@ fun RatingDistributionCard(
                         if (isHovered) {
                             if (isPeak) colors.accentGold else colors.textPrimary
                         } else if (isAnyHovered) {
-                            if (isPeak) colors.accentGold.copy(alpha = 0.55f) else colors.textSecondary.copy(alpha = 0.4f)
+                            if (isPeak) colors.accentGold.copy(alpha = 0.65f) else colors.textMuted
                         } else if (isPeak) {
                             colors.accentGold
                         } else {
@@ -141,7 +135,7 @@ fun RatingDistributionCard(
                     val animatedBottomTextColor by animateColorAsState(
                         if (isHovered) colors.textPrimary
                         else if (isAnyHovered) {
-                            if (isPeak) colors.textPrimary.copy(alpha = 0.6f) else colors.textSecondary.copy(alpha = 0.4f)
+                            if (isPeak) colors.textPrimary.copy(alpha = 0.70f) else colors.textMuted
                         } else if (isPeak) {
                             colors.textPrimary
                         } else {
@@ -197,11 +191,8 @@ fun RatingDistributionCard(
                         ) {
                             AvalonText(
                                 text = if (count > 0) count.toString() else "",
-                                style = AvalonTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = if (isHovered || isPeak) FontWeight.Bold else FontWeight.Normal,
+                                style = AvalonTheme.typography.microCaption,
+                                fontWeight = if (isHovered || isPeak) FontWeight.SemiBold else FontWeight.Normal,
                                 color = animatedTopCountColor
                             )
 
@@ -219,10 +210,8 @@ fun RatingDistributionCard(
 
                             AvalonText(
                                 text = rating.toString(),
-                                style = AvalonTheme.typography.labelSmall.copy(
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = if (isHovered || isPeak) FontWeight.Bold else FontWeight.Medium,
+                                style = AvalonTheme.typography.microCaption,
+                                fontWeight = if (isHovered || isPeak) FontWeight.SemiBold else FontWeight.Medium,
                                 color = animatedBottomTextColor
                             )
                         }

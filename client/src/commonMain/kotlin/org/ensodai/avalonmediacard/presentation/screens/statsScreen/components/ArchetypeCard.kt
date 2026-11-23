@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import org.ensodai.avalonmediacard.designsystem.components.AvalonBentoCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
@@ -26,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
-import com.composables.icons.lucide.Clapperboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
 import org.ensodai.avalonmediacard.contract.model.ArchetypeDto
@@ -72,14 +72,6 @@ fun ArchetypeCard(
 
     AvalonBentoCard(
         title = stringResource(Res.string.stats_archetype_badge),
-        icon = {
-            AvalonIcon(
-                imageVector = Lucide.Clapperboard,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-        },
         trailingHeader = if (archetype != null) {
             {
                 AvalonButton(
@@ -126,7 +118,8 @@ fun ArchetypeCard(
         AvalonText(
             text = description,
             style = AvalonTheme.typography.bodySynopsis,
-            color = colors.textSecondary
+            color = colors.textBody,
+            modifier = Modifier.widthIn(max = 560.dp)
         )
     }
 }

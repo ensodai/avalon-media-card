@@ -669,7 +669,7 @@
     <string name="stats_decades_title">Машина времени (эпохи)</string>
     <string name="stats_decades_empty">Пока нет данных по годам выпуска</string>
     <string name="stats_decades_list_title_fmt">Эпоха: %1$s</string>
-    <string name="stats_decade_before_70">&lt;70</string>
+    <string name="stats_decade_before_70">до 70-х</string>
     <string name="stats_decade_70s">70-е</string>
     <string name="stats_decade_80s">80-е</string>
     <string name="stats_decade_90s">90-е</string>

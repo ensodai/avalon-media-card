@@ -99,100 +99,55 @@ fun ActivityHeatmapCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Иконка + Название
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Calendar,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        AvalonText(
-                            text = stringResource(Res.string.stats_heatmap_title),
-                            style = AvalonTheme.typography.sectionTitle,
-                            color = colors.textPrimary
-                        )
-                    }
-
-                    // Тонкий вертикальный разделитель
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(14.dp)
-                            .background(colors.borderSubtle)
+                    AvalonText(
+                        text = stringResource(Res.string.stats_heatmap_title),
+                        style = AvalonTheme.typography.bentoTitle,
+                        color = colors.textSecondary
                     )
 
-                    // Компактные KPI показатели года
+                    // Компактные KPI показатели года через интерпункт
+                    val peakHours = heatmap.peakDayMinutes / 60.0
+                    val peakFormatted = ((peakHours * 10).toInt() / 10.0).toString()
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         // Активных дней
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AvalonText(
-                                text = "${heatmap.totalActiveDays}",
-                                style = AvalonTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            AvalonText(
-                                text = "${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_active_days).lowercase()}",
-                                style = AvalonTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
-                        }
+                        AvalonText(
+                            text = "${heatmap.totalActiveDays}\u202F${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_active_days).lowercase()}",
+                            style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+
+                        AvalonText(
+                            text = "·",
+                            style = AvalonTheme.typography.labelSmall,
+                            color = colors.textMuted
+                        )
 
                         // Текущая серия
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AvalonText(
-                                text = "${heatmap.currentStreakDays}",
-                                style = AvalonTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = if (heatmap.currentStreakDays > 0) colors.accentGold else colors.textPrimary
-                            )
-                            AvalonText(
-                                text = "${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_current_streak).lowercase()}",
-                                style = AvalonTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
-                            if (heatmap.currentStreakDays > 0) {
-                                AvalonIcon(
-                                    imageVector = Lucide.Flame,
-                                    contentDescription = null,
-                                    tint = colors.accentGold,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
-                        }
+                        AvalonText(
+                            text = "${heatmap.currentStreakDays}\u202F${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_current_streak).lowercase()}",
+                            style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (heatmap.currentStreakDays > 0) colors.accentGold else colors.textPrimary
+                        )
+
+                        AvalonText(
+                            text = "·",
+                            style = AvalonTheme.typography.labelSmall,
+                            color = colors.textMuted
+                        )
 
                         // Пиковый день
-                        val peakHours = heatmap.peakDayMinutes / 60.0
-                        val peakFormatted = ((peakHours * 10).toInt() / 10.0).toString()
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AvalonText(
-                                text = "$peakFormatted ${stringResource(Res.string.stats_heatmap_hours_suffix)}",
-                                style = AvalonTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            AvalonText(
-                                text = stringResource(Res.string.stats_heatmap_peak_day).lowercase(),
-                                style = AvalonTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
-                        }
+                        AvalonText(
+                            text = "$peakFormatted\u202F${stringResource(Res.string.stats_heatmap_hours_suffix)} ${stringResource(Res.string.stats_heatmap_peak_day).lowercase()}",
+                            style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
                     }
                 }
 
@@ -261,8 +216,7 @@ fun ActivityHeatmapCard(
                                 if (label.isNotEmpty()) {
                                     AvalonText(
                                         text = label,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        style = AvalonTheme.typography.microCaption,
                                         color = colors.textSecondary,
                                         textAlign = TextAlign.End
                                     )
@@ -279,12 +233,14 @@ fun ActivityHeatmapCard(
                         verticalAlignment = Alignment.Top
                     ) {
                         var lastMonthShown = -1
+                        var lastMonthWeekIndex = -10
                         weeks.forEachIndexed { weekIndex, week ->
                             val firstDay = week.firstOrNull()
                             val monthNum = firstDay?.date?.substring(5, 7)?.toIntOrNull() ?: 1
-                            val isNewMonth = monthNum != lastMonthShown && (weekIndex == 0 || weekIndex - (lastMonthShown * 4) != 0)
+                            val isNewMonth = monthNum != lastMonthShown && (weekIndex - lastMonthWeekIndex >= 3)
                             val showMonthHeader = if (isNewMonth) {
                                 lastMonthShown = monthNum
+                                lastMonthWeekIndex = weekIndex
                                 true
                             } else {
                                 false
@@ -301,8 +257,8 @@ fun ActivityHeatmapCard(
                                     if (showMonthHeader) {
                                         AvalonText(
                                             text = getMonthLabel(monthNum),
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            style = AvalonTheme.typography.microCaption,
+                                            fontWeight = FontWeight.Medium,
                                             color = colors.textSecondary,
                                             maxLines = 1,
                                             softWrap = false
@@ -450,20 +406,18 @@ fun ActivityHeatmapCard(
                                     style = AvalonTheme.typography.metadata,
                                     color = colors.textMuted
                                 )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     AvalonIcon(
                                         imageVector = Lucide.Star,
                                         contentDescription = null,
                                         tint = colors.accentGold,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(11.dp)
                                     )
+                                    Spacer(Modifier.width(3.dp))
                                     AvalonText(
-                                        text = curHovered.avgRating.toString(),
+                                        text = "${curHovered.avgRating}",
                                         style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = colors.accentGold,
                                         maxLines = 1
                                     )

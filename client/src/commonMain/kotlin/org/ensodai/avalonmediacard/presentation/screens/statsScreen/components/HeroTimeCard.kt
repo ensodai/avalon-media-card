@@ -45,9 +45,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.TimeMilestoneType
@@ -126,11 +126,15 @@ fun HeroTimeCard(
     val moviesHours = timeStats.moviesMinutes / 60
     val showsHours = timeStats.showsMinutes / 60
     val totalSafe = (timeStats.moviesMinutes + timeStats.showsMinutes).coerceAtLeast(1)
-    val moviesShare = ((timeStats.moviesMinutes.toFloat() / totalSafe) * 100f).toInt()
-    val showsShare = ((timeStats.showsMinutes.toFloat() / totalSafe) * 100f).toInt()
+    val moviesShare = if (totalSafe > 0) ((timeStats.moviesMinutes.toFloat() / totalSafe) * 100f).roundToInt() else 0
+    val showsShare = if (totalSafe > 0) 100 - moviesShare else 0
+    val isMoviesDominant = timeStats.moviesMinutes >= timeStats.showsMinutes
 
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
+
+    val moviesBarColor = if (isMoviesDominant) colors.chartBarPeak else colors.chartBarDefault
+    val showsBarColor = if (!isMoviesDominant) colors.chartBarPeak else colors.chartBarDefault
 
     // Анимации интерактивности сплит-бара: утолщается ТОЛЬКО активный сегмент
     val movieHeight by animateDpAsState(
@@ -165,12 +169,15 @@ fun HeroTimeCard(
     val isMoviesHovered = hoveredSection == SplitSection.MOVIES
     val isShowsHovered = hoveredSection == SplitSection.SHOWS
 
+    val moviesRestingTextColor = if (isMoviesDominant) colors.textPrimary else colors.textSecondary
+    val showsRestingTextColor = if (!isMoviesDominant) colors.textPrimary else colors.textSecondary
+
     val moviesTextColor by animateColorAsState(
-        targetValue = if (isMoviesHovered) colors.textPrimary else colors.textSecondary,
+        targetValue = if (isMoviesHovered) colors.textPrimary else moviesRestingTextColor,
         label = "movies_text_color"
     )
     val showsTextColor by animateColorAsState(
-        targetValue = if (isShowsHovered) colors.textPrimary else colors.textSecondary,
+        targetValue = if (isShowsHovered) colors.textPrimary else showsRestingTextColor,
         label = "shows_text_color"
     )
     val moviesDotSize by animateDpAsState(
@@ -192,20 +199,11 @@ fun HeroTimeCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvalonIcon(
-                        imageVector = Lucide.Clock,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.stats_hero_time_title),
-                        style = AvalonTheme.typography.sectionTitle,
-                        color = colors.textPrimary
-                    )
-                }
+                AvalonText(
+                    text = stringResource(Res.string.stats_hero_time_title),
+                    style = AvalonTheme.typography.bentoTitle,
+                    color = colors.textSecondary
+                )
 
                 // Интерактивный бейдж майлстоуна: открывает диалог шкалы достижений (без рамок и плашек)
                 Row(
@@ -318,7 +316,7 @@ fun HeroTimeCard(
                                         bottomEnd = 1.5.dp
                                     )
                                 )
-                                .background(colors.accentPrimary.copy(alpha = movieAlpha))
+                                .background(moviesBarColor.copy(alpha = movieAlpha))
                         )
                     }
 
@@ -348,7 +346,7 @@ fun HeroTimeCard(
                                         bottomEnd = 4.dp
                                     )
                                 )
-                                .background(colors.chartBarDefault.copy(alpha = showsAlpha))
+                                .background(showsBarColor.copy(alpha = showsAlpha))
                         )
                     }
                 }
@@ -377,7 +375,7 @@ fun HeroTimeCard(
                         modifier = Modifier
                             .size(moviesDotSize)
                             .clip(CircleShape)
-                            .background(colors.accentPrimary)
+                            .background(moviesBarColor)
                     )
                     Spacer(modifier = Modifier.width(7.dp))
                     AvalonText(
@@ -386,7 +384,7 @@ fun HeroTimeCard(
                             fontSize = if (isMoviesHovered) 13.5.sp else 13.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = if (isMoviesHovered) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (isMoviesHovered) FontWeight.SemiBold else if (isMoviesDominant) FontWeight.Medium else FontWeight.Normal,
                         color = moviesTextColor
                     )
                 }
@@ -406,7 +404,7 @@ fun HeroTimeCard(
                         modifier = Modifier
                             .size(showsDotSize)
                             .clip(CircleShape)
-                            .background(colors.chartBarDefault)
+                            .background(showsBarColor)
                     )
                     Spacer(modifier = Modifier.width(7.dp))
                     AvalonText(
@@ -415,7 +413,7 @@ fun HeroTimeCard(
                             fontSize = if (isShowsHovered) 13.5.sp else 13.sp,
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = if (isShowsHovered) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (isShowsHovered) FontWeight.SemiBold else if (!isMoviesDominant) FontWeight.Medium else FontWeight.Normal,
                         color = showsTextColor
                     )
                 }

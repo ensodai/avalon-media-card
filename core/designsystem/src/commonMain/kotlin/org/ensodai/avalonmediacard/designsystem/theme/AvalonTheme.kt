@@ -211,9 +211,9 @@ object AvalonTheme {
 fun AvalonDesignSystemTheme(
     isTv: Boolean = false,
     colors: AvalonColors = ObsidianCinemaDarkColors,
+    typography: AvalonTypography = rememberAvalonTypography(isTv),
     content: @Composable () -> Unit
 ) {
-    val typography = if (isTv) AvalonTypographyTv else AvalonTypographyDesktop
     val spacing = if (isTv) {
         AvalonSpacing(screenHorizontal = 48.dp, screenVertical = 27.dp)
     } else {
@@ -228,6 +228,7 @@ fun AvalonDesignSystemTheme(
         LocalAvalonIsTv provides isTv,
         LocalAvalonTypography provides typography,
         LocalAvalonContentColor provides colors.textPrimary,
+        LocalAvalonTextStyle provides typography.bodySynopsis.copy(color = colors.textPrimary),
         content = content
     )
 }

@@ -35,10 +35,10 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
-import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Lucide
 import kotlin.math.roundToInt
 import org.ensodai.avalonmediacard.contract.model.GenreStatDto
@@ -90,20 +90,11 @@ fun GenreDnaCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvalonIcon(
-                        imageVector = Lucide.Flame,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AvalonText(
-                        text = genresTitle,
-                        style = AvalonTheme.typography.sectionTitle,
-                        color = colors.textPrimary
-                    )
-                }
+                AvalonText(
+                    text = genresTitle,
+                    style = AvalonTheme.typography.bentoTitle,
+                    color = colors.textSecondary
+                )
 
                 if (totalHits > 0) {
                     AvalonText(
@@ -199,18 +190,18 @@ private fun GenreRow(
 
     val animatedNameColor by animateColorAsState(
         if (isHovered) colors.textPrimary
-        else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.5f)
+        else if (isAnyHovered) colors.textMuted
         else if (isLeader) colors.textPrimary
         else colors.textSecondary
     )
     val animatedCountColor by animateColorAsState(
         if (isHovered) colors.textPrimary
-        else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.5f)
+        else if (isAnyHovered) colors.textMuted
         else colors.textSecondary
     )
     val animatedPercentColor by animateColorAsState(
         if (isHovered) colors.chartBarPeak
-        else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.5f)
+        else if (isAnyHovered) colors.textMuted
         else if (isLeader) colors.chartBarPeak
         else colors.textSecondary
     )
@@ -219,7 +210,7 @@ private fun GenreRow(
     )
     val animatedBarColor by animateColorAsState(
         if (isHovered) colors.chartBarPeak
-        else if (isAnyHovered) colors.chartBarDefault.copy(alpha = 0.35f)
+        else if (isAnyHovered) colors.chartBarDefault.copy(alpha = 0.50f)
         else if (isLeader) colors.chartBarPeak
         else colors.chartBarDefault
     )
@@ -272,16 +263,20 @@ private fun GenreRow(
                         style = AvalonTheme.typography.labelSmall.copy(
                             fontFeatureSettings = "tnum"
                         ),
-                        color = animatedCountColor
+                        textAlign = TextAlign.End,
+                        color = animatedCountColor,
+                        modifier = Modifier.width(28.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     AvalonText(
                         text = "${percentage.roundToInt()}%",
                         style = AvalonTheme.typography.labelMedium.copy(
                             fontFeatureSettings = "tnum"
                         ),
-                        fontWeight = FontWeight.Bold,
-                        color = animatedPercentColor
+                        textAlign = TextAlign.End,
+                        fontWeight = if (isHovered || isLeader) FontWeight.SemiBold else FontWeight.Medium,
+                        color = animatedPercentColor,
+                        modifier = Modifier.width(36.dp)
                     )
                 }
             }

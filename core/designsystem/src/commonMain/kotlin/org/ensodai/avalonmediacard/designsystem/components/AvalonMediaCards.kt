@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -178,20 +179,28 @@ fun AvalonBentoCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (icon != null) {
-                icon()
-                Spacer(Modifier.width(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f, fill = false)
+            ) {
+                if (icon != null) {
+                    icon()
+                    Spacer(Modifier.width(8.dp))
+                }
+                BasicText(
+                    text = title,
+                    style = AvalonTheme.typography.bentoTitle.copy(color = colors.textSecondary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            BasicText(
-                text = title,
-                style = AvalonTheme.typography.sectionTitle.copy(color = colors.textPrimary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            trailingHeader?.invoke()
+            if (trailingHeader != null) {
+                Spacer(Modifier.width(16.dp))
+                trailingHeader()
+            }
         }
         Spacer(Modifier.height(AvalonTheme.spacing.space16))
         content()

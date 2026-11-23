@@ -288,30 +288,38 @@ fun AvalonSurface(
     border: BorderStroke? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    role: AvalonInteractiveRole = AvalonInteractiveRole.Control,
+    hoverColor: Color = Color.Unspecified,
+    pressedColor: Color = Color.Unspecified,
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit
 ) {
-    val clickModifier = if (onClick != null) {
-        val src = interactionSource ?: remember { MutableInteractionSource() }
-        Modifier.clickable(
-            interactionSource = src,
-            indication = null,
+    val surfaceModifier = if (onClick != null) {
+        Modifier.avalonInteractive(
+            role = role,
+            shape = shape,
+            onClick = onClick,
             enabled = enabled,
-            onClick = onClick
+            surfaceColors = AvalonSurfaceColors(
+                default = color,
+                hover = hoverColor,
+                pressed = pressedColor
+            ),
+            baseBorder = border,
+            interactionSource = interactionSource
         )
     } else {
         Modifier
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
+            .background(color = color, shape = shape)
+            .clip(shape)
     }
 
     CompositionLocalProvider(
         LocalAvalonContentColor provides contentColor
     ) {
         Box(
-            modifier = modifier
-                .then(if (border != null) Modifier.border(border, shape) else Modifier)
-                .background(color = color, shape = shape)
-                .clip(shape)
-                .then(clickModifier),
+            modifier = modifier.then(surfaceModifier),
             propagateMinConstraints = false
         ) {
             content()

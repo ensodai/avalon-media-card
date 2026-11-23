@@ -118,9 +118,6 @@ fun RatingDistributionCard(
                     val isHovered = hoveredRating == rating && hasItems
                     val isAnyHovered = hoveredRating != null
 
-                    val animatedBg by animateColorAsState(
-                        if (isHovered) colors.bgElevated else Color.Transparent
-                    )
                     val animatedBarColor by animateColorAsState(
                         if (isHovered) {
                             if (isPeak) colors.accentGold else colors.chartBarPeak
@@ -170,7 +167,10 @@ fun RatingDistributionCard(
                         },
                         enabled = hasItems,
                         shape = shapes.control,
-                        color = animatedBg,
+                        color = Color.Transparent,
+                        hoverColor = colors.bgElevated,
+                        pressedColor = colors.bgElevatedHover,
+                        border = null,
                         modifier = Modifier
                             .weight(1f)
                             .pointerHoverIcon(if (hasItems) PointerIcon.Hand else PointerIcon.Default)

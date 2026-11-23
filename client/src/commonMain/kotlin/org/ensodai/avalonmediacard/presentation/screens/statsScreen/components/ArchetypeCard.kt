@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import org.ensodai.avalonmediacard.designsystem.components.AvalonBentoCard
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
@@ -79,30 +82,19 @@ fun ArchetypeCard(
         },
         trailingHeader = if (archetype != null) {
             {
-                AvalonSurface(
+                AvalonButton(
+                    text = stringResource(Res.string.stats_archetype_share),
                     onClick = onShare,
-                    shape = shapes.control,
-                    color = colors.bgElevated
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
+                    variant = AvalonButtonVariant.Secondary,
+                    size = AvalonButtonSize.Compact,
+                    leadingIcon = {
                         AvalonIcon(
                             imageVector = Lucide.Share2,
                             contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = stringResource(Res.string.stats_archetype_share),
-                            style = AvalonTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
+                            modifier = Modifier.size(14.dp)
                         )
                     }
-                }
+                )
             }
         } else null,
         modifier = modifier.defaultMinSize(minHeight = 220.dp),

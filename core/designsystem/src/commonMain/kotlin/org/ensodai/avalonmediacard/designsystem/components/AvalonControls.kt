@@ -33,9 +33,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -62,10 +65,11 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonContentColor
 
 /**
- * 1. Concentric Segmented Control according to DESIGN.md v2.1.
- * Outer container radius 12.dp, padding 3.dp -> Inner segment thumb radius 9.dp.
+ * 1. Monolithic Capsule Segmented Control (YouTube / Linear style).
+ * Outer pill shape with flush edge-to-edge segments, hairline dividers and no inner borders.
  */
 @Composable
 fun <T> AvalonSegmentedControl(
@@ -79,7 +83,7 @@ fun <T> AvalonSegmentedControl(
         BasicText(
             text = item.toString(),
             style = (if (isCompact) AvalonTheme.typography.labelSmall.copy(fontSize = 11.sp) else AvalonTheme.typography.uiLabel).copy(
-                color = if (item == selectedItem) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary,
+                color = LocalAvalonContentColor.current,
                 fontWeight = if (item == selectedItem) FontWeight.SemiBold else FontWeight.Medium
             ),
             maxLines = 1,
@@ -90,62 +94,81 @@ fun <T> AvalonSegmentedControl(
     trailingBadge: (@Composable (T) -> Unit)? = null
 ) {
     val colors = AvalonTheme.colors
-    val outerShape = if (isCompact) AvalonTheme.shapes.control else AvalonTheme.shapes.media // 10dp vs 12dp
-    val innerShape = if (isCompact) RoundedCornerShape(8.dp) else AvalonTheme.shapes.segmentThumb // 8dp concentric
-    val containerPadding = if (isCompact) 2.dp else 3.dp
-    val thumbHeight = if (isCompact) 26.dp else 34.dp
-    val horizontalPadding = if (isCompact) 8.dp else 10.dp
+    val outerShape = CircleShape
+    val pillHeight = if (isCompact) 28.dp else 34.dp
+    val horizontalPadding = if (isCompact) 12.dp else 16.dp
 
     Row(
         modifier = modifier
+            .height(pillHeight)
             .clip(outerShape)
             .background(colors.bgSurface)
-            .border(AvalonTheme.elevation.borderWidth, colors.borderSubtle, outerShape)
-            .padding(containerPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+            .border(AvalonTheme.elevation.borderWidth, colors.borderSubtle, outerShape),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        items.forEach { item ->
+        items.forEachIndexed { index, item ->
             val isSelected = item == selectedItem
+            val isFirst = index == 0
+            val isLast = index == items.size - 1
 
-            val segmentBg by animateColorAsState(
-                targetValue = if (isSelected) colors.bgElevated else Color.Transparent,
-                label = "SegmentBg"
-            )
-            val segmentBorder by animateColorAsState(
-                targetValue = if (isSelected) colors.borderStrong.copy(alpha = 0.6f) else Color.Transparent,
-                label = "SegmentBorder"
+            if (index > 0) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(if (isCompact) 14.dp else 18.dp)
+                        .background(colors.borderSubtle.copy(alpha = 0.7f))
+                )
+            }
+
+            val segmentShape = remember(index, items.size) {
+                when {
+                    items.size <= 1 -> CircleShape
+                    isFirst -> RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp, topEnd = 0.dp, bottomEnd = 0.dp)
+                    isLast -> RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 999.dp, bottomEnd = 999.dp)
+                    else -> RectangleShape
+                }
+            }
+
+            val segmentSurface = remember(isSelected, colors) {
+                AvalonSurfaceColors(
+                    default = if (isSelected) colors.bgElevated else Color.Transparent,
+                    hover = if (isSelected) colors.bgElevatedHover else colors.bgElevated,
+                    pressed = if (isSelected) colors.bgElevatedPressed else colors.bgElevatedHover
+                )
+            }
+
+            val contentColor by animateColorAsState(
+                targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
+                animationSpec = tween(120),
+                label = "SegmentContentColor"
             )
 
             Row(
                 modifier = (if (isCompact) Modifier else Modifier.weight(1f))
-                    .height(thumbHeight)
-                    .clip(innerShape)
-                    .background(segmentBg)
-                    .border(AvalonTheme.elevation.borderWidth, segmentBorder, innerShape)
+                    .fillMaxHeight()
+                    .clip(segmentShape)
                     .avalonInteractive(
                         role = AvalonInteractiveRole.Tab,
-                        shape = innerShape,
+                        shape = segmentShape,
                         enabled = enabled,
                         semanticRole = Role.Tab,
-                        surfaceColors = AvalonSurfaceColors(
-                            default = segmentBg,
-                            hover = if (isSelected) colors.bgElevated else colors.bgSurface.copy(alpha = 0.5f)
-                        ),
+                        surfaceColors = segmentSurface,
                         onClick = { if (enabled) onItemSelected(item) }
                     )
                     .padding(horizontal = horizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (leadingIcon != null) {
-                    leadingIcon(item)
-                    Spacer(Modifier.width(6.dp))
-                }
-                itemLabel(item)
-                if (trailingBadge != null) {
-                    Spacer(Modifier.width(6.dp))
-                    trailingBadge(item)
+                CompositionLocalProvider(LocalAvalonContentColor provides contentColor) {
+                    if (leadingIcon != null) {
+                        leadingIcon(item)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    itemLabel(item)
+                    if (trailingBadge != null) {
+                        Spacer(Modifier.width(6.dp))
+                        trailingBadge(item)
+                    }
                 }
             }
         }
@@ -166,7 +189,7 @@ fun <T> AvalonScrollableTabRow(
         BasicText(
             text = item.toString(),
             style = AvalonTheme.typography.uiLabel.copy(
-                color = if (item == selectedItem) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary,
+                color = LocalAvalonContentColor.current,
                 fontWeight = if (item == selectedItem) FontWeight.SemiBold else FontWeight.Medium
             ),
             maxLines = 1,
@@ -194,44 +217,46 @@ fun <T> AvalonScrollableTabRow(
         items.forEach { item ->
             val isSelected = item == selectedItem
 
-            val segmentBg by animateColorAsState(
-                targetValue = if (isSelected) colors.bgElevated else Color.Transparent,
-                label = "ScrollableTabBg"
-            )
-            val segmentBorder by animateColorAsState(
-                targetValue = if (isSelected) colors.borderStrong.copy(alpha = 0.6f) else Color.Transparent,
-                label = "ScrollableTabBorder"
+            val segmentSurface = remember(isSelected, colors) {
+                AvalonSurfaceColors(
+                    default = if (isSelected) colors.bgElevated else Color.Transparent,
+                    hover = if (isSelected) colors.bgElevatedHover else colors.stateLayerHover,
+                    pressed = if (isSelected) colors.bgElevatedPressed else colors.bgElevatedHover
+                )
+            }
+
+            val contentColor by animateColorAsState(
+                targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
+                animationSpec = tween(120),
+                label = "ScrollableTabContentColor"
             )
 
             Row(
                 modifier = Modifier
                     .height(34.dp)
                     .clip(innerShape)
-                    .background(segmentBg)
-                    .border(AvalonTheme.elevation.borderWidth, segmentBorder, innerShape)
                     .avalonInteractive(
                         role = AvalonInteractiveRole.Tab,
                         shape = innerShape,
                         enabled = enabled,
                         semanticRole = Role.Tab,
-                        surfaceColors = AvalonSurfaceColors(
-                            default = segmentBg,
-                            hover = if (isSelected) colors.bgElevated else colors.bgSurface.copy(alpha = 0.5f)
-                        ),
+                        surfaceColors = segmentSurface,
                         onClick = { if (enabled) onItemSelected(item) }
                     )
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (leadingIcon != null) {
-                    leadingIcon(item)
-                    Spacer(Modifier.width(6.dp))
-                }
-                itemLabel(item)
-                if (trailingBadge != null) {
-                    Spacer(Modifier.width(6.dp))
-                    trailingBadge(item)
+                CompositionLocalProvider(LocalAvalonContentColor provides contentColor) {
+                    if (leadingIcon != null) {
+                        leadingIcon(item)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    itemLabel(item)
+                    if (trailingBadge != null) {
+                        Spacer(Modifier.width(6.dp))
+                        trailingBadge(item)
+                    }
                 }
             }
         }

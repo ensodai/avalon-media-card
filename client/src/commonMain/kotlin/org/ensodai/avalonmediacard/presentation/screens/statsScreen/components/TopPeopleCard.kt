@@ -27,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +48,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.jetbrains.compose.resources.stringResource
@@ -172,6 +175,7 @@ private fun PeopleList(
     isDirector: Boolean
 ) {
     val colors = AvalonTheme.colors
+    var hoveredPersonId by remember { mutableStateOf<String?>(null) }
 
     if (people.isEmpty()) {
         val emptyRes = if (isDirector) Res.string.stats_people_empty_directors else Res.string.stats_people_empty_actors
@@ -182,12 +186,20 @@ private fun PeopleList(
             modifier = Modifier.padding(vertical = 12.dp)
         )
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             people.take(5).forEachIndexed { index, person ->
+                val isHovered = hoveredPersonId == person.personId
+                val isAnyHovered = hoveredPersonId != null
+
                 PersonRow(
                     rank = index + 1,
                     person = person,
                     isDirector = isDirector,
+                    isHovered = isHovered,
+                    isAnyHovered = isAnyHovered,
+                    onHoverChange = { hovered ->
+                        hoveredPersonId = if (hovered) person.personId else null
+                    },
                     onClick = { onPersonClicked(person.personId, person.name) }
                 )
             }
@@ -200,44 +212,73 @@ private fun PersonRow(
     rank: Int,
     person: PersonStatDto,
     isDirector: Boolean,
+    isHovered: Boolean,
+    isAnyHovered: Boolean,
+    onHoverChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
-    val isTv = AvalonTheme.isTv
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val isActive = isHovered || isFocused
-
-    val animatedBg by animateColorAsState(
-        if (isActive) colors.bgOverlay else colors.bgElevated
-    )
-    val animatedBorderColor by animateColorAsState(
+    val animatedNameColor by animateColorAsState(
         when {
-            isTv && isFocused -> colors.borderFocus
-            isActive -> colors.borderStrong
-            else -> colors.borderSubtle
+            isHovered -> colors.textPrimary
+            isAnyHovered -> colors.textSecondary.copy(alpha = 0.5f)
+            else -> colors.textPrimary
         }
     )
-    val targetBorderWidth = if (isTv && isFocused) elevation.focusBorderWidth else elevation.borderWidth
+    val animatedRankColor by animateColorAsState(
+        when {
+            isHovered -> colors.textPrimary
+            isAnyHovered -> colors.textSecondary.copy(alpha = 0.5f)
+            rank == 1 -> colors.textPrimary
+            else -> colors.textSecondary
+        }
+    )
+    val animatedCountColor by animateColorAsState(
+        when {
+            isHovered -> colors.textSecondary
+            isAnyHovered -> colors.textSecondary.copy(alpha = 0.4f)
+            else -> colors.textSecondary
+        }
+    )
+    val animatedRatingColor by animateColorAsState(
+        when {
+            isHovered -> colors.accentGold
+            isAnyHovered -> colors.accentGold.copy(alpha = 0.5f)
+            else -> colors.accentGold
+        }
+    )
+
+    val restingColor = remember(colors.bgElevated) { colors.bgElevated.copy(alpha = 0f) }
 
     AvalonSurface(
         onClick = onClick,
+        role = AvalonInteractiveRole.Row,
         shape = shapes.control,
-        color = animatedBg,
-        border = BorderStroke(targetBorderWidth, animatedBorderColor),
-        interactionSource = interactionSource,
+        color = if (isHovered) colors.bgElevated else restingColor,
+        hoverColor = colors.bgElevated,
+        pressedColor = colors.bgElevatedHover,
+        border = null,
         modifier = Modifier
             .fillMaxWidth()
-            .pointerHoverIcon(PointerIcon.Hand)
+            .pointerInput(person.personId) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        when (event.type) {
+                            androidx.compose.ui.input.pointer.PointerEventType.Enter,
+                            androidx.compose.ui.input.pointer.PointerEventType.Move -> onHoverChange(true)
+                            androidx.compose.ui.input.pointer.PointerEventType.Exit -> onHoverChange(false)
+                        }
+                    }
+                }
+            }
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Ранг по Тафти
@@ -246,8 +287,8 @@ private fun PersonRow(
                 style = AvalonTheme.typography.labelMedium.copy(
                     fontFeatureSettings = "tnum"
                 ),
-                fontWeight = FontWeight.Bold,
-                color = if (rank == 1) colors.textPrimary else colors.textSecondary,
+                fontWeight = if (isHovered || rank == 1) FontWeight.Bold else FontWeight.Medium,
+                color = animatedRankColor,
                 modifier = Modifier.width(18.dp)
             )
 
@@ -286,15 +327,15 @@ private fun PersonRow(
                 AvalonText(
                     text = person.name,
                     style = AvalonTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary
+                    fontWeight = if (isHovered) FontWeight.SemiBold else FontWeight.Medium,
+                    color = animatedNameColor
                 )
                 AvalonText(
                     text = formatWatchedWorks(person.watchedCount),
                     style = AvalonTheme.typography.labelSmall.copy(
                         fontFeatureSettings = "tnum"
                     ),
-                    color = colors.textSecondary
+                    color = animatedCountColor
                 )
             }
 
@@ -305,7 +346,7 @@ private fun PersonRow(
                     AvalonIcon(
                         imageVector = Lucide.Star,
                         contentDescription = null,
-                        tint = colors.accentGold,
+                        tint = animatedRatingColor,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -315,7 +356,7 @@ private fun PersonRow(
                             fontFeatureSettings = "tnum"
                         ),
                         fontWeight = FontWeight.Bold,
-                        color = colors.accentGold
+                        color = animatedRatingColor
                     )
                 }
             }

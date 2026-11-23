@@ -200,6 +200,7 @@ fun ActivityHeatmapCard(
                 AvalonSegmentedControl(
                     items = listOf(HeatmapLensMode.VOLUME, HeatmapLensMode.RATINGS),
                     selectedItem = lensMode,
+                    isCompact = true,
                     onItemSelected = { lensMode = it },
                     itemLabel = { mode ->
                         BasicText(
@@ -390,76 +391,117 @@ fun ActivityHeatmapCard(
 
             // 4. Стабильный нижний футер: динамическая инфо-строка слева + фиксированная легенда справа
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Динамическая инфо-строка дня при наведении (без рывков интерфейса)
-                val curHovered = hoveredDay
-                if (curHovered != null && (curHovered.minutes > 0 || curHovered.count > 0)) {
-                    val hours = curHovered.minutes / 60
-                    val mins = curHovered.minutes % 60
-                    val timeStr = if (hours > 0) {
-                        if (mins > 0) "$hours ч $mins мин" else "$hours ч"
-                    } else {
-                        "$mins мин"
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonText(
-                            text = curHovered.date,
-                            style = AvalonTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
-                        )
-                        AvalonText(
-                            text = "·",
-                            style = AvalonTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                        AvalonText(
-                            text = timeStr,
-                            style = AvalonTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = colors.textPrimary
-                        )
-                        if (curHovered.count > 0) {
-                            AvalonText(
-                                text = "(${curHovered.count} ${pluralizeTitles(curHovered.count)})",
-                                style = AvalonTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = 16.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    val curHovered = hoveredDay
+                    if (curHovered != null && (curHovered.minutes > 0 || curHovered.count > 0)) {
+                        val hours = curHovered.minutes / 60
+                        val mins = curHovered.minutes % 60
+                        val timeStr = if (hours > 0) {
+                            if (mins > 0) stringResource(Res.string.stats_day_activity_hours_mins_fmt, hours, mins)
+                            else stringResource(Res.string.stats_day_activity_hours_only_fmt, hours)
+                        } else {
+                            stringResource(Res.string.stats_day_activity_mins_only_fmt, mins)
                         }
-                        if (curHovered.avgRating != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AvalonText(
+                                text = formatHumanDate(curHovered.date),
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textPrimary,
+                                maxLines = 1
+                            )
                             AvalonText(
                                 text = "·",
-                                style = AvalonTheme.typography.bodySmall,
-                                color = colors.textSecondary
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textMuted
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AvalonIcon(
-                                    imageVector = Lucide.Star,
-                                    contentDescription = null,
-                                    tint = colors.accentGold,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
+                            AvalonText(
+                                text = timeStr,
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                color = colors.textPrimary,
+                                maxLines = 1
+                            )
+                            if (curHovered.count > 0) {
                                 AvalonText(
-                                    text = curHovered.avgRating.toString(),
-                                    style = AvalonTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.accentGold
+                                    text = "(${pluralizeTitles(curHovered.count)})",
+                                    style = AvalonTheme.typography.metadata,
+                                    color = colors.textSecondary,
+                                    maxLines = 1
                                 )
                             }
+                            if (curHovered.avgRating != null) {
+                                AvalonText(
+                                    text = "·",
+                                    style = AvalonTheme.typography.metadata,
+                                    color = colors.textMuted
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    AvalonIcon(
+                                        imageVector = Lucide.Star,
+                                        contentDescription = null,
+                                        tint = colors.accentGold,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    AvalonText(
+                                        text = curHovered.avgRating.toString(),
+                                        style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.accentGold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
+                    } else if (curHovered != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            AvalonText(
+                                text = formatHumanDate(curHovered.date),
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textPrimary,
+                                maxLines = 1
+                            )
+                            AvalonText(
+                                text = "·",
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textMuted
+                            )
+                            AvalonText(
+                                text = stringResource(Res.string.stats_heatmap_no_activity),
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textSecondary,
+                                maxLines = 1
+                            )
+                        }
+                    } else {
+                        AvalonText(
+                            text = stringResource(Res.string.stats_heatmap_hint),
+                            style = AvalonTheme.typography.metadata,
+                            color = colors.textSecondary,
+                            maxLines = 1
+                        )
                     }
-                } else {
-                    AvalonText(
-                        text = stringResource(Res.string.stats_heatmap_hint),
-                        style = AvalonTheme.typography.labelSmall,
-                        color = colors.textSecondary.copy(alpha = 0.7f)
-                    )
                 }
 
                 // Фиксированная легенда Тафти (Меньше ... Больше)
@@ -555,13 +597,15 @@ private fun getHeatmapCellColor(
     }
 }
 
+@Composable
 private fun pluralizeTitles(count: Int): String {
     val rem10 = count % 10
     val rem100 = count % 100
-    return when {
-        rem100 in 11..19 -> "тайтлов"
-        rem10 == 1 -> "тайтл"
-        rem10 in 2..4 -> "тайтла"
-        else -> "тайтлов"
+    val word = when {
+        rem100 in 11..19 -> stringResource(Res.string.stats_day_activity_titles_5_more)
+        rem10 == 1 -> stringResource(Res.string.stats_day_activity_titles_1)
+        rem10 in 2..4 -> stringResource(Res.string.stats_day_activity_titles_2_4)
+        else -> stringResource(Res.string.stats_day_activity_titles_5_more)
     }
+    return "$count $word"
 }

@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.statsScreen.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -358,44 +360,32 @@ private fun KpiPill(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
-    val isTv = AvalonTheme.isTv
+    val isInteractive = onClick != null
 
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val isInteractive = onClick != null
-    val isActive = isInteractive && (isHovered || isFocused)
+    val isItemActive = isSelected || (isInteractive && isHovered)
 
-    val animatedBg by animateColorAsState(
-        when {
-            isSelected -> colors.bgOverlay
-            isActive -> colors.bgElevated.copy(alpha = 0.9f)
-            else -> colors.bgElevated
-        }
-    )
-    val animatedBorderColor by animateColorAsState(
-        when {
-            isTv && isFocused -> colors.borderFocus
-            isSelected -> colors.borderStrong
-            isActive -> colors.borderStrong.copy(alpha = 0.6f)
-            else -> colors.borderSubtle
-        }
-    )
-    val targetBorderWidth = if (isTv && isFocused) elevation.focusBorderWidth else elevation.borderWidth
+    val targetBg = if (isItemActive) colors.bgOverlay else colors.bgElevated
+    val targetContentColor = if (isItemActive) colors.textPrimary else colors.textSecondary
 
-    val animatedIconColor by animateColorAsState(
-        if (isSelected || isActive) colors.textPrimary else colors.textSecondary
+    val animatedContentColor by animateColorAsState(
+        targetValue = targetContentColor,
+        animationSpec = tween(120),
+        label = "kpi_content_color"
     )
 
     AvalonSurface(
         onClick = onClick,
         enabled = isInteractive,
-        modifier = modifier.pointerHoverIcon(if (isInteractive) PointerIcon.Hand else PointerIcon.Default),
+        role = AvalonInteractiveRole.Card,
+        modifier = modifier,
         interactionSource = interactionSource,
         shape = shapes.control,
-        color = animatedBg,
-        border = BorderStroke(targetBorderWidth, animatedBorderColor)
+        color = targetBg,
+        hoverColor = colors.bgOverlay,
+        pressedColor = colors.bgElevatedPressed,
+        border = null
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -404,7 +394,7 @@ private fun KpiPill(
             AvalonIcon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = animatedIconColor,
+                tint = animatedContentColor,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -417,7 +407,7 @@ private fun KpiPill(
             AvalonText(
                 text = label,
                 style = AvalonTheme.typography.metadata,
-                color = if (isSelected || isActive) colors.textPrimary else colors.textSecondary
+                color = animatedContentColor
             )
         }
     }
@@ -570,33 +560,29 @@ private fun StatusTag(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
-    val isTv = AvalonTheme.isTv
 
     val currentHovered by rememberUpdatedState(hoveredCategory)
     val isHovered = hoveredCategory == category
     val isAnyHovered = hoveredCategory != null
 
-    val animatedBg by animateColorAsState(
-        if (isHovered) colors.bgOverlay else colors.bgElevated
-    )
-    val animatedBorderColor by animateColorAsState(
-        when {
-            isTv && isHovered -> colors.borderFocus
-            isHovered -> colors.borderStrong
-            else -> colors.borderSubtle
-        }
-    )
-    val targetBorderWidth = if (isTv && isHovered) elevation.focusBorderWidth else elevation.borderWidth
+    val restingColor = remember(colors.bgElevated) { colors.bgElevated.copy(alpha = 0f) }
 
     val animatedDotSize by animateDpAsState(
         if (isHovered) 8.dp else 6.dp
     )
     val animatedLabelColor by animateColorAsState(
-        if (isHovered) colors.textPrimary else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.5f) else colors.textSecondary
+        when {
+            isHovered -> colors.textPrimary
+            isAnyHovered -> colors.textSecondary.copy(alpha = 0.5f)
+            else -> colors.textPrimary
+        }
     )
     val animatedCountColor by animateColorAsState(
-        if (isHovered) colors.textPrimary else if (isAnyHovered) colors.textPrimary.copy(alpha = 0.5f) else colors.textPrimary
+        when {
+            isHovered -> colors.textPrimary
+            isAnyHovered -> colors.textPrimary.copy(alpha = 0.5f)
+            else -> colors.textPrimary
+        }
     )
     val animatedDotAlpha by animateFloatAsState(
         if (isHovered) 1.0f else if (isAnyHovered) 0.4f else 1.0f
@@ -604,6 +590,7 @@ private fun StatusTag(
 
     AvalonSurface(
         onClick = onClick,
+        role = AvalonInteractiveRole.Row,
         modifier = modifier
             .pointerHoverIcon(PointerIcon.Hand)
             .pointerInput(category) {
@@ -620,8 +607,10 @@ private fun StatusTag(
                 }
             },
         shape = shapes.control,
-        color = animatedBg,
-        border = BorderStroke(targetBorderWidth, animatedBorderColor)
+        color = if (isHovered) colors.bgElevated else restingColor,
+        hoverColor = colors.bgElevated,
+        pressedColor = colors.bgElevatedHover,
+        border = null
     ) {
         Row(
             modifier = Modifier

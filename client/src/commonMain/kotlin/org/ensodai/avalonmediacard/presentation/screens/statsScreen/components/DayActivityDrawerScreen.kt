@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.statsScreen.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -66,7 +70,8 @@ class DayActivityDrawerScreen(
 ) : TvDrawerScreen {
 
     override val key: String = "day_activity_$date"
-    override val title: String = date
+    override val title: String = formatHumanDate(date)
+    override val subtitle: String? = "Хроника активности"
     override val icon: ImageVector = Lucide.Calendar
 
     @Composable
@@ -170,6 +175,7 @@ class DayActivityDrawerScreen(
         }
     }
 }
+}
 
 @Composable
 private fun DaySummaryCard(
@@ -181,9 +187,10 @@ private fun DaySummaryCard(
     val hours = activity.totalMinutes / 60
     val minutes = activity.totalMinutes % 60
     val timeFormatted = if (hours > 0) {
-        if (minutes > 0) "$hours ч $minutes мин" else "$hours ч"
+        if (minutes > 0) stringResource(Res.string.stats_day_activity_hours_mins_fmt, hours, minutes)
+        else stringResource(Res.string.stats_day_activity_hours_only_fmt, hours)
     } else {
-        "$minutes мин"
+        stringResource(Res.string.stats_day_activity_mins_only_fmt, minutes)
     }
 
     AvalonSurface(
@@ -195,11 +202,11 @@ private fun DaySummaryCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AvalonText(
                     text = timeFormatted,
                     style = AvalonTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
@@ -207,40 +214,33 @@ private fun DaySummaryCard(
                     color = colors.textPrimary
                 )
                 AvalonText(
-                    text = "${activity.items.size} ${pluralizeTitles(activity.items.size)}",
-                    style = AvalonTheme.typography.bodySmall,
+                    text = pluralizeTitles(activity.items.size),
+                    style = AvalonTheme.typography.metadata,
                     color = colors.textSecondary
                 )
             }
 
             if (activity.averageRating != null) {
-                AvalonSurface(
-                    shape = shapes.control,
-                    color = colors.bgSurface
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Star,
-                            contentDescription = null,
-                            tint = colors.accentGold,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        AvalonText(
-                            text = activity.averageRating.toString(),
-                            style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = colors.accentGold
-                        )
-                    }
+                    AvalonIcon(
+                        imageVector = Lucide.Star,
+                        contentDescription = null,
+                        tint = colors.accentGold,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    AvalonText(
+                        text = activity.averageRating.toString(),
+                        style = AvalonTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = colors.accentGold
+                    )
                 }
             }
         }
     }
-}
 }
 
 @Composable
@@ -250,49 +250,53 @@ private fun DayActivityItemCard(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
+    val posterShape = remember { RoundedCornerShape(8.dp) }
 
     AvalonSurface(
         onClick = onClick,
+        role = AvalonInteractiveRole.Row,
         shape = shapes.control,
         color = colors.bgElevated,
+        hoverColor = colors.bgElevatedHover,
+        pressedColor = colors.bgElevatedPressed,
         border = BorderStroke(1.dp, colors.borderSubtle),
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerHoverIcon(PointerIcon.Hand)
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Постер
+            // Постер с оптическим контуром mediaHairline
             Box(
                 modifier = Modifier
-                    .size(width = 50.dp, height = 75.dp)
+                    .size(width = 52.dp, height = 78.dp)
+                    .clip(posterShape)
+                    .border(1.dp, colors.mediaHairline, posterShape)
             ) {
                 ShimmerImage(
                     model = item.posterUrl,
                     contentDescription = item.title,
-                    shape = shapes.media,
+                    shape = posterShape,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             // Текстовая информация
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 AvalonText(
                     text = item.title,
                     style = AvalonTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
@@ -305,68 +309,78 @@ private fun DayActivityItemCard(
                     }
                     AvalonText(
                         text = epText,
-                        style = AvalonTheme.typography.labelSmall,
+                        style = AvalonTheme.typography.metadata,
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // Статус и время просмотра
+                // Статус и время просмотра + рейтинг справа
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (item.isCompleted) {
-                        AvalonIcon(
-                            imageVector = Lucide.Check,
-                            contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        AvalonText(
-                            text = stringResource(Res.string.stats_day_activity_completed),
-                            style = AvalonTheme.typography.labelSmall,
-                            color = colors.textSecondary
-                        )
-                    } else {
-                        AvalonIcon(
-                            imageVector = Lucide.Clock,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        val watchedStr = if (item.durationMinutes > 0) {
-                            stringResource(
-                                Res.string.stats_day_activity_progress_fmt,
-                                item.watchedMinutes,
-                                item.durationMinutes
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            AvalonIcon(
+                                imageVector = Lucide.Check,
+                                contentDescription = null,
+                                tint = colors.statusLive,
+                                modifier = Modifier.size(13.dp)
                             )
-                        } else {
-                            "${item.watchedMinutes} мин"
+                            AvalonText(
+                                text = stringResource(Res.string.stats_day_activity_completed),
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textSecondary
+                            )
                         }
-                        AvalonText(
-                            text = watchedStr,
-                            style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = colors.textSecondary
-                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            AvalonIcon(
+                                imageVector = Lucide.Clock,
+                                contentDescription = null,
+                                tint = colors.statusWarn,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            val watchedStr = if (item.durationMinutes > 0) {
+                                stringResource(
+                                    Res.string.stats_day_activity_progress_fmt,
+                                    item.watchedMinutes,
+                                    item.durationMinutes
+                                )
+                            } else {
+                                stringResource(Res.string.stats_day_activity_mins_only_fmt, item.watchedMinutes)
+                            }
+                            AvalonText(
+                                text = watchedStr,
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+                                color = colors.textSecondary
+                            )
+                        }
                     }
 
                     if (item.userRating != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.weight(1f))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             AvalonIcon(
                                 imageVector = Lucide.Star,
                                 contentDescription = null,
                                 tint = colors.accentGold,
-                                modifier = Modifier.size(11.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                             AvalonText(
                                 text = item.userRating.toString(),
-                                style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Bold,
                                 color = colors.accentGold
                             )
@@ -378,13 +392,40 @@ private fun DayActivityItemCard(
     }
 }
 
+internal fun formatHumanDate(dateStr: String): String {
+    val parts = dateStr.split("-")
+    if (parts.size != 3) return dateStr
+    val year = parts[0]
+    val month = parts[1].toIntOrNull() ?: return dateStr
+    val day = parts[2].toIntOrNull() ?: return dateStr
+
+    val monthName = when (month) {
+        1 -> "января"
+        2 -> "февраля"
+        3 -> "марта"
+        4 -> "апреля"
+        5 -> "мая"
+        6 -> "июня"
+        7 -> "июля"
+        8 -> "августа"
+        9 -> "сентября"
+        10 -> "октября"
+        11 -> "ноября"
+        12 -> "декабря"
+        else -> return dateStr
+    }
+    return "$day $monthName $year"
+}
+
+@Composable
 private fun pluralizeTitles(count: Int): String {
     val rem10 = count % 10
     val rem100 = count % 100
-    return when {
-        rem100 in 11..19 -> "тайтлов"
-        rem10 == 1 -> "тайтл"
-        rem10 in 2..4 -> "тайтла"
-        else -> "тайтлов"
+    val word = when {
+        rem100 in 11..19 -> stringResource(Res.string.stats_day_activity_titles_5_more)
+        rem10 == 1 -> stringResource(Res.string.stats_day_activity_titles_1)
+        rem10 in 2..4 -> stringResource(Res.string.stats_day_activity_titles_2_4)
+        else -> stringResource(Res.string.stats_day_activity_titles_5_more)
     }
+    return "$count $word"
 }

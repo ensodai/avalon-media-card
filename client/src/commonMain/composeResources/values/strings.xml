@@ -577,16 +577,24 @@
     <string name="stats_hero_time_mins_fmt">%1$d min</string>
 
     <!-- Stats: Time Milestones -->
+    <string name="stats_milestones_dialog_title">Screen Milestones Scale</string>
+    <string name="stats_milestones_dialog_desc">Each milestone marks the scale of watched content and compares it with historical expeditions and human records.</string>
+    <string name="stats_milestones_dialog_current_badge">Current</string>
+    <string name="stats_milestones_dialog_dismiss">Got it</string>
     <string name="stats_milestone_first_steps_title">First Steps of a Cinephile</string>
     <string name="stats_milestone_first_steps_desc">A great start for a personal collection of impressions</string>
     <string name="stats_milestone_lotr_title">The Lord of the Rings Marathon</string>
     <string name="stats_milestone_lotr_desc">Equivalent to %1$d complete viewings of the trilogy in extended edition</string>
+    <string name="stats_milestone_lotr_step_desc">Lord of the Rings trilogy marathon (12 hours)</string>
     <string name="stats_milestone_apollo_title">Flight to the Moon</string>
     <string name="stats_milestone_apollo_desc">Comparable to the Apollo-11 mission flight time to the Moon (72 hours)</string>
+    <string name="stats_milestone_apollo_step_desc">Apollo-11 expedition to the Moon (72 hours)</string>
     <string name="stats_milestone_orbital_title">Orbital Mission</string>
     <string name="stats_milestone_orbital_desc">Comparable to weeks of astronaut research duty on the ISS</string>
+    <string name="stats_milestone_orbital_step_desc">Orbital mission on the International Space Station (150 hours)</string>
     <string name="stats_milestone_archivist_title">Cinematic Archivist</string>
     <string name="stats_milestone_archivist_desc">A total of %1$d days of pure screen time in film history</string>
+    <string name="stats_milestone_archivist_step_desc">Gosfilmofond archivist (300+ hours of cinema)</string>
 
     <!-- Stats: Archetypes -->
     <string name="stats_archetype_badge">Your Cine Archetype</string>
@@ -707,8 +715,28 @@
 
     <!-- Stats: Day Activity Drawer -->
     <string name="stats_day_activity_title">Day Activity</string>
+    <string name="stats_day_activity_subtitle">Activity Chronicle</string>
     <string name="stats_day_activity_empty">No watched media recorded for this day</string>
     <string name="stats_day_activity_completed">Watched completely</string>
     <string name="stats_day_activity_progress_fmt">Progress: %1$d of %2$d min</string>
     <string name="stats_day_activity_ep_fmt">Season %1$d, Episode %2$d</string>
+    <string name="stats_day_activity_hours_mins_fmt">%1$d h %2$d min</string>
+    <string name="stats_day_activity_hours_only_fmt">%1$d h</string>
+    <string name="stats_day_activity_mins_only_fmt">%1$d min</string>
+    <string name="stats_day_activity_titles_fmt">%1$d titles</string>
+    <string name="stats_day_activity_titles_1">title</string>
+    <string name="stats_day_activity_titles_2_4">titles</string>
+    <string name="stats_day_activity_titles_5_more">titles</string>
+    <string name="stats_month_gen_1">January</string>
+    <string name="stats_month_gen_2">February</string>
+    <string name="stats_month_gen_3">March</string>
+    <string name="stats_month_gen_4">April</string>
+    <string name="stats_month_gen_5">May</string>
+    <string name="stats_month_gen_6">June</string>
+    <string name="stats_month_gen_7">July</string>
+    <string name="stats_month_gen_8">August</string>
+    <string name="stats_month_gen_9">September</string>
+    <string name="stats_month_gen_10">October</string>
+    <string name="stats_month_gen_11">November</string>
+    <string name="stats_month_gen_12">December</string>
 </resources>

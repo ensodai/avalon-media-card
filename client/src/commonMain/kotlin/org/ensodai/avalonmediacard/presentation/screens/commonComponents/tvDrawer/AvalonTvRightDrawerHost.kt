@@ -11,7 +11,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -272,6 +277,22 @@ fun AvalonTvRightDrawerHost(
                                                             style = AvalonTheme.typography.metadata,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+
+                                                if (!AvalonTheme.isTv) {
+                                                    AvalonIconButton(
+                                                        onClick = { safeDismiss() },
+                                                        contentDescription = "Close",
+                                                        size = AvalonButtonSize.Compact,
+                                                        variant = AvalonButtonVariant.Ghost
+                                                    ) {
+                                                        AvalonIcon(
+                                                            imageVector = Lucide.X,
+                                                            contentDescription = null,
+                                                            tint = AvalonTheme.colors.textSecondary,
+                                                            modifier = Modifier.size(18.dp)
                                                         )
                                                     }
                                                 }

@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.statsScreen.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +19,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonBentoCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -195,10 +195,8 @@ private fun GenreRow(
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
     val currentHovered by rememberUpdatedState(hoveredGenreId)
+    val restingColor = remember(colors.bgElevated) { colors.bgElevated.copy(alpha = 0f) }
 
-    val animatedBg by animateColorAsState(
-        if (isHovered) colors.bgElevated else Color.Transparent
-    )
     val animatedNameColor by animateColorAsState(
         if (isHovered) colors.textPrimary
         else if (isAnyHovered) colors.textSecondary.copy(alpha = 0.5f)
@@ -225,14 +223,15 @@ private fun GenreRow(
         else if (isLeader) colors.chartBarPeak
         else colors.chartBarDefault
     )
-    val animatedBarHeight by animateDpAsState(
-        if (isHovered) 6.dp else 5.dp
-    )
 
     AvalonSurface(
         onClick = onClick,
+        role = AvalonInteractiveRole.Row,
         shape = shapes.control,
-        color = animatedBg,
+        color = if (isHovered) colors.bgElevated else restingColor,
+        hoverColor = colors.bgElevated,
+        pressedColor = colors.bgElevatedHover,
+        border = null,
         modifier = Modifier
             .fillMaxWidth()
             .pointerHoverIcon(PointerIcon.Hand)
@@ -293,7 +292,7 @@ private fun GenreRow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(animatedBarHeight)
+                    .height(5.dp)
                     .clip(shapes.micro)
                     .background(animatedTrackColor)
             ) {

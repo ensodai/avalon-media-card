@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.designsystem.interaction
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -72,6 +73,8 @@ enum class AvalonInteractiveRole(
     PrimaryCta(tvScale = 1.06f),
     NavItem(tvScale = 1.04f),
     Tab(tvScale = 1.04f),
+    Card(tvScale = 1.04f),
+    Row(tvScale = 1.02f),
     MediaWide(tvScale = 1.06f, isMediaCard = true),
     MediaPoster(tvScale = 1.08f, isMediaCard = true)
 }
@@ -158,6 +161,8 @@ fun Modifier.avalonInteractive(
     enabled: Boolean = true,
     semanticRole: Role? = null,
     surfaceColors: AvalonSurfaceColors = AvalonSurfaceColors(),
+    baseBorder: BorderStroke? = null,
+    interactionSource: MutableInteractionSource? = null,
     onStateChange: ((isActive: Boolean) -> Unit)? = null
 ): Modifier = composed {
     val density = LocalDensity.current
@@ -170,9 +175,9 @@ fun Modifier.avalonInteractive(
     var isHovered by remember { mutableStateOf(false) }
     var tvPressed by remember { mutableStateOf(false) }
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isItemPressed by interactionSource.collectIsPressedAsState()
-    val isItemHovered by interactionSource.collectIsHoveredAsState()
+    val effectiveInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
+    val isItemPressed by effectiveInteractionSource.collectIsPressedAsState()
+    val isItemHovered by effectiveInteractionSource.collectIsHoveredAsState()
 
     val modality = if (isTv) AvalonInputModality.TvDpad else modalityState.modality
 
@@ -204,16 +209,16 @@ fun Modifier.avalonInteractive(
         isPressed && modality == AvalonInputModality.TvDpad -> 0.96f
         isPressed -> 0.98f
         isTvActive -> role.tvScale
-        isMouseHovered && !role.isMediaCard -> 1.01f
-        isMouseHovered && role.isMediaCard -> 1.02f
         else -> 1.0f
     }
 
-    // Tonal Surface Elevation: on Web/Mouse we don't draw border, we elevate background!
+    // Tonal Surface Elevation: on Web/Mouse we elevate background, borders only on Media cards or when baseBorder specified
     val targetBorderWidth: Dp = when {
         isTvActive -> elevation.focusBorderWidth // 2.dp White on TV
         isKeyboardFocused -> elevation.focusBorderWidth // 2.dp White on Keyboard
-        isMouseHovered && role.isMediaCard -> elevation.borderWidth // Hairline border on media
+        isMouseHovered && role.isMediaCard -> elevation.borderWidth // Hairline border on media cards
+        isMouseHovered && baseBorder != null -> baseBorder.width
+        baseBorder != null -> baseBorder.width
         else -> 0.dp
     }
 
@@ -221,19 +226,39 @@ fun Modifier.avalonInteractive(
         isTvActive -> colors.borderFocus
         isKeyboardFocused -> colors.borderFocus
         isMouseHovered && role.isMediaCard -> colors.borderStrong
+        isMouseHovered && baseBorder != null -> colors.borderStrong
+        baseBorder != null -> colors.borderSubtle
         else -> Color.Transparent
+    }
+
+    val targetHoverBg = when {
+        surfaceColors.hover != Color.Unspecified -> surfaceColors.hover
+        role == AvalonInteractiveRole.Row -> colors.bgElevated
+        role == AvalonInteractiveRole.Card -> colors.bgOverlay
+        else -> colors.stateLayerHover
+    }
+
+    // Protect against non-premultiplied sRGB interpolation artifact where interpolating to Color.Transparent
+    // (which has RGB = 0, 0, 0) dips into dark black before fading out.
+    // When resting color is transparent, use the hover color with alpha = 0 so RGB remains identical!
+    val effectiveDefaultBg = when {
+        surfaceColors.default == Color.Transparent || surfaceColors.default == Color.Unspecified -> {
+            targetHoverBg.copy(alpha = 0f)
+        }
+        surfaceColors.default.alpha == 0f -> {
+            targetHoverBg.copy(alpha = 0f)
+        }
+        else -> surfaceColors.default
     }
 
     val targetBgColor: Color = when {
         isPressed -> {
             if (surfaceColors.pressed != Color.Unspecified) surfaceColors.pressed
-            else colors.stateLayerPressed
+            else if (isMouseHovered) targetHoverBg
+            else effectiveDefaultBg
         }
-        isMouseHovered -> {
-            if (surfaceColors.hover != Color.Unspecified) surfaceColors.hover
-            else colors.stateLayerHover
-        }
-        else -> surfaceColors.default
+        isMouseHovered -> targetHoverBg
+        else -> effectiveDefaultBg
     }
 
     val scale by animateFloatAsState(
@@ -291,7 +316,7 @@ fun Modifier.avalonInteractive(
         .then(
             if (enabled && onClick != null) {
                 Modifier.clickable(
-                    interactionSource = interactionSource,
+                    interactionSource = effectiveInteractionSource,
                     indication = null,
                     enabled = true,
                     role = semanticRole,
@@ -300,7 +325,7 @@ fun Modifier.avalonInteractive(
             } else Modifier
         )
         .hoverable(
-            interactionSource = interactionSource,
+            interactionSource = effectiveInteractionSource,
             enabled = enabled
         )
         .focusProperties { canFocus = enabled }

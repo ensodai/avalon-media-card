@@ -65,7 +65,7 @@ data class AvalonColors(
     val mediaHairline: Color,         // white@10% — optical inner contour for posters
     val mediaRestingVeil: Color,      // black@6% — resting darkening veil on media
     val stateLayerHover: Color,       // white@6% — hover elevation for ghost controls
-    val stateLayerPressed: Color,     // white@10% — press feedback
+    val stateLayerPressed: Color,     // black@10% — subtle darkening on press per DESIGN.md Section 5.2
     val textPrimary: Color,           // #F2F2F4 — titles, headlines, primary button text
     val textBody: Color,              // #D0D0D8 — multi-line synopses (APCA Lc -78)
     val textSecondary: Color,         // #9C9CA6 — metadata, subtitles, secondary labels
@@ -115,7 +115,7 @@ val ObsidianCinemaDarkColors = AvalonColors(
     mediaHairline = AvalonPalette.White.copy(alpha = 0.10f),
     mediaRestingVeil = AvalonPalette.PureBlack.copy(alpha = 0.06f),
     stateLayerHover = AvalonPalette.White.copy(alpha = 0.06f),
-    stateLayerPressed = AvalonPalette.White.copy(alpha = 0.10f),
+    stateLayerPressed = AvalonPalette.PureBlack.copy(alpha = 0.10f),
     textPrimary = AvalonPalette.Porcelain100,
     textBody = AvalonPalette.Porcelain200,
     textSecondary = AvalonPalette.Zinc400,

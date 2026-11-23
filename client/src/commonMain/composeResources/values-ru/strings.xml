@@ -577,16 +577,24 @@
     <string name="stats_hero_time_mins_fmt">%1$d мин</string>
 
     <!-- Stats: Time Milestones -->
+    <string name="stats_milestones_dialog_title">Шкала экранных вех</string>
+    <string name="stats_milestones_dialog_desc">Каждая веха отмечает масштаб просмотренного контента и сопоставляет его с историческими экспедициями и рекордами человечества.</string>
+    <string name="stats_milestones_dialog_current_badge">Текущий</string>
+    <string name="stats_milestones_dialog_dismiss">Понятно</string>
     <string name="stats_milestone_first_steps_title">Первые шаги синефила</string>
     <string name="stats_milestone_first_steps_desc">Отличное начало для персональной коллекции впечатлений</string>
     <string name="stats_milestone_lotr_title">Марафон «Властелина Колец»</string>
     <string name="stats_milestone_lotr_desc">Эквивалентно %1$d полным просмотрам трилогии в режиссёрской версии</string>
+    <string name="stats_milestone_lotr_step_desc">Марафон кинотрилогии «Властелин колец» (12 часов)</string>
     <string name="stats_milestone_apollo_title">Полёт на Луну</string>
     <string name="stats_milestone_apollo_desc">Сравнимо со временем полёта экспедиции Apollo-11 до Луны (72 часа)</string>
+    <string name="stats_milestone_apollo_step_desc">Экспедиция Apollo-11 на Луну (72 часа)</string>
     <string name="stats_milestone_orbital_title">Орбитальная миссия</string>
     <string name="stats_milestone_orbital_desc">Сравнимо с неделями исследовательской вахты космонавтов на МКС</string>
+    <string name="stats_milestone_orbital_step_desc">Орбитальная миссия на Международной космической станции (150 часов)</string>
     <string name="stats_milestone_archivist_title">Кинематографический Архивариус</string>
     <string name="stats_milestone_archivist_desc">Целых %1$d суток чистого экранного времени в истории кино</string>
+    <string name="stats_milestone_archivist_step_desc">Архивариус Госфильмофонда (300+ часов киномании)</string>
 
     <!-- Stats: Archetypes -->
     <string name="stats_archetype_badge">Ваш киноархетип</string>
@@ -707,8 +715,27 @@
 
     <!-- Stats: Day Activity Drawer -->
     <string name="stats_day_activity_title">Хроника дня</string>
+    <string name="stats_day_activity_subtitle">Хроника активности</string>
     <string name="stats_day_activity_empty">В этот день не зафиксировано просмотров</string>
     <string name="stats_day_activity_completed">Посмотрено целиком</string>
     <string name="stats_day_activity_progress_fmt">Прогресс: %1$d из %2$d мин</string>
     <string name="stats_day_activity_ep_fmt">Сезон %1$d, Серия %2$d</string>
+    <string name="stats_day_activity_hours_mins_fmt">%1$d ч %2$d мин</string>
+    <string name="stats_day_activity_hours_only_fmt">%1$d ч</string>
+    <string name="stats_day_activity_mins_only_fmt">%1$d мин</string>
+    <string name="stats_day_activity_titles_1">тайтл</string>
+    <string name="stats_day_activity_titles_2_4">тайтла</string>
+    <string name="stats_day_activity_titles_5_more">тайтлов</string>
+    <string name="stats_month_gen_1">января</string>
+    <string name="stats_month_gen_2">февраля</string>
+    <string name="stats_month_gen_3">марта</string>
+    <string name="stats_month_gen_4">апреля</string>
+    <string name="stats_month_gen_5">мая</string>
+    <string name="stats_month_gen_6">июня</string>
+    <string name="stats_month_gen_7">июля</string>
+    <string name="stats_month_gen_8">августа</string>
+    <string name="stats_month_gen_9">сентября</string>
+    <string name="stats_month_gen_10">октября</string>
+    <string name="stats_month_gen_11">ноября</string>
+    <string name="stats_month_gen_12">декабря</string>
 </resources>

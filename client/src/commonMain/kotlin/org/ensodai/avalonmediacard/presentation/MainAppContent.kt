@@ -159,7 +159,7 @@ fun MainAppContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 104.dp, top = 8.dp, end = 24.dp, bottom = 0.dp)
+                        .padding(start = 88.dp, top = 8.dp, end = 24.dp, bottom = 0.dp)
                         .focusDomain(domainRequester = contentFocusRequester),
                     contentAlignment = Alignment.TopStart
                 ) {

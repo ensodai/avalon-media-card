@@ -1,9 +1,20 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,14 +22,29 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.*
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
@@ -27,31 +53,17 @@ import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.data.selectAndUploadPlugin
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonPopupAnchorSide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenuItem
-import org.ensodai.avalonmediacard.designsystem.components.AvalonPopupAnchorSide
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSideAnchorPopupPositionProvider
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerEffect
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.AvalonTvDrawerItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.text.style.TextOverflow
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
-import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.ExperimentalComposeUiApi
-import avalonmediacard.client.generated.resources.*
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSideAnchorPopupPositionProvider
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.AvalonTvDrawerItem
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerEffect
 import org.jetbrains.compose.resources.stringResource
 
 private val logger = AppLogging.logger("Sidebar")
@@ -76,7 +88,24 @@ fun Sidebar(
 ) {
     val outlineColor = AvalonTheme.colors.borderSubtle
     var isProfileMenuExpanded by remember { mutableStateOf(false) }
+    var isListsExpanded by remember { mutableStateOf(false) }
     val selectedItemFocusRequester = remember { FocusRequester() }
+
+    val mainItems = remember(sidebarItems) {
+        sidebarItems.filter { it.group == 0 && it.type != SidebarItemType.DIVIDER }
+    }
+    val primaryCollections = remember(sidebarItems) {
+        sidebarItems.filter { it.group != 0 && !it.itemId.startsWith("custom_list_") && it.group < 2 && it.type != SidebarItemType.DIVIDER }
+    }
+    val customLists = remember(sidebarItems) {
+        sidebarItems.filter { (it.group >= 2 || it.itemId.startsWith("custom_list_")) && it.type != SidebarItemType.DIVIDER }
+    }
+
+    LaunchedEffect(selectedItem?.itemId) {
+        if (customLists.any { it.itemId == selectedItem?.itemId }) {
+            isListsExpanded = true
+        }
+    }
 
     val deviceTarget = LocalDeviceTarget.current
     var hasFocus by remember { mutableStateOf(false) }
@@ -87,7 +116,7 @@ fun Sidebar(
         onExpandedChange(isExpanded)
     }
 
-    val width by animateDpAsState(targetValue = if (isExpanded) 260.dp else 80.dp, label = "sidebarWidth")
+    val width by animateDpAsState(targetValue = if (isExpanded) 248.dp else 64.dp, label = "sidebarWidth")
     val contentAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "contentAlpha")
 
     val focusManager = LocalFocusManager.current
@@ -133,7 +162,7 @@ fun Sidebar(
                     strokeWidth = strokeWidth
                 )
             }
-            .padding(16.dp)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
     ) {
         // Scrollable Menu
         LazyColumn(
@@ -141,7 +170,7 @@ fun Sidebar(
                 .weight(1f)
                 .fillMaxWidth()
                 .focusRestorer(selectedItemFocusRequester),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             item {
                 Box {
@@ -294,10 +323,8 @@ fun Sidebar(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
             }
-            val mainItems = sidebarItems.filter { it.group == 0 }
-            val collectionItems = sidebarItems.filter { it.group != 0 }
 
-            items(mainItems) { item ->
+            items(mainItems, key = { it.itemId }) { item ->
                 val isSelected = selectedItem?.itemId == item.itemId
                 SidebarMenuItem(
                     item = item,
@@ -309,10 +336,17 @@ fun Sidebar(
                 )
             }
 
+            if (primaryCollections.isNotEmpty() || customLists.isNotEmpty()) {
+                item {
+                    AvalonDivider(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        color = AvalonTheme.colors.borderSubtle
+                    )
+                }
+            }
 
-
-            if (collectionItems.isNotEmpty()) {
-                items(collectionItems) { item ->
+            if (primaryCollections.isNotEmpty()) {
+                items(primaryCollections, key = { it.itemId }) { item ->
                     val isSelected = selectedItem?.itemId == item.itemId
                     SidebarMenuItem(
                         item = item,
@@ -322,6 +356,42 @@ fun Sidebar(
                         isExpanded = isExpanded,
                         modifier = if (isSelected) Modifier.focusRequester(selectedItemFocusRequester) else Modifier
                     )
+                }
+            }
+
+            if (customLists.isNotEmpty()) {
+                item {
+                    SidebarCustomListsToggle(
+                        isListsExpanded = isListsExpanded,
+                        count = customLists.size,
+                        isSidebarExpanded = isExpanded,
+                        onClick = { isListsExpanded = !isListsExpanded }
+                    )
+                }
+
+                item {
+                    AnimatedVisibility(
+                        visible = isListsExpanded,
+                        enter = expandVertically(animationSpec = tween(200)) + fadeIn(animationSpec = tween(150)),
+                        exit = shrinkVertically(animationSpec = tween(200)) + fadeOut(animationSpec = tween(150))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            customLists.forEach { item ->
+                                val isSelected = selectedItem?.itemId == item.itemId
+                                SidebarMenuItem(
+                                    item = item,
+                                    isSelected = isSelected,
+                                    onSelected = onSelected,
+                                    isMainGroup = false,
+                                    isExpanded = isExpanded,
+                                    modifier = if (isSelected) Modifier.focusRequester(selectedItemFocusRequester) else Modifier
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -380,22 +450,47 @@ fun SidebarMenuItem(
         "bell" -> Lucide.Bell
         "users" -> Lucide.Users
         "stats", "chart" -> Lucide.ChartColumn
-        else -> if (isMainGroup) Lucide.LayoutGrid else Lucide.Hash
+        else -> if (isMainGroup) Lucide.LayoutGrid else Lucide.List
     }
-
-    val contentColor = if (isSelected) AvalonTheme.colors.textPrimary
-    else AvalonTheme.colors.textSecondary
 
     val isTv = LocalDeviceTarget.current.isTv
     val focusManager = LocalFocusManager.current
     val contentFocusRequester = LocalContentFocusRequester.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    var isFocused by remember { mutableStateOf(false) }
+
+    val contentColor = when {
+        isSelected -> AvalonTheme.colors.textPrimary
+        isHovered || isFocused -> AvalonTheme.colors.textPrimary
+        else -> AvalonTheme.colors.textSecondary
+    }
+
+    val height = if (isMainGroup) 42.dp else 38.dp
+    val iconSize = if (isMainGroup) 20.dp else 18.dp
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.02f, 
-                shape = RoundedCornerShape(8.dp),
-                focusEnabled = !isTv || isExpanded || isSelected,
+            .height(height)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    isSelected -> AvalonTheme.colors.bgElevated
+                    isHovered -> AvalonTheme.colors.stateLayerHover
+                    else -> Color.Transparent
+                }
+            )
+            .then(
+                if (isTv && isFocused) Modifier.border(2.dp, AvalonTheme.colors.borderFocus, RoundedCornerShape(8.dp))
+                else Modifier
+            )
+            .hoverable(interactionSource)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .onFocusChanged { isFocused = it.isFocused }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
                 onClick = { 
                     onSelected(item)
                     val moved = focusManager.moveFocus(FocusDirection.Right)
@@ -404,33 +499,68 @@ fun SidebarMenuItem(
                     }
                 }
             )
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (isSelected) AvalonTheme.colors.bgElevated
-                else Color.Transparent
-            )
-            
-            .padding(vertical = if (isMainGroup) 12.dp else 10.dp, horizontal = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AvalonIcon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(if (isMainGroup) 20.dp else 18.dp),
-                tint = contentColor
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(3.dp)
+                    .height(if (isMainGroup) 20.dp else 18.dp)
+                    .clip(RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp))
+                    .background(AvalonTheme.colors.accentPrimary)
             )
-            val textAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "textAlpha")
-            Row(modifier = Modifier.alpha(textAlpha)) {
-                Spacer(modifier = Modifier.width(12.dp))
-                val displayTitle = getLocalizedSidebarTitle(item)
-                AvalonText(
-                    text = displayTitle,
-                    fontSize = if (isMainGroup) 16.sp else 14.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        }
+
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                AvalonIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                    tint = contentColor
                 )
+            }
+
+            val textAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "textAlpha")
+            if (isExpanded || textAlpha > 0.01f) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
+                        .alpha(textAlpha),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val displayTitle = getLocalizedSidebarTitle(item)
+                    AvalonText(
+                        text = displayTitle,
+                        fontSize = if (isMainGroup) 15.sp else 13.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+
+                    val count = item.itemsCount
+                    if (count != null && count > 0) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        AvalonText(
+                            text = count.toString(),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = AvalonTheme.colors.textMuted
+                        )
+                    }
+                }
             }
         }
     }
@@ -460,40 +590,163 @@ fun SidebarActionItem(
     isFocusable: Boolean,
     onClick: () -> Unit
 ) {
-    val contentColor = AvalonTheme.colors.textSecondary
     val isTv = LocalDeviceTarget.current.isTv
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    var isFocused by remember { mutableStateOf(false) }
+
+    val contentColor = if (isHovered || isFocused) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.02f, 
-                shape = RoundedCornerShape(8.dp),
-                focusEnabled = !isTv || isFocusable,
+            .height(42.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (isHovered) AvalonTheme.colors.stateLayerHover else Color.Transparent
+            )
+            .then(
+                if (isTv && isFocused) Modifier.border(2.dp, AvalonTheme.colors.borderFocus, RoundedCornerShape(8.dp))
+                else Modifier
+            )
+            .hoverable(interactionSource)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .onFocusChanged { isFocused = it.isFocused }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = !isTv || isFocusable,
                 onClick = onClick
             )
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Transparent)
-            .padding(vertical = 12.dp, horizontal = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AvalonIcon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = contentColor
-            )
-            val textAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "textAlpha")
-            Row(modifier = Modifier.alpha(textAlpha)) {
-                Spacer(modifier = Modifier.width(12.dp))
-                AvalonText(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                AvalonIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = contentColor
                 )
+            }
+
+            val textAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "profileTextAlpha")
+            if (isExpanded || textAlpha > 0.01f) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
+                        .alpha(textAlpha),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AvalonText(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SidebarCustomListsToggle(
+    isListsExpanded: Boolean,
+    count: Int,
+    isSidebarExpanded: Boolean,
+    onClick: () -> Unit
+) {
+    val isTv = LocalDeviceTarget.current.isTv
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    var isFocused by remember { mutableStateOf(false) }
+
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isListsExpanded) 180f else 0f,
+        label = "chevronRotation"
+    )
+
+    val contentColor = if (isHovered || isFocused) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (isHovered) AvalonTheme.colors.stateLayerHover else Color.Transparent
+            )
+            .then(
+                if (isTv && isFocused) Modifier.border(2.dp, AvalonTheme.colors.borderFocus, RoundedCornerShape(8.dp))
+                else Modifier
+            )
+            .hoverable(interactionSource)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .onFocusChanged { isFocused = it.isFocused }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(48.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                AvalonIcon(
+                    imageVector = Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .rotate(chevronRotation),
+                    tint = contentColor
+                )
+            }
+
+            val textAlpha by animateFloatAsState(
+                targetValue = if (isSidebarExpanded) 1f else 0f,
+                label = "toggleTextAlpha"
+            )
+            if (isSidebarExpanded || textAlpha > 0.01f) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
+                        .alpha(textAlpha),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val label = if (isListsExpanded) {
+                        stringResource(Res.string.common_collapse)
+                    } else {
+                        stringResource(Res.string.common_expand)
+                    }
+                    AvalonText(
+                        text = if (count > 0) "$label ($count)" else label,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

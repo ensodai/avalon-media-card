@@ -153,6 +153,10 @@ fun EpisodeCard(
         targetValue = if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
         label = "CardBorderColor"
     )
+    val epTitleColor by animateColorAsState(
+        targetValue = if (isControlsVisible) colors.accentPrimary else colors.textPrimary,
+        label = "EpTitleColor"
+    )
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -442,7 +446,7 @@ fun EpisodeCard(
                     AvalonText(
                         text = if (epCode.isNotEmpty()) "$epCode · $epTitle" else epTitle,
                         style = AvalonTheme.typography.cardTitle,
-                        color = colors.textPrimary,
+                        color = epTitleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)

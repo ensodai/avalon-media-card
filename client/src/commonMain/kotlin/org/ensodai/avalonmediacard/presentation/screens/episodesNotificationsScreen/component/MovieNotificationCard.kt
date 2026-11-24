@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -224,9 +226,11 @@ fun MovieNotificationCard(
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable(enabled = openDetailsAction != null) {
-                                openDetailsAction?.let(onAction)
-                            }
+                            modifier = Modifier
+                                .pointerHoverIcon(if (openDetailsAction != null) PointerIcon.Hand else PointerIcon.Default)
+                                .clickable(enabled = openDetailsAction != null) {
+                                    openDetailsAction?.let(onAction)
+                                }
                         )
 
                         if (formattedDate != null) {

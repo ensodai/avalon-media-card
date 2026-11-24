@@ -1,32 +1,29 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.web
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_missed_title
-import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.model.NotificationType
 import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.EpisodesNotificationsEmptyState
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.EpisodesNotificationsHeader
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.MissedShowRollupCard
@@ -57,10 +54,12 @@ fun EpisodesNotificationsLayoutWeb(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AvalonTheme.colors.bgCanvas)
+            .background(AvalonTheme.colors.bgCanvas),
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 1240.dp)
                 .fillMaxSize()
                 .padding(horizontal = 24.dp)
                 .padding(top = 20.dp)
@@ -121,7 +120,7 @@ fun EpisodesNotificationsLayoutWeb(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
                             // Секции хронологического таймлайна
                             filteredSections.forEach { section ->
@@ -164,7 +163,7 @@ fun EpisodesNotificationsLayoutWeb(
                                 }
                             }
 
-                            // Секция пачек пропущенных серий (Smart Rollup)
+                            // Секция пачек пропущенных серий (адаптивная сетка кубиков)
                             if (slotData.rollups.isNotEmpty() && state.selectedFilter == EpisodeFilter.ALL) {
                                 item(key = "header_missed_rollups") {
                                     AvalonText(
@@ -175,14 +174,35 @@ fun EpisodesNotificationsLayoutWeb(
                                     )
                                 }
 
-                                items(
-                                    items = slotData.rollups,
-                                    key = { it.mediaKey.toString() }
-                                ) { rollup ->
-                                    MissedShowRollupCard(
-                                        rollup = rollup,
-                                        onAction = onAction
-                                    )
+                                item(key = "missed_rollups_grid") {
+                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                        val columns = when {
+                                            maxWidth >= 1440.dp -> 4
+                                            maxWidth >= 1080.dp -> 3
+                                            maxWidth >= 720.dp -> 2
+                                            else -> 1
+                                        }
+                                        val rows = slotData.rollups.chunked(columns)
+                                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            rows.forEach { rowItems ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                                ) {
+                                                    rowItems.forEach { rollup ->
+                                                        MissedShowRollupCard(
+                                                            rollup = rollup,
+                                                            onAction = onAction,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    repeat(columns - rowItems.size) {
+                                                        Spacer(modifier = Modifier.weight(1f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
 

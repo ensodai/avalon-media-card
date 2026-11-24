@@ -1,10 +1,11 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,28 +20,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCard
-import org.ensodai.avalonmediacard.designsystem.components.CardDefaults
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -71,173 +72,125 @@ fun ShowGroupCard(
     val seasons = episodes.mapNotNull { it.seasonNumber }.distinct().sorted()
     val newCount = episodes.count { it.isNew }
 
-    AvalonCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = AvalonTheme.colors.bgSurface
-        ),
+    val showInteractionSource = remember { MutableInteractionSource() }
+    val isShowHovered by showInteractionSource.collectIsHoveredAsState()
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = AvalonTheme.colors.borderSubtle,
-                shape = RoundedCornerShape(16.dp)
-            )
-            .clip(RoundedCornerShape(16.dp))
+            .padding(vertical = 4.dp)
     ) {
-        Column(
+        // 1. Шапка сериала: кликабельные мини-постер и заголовок единым интерактивным блоком
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp)
+                .clip(AvalonTheme.shapes.control)
+                .hoverable(showInteractionSource)
+                .pointerHoverIcon(if (openDetailsAction != null) PointerIcon.Hand else PointerIcon.Default)
+                .clickable(
+                    interactionSource = showInteractionSource,
+                    indication = null,
+                    enabled = openDetailsAction != null
+                ) {
+                    openDetailsAction?.let(onAction)
+                }
+                .padding(vertical = 4.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Шапка сериала
-            Row(
+            // Мини-постер (36x52dp)
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .width(36.dp)
+                    .height(52.dp)
+                    .clip(AvalonTheme.shapes.micro)
+                    .background(AvalonTheme.colors.bgSurface)
             ) {
-                // Левая часть: мини-постер + название + сезон и кол-во серий
+                ShimmerImage(
+                    model = showPosterUrl,
+                    contentDescription = showTitle,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(36.dp)
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(AvalonTheme.colors.bgCanvas)
-                            .clickable(enabled = openDetailsAction != null) {
-                                openDetailsAction?.let(onAction)
-                            }
-                    ) {
-                        ShimmerImage(
-                            model = showPosterUrl,
-                            contentDescription = showTitle,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.matchParentSize()
-                        )
-                    }
+                    AvalonText(
+                        text = showTitle,
+                        style = AvalonTheme.typography.cardTitle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isShowHovered && openDetailsAction != null) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        AvalonText(
-                            text = showTitle,
-                            style = AvalonTheme.typography.cardTitle,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AvalonTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable(enabled = openDetailsAction != null) {
-                                openDetailsAction?.let(onAction)
-                            }
-                        )
-
-                        Spacer(modifier = Modifier.height(3.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            val seasonLabel = when {
-                                seasons.isEmpty() -> ""
-                                seasons.size == 1 -> stringResource(Res.string.episodes_notifications_season_prefix, seasons.first())
-                                else -> stringResource(Res.string.episodes_notifications_seasons_prefix, seasons.joinToString(", "))
-                            }
-                            val countText = "$seasonLabel${formatEpisodeCount(episodes.size)}"
-
-                            AvalonText(
-                                text = countText,
-                                style = AvalonTheme.typography.metadata,
-                                color = AvalonTheme.colors.textSecondary
-                            )
-
-                            if (newCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(AvalonTheme.colors.statusLive.copy(alpha = 0.16f))
-                                        .border(
-                                            1.dp,
-                                            AvalonTheme.colors.statusLive.copy(alpha = 0.35f),
-                                            RoundedCornerShape(4.dp)
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    AvalonText(
-                                        text = stringResource(Res.string.episodes_notifications_new_count, newCount),
-                                        color = AvalonTheme.colors.statusLive,
-                                        style = AvalonTheme.typography.monoTech,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                // Правая часть: кнопка перехода к сериалу
-                if (openDetailsAction != null) {
-                    Row(
-                        modifier = Modifier
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.0f,
-                                shape = AvalonTheme.shapes.control,
-                                defaultBorderWidth = 1.dp,
-                                defaultBorderColor = AvalonTheme.colors.borderSubtle,
-                                webHoverBorderWidth = 1.dp,
-                                webHoverBorderColor = AvalonTheme.colors.borderStrong,
-                                activeBorderWidth = 2.dp,
-                                activeBorderColor = AvalonTheme.colors.accentPrimary,
-                                tiltEnabled = false,
-                                onClick = { onAction(openDetailsAction) }
-                            )
-                            .clip(AvalonTheme.shapes.control)
-                            .background(AvalonTheme.colors.bgElevated)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AvalonText(
-                            text = stringResource(Res.string.episodes_notifications_to_show),
-                            style = AvalonTheme.typography.uiLabel,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = AvalonTheme.colors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    if (openDetailsAction != null) {
                         AvalonIcon(
                             imageVector = Lucide.ChevronRight,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = AvalonTheme.colors.textSecondary
+                            tint = if (isShowHovered) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val seasonLabel = when {
+                        seasons.isEmpty() -> ""
+                        seasons.size == 1 -> stringResource(Res.string.episodes_notifications_season_prefix, seasons.first())
+                        else -> stringResource(Res.string.episodes_notifications_seasons_prefix, seasons.joinToString(", "))
+                    }
+                    val countText = "$seasonLabel${formatEpisodeCount(episodes.size)}"
+
+                    AvalonText(
+                        text = countText,
+                        style = AvalonTheme.typography.metadata,
+                        color = AvalonTheme.colors.textSecondary
+                    )
+
+                    if (newCount > 0) {
+                        AvalonText(
+                            text = "·",
+                            color = AvalonTheme.colors.textMuted,
+                            style = AvalonTheme.typography.metadata
+                        )
+                        AvalonText(
+                            text = stringResource(Res.string.episodes_notifications_new_count, newCount),
+                            color = AvalonTheme.colors.statusLive,
+                            style = AvalonTheme.typography.monoTech,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-            // 2. Горизонтальный список серий
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(
-                    items = episodes,
-                    key = { it.id }
-                ) { episode ->
-                    EpisodeCard(
-                        item = episode,
-                        onAction = onAction,
-                        modifier = Modifier.width(cardWidth)
-                    )
-                }
+        // 2. Горизонтальный список серий прямо на холсте
+        LazyRow(
+            contentPadding = PaddingValues(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(
+                items = episodes,
+                key = { it.id }
+            ) { episode ->
+                EpisodeCard(
+                    item = episode,
+                    onAction = onAction,
+                    modifier = Modifier.width(cardWidth)
+                )
             }
         }
     }

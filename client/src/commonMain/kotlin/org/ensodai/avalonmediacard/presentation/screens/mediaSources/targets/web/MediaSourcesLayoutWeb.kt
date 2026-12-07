@@ -80,50 +80,47 @@ import org.jetbrains.compose.resources.stringResource
 fun MediaSourcesLayoutWeb(
     state: MediaSourcesViewState,
     actions: MediaSourcesActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isEmbedded: Boolean = false
 ) {
     val deviceTarget = LocalDeviceTarget.current
     val isTouch = deviceTarget.isTouch
     val maxWidth = if (isTouch) 800.dp else 640.dp
-    val horizontalPadding = 24.dp
+    val horizontalPadding = if (isEmbedded) 0.dp else 24.dp
 
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
 
-    AvalonSurface(
-        modifier = modifier
-            .padding(top = 16.dp)
-            .widthIn(max = maxWidth)
-            .fillMaxWidth()
-            .animateContentSize(),
-        shape = shapes.container,
-        color = colors.bgSurface,
-        border = BorderStroke(1.dp, colors.borderSubtle)
-    ) {
+    val bodyContent: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 16.dp)
+                .padding(bottom = if (isEmbedded) 0.dp else 16.dp)
         ) {
-            // Шапка диалогового окна
+            // Шапка панели источников
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .then(
+                        if (isEmbedded) Modifier.padding(bottom = 12.dp)
+                        else Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                    ),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvalonIcon(
-                        Lucide.MonitorPlay,
-                        contentDescription = null,
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    if (!isEmbedded) {
+                        AvalonIcon(
+                            Lucide.MonitorPlay,
+                            contentDescription = null,
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                    }
                     AvalonText(
                         text = stringResource(Res.string.details_sources_select),
-                        style = AvalonTheme.typography.titleMedium,
+                        style = if (isEmbedded) AvalonTheme.typography.sectionTitle else AvalonTheme.typography.titleMedium,
                         color = colors.textPrimary
                     )
                 }
@@ -160,17 +157,19 @@ fun MediaSourcesLayoutWeb(
                         )
                     }
 
-                    // КНОПКА ЗАКРЫТЬ
-                    AvalonIconButton(
-                        onClick = actions.onClose,
-                        contentDescription = stringResource(Res.string.common_close),
-                        variant = AvalonButtonVariant.Secondary,
-                        size = btnSize
-                    ) {
-                        AvalonIcon(
-                            Lucide.X,
-                            contentDescription = null
-                        )
+                    // КНОПКА ЗАКРЫТЬ (только в автономном попапе)
+                    if (!isEmbedded) {
+                        AvalonIconButton(
+                            onClick = actions.onClose,
+                            contentDescription = stringResource(Res.string.common_close),
+                            variant = AvalonButtonVariant.Secondary,
+                            size = btnSize
+                        ) {
+                            AvalonIcon(
+                                Lucide.X,
+                                contentDescription = null
+                            )
+                        }
                     }
                 }
             }
@@ -450,6 +449,29 @@ fun MediaSourcesLayoutWeb(
                     }
                 }
             }
+        }
+    }
+
+    if (isEmbedded) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .animateContentSize()
+        ) {
+            bodyContent()
+        }
+    } else {
+        AvalonSurface(
+            modifier = modifier
+                .padding(top = 16.dp)
+                .widthIn(max = maxWidth)
+                .fillMaxWidth()
+                .animateContentSize(),
+            shape = shapes.container,
+            color = colors.bgSurface,
+            border = BorderStroke(1.dp, colors.borderSubtle)
+        ) {
+            bodyContent()
         }
     }
 }

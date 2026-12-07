@@ -13,9 +13,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
+import com.composables.icons.lucide.Crown
+import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.StringResource
@@ -59,11 +62,7 @@ private fun rememberParticipantVisualState(
 
     return remember(isOnline, isHost, isReady, colors) {
         val rowAlpha = if (isOnline) 1f else 0.5f
-        val avatarBg = when {
-            !isOnline -> colors.bgElevated
-            isHost -> colors.accentPrimary
-            else -> colors.bgSurface
-        }
+        val avatarBg = if (isOnline) colors.bgElevated else colors.bgSurface
         val readyBg = if (isReady) colors.statusLive.copy(alpha = 0.15f) else colors.bgElevated
         val readyText = if (isReady) colors.statusLive else colors.textSecondary
 
@@ -151,16 +150,27 @@ fun WatchPartyParticipantItem(
                         color = colors.textPrimary.copy(alpha = visualState.rowAlpha)
                     )
                     if (isHost) {
-                        AvalonText(
-                            text = "👑 " + stringResource(Res.string.watch_party_host_badge),
-                            style = typography.microCaption,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.accentGold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            AvalonIcon(
+                                imageVector = Lucide.Crown,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            AvalonText(
+                                text = stringResource(Res.string.watch_party_host_badge),
+                                style = typography.microCaption,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textSecondary
+                            )
+                        }
                     }
                     if (!isOnline) {
                         AvalonText(
-                            text = "• " + stringResource(Res.string.watch_party_participant_offline),
+                            text = "· " + stringResource(Res.string.watch_party_participant_offline),
                             style = typography.microCaption,
                             color = colors.textMuted
                         )
@@ -168,7 +178,7 @@ fun WatchPartyParticipantItem(
                 }
                 AvalonText(
                     text = if (isReady) {
-                        "${intentToEmoji(participant.intent)} $intentLabel"
+                        intentLabel
                     } else {
                         stringResource(Res.string.watch_party_participant_waiting)
                     },

@@ -11,11 +11,12 @@ import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -30,7 +31,6 @@ fun WatchPartyLobbyBottomBar(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
     val typography = AvalonTheme.typography
 
     Row(
@@ -39,74 +39,40 @@ fun WatchPartyLobbyBottomBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Кнопка "Покинуть"
-        val leaveShape = shapes.control
-        Box(
-            modifier = Modifier
-                .height(48.dp)
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.02f,
-                    shape = leaveShape,
-                    activeBorderColor = colors.borderFocus,
-                    onClick = onLeaveRoom
-                )
-                .background(colors.bgElevated, leaveShape)
-                .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonText(
-                text = stringResource(Res.string.watch_party_btn_leave),
-                style = typography.uiLabel,
-                color = colors.textSecondary
-            )
-        }
+        AvalonButton(
+            text = stringResource(Res.string.watch_party_btn_leave),
+            variant = AvalonButtonVariant.Secondary,
+            size = AvalonButtonSize.Standard,
+            onClick = onLeaveRoom
+        )
 
         // Главная кнопка старта для хоста
         if (isHost) {
-            val startShape = shapes.control
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .tvAndWebHoverEffect(
-                        scaleTarget = 1.02f,
-                        shape = startShape,
-                        activeBorderColor = colors.borderFocus,
-                        onClick = onStartPlayback
-                    )
-                    .background(colors.textPrimary, startShape),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (isStartingPlayback) {
-                    AvalonCircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        color = colors.onAccentPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
+            val startText = if (totalCount > 0) {
+                "${stringResource(Res.string.watch_party_btn_start_playback)} ($readyCount/$totalCount)"
+            } else {
+                stringResource(Res.string.watch_party_btn_start_playback)
+            }
+            AvalonButton(
+                text = startText,
+                variant = AvalonButtonVariant.Primary,
+                size = AvalonButtonSize.Standard,
+                isLoading = isStartingPlayback,
+                modifier = Modifier.weight(1f),
+                leadingIcon = {
                     AvalonIcon(
                         imageVector = Lucide.Play,
                         contentDescription = null,
-                        tint = colors.onAccentPrimary,
                         modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AvalonText(
-                        text = if (totalCount > 0) {
-                            "${stringResource(Res.string.watch_party_btn_start_playback)} ($readyCount/$totalCount)"
-                        } else {
-                            stringResource(Res.string.watch_party_btn_start_playback)
-                        },
-                        style = typography.uiLabel,
-                        color = colors.onAccentPrimary
-                    )
-                }
-            }
+                },
+                onClick = onStartPlayback
+            )
         } else {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(44.dp)
                     .clip(shapes.control)
                     .background(colors.bgElevated),
                 contentAlignment = Alignment.Center

@@ -24,6 +24,7 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.X
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
@@ -130,45 +131,23 @@ fun WatchPartyHeader(
                 var copied by remember { mutableStateOf(false) }
                 val formattedPin = if (joinPin.length == 6) "${joinPin.take(3)} ${joinPin.takeLast(3)}" else joinPin
 
-                val pinShape = shapes.control
-                Row(
-                    modifier = Modifier
-                        .height(34.dp)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.05f,
-                            shape = pinShape,
-                            activeBorderColor = colors.borderFocus,
-                            defaultBorderWidth = elevation.borderWidth,
-                            defaultBorderColor = colors.accentPrimary.copy(alpha = 0.40f),
-                            onClick = {
-                                clipboard.setText(AnnotatedString(joinPin))
-                                copied = true
-                            }
+                AvalonButton(
+                    text = "PIN $formattedPin",
+                    variant = AvalonButtonVariant.Secondary,
+                    size = AvalonButtonSize.Compact,
+                    trailingIcon = {
+                        AvalonIcon(
+                            imageVector = if (copied) Lucide.Check else Lucide.Copy,
+                            contentDescription = null,
+                            tint = if (copied) colors.statusLive else colors.textSecondary,
+                            modifier = Modifier.size(13.dp)
                         )
-                        .background(colors.accentPrimary.copy(alpha = 0.15f), pinShape)
-                        .padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    AvalonText(
-                        text = "PIN:",
-                        style = typography.microCaption,
-                        color = colors.textSecondary
-                    )
-                    AvalonText(
-                        text = formattedPin,
-                        style = typography.monoTech,
-                        fontSize = 13.sp,
-                        letterSpacing = 1.sp,
-                        color = colors.accentPrimary
-                    )
-                    AvalonIcon(
-                        imageVector = if (copied) Lucide.Check else Lucide.Copy,
-                        contentDescription = null,
-                        tint = if (copied) colors.statusLive else colors.textSecondary,
-                        modifier = Modifier.size(13.dp)
-                    )
-                }
+                    },
+                    onClick = {
+                        clipboard.setText(AnnotatedString(joinPin))
+                        copied = true
+                    }
+                )
             }
 
             AvalonIconButton(

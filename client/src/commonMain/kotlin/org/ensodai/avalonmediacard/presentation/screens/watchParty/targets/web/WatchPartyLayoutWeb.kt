@@ -76,6 +76,12 @@ fun WatchPartyLayoutWeb(
                             Box(modifier = Modifier.weight(1f)) {
                                 WatchPartySetupStep(state = state, actions = actions)
                             }
+                            Box(
+                                modifier = Modifier
+                                    .width(elevation.borderWidth)
+                                    .height(420.dp)
+                                    .background(colors.borderSubtle)
+                            )
                             Box(modifier = Modifier.weight(1.25f)) {
                                 sourcesContent()
                             }
@@ -94,6 +100,12 @@ fun WatchPartyLayoutWeb(
                             Box(modifier = Modifier.weight(1f)) {
                                 WatchPartyLobbyStep(state = state, actions = actions)
                             }
+                            Box(
+                                modifier = Modifier
+                                    .width(elevation.borderWidth)
+                                    .height(460.dp)
+                                    .background(colors.borderSubtle)
+                            )
                             Box(modifier = Modifier.weight(1.25f)) {
                                 sourcesContent()
                             }

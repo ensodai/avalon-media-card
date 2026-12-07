@@ -250,6 +250,7 @@ fun WatchPartyScreen(
                         MediaSourcesLayoutWeb(
                             state = mediaSourcesState,
                             actions = mediaSourcesViewModel.actions,
+                            isEmbedded = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

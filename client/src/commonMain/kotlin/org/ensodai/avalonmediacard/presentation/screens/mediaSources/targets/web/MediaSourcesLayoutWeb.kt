@@ -1,8 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.mediaSources.targets.web
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,18 +21,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,15 +50,23 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MonitorPlay
 import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.X
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
+import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.action.MediaSourcesActions
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.MovieSourceCard
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.SeasonGroupSourceCard
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.SingleEpisodeSourceCard
-import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.SourceTab
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.SubFilterChip
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.TorrentSourceCard
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.MovieSourceUiItem
@@ -86,15 +87,18 @@ fun MediaSourcesLayoutWeb(
     val maxWidth = if (isTouch) 800.dp else 640.dp
     val horizontalPadding = 24.dp
 
-    Box(
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
+
+    AvalonSurface(
         modifier = modifier
             .padding(top = 16.dp)
             .widthIn(max = maxWidth)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF0A0A0A))
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
-            .animateContentSize()
+            .animateContentSize(),
+        shape = shapes.container,
+        color = colors.bgSurface,
+        border = BorderStroke(1.dp, colors.borderSubtle)
     ) {
         Column(
             modifier = Modifier
@@ -105,7 +109,6 @@ fun MediaSourcesLayoutWeb(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.02f))
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -114,73 +117,59 @@ fun MediaSourcesLayoutWeb(
                     AvalonIcon(
                         Lucide.MonitorPlay,
                         contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(24.dp)
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     AvalonText(
                         text = stringResource(Res.string.details_sources_select),
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        style = AvalonTheme.typography.titleMedium,
+                        color = colors.textPrimary
                     )
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val btnSize = if (isTouch) 44.dp else 32.dp
-                    val iconSize = if (isTouch) 20.dp else 16.dp
+                    val btnSize = if (isTouch) AvalonButtonSize.Standard else AvalonButtonSize.Compact
 
                     // КНОПКА ДОБАВЛЕНИЯ СВОЕГО ТОРРЕНТА
-                    Box(
-                        modifier = Modifier
-                            .size(btnSize)
-                            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = actions.onToggleAddTorrent)
-                            .clip(CircleShape)
-                            .background(if (state.isAddTorrentMode) AvalonTheme.colors.primary else Color.White.copy(alpha = 0.05f)),
-                        contentAlignment = Alignment.Center
+                    AvalonIconButton(
+                        onClick = actions.onToggleAddTorrent,
+                        contentDescription = stringResource(Res.string.details_sources_add_torrent),
+                        variant = if (state.isAddTorrentMode) AvalonButtonVariant.Primary else AvalonButtonVariant.Secondary,
+                        size = btnSize
                     ) {
                         AvalonIcon(
                             Lucide.FileUp,
-                            contentDescription = stringResource(Res.string.details_sources_add_torrent),
-                            tint = if (state.isAddTorrentMode) AvalonTheme.colors.onPrimary else Color.White.copy(alpha = 0.8f),
-                            modifier = Modifier.size(iconSize)
+                            contentDescription = null
                         )
                     }
 
                     // КНОПКА ОБНОВИТЬ (ПОИСК ЗАНОВО)
-                    Box(
-                        modifier = Modifier
-                            .size(btnSize)
-                            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = actions.onRefresh)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.05f)),
-                        contentAlignment = Alignment.Center
+                    AvalonIconButton(
+                        onClick = actions.onRefresh,
+                        contentDescription = stringResource(Res.string.details_sources_refresh),
+                        variant = AvalonButtonVariant.Secondary,
+                        size = btnSize
                     ) {
                         AvalonIcon(
                             Lucide.RotateCw,
-                            contentDescription = stringResource(Res.string.details_sources_refresh),
-                            tint = Color.White.copy(alpha = 0.8f),
-                            modifier = Modifier.size(iconSize)
+                            contentDescription = null
                         )
                     }
 
                     // КНОПКА ЗАКРЫТЬ
-                    Box(
-                        modifier = Modifier
-                            .size(btnSize)
-                            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = actions.onClose)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.05f)),
-                        contentAlignment = Alignment.Center
+                    AvalonIconButton(
+                        onClick = actions.onClose,
+                        contentDescription = stringResource(Res.string.common_close),
+                        variant = AvalonButtonVariant.Secondary,
+                        size = btnSize
                     ) {
                         AvalonIcon(
                             Lucide.X,
-                            contentDescription = stringResource(Res.string.common_close),
-                            tint = Color.White.copy(alpha = 0.8f),
-                            modifier = Modifier.size(iconSize)
+                            contentDescription = null
                         )
                     }
                 }
@@ -191,10 +180,10 @@ fun MediaSourcesLayoutWeb(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding, vertical = 0.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.02f))
-                        .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = horizontalPadding, vertical = 16.dp)
+                        .clip(shapes.media)
+                        .background(colors.bgSurface)
+                        .border(1.dp, colors.borderSubtle, shapes.media)
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -205,21 +194,19 @@ fun MediaSourcesLayoutWeb(
                         ) {
                             AvalonCircularProgressIndicator(
                                 modifier = Modifier.size(44.dp),
-                                color = AvalonTheme.colors.primary,
+                                color = colors.accentPrimary,
                                 strokeWidth = 3.dp
                             )
                             AvalonText(
                                 text = stringResource(Res.string.details_sources_torrent_processing),
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+                                style = AvalonTheme.typography.titleMedium,
+                                color = colors.textPrimary
                             )
                             state.uploadingFileName?.let { fname ->
                                 AvalonText(
                                     text = fname,
-                                    color = AvalonTheme.colors.primary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
+                                    style = AvalonTheme.typography.uiLabel,
+                                    color = colors.accentPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
@@ -227,8 +214,8 @@ fun MediaSourcesLayoutWeb(
                             }
                             AvalonText(
                                 text = stringResource(Res.string.details_sources_torrent_analyzing),
-                                color = Color.White.copy(alpha = 0.5f),
-                                fontSize = 13.sp,
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textSecondary,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -240,117 +227,143 @@ fun MediaSourcesLayoutWeb(
                             Box(
                                 modifier = Modifier
                                     .size(64.dp)
-                                    .background(AvalonTheme.colors.primary.copy(alpha = 0.1f), CircleShape),
+                                    .background(colors.bgElevated, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 AvalonIcon(
                                     Lucide.FileUp,
                                     contentDescription = null,
-                                    tint = AvalonTheme.colors.primary,
-                                    modifier = Modifier.size(32.dp)
+                                    tint = colors.textPrimary,
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                             AvalonText(
                                 text = stringResource(Res.string.details_sources_upload_torrent_title),
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+                                style = AvalonTheme.typography.titleMedium,
+                                color = colors.textPrimary
                             )
                             AvalonText(
                                 text = stringResource(Res.string.details_sources_upload_torrent_desc),
-                                color = Color.White.copy(alpha = 0.5f),
-                                fontSize = 14.sp
+                                style = AvalonTheme.typography.metadata,
+                                color = colors.textSecondary
                             )
                             state.uploadErrorMessage?.let { err ->
                                 AvalonText(
                                     text = err,
-                                    color = AvalonTheme.colors.error,
-                                    fontSize = 13.sp,
+                                    style = AvalonTheme.typography.metadata,
+                                    color = colors.statusDanger,
                                     textAlign = TextAlign.Center
                                 )
                             }
-                            Box(
-                                modifier = Modifier
-                                    .tvAndWebHoverEffect(scaleTarget = 1.05f, shape = RoundedCornerShape(8.dp), onClick = actions.onPickTorrentFile)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(AvalonTheme.colors.primary)
-                                    .padding(horizontal = 24.dp, vertical = 12.dp)
-                            ) {
-                                AvalonText(
-                                    text = stringResource(Res.string.details_sources_select_file),
-                                    color = AvalonTheme.colors.onPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
-                                )
-                            }
+                            AvalonButton(
+                                text = stringResource(Res.string.details_sources_select_file),
+                                variant = AvalonButtonVariant.Primary,
+                                size = AvalonButtonSize.Standard,
+                                onClick = actions.onPickTorrentFile
+                            )
                         }
                     }
                 }
             } else {
-                // Динамические табы
-                val providerTabsScrollState = rememberLazyListState()
+                // Канонический сплит-пилл переключатель провайдеров
                 val torrentsLabel = stringResource(Res.string.details_sources_torrents)
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LazyRow(
-                        state = providerTabsScrollState,
+                if (state.visibleSlots.isNotEmpty()) {
+                    val selectedSlot = state.visibleSlots.getOrNull(state.selectedTabIndex) ?: state.visibleSlots.first()
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScrollWithMouseAndTouch(providerTabsScrollState, wheelSpeedMultiplier = 0.35f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = horizontalPadding, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        itemsIndexed(state.visibleSlots, key = { _, slot -> slot.nodeId }) { index, slot ->
-                            val providerTitle = slot.state.data?.providerTitle
-                                ?: if (slot.nodeId.contains("torrserver", ignoreCase = true)) torrentsLabel
-                                else slot.nodeId.replaceFirstChar { it.uppercase() }
-                            val isSlotLoading = slot.state.isLoading || slot.state.isInitialLoading
-                            val count = slot.state.data?.sources?.size ?: 0
+                        AvalonSegmentedControl(
+                            items = state.visibleSlots,
+                            selectedItem = selectedSlot,
+                            isCompact = true,
+                            onItemSelected = { slot ->
+                                val idx = state.visibleSlots.indexOf(slot)
+                                if (idx >= 0) actions.onSelectTab(idx)
+                            },
+                            itemLabel = { slot ->
+                                val providerTitle = slot.state.data?.providerTitle
+                                    ?: if (slot.nodeId.contains("torrserver", ignoreCase = true)) torrentsLabel
+                                    else slot.nodeId.replaceFirstChar { it.uppercase() }
+                                val isSlotLoading = slot.state.isLoading || slot.state.isInitialLoading
+                                val count = slot.state.data?.sources?.size ?: 0
 
-                            SourceTab(
-                                text = providerTitle,
-                                count = count,
-                                isLoading = isSlotLoading,
-                                isSelected = state.selectedTabIndex == index,
-                                isTv = false,
-                                onClick = { actions.onSelectTab(index) }
-                            )
-                        }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    AvalonText(
+                                        text = providerTitle,
+                                        style = AvalonTheme.typography.uiLabel,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.alignByBaseline()
+                                    )
+                                    if (isSlotLoading) {
+                                        AvalonCircularProgressIndicator(
+                                            modifier = Modifier.size(12.dp),
+                                            color = colors.textSecondary,
+                                            strokeWidth = 1.5.dp
+                                        )
+                                    } else if (count > 0) {
+                                        AvalonText(
+                                            text = count.toString(),
+                                            style = AvalonTheme.typography.monoTech,
+                                            color = colors.textSecondary,
+                                            modifier = Modifier.alignByBaseline()
+                                        )
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
 
-                // Универсальные подчипсы фильтрации
+                // Универсальные подфильтры (сплит-пилл с горизонтальным скроллом мышью и тачем)
                 val allFilterLabel = stringResource(Res.string.details_sources_all)
                 if (state.subFilters.isNotEmpty()) {
+                    val subFilterItems = listOf<org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SourceSubFilter?>(null) + state.subFilters
                     val subFiltersScrollState = rememberLazyListState()
                     LazyRow(
                         state = subFiltersScrollState,
+                        contentPadding = PaddingValues(horizontal = horizontalPadding),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = horizontalPadding, end = horizontalPadding, bottom = 12.dp)
+                            .padding(bottom = 12.dp)
                             .horizontalScrollWithMouseAndTouch(subFiltersScrollState, wheelSpeedMultiplier = 0.35f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        item(key = "subfilter_all") {
-                            SubFilterChip(
-                                label = allFilterLabel,
-                                count = state.currentSources.size,
-                                isSelected = state.selectedSubFilter == null,
-                                isTv = false,
-                                onClick = { actions.onSelectSubFilter(null) }
-                            )
-                        }
-                        items(state.subFilters, key = { it.id }) { filter ->
-                            SubFilterChip(
-                                label = filter.title,
-                                count = filter.count,
-                                isSelected = state.selectedSubFilter?.id == filter.id,
-                                isTv = false,
-                                onClick = { actions.onSelectSubFilter(filter) }
+                        item(key = "subfilters_pill") {
+                            AvalonSegmentedControl(
+                                items = subFilterItems,
+                                selectedItem = state.selectedSubFilter,
+                                isCompact = true,
+                                onItemSelected = { filter -> actions.onSelectSubFilter(filter) },
+                                itemLabel = { filter ->
+                                    val title = filter?.title ?: allFilterLabel
+                                    val count = filter?.count ?: state.currentSources.size
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        AvalonText(
+                                            text = title,
+                                            style = AvalonTheme.typography.uiLabel,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.alignByBaseline()
+                                        )
+                                        if (count > 0) {
+                                            AvalonText(
+                                                text = count.toString(),
+                                                style = AvalonTheme.typography.monoTech,
+                                                color = colors.textSecondary,
+                                                modifier = Modifier.alignByBaseline()
+                                            )
+                                        }
+                                    }
+                                }
                             )
                         }
                     }
@@ -374,8 +387,8 @@ fun MediaSourcesLayoutWeb(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(60.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color.White.copy(alpha = 0.03f))
+                                        .clip(shapes.media)
+                                        .background(colors.bgSurface)
                                         .shimmerEffect()
                                 )
                             }
@@ -387,8 +400,8 @@ fun MediaSourcesLayoutWeb(
                         ) {
                             AvalonText(
                                 text = stringResource(Res.string.details_sources_not_found),
-                                color = Color.White.copy(alpha = 0.5f),
-                                fontSize = 16.sp
+                                style = AvalonTheme.typography.titleMedium,
+                                color = colors.textSecondary
                             )
                         }
                     } else {

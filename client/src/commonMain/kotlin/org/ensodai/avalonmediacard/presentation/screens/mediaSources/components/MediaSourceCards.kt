@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.mediaSources.components
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -178,76 +181,85 @@ internal fun MovieSourceCard(
     val titleSize = if (isTv) 18.sp else 16.sp
     val subtitleSize = if (isTv) 14.sp else 13.sp
 
-    Row(
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
+
+    AvalonSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
-            .then(
-                if (!isDisabled && !isLoading) Modifier.tvAndWebHoverEffect(scaleTarget = 1.02f, shape = RoundedCornerShape(12.dp), onClick = onClick)
-                else Modifier
-            )
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-            .padding(if (isTv) 20.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .graphicsLayer { this.alpha = alpha },
+        shape = shapes.media,
+        color = colors.bgSurface,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+        role = AvalonInteractiveRole.Card,
+        enabled = !isDisabled && !isLoading,
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AvalonText(
-                    text = item.title,
-                    color = Color.White,
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (isLoading) {
-                    Spacer(modifier = Modifier.width(12.dp))
-                    AvalonCircularProgressIndicator(
-                        color = Color(0xFF4CAF50),
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (isTv) 20.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AvalonText(
+                        text = item.title,
+                        color = colors.textPrimary,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (!item.durationFormatted.isNullOrBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvalonIcon(
-                            Lucide.Clock,
-                            contentDescription = null,
-                            tint = Color(0xFF4CAF50),
-                            modifier = Modifier.size(subtitleSize.value.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        AvalonText(
-                            text = item.durationFormatted,
-                            color = Color(0xFF4CAF50),
-                            fontSize = subtitleSize,
-                            fontWeight = FontWeight.Bold
+                    if (isLoading) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        AvalonCircularProgressIndicator(
+                            color = colors.accentPrimary,
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
                         )
                     }
                 }
-                if (!item.channel.isNullOrBlank()) {
-                    AvalonText(
-                        text = "•  ${item.channel}",
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = subtitleSize,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (!item.durationFormatted.isNullOrBlank()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AvalonIcon(
+                                Lucide.Clock,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(subtitleSize.value.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            AvalonText(
+                                text = item.durationFormatted,
+                                color = colors.textSecondary,
+                                fontSize = subtitleSize,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                    if (!item.channel.isNullOrBlank()) {
+                        AvalonText(
+                            text = "·  ${item.channel}",
+                            color = colors.textSecondary,
+                            fontSize = subtitleSize,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.width(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            QualityPill(quality = item.quality, isTv = isTv)
+            Spacer(modifier = Modifier.width(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                QualityPill(quality = item.quality, isTv = isTv)
+            }
         }
     }
 }
@@ -447,117 +459,122 @@ internal fun TorrentSourceCard(
     val titleSize = if (isTv) 18.sp else 15.sp
     val statSize = if (isTv) 14.sp else 12.sp
 
-    Row(
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
+
+    AvalonSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
-            .then(
-                if (!isDisabled && !isLoading) Modifier.tvAndWebHoverEffect(
-                    scaleTarget = 1.02f,
-                    shape = RoundedCornerShape(12.dp),
-                    onClick = onClick
-                )
-                else Modifier
-            )
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-            .padding(if (isTv) 20.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .graphicsLayer { this.alpha = alpha },
+        shape = shapes.media,
+        color = colors.bgSurface,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+        role = AvalonInteractiveRole.Card,
+        enabled = !isDisabled && !isLoading,
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AvalonText(
-                    text = item.title,
-                    color = Color.White,
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (isLoading) {
-                    Spacer(modifier = Modifier.width(12.dp))
-                    AvalonCircularProgressIndicator(
-                        color = Color(0xFF4CAF50),
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (isTv) 20.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AvalonText(
+                        text = item.title,
+                        color = colors.textPrimary,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (isLoading) {
+                        Spacer(modifier = Modifier.width(12.dp))
+                        AvalonCircularProgressIndicator(
+                            color = colors.accentPrimary,
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (item.sizeBytes != null && item.sizeBytes > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AvalonIcon(
+                                Lucide.HardDrive,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(statSize.value.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            AvalonText(
+                                text = formatBytes(item.sizeBytes),
+                                color = colors.textSecondary,
+                                fontSize = statSize
+                            )
+                        }
+                    }
+
+                    if (item.seeders != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AvalonIcon(
+                                Lucide.CircleArrowDown,
+                                contentDescription = null,
+                                tint = colors.statusLive,
+                                modifier = Modifier.size(statSize.value.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            AvalonText(
+                                text = "${item.seeders}",
+                                color = colors.statusLive,
+                                fontSize = statSize,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    if (item.leechers != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AvalonIcon(
+                                Lucide.CircleArrowDown,
+                                contentDescription = null,
+                                tint = colors.statusDanger,
+                                modifier = Modifier.size(statSize.value.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            AvalonText(
+                                text = "${item.leechers}",
+                                color = colors.statusDanger,
+                                fontSize = statSize
+                            )
+                        }
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (item.sizeBytes != null && item.sizeBytes > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvalonIcon(
-                            Lucide.HardDrive,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.4f),
-                            modifier = Modifier.size(statSize.value.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = formatBytes(item.sizeBytes),
-                            color = Color.White.copy(alpha = 0.6f),
-                            fontSize = statSize
-                        )
+            if (!item.quality.isNullOrEmpty() || item.format != null || item.videoCodec != null || item.audioCodec != null || item.isHdr || item.sourceName.isNotBlank()) {
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!item.quality.isNullOrEmpty()) {
+                        QualityPill(quality = item.quality, isTv = isTv)
                     }
-                }
-
-                if (item.seeders != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvalonIcon(
-                            Lucide.CircleArrowDown,
-                            contentDescription = null,
-                            tint = Color(0xFF4CAF50),
-                            modifier = Modifier.size(statSize.value.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = "${item.seeders}",
-                            color = Color(0xFF4CAF50),
-                            fontSize = statSize,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                if (item.leechers != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvalonIcon(
-                            Lucide.CircleArrowDown,
-                            contentDescription = null,
-                            tint = Color(0xFFF44336),
-                            modifier = Modifier.size(statSize.value.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = "${item.leechers}",
-                            color = Color(0xFFF44336),
-                            fontSize = statSize
-                        )
-                    }
-                }
-            }
-        }
-
-        if (!item.quality.isNullOrEmpty() || item.format != null || item.videoCodec != null || item.audioCodec != null || item.isHdr || item.sourceName.isNotBlank()) {
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!item.quality.isNullOrEmpty()) {
-                    QualityPill(quality = item.quality, isTv = isTv)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (item.sourceName.isNotBlank()) MetadataBadge(item.sourceName, Color(0xFF2196F3), isTv = isTv)
-                    if (item.isHdr) MetadataBadge("HDR", Color(0xFFE0A96D), isTv = isTv)
-                    if (item.videoCodec != null) MetadataBadge(item.videoCodec, Color.White.copy(alpha = 0.6f), isTv = isTv)
-                    if (item.audioCodec != null) MetadataBadge(item.audioCodec, Color.White.copy(alpha = 0.6f), isTv = isTv)
-                    if (item.format != null) {
-                        val isUnsupported = item.format == "AVI"
-                        MetadataBadge(
-                            item.format,
-                            if (isUnsupported) Color(0xFFF44336) else Color.White.copy(alpha = 0.6f),
-                            isTv = isTv
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (item.sourceName.isNotBlank()) MetadataBadge(item.sourceName, colors.textSecondary, isTv = isTv)
+                        if (item.isHdr) MetadataBadge("HDR", colors.statusWarn, isTv = isTv)
+                        if (item.videoCodec != null) MetadataBadge(item.videoCodec, colors.textSecondary, isTv = isTv)
+                        if (item.audioCodec != null) MetadataBadge(item.audioCodec, colors.textSecondary, isTv = isTv)
+                        if (item.format != null) {
+                            val isUnsupported = item.format == "AVI"
+                            MetadataBadge(
+                                item.format,
+                                if (isUnsupported) colors.statusDanger else colors.textSecondary,
+                                isTv = isTv
+                            )
+                        }
                     }
                 }
             }

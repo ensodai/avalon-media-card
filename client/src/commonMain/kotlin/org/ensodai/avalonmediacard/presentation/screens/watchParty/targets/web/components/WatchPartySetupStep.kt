@@ -6,9 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,8 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Crown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.Users
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
@@ -51,93 +59,48 @@ fun WatchPartySetupStep(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AvalonText(
                 text = stringResource(Res.string.watch_party_room_title_label),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.75f)
+                style = AvalonTheme.typography.metadata,
+                color = AvalonTheme.colors.textSecondary
             )
-            BasicTextField(
+            AvalonTextField(
                 value = state.roomTitleInput,
                 onValueChange = actions.onRoomTitleChanged,
-                textStyle = TextStyle(fontSize = 14.sp, color = Color.White),
-                cursorBrush = SolidColor(Color(0xFF6C63FF)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                decorationBox = { innerTextField ->
-                    if (state.roomTitleInput.isEmpty()) {
-                        AvalonText(
-                            text = defaultTitle,
-                            color = Color.White.copy(alpha = 0.4f),
-                            fontSize = 14.sp
-                        )
-                    }
-                    innerTextField()
-                }
+                placeholder = defaultTitle,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        // Режим управления
+        // Режим управления (каноничный сплит-пилл без фиолетовых цветов и эмодзи)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AvalonText(
                 text = stringResource(Res.string.watch_party_control_mode_label),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.75f)
+                style = AvalonTheme.typography.metadata,
+                color = AvalonTheme.colors.textSecondary
             )
 
-            Row(
+            AvalonSegmentedControl(
+                items = listOf(WatchRoomControlMode.HOST_ONLY, WatchRoomControlMode.DEMOCRATIC),
+                selectedItem = state.controlMode,
+                onItemSelected = { mode -> actions.onControlModeChanged(mode) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val isHostOnly = state.controlMode == WatchRoomControlMode.HOST_ONLY
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isHostOnly) Color(0xFF6C63FF).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f))
-                        .border(
-                            1.dp,
-                            if (isHostOnly) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.1f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .clickable { actions.onControlModeChanged(WatchRoomControlMode.HOST_ONLY) }
-                        .padding(vertical = 12.dp, horizontal = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                leadingIcon = { mode ->
+                    AvalonIcon(
+                        imageVector = if (mode == WatchRoomControlMode.HOST_ONLY) Lucide.Crown else Lucide.Users,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                },
+                itemLabel = { mode ->
                     AvalonText(
-                        text = "👑 " + stringResource(Res.string.watch_party_control_mode_host),
-                        fontSize = 13.sp,
-                        fontWeight = if (isHostOnly) FontWeight.Bold else FontWeight.Normal,
-                        color = Color.White
+                        text = when (mode) {
+                            WatchRoomControlMode.HOST_ONLY -> stringResource(Res.string.watch_party_control_mode_host)
+                            WatchRoomControlMode.DEMOCRATIC -> stringResource(Res.string.watch_party_control_mode_democratic)
+                        },
+                        style = AvalonTheme.typography.uiLabel,
+                        fontSize = 13.sp
                     )
                 }
-
-                val isDemocratic = state.controlMode == WatchRoomControlMode.DEMOCRATIC
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isDemocratic) Color(0xFF6C63FF).copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f))
-                        .border(
-                            1.dp,
-                            if (isDemocratic) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.1f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .clickable { actions.onControlModeChanged(WatchRoomControlMode.DEMOCRATIC) }
-                        .padding(vertical = 12.dp, horizontal = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AvalonText(
-                        text = "🗳️ " + stringResource(Res.string.watch_party_control_mode_democratic),
-                        fontSize = 13.sp,
-                        fontWeight = if (isDemocratic) FontWeight.Bold else FontWeight.Normal,
-                        color = Color.White
-                    )
-                }
-            }
+            )
         }
 
         // Блок выбора и проверки источника
@@ -168,28 +131,16 @@ fun WatchPartySetupStep(
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.5f)
                     )
-                    Row(
-                        modifier = Modifier
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (state.isSelectingSource) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.12f))
-                            .clickable {
-                                actions.onToggleSelectSource(!state.isSelectingSource)
-                            }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AvalonText(
-                            text = if (state.isSelectingSource) {
-                                stringResource(Res.string.watch_party_source_close_selector)
-                            } else {
-                                stringResource(Res.string.watch_party_source_select_hint)
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White
-                        )
-                    }
+                    AvalonButton(
+                        text = if (state.isSelectingSource) {
+                            stringResource(Res.string.watch_party_source_close_selector)
+                        } else {
+                            stringResource(Res.string.watch_party_source_select_hint)
+                        },
+                        variant = AvalonButtonVariant.Primary,
+                        size = AvalonButtonSize.Compact,
+                        onClick = { actions.onToggleSelectSource(!state.isSelectingSource) }
+                    )
                 }
             } else {
                 Row(
@@ -209,9 +160,9 @@ fun WatchPartySetupStep(
                         state.selectedSourceType?.let { sType ->
                             AvalonText(
                                 text = formatSourceProviderTitle(sType) ?: sType.uppercase(),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF6C63FF)
+                                style = AvalonTheme.typography.monoTech,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AvalonTheme.colors.textSecondary
                             )
                         }
                     }
@@ -276,28 +227,16 @@ fun WatchPartySetupStep(
                         }
 
                         // Кнопка изменить / закрыть селектор
-                        Row(
-                            modifier = Modifier
-                                .height(34.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (state.isSelectingSource) Color(0xFF6C63FF).copy(alpha = 0.3f) else Color.White.copy(alpha = 0.1f))
-                                .clickable {
-                                    actions.onToggleSelectSource(!state.isSelectingSource)
-                                }
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AvalonText(
-                                text = if (state.isSelectingSource) {
-                                    stringResource(Res.string.watch_party_source_close_selector)
-                                } else {
-                                    stringResource(Res.string.watch_party_source_change)
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White
-                            )
-                        }
+                        AvalonButton(
+                            text = if (state.isSelectingSource) {
+                                stringResource(Res.string.watch_party_source_close_selector)
+                            } else {
+                                stringResource(Res.string.watch_party_source_change)
+                            },
+                            variant = if (state.isSelectingSource) AvalonButtonVariant.Primary else AvalonButtonVariant.Secondary,
+                            size = AvalonButtonSize.Compact,
+                            onClick = { actions.onToggleSelectSource(!state.isSelectingSource) }
+                        )
                     }
                 }
             }
@@ -313,36 +252,14 @@ fun WatchPartySetupStep(
 
         // Кнопка создания
         val canCreate = state.selectedSourceId != null && !state.isCreatingRoom
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.02f,
-                    shape = RoundedCornerShape(14.dp),
-                    onClick = { if (canCreate) actions.onCreateRoom() }
-                )
-                .background(
-                    if (canCreate) Color(0xFF6C63FF) else Color.White.copy(alpha = 0.15f),
-                    RoundedCornerShape(14.dp)
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (state.isCreatingRoom) {
-                AvalonCircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = Color.White,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                AvalonText(
-                    text = stringResource(Res.string.watch_party_btn_submit_create),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (canCreate) Color.White else Color.White.copy(alpha = 0.4f)
-                )
-            }
-        }
+        AvalonButton(
+            text = stringResource(Res.string.watch_party_btn_submit_create),
+            variant = AvalonButtonVariant.Primary,
+            size = AvalonButtonSize.Standard,
+            enabled = canCreate,
+            isLoading = state.isCreatingRoom,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = actions.onCreateRoom
+        )
     }
 }

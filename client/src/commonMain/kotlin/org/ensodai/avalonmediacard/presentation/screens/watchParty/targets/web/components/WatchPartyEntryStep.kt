@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,9 +9,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,47 +51,51 @@ fun WatchPartyEntryStep(
     ) {
         // Кнопка: Создать новую комнату (только при наличии привязанного медиа)
         if (state.mediaKey != null) {
-            Row(
+            val colors = AvalonTheme.colors
+            val shapes = AvalonTheme.shapes
+
+            AvalonSurface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .tvAndWebHoverEffect(
-                        scaleTarget = 1.02f,
-                        defaultBorderWidth = 1.dp,
-                        defaultBorderColor = Color(0xFF6C63FF).copy(alpha = 0.4f),
-                        activeBorderWidth = 1.dp,
-                        activeBorderColor = Color(0xFF6C63FF),
-                        shape = RoundedCornerShape(16.dp),
-                        onClick = { actions.onSetStep(WatchPartyStep.SETUP) }
-                    )
-                    .background(Color(0xFF6C63FF).copy(alpha = 0.15f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .height(56.dp),
+                shape = shapes.container,
+                color = colors.bgElevated,
+                border = BorderStroke(1.dp, colors.borderSubtle),
+                role = AvalonInteractiveRole.Card,
+                onClick = { actions.onSetStep(WatchPartyStep.SETUP) }
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        AvalonIcon(
+                            imageVector = Lucide.Plus,
+                            contentDescription = null,
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        AvalonText(
+                            text = stringResource(Res.string.watch_party_btn_create_room),
+                            style = AvalonTheme.typography.uiLabel,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
+                    }
                     AvalonIcon(
-                        imageVector = Lucide.Plus,
+                        imageVector = Lucide.ArrowRight,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    AvalonText(
-                        text = stringResource(Res.string.watch_party_btn_create_room),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                AvalonIcon(
-                    imageVector = Lucide.ArrowRight,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
 
@@ -109,67 +121,21 @@ fun WatchPartyEntryStep(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                BasicTextField(
+                AvalonTextField(
                     value = state.pinInput,
                     onValueChange = actions.onPinChanged,
-                    textStyle = TextStyle(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        letterSpacing = 4.sp
-                    ),
-                    singleLine = true,
-                    cursorBrush = SolidColor(Color(0xFF6C63FF)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    decorationBox = { innerTextField ->
-                        if (state.pinInput.isEmpty()) {
-                            AvalonText(
-                                text = "------",
-                                color = Color.White.copy(alpha = 0.3f),
-                                fontSize = 20.sp,
-                                letterSpacing = 4.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        innerTextField()
-                    }
+                    placeholder = "------",
+                    modifier = Modifier.weight(1f)
                 )
 
-                Row(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.03f,
-                            shape = RoundedCornerShape(12.dp),
-                            onClick = actions.onJoinByPin
-                        )
-                        .background(
-                            if (state.pinInput.length == 6) Color.White else Color.White.copy(alpha = 0.2f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (state.isJoining) {
-                        AvalonCircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = Color.Black,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        AvalonText(
-                            text = stringResource(Res.string.watch_party_btn_join),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (state.pinInput.length == 6) Color.Black else Color.White.copy(alpha = 0.5f)
-                        )
-                    }
-                }
+                AvalonButton(
+                    text = stringResource(Res.string.watch_party_btn_join),
+                    variant = AvalonButtonVariant.Primary,
+                    size = AvalonButtonSize.Standard,
+                    enabled = state.pinInput.length == 6 && !state.isJoining,
+                    isLoading = state.isJoining,
+                    onClick = actions.onJoinByPin
+                )
             }
 
             if (state.joinError != null) {

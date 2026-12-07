@@ -24,7 +24,10 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.X
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
@@ -67,24 +70,15 @@ fun WatchPartyHeader(
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (step == WatchPartyStep.SETUP) {
-                    val backShape = CircleShape
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.08f,
-                                shape = backShape,
-                                activeBorderColor = colors.borderFocus,
-                                onClick = onBack
-                            )
-                            .background(colors.bgElevated, backShape),
-                        contentAlignment = Alignment.Center
+                    AvalonIconButton(
+                        onClick = onBack,
+                        contentDescription = stringResource(Res.string.common_previous),
+                        variant = AvalonButtonVariant.Secondary,
+                        size = AvalonButtonSize.Compact
                     ) {
                         AvalonIcon(
                             imageVector = Lucide.ArrowLeft,
-                            contentDescription = stringResource(Res.string.common_previous),
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(18.dp)
+                            contentDescription = null
                         )
                     }
                 } else {
@@ -177,24 +171,15 @@ fun WatchPartyHeader(
                 }
             }
 
-            val closeShape = CircleShape
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .tvAndWebHoverEffect(
-                        scaleTarget = 1.08f,
-                        shape = closeShape,
-                        activeBorderColor = colors.borderFocus,
-                        onClick = onClose
-                    )
-                    .background(colors.bgElevated, closeShape),
-                contentAlignment = Alignment.Center
+            AvalonIconButton(
+                onClick = onClose,
+                contentDescription = stringResource(Res.string.common_close),
+                variant = AvalonButtonVariant.Secondary,
+                size = AvalonButtonSize.Compact
             ) {
                 AvalonIcon(
                     imageVector = Lucide.X,
-                    contentDescription = stringResource(Res.string.common_close),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(18.dp)
+                    contentDescription = null
                 )
             }
         }

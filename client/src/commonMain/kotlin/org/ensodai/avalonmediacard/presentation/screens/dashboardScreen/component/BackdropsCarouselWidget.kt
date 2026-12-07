@@ -40,7 +40,8 @@ import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 
@@ -189,10 +190,8 @@ private fun BackdropCard(
         modifier = modifier
             .width(cardWidth)
             .height(cardHeight)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
-                activeBorderColor = colors.accentPrimary,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaPoster,
                 shape = shapes.media,
                 onStateChange = { isActive = it },
                 onClick = {
@@ -228,7 +227,7 @@ private fun BackdropCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas))
+                    .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas, maxAlpha = 0.85f))
             )
         }
 
@@ -236,38 +235,17 @@ private fun BackdropCard(
             visible = isActive,
             enter = androidx.compose.animation.slideInVertically { it / 2 } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutVertically { it / 2 } + androidx.compose.animation.fadeOut(),
-            modifier = Modifier.align(Alignment.BottomStart)
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .padding(14.dp)
-                    .fillMaxWidth()
-            ) {
-                AvalonIcon(
-                    imageVector = Lucide.Play,
-                    contentDescription = null,
-                    tint = colors.accentPrimary,
-                    modifier = Modifier.size(14.dp)
-                )
-                AvalonText(
-                    text = item.title,
-                    color = colors.textPrimary,
-                    style = AvalonTheme.typography.cardTitle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        if (isActive) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(colors.accentPrimary)
+            AvalonText(
+                text = item.title,
+                color = colors.textPrimary,
+                style = AvalonTheme.typography.cardTitle,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

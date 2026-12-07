@@ -1,8 +1,13 @@
 package org.ensodai.avalonmediacard.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,8 +30,12 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
@@ -299,14 +308,16 @@ private fun MovieCard(
         label = "veil_alpha"
     )
 
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
+
     Box(
         modifier = Modifier
             .width(cardWidth)
             .aspectRatio(2f / 3f)
-            .tvAndWebHoverEffect(
-                shape = AvalonTheme.shapes.media,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaPoster,
+                shape = shapes.media,
                 onStateChange = { isHoveredOrFocused = it },
                 onClick = {
                     telemetry.logClick(
@@ -335,7 +346,7 @@ private fun MovieCard(
             contentDescription = item.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
-            shape = AvalonTheme.shapes.media
+            shape = shapes.media
         )
 
         // 6% затемняющая вуаль в покое для выравнивания контраста (снимается при hover/focus)
@@ -343,8 +354,8 @@ private fun MovieCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(AvalonTheme.shapes.media)
-                    .background(AvalonTheme.colors.mediaRestingVeil.copy(alpha = veilAlpha))
+                    .clip(shapes.media)
+                    .background(colors.mediaRestingVeil.copy(alpha = veilAlpha))
             )
         }
 
@@ -354,10 +365,44 @@ private fun MovieCard(
                 .fillMaxSize()
                 .border(
                     width = AvalonTheme.elevation.borderWidth,
-                    color = AvalonTheme.colors.mediaHairline,
-                    shape = AvalonTheme.shapes.media
+                    color = colors.mediaHairline,
+                    shape = shapes.media
                 )
         )
+
+        // Мягкий hover/focus оверлей с названием (без вылета за пределы постера)
+        AnimatedVisibility(
+            visible = isHoveredOrFocused,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shapes.media)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas, maxAlpha = 0.88f))
+            )
+        }
+
+        AnimatedVisibility(
+            visible = isHoveredOrFocused,
+            enter = slideInVertically { it / 2 } + fadeIn(),
+            exit = slideOutVertically { it / 2 } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(10.dp)
+        ) {
+            AvalonText(
+                text = item.title,
+                color = colors.textPrimary,
+                style = AvalonTheme.typography.cardTitle,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

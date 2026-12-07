@@ -55,6 +55,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPopupAnchorSide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInputModality
+import org.ensodai.avalonmediacard.designsystem.interaction.LocalAvalonInputModalityState
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
@@ -108,9 +110,13 @@ fun Sidebar(
     }
 
     val deviceTarget = LocalDeviceTarget.current
+    val modalityState = LocalAvalonInputModalityState.current
     var hasFocus by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
-    val isExpanded = hasFocus || isHovered
+    val isFocusDrivenExpansion = deviceTarget.isTv ||
+        modalityState.modality == AvalonInputModality.Keyboard ||
+        modalityState.modality == AvalonInputModality.TvDpad
+    val isExpanded = isHovered || (hasFocus && isFocusDrivenExpansion)
 
     LaunchedEffect(isExpanded) {
         onExpandedChange(isExpanded)

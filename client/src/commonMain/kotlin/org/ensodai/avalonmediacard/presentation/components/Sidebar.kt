@@ -70,6 +70,12 @@ import org.jetbrains.compose.resources.stringResource
 
 private val logger = AppLogging.logger("Sidebar")
 
+@Composable
+private fun isSidebarFocusHighlightEnabled(isTv: Boolean): Boolean {
+    val modality = LocalAvalonInputModalityState.current.modality
+    return isTv || modality == AvalonInputModality.Keyboard || modality == AvalonInputModality.TvDpad
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Sidebar(
@@ -110,13 +116,9 @@ fun Sidebar(
     }
 
     val deviceTarget = LocalDeviceTarget.current
-    val modalityState = LocalAvalonInputModalityState.current
     var hasFocus by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
-    val isFocusDrivenExpansion = deviceTarget.isTv ||
-        modalityState.modality == AvalonInputModality.Keyboard ||
-        modalityState.modality == AvalonInputModality.TvDpad
-    val isExpanded = isHovered || (hasFocus && isFocusDrivenExpansion)
+    val isExpanded = isHovered || (hasFocus && isSidebarFocusHighlightEnabled(deviceTarget.isTv))
 
     LaunchedEffect(isExpanded) {
         onExpandedChange(isExpanded)
@@ -460,6 +462,7 @@ fun SidebarMenuItem(
     }
 
     val isTv = LocalDeviceTarget.current.isTv
+    val isFocusHighlightEnabled = isSidebarFocusHighlightEnabled(isTv)
     val focusManager = LocalFocusManager.current
     val contentFocusRequester = LocalContentFocusRequester.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -468,7 +471,7 @@ fun SidebarMenuItem(
 
     val contentColor = when {
         isSelected -> AvalonTheme.colors.textPrimary
-        isHovered || isFocused -> AvalonTheme.colors.textPrimary
+        isHovered || (isFocused && isFocusHighlightEnabled) -> AvalonTheme.colors.textPrimary
         else -> AvalonTheme.colors.textSecondary
     }
 
@@ -597,11 +600,12 @@ fun SidebarActionItem(
     onClick: () -> Unit
 ) {
     val isTv = LocalDeviceTarget.current.isTv
+    val isFocusHighlightEnabled = isSidebarFocusHighlightEnabled(isTv)
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     var isFocused by remember { mutableStateOf(false) }
 
-    val contentColor = if (isHovered || isFocused) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary
+    val contentColor = if (isHovered || (isFocused && isFocusHighlightEnabled)) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary
 
     Box(
         modifier = Modifier
@@ -674,6 +678,7 @@ fun SidebarCustomListsToggle(
     onClick: () -> Unit
 ) {
     val isTv = LocalDeviceTarget.current.isTv
+    val isFocusHighlightEnabled = isSidebarFocusHighlightEnabled(isTv)
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     var isFocused by remember { mutableStateOf(false) }
@@ -683,7 +688,7 @@ fun SidebarCustomListsToggle(
         label = "chevronRotation"
     )
 
-    val contentColor = if (isHovered || isFocused) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted
+    val contentColor = if (isHovered || (isFocused && isFocusHighlightEnabled)) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted
 
     Box(
         modifier = Modifier

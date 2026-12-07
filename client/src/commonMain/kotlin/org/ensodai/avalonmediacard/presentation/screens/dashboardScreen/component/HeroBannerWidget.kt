@@ -27,29 +27,37 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Play
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import avalonmediacard.client.generated.resources.*
-import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
+import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
+import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
-import org.ensodai.avalonmediacard.contract.logging.AppLogging
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
 
 private val logger = AppLogging.logger("HeroBanner")
 
@@ -92,7 +100,7 @@ fun HeroBannerWidget(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(520.dp)
+            .height(480.dp)
             .clipToBounds()
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown) {
@@ -150,11 +158,9 @@ fun HeroBannerWidget(
                     model = currentItem.backdropUrl ?: currentItem.posterUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
+                    alignment = Alignment.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(720.dp)
-                        .offset(y = (-100).dp)
+                        .fillMaxSize()
                         .graphicsLayer {
                             scaleX = imageScale
                             scaleY = imageScale
@@ -162,14 +168,31 @@ fun HeroBannerWidget(
                         }
                 )
 
-                // Obsidian Cinema Law 6: Easing Scrims с нелинейными кривыми Ларсена для растворения в bgCanvas
+                // Двухслойный градиент: мягкое растворение снизу в холст + деликатная левая виньетка под текст
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            AvalonGradients.larsenVerticalScrim(
-                                color = AvalonTheme.colors.bgCanvas,
-                                maxAlpha = 1.0f
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.45f to Color.Transparent,
+                                    0.82f to AvalonTheme.colors.bgCanvas.copy(alpha = 0.85f),
+                                    1.0f to AvalonTheme.colors.bgCanvas
+                                )
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to AvalonTheme.colors.bgCanvas.copy(alpha = 0.70f),
+                                    0.45f to AvalonTheme.colors.bgCanvas.copy(alpha = 0.30f),
+                                    0.75f to Color.Transparent
+                                )
                             )
                         )
                 )
@@ -178,28 +201,47 @@ fun HeroBannerWidget(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 32.dp, end = 120.dp, bottom = 40.dp)
-                        .fillMaxWidth(0.75f)
+                        .padding(start = 32.dp, end = 120.dp, bottom = 32.dp)
+                        .fillMaxWidth(0.70f)
                 ) {
                     AvalonText(
                         text = data.title,
                         color = AvalonTheme.colors.textSecondary,
                         style = AvalonTheme.typography.uiLabel
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     AvalonText(
                         text = currentItem.title,
                         color = AvalonTheme.colors.textPrimary,
                         style = AvalonTheme.typography.displayHero
                     )
                     data.subtitle?.let {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         AvalonText(
                             text = it,
                             color = AvalonTheme.colors.textSecondary,
-                            style = AvalonTheme.typography.bodySynopsis
+                            style = AvalonTheme.typography.bodySynopsis,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AvalonButton(
+                        text = stringResource(Res.string.details_btn_watch_online),
+                        variant = AvalonButtonVariant.Primary,
+                        size = AvalonButtonSize.Standard,
+                        leadingIcon = {
+                            AvalonIcon(
+                                imageVector = Lucide.Play,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = AvalonTheme.colors.bgCanvas
+                            )
+                        },
+                        onClick = {
+                            onAction(ActionNavigate(Screen.Details(currentItem.key)))
+                        }
+                    )
                 }
             }
         }
@@ -268,48 +310,28 @@ fun HeroBannerWidget(
             }
         }
 
-        // Счетчик и индикаторы страниц (например, "1 / 5" и точки)
+        // Индикаторы страниц (точки / полоски)
         if (items.size > 1) {
             val currentActualIndex = pagerState.currentPage % items.size
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 32.dp, bottom = 40.dp),
+                    .padding(end = 32.dp, bottom = 32.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Текстовый счетчик 1 / 5
-                AvalonSurface(
-                    color = AvalonTheme.colors.bgOverlay.copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, AvalonTheme.colors.borderStrong),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    AvalonText(
-                        text = "${currentActualIndex + 1} / ${items.size}",
-                        color = AvalonTheme.colors.textSecondary,
-                        style = AvalonTheme.typography.metadata,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                repeat(items.size) { index ->
+                    val isSelected = index == currentActualIndex
+                    Box(
+                        modifier = Modifier
+                            .height(6.dp)
+                            .width(if (isSelected) 20.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) AvalonTheme.colors.textPrimary
+                                else AvalonTheme.colors.borderStrong
+                            )
                     )
-                }
-
-                // Индикаторы-точки
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(items.size) { index ->
-                        val isSelected = index == currentActualIndex
-                        Box(
-                            modifier = Modifier
-                                .height(6.dp)
-                                .width(if (isSelected) 18.dp else 6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) AvalonTheme.colors.textPrimary
-                                    else AvalonTheme.colors.borderStrong
-                                )
-                        )
-                    }
                 }
             }
         }
@@ -323,7 +345,7 @@ private fun HeroBannerSkeleton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(520.dp)
+            .height(480.dp)
             .clipToBounds()
     ) {
         // Фоновый шиммер бэкдропа

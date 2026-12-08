@@ -21,15 +21,15 @@ plugins {
 
 plugins.withType<WasmYarnPlugin> {
     the<WasmYarnRootExtension>().apply {
-        yarnLockMismatchReport = YarnLockMismatchReport.WARNING
-        yarnLockAutoReplace = true
+        yarnLockMismatchReportProperty.set(YarnLockMismatchReport.WARNING)
+        yarnLockAutoReplaceProperty.set(true)
     }
 }
 
 plugins.withType<YarnPlugin> {
     the<YarnRootExtension>().apply {
-        yarnLockMismatchReport = YarnLockMismatchReport.WARNING
-        yarnLockAutoReplace = true
+        yarnLockMismatchReportProperty.set(YarnLockMismatchReport.WARNING)
+        yarnLockAutoReplaceProperty.set(true)
     }
 }
 

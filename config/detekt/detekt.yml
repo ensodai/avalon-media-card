@@ -1,0 +1,62 @@
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  active: true
+  LargeClass:
+    active: true
+    allowedLines: 300
+  LongMethod:
+    active: true
+    allowedLines: 40
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 10
+  LongParameterList:
+    active: true
+    allowedConstructorParameters: 6
+    allowedFunctionParameters: 6
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 4
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+  InjectDispatcher:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+
+exceptions:
+  active: true
+  SwallowedException:
+    active: true
+  TooGenericExceptionCaught:
+    active: true
+    exceptionNames:
+      - Error
+      - Throwable
+
+style:
+  active: true
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.datetime.*'
+        reason: 'Use kotlin.time.Clock and kotlin.time.Instant from Kotlin 2.4+ stdlib (see CODESTYLE.md).'
+      - value: 'org.jetbrains.exposed.sql.*'
+        reason: 'Use Exposed 1.x packages org.jetbrains.exposed.v1.* (see CODESTYLE.md).'
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'kotlin.runCatching'
+        reason: 'In suspend/coroutines use suspendRunCatching so CancellationException is never swallowed (see CODESTYLE.md).'
+      - value: 'java.lang.System.currentTimeMillis'
+        reason: 'Inject kotlin.time.Clock instead of System.currentTimeMillis() (see CODESTYLE.md).'
+      - value: 'org.jetbrains.exposed.v1.jdbc.transactions.TransactionsKt.newSuspendedTransaction'
+        reason: 'Use withContext(dispatchers.dbRead/dbWrite) { suspendTransaction { ... } } (see CODESTYLE.md).'

@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:MediaDetailsPlugin.kt:MediaDetailsPlugin$override fun onInitialize</ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildCastFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildHeaderFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildRecommendationsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildRecommendationsGridFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildSimilarFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildSimilarGridFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildTvSeasonsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:MediaDetailsStateManager.kt:MediaDetailsStateManager$fun loadMediaDetailsInitial</ID>
+    <ID>LargeClass:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory</ID>
+    <ID>LongMethod:MediaDetailsPlugin.kt:MediaDetailsPlugin$override fun onInitialize</ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildHeaderFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildRecommendationsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildRecommendationsGridFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildSimilarFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildSimilarGridFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$fun buildTvSeasonsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:MediaDetailsStateManager.kt:MediaDetailsStateManager$fun loadSeasonDetails</ID>
+    <ID>LongMethod:UserActionsStateManager.kt:UserActionsStateManager$fun markSeasonWatched</ID>
+    <ID>MatchingDeclarationName:UserActionsCommands.kt:RetryLoadMediaDetailsCommand : ServerAction</ID>
+    <ID>MaxLineLength:MediaDetailsPlugin.kt:MediaDetailsPlugin$add(SlotId.TvSeasons, "${id}_seasons", slotFactory.buildTvSeasonsFlow(key, userId, context.userMovies, context.userGlobalSettings))</ID>
+    <ID>MaxLineLength:MediaDetailsPlugin.kt:MediaDetailsPlugin$fun</ID>
+    <ID>MaxLineLength:MediaDetailsPlugin.kt:MediaDetailsPlugin$promises[SlotId.MediaGrid] = slotFactory.buildRecommendationsGridFlow(key, userId, context.userGlobalSettings)</ID>
+    <ID>MaxLineLength:MediaDetailsPlugin.kt:MediaDetailsPlugin$promises[SlotId.MediaGrid] = slotFactory.buildSimilarGridFlow(key, userId, context.userGlobalSettings)</ID>
+    <ID>MaxLineLength:MediaDetailsPlugin.kt:MediaDetailsPlugin$val userSettings = if (userId != null) runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull() else null</ID>
+    <ID>MaxLineLength:MediaDetailsRepository.kt:MediaDetailsRepositoryImpl$)</ID>
+    <ID>MaxLineLength:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$logger.d { "[PROFILING] SERVER buildHeaderFlow onStart emit Loading: ${kotlin.time.Clock.System.now()}" }</ID>
+    <ID>MaxLineLength:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$logger.d { "[buildTvSeasonsFlow] mediaId=${key.id}, isLoading=${state.isLoading}, seasons.size=${seasons.size}, key.type=${key.type}" }</ID>
+    <ID>MaxLineLength:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$telemetryContext = org.ensodai.avalonmediacard.contract.model.ClickstreamContext.CAROUSEL_DETAILS_RECOMMENDATIONS</ID>
+    <ID>MaxLineLength:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$val ratingString = ratingDouble?.let { ((it * 10).toInt() / 10.0).toString() } ?: customized.rating?.replace(',', '.')</ID>
+    <ID>MaxLineLength:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$val title = if (key.type == EntityType.TV) i18n.t("details.similar_tv") else i18n.t("details.similar_movies")</ID>
+    <ID>MaxLineLength:MediaDetailsUseCases.kt:GetMediaDetailsUseCase$suspend operator fun invoke: MediaMetadata</ID>
+    <ID>MaxLineLength:MediaDetailsUseCases.kt:GetRecommendationsUseCase$suspend operator fun invoke: List&lt;TmdbMovieDto></ID>
+    <ID>MaxLineLength:MediaDetailsUseCases.kt:GetSeasonDetailsUseCase$)</ID>
+    <ID>MaxLineLength:MediaDetailsUseCases.kt:GetSimilarUseCase$suspend operator fun invoke: List&lt;TmdbMovieDto></ID>
+    <ID>MaxLineLength:UserActionsSlotFactory.kt:UserActionsSlotFactory$val collectionLabel = if (inCollection) i18n.t("details.in_collection") else i18n.t("details.add_to_collection")</ID>
+    <ID>SwallowedException:MediaDetailsStateManager.kt:MediaDetailsStateManager$e: Exception</ID>
+    <ID>SwallowedException:UserActionsStateManager.kt:UserActionsStateManager$e: Exception</ID>
+    <ID>WildcardImport:MediaDetailsPlugin.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+    <ID>WildcardImport:MediaDetailsPlugin.kt:import org.ensodai.avalonmediacard.plugins.mediadetails.domain.*</ID>
+    <ID>WildcardImport:MediaDetailsPlugin.kt:import org.ensodai.avalonmediacard.plugins.mediadetails.useractions.*</ID>
+    <ID>WildcardImport:MediaDetailsSlotFactory.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+    <ID>WildcardImport:MediaDetailsStateManager.kt:import org.ensodai.avalonmediacard.plugins.mediadetails.domain.*</ID>
+    <ID>WildcardImport:UserActionsSlotFactory.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

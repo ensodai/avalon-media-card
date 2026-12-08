@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:TraktMetadataPlugin.kt:TraktMetadataPlugin$override fun onInitialize</ID>
+    <ID>LongMethod:TraktMetadataPlugin.kt:TraktMetadataPlugin$fun buildPromises: org.ensodai.avalonmediacard.contract.plugins.ScreenSlots</ID>
+    <ID>LongMethod:TraktMetadataRepository.kt:TraktMetadataRepositoryImpl$override suspend fun getComments: List&lt;CommentItem></ID>
+    <ID>MagicNumber:TraktMetadataRepository.kt:TraktMetadataRepositoryImpl$10</ID>
+    <ID>MatchingDeclarationName:TraktMetadataUseCases.kt:GetMediaCommentsUseCase</ID>
+    <ID>MaxLineLength:TraktMetadataPlugin.kt:TraktMetadataPlugin$emit(ScreenStreamEvent.Update(SlotUpdate(SlotId.Comments, id, org.ensodai.avalonmediacard.contract.slot.SlotState.Empty)))</ID>
+    <ID>MaxLineLength:TraktMetadataPlugin.kt:TraktMetadataPlugin$fun</ID>
+    <ID>WildcardImport:TraktMetadataPlugin.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

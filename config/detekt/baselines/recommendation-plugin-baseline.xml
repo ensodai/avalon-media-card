@@ -1,0 +1,144 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:MovieTabBlueprints.kt:candidateCompany == null || candidateCompany == "420" || candidateCompany == "2" || candidateCompany == "174"</ID>
+    <ID>CyclomaticComplexMethod:AffinityRecalculationWorker.kt:AffinityRecalculationWorker$fun start</ID>
+    <ID>CyclomaticComplexMethod:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
+    <ID>CyclomaticComplexMethod:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
+    <ID>CyclomaticComplexMethod:SideTabGenerator.kt:SideTabGenerator$suspend fun generateTab: List&lt;DynamicSection></ID>
+    <ID>CyclomaticComplexMethod:VectorInterpreterEngine.kt:VectorInterpreterEngine$fun generateDashboard: List&lt;SemanticSegment></ID>
+    <ID>EmptyFunctionBlock:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>${ }</ID>
+    <ID>EmptyFunctionBlock:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>${}</ID>
+    <ID>LargeClass:AffinityVectorCalculator.kt:AffinityVectorCalculator</ID>
+    <ID>LongMethod:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest$@Test fun testWorkerProcessesEachUserOnceAndDoesNotLoopInfinitely</ID>
+    <ID>LongMethod:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
+    <ID>LongMethod:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest$@Test fun testVectorCalculationWithDuneAndInterstellar</ID>
+    <ID>LongMethod:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
+    <ID>LongMethod:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest$@Test fun `test Visual Dashboard Generation for Sci-Fi Enthusiast (Interstellar + Dune)`</ID>
+    <ID>LongMethod:SideTabGenerator.kt:SideTabGenerator$suspend fun generateTab: List&lt;DynamicSection></ID>
+    <ID>LoopWithTooManyJumpStatements:AffinityVectorCalculator.kt:AffinityVectorCalculator$for</ID>
+    <ID>MagicNumber:AffinityVectorCalculator.kt:AffinityVectorCalculator$0.8</ID>
+    <ID>MagicNumber:AffinityVectorCalculator.kt:AffinityVectorCalculator$20</ID>
+    <ID>MagicNumber:BlueprintDsl.kt:BlueprintBuilder$0.5</ID>
+    <ID>MagicNumber:InterpreterBlueprint.kt:InterpreterBlueprint$0.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.05</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.1</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.12</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.4</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:0.9</ID>
+    <ID>MagicNumber:RecommendationMath.kt:1.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:10</ID>
+    <ID>MagicNumber:RecommendationMath.kt:4.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:4.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:5.5</ID>
+    <ID>MagicNumber:SideTabGenerator.kt:SideTabGenerator$15</ID>
+    <ID>MatchingDeclarationName:DashboardBlueprints.kt:MoodKey</ID>
+    <ID>MaxLineLength:AffinityRecalculationWorker.kt:AffinityRecalculationWorker$context.logger.info("All pending affinity vectors processed (${processedUsers.size} users). Sleeping for 24h...")</ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest$// getPendingUsers должен вызваться максимум 2 раза (1 раз для получения и 1 раз убедиться, что отфильтрованный список пуст)</ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest$assertTrue(getPendingUsersCallCount in 1..2, "getPendingUsers must not loop infinitely! Call count: $getPendingUsersCallCount")</ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override fun observeBoolean: Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override fun observeString: Flow&lt;String?></ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getCustomListsWithStatus: List&lt;CustomListStatus></ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getEpisodesProgress: List&lt;UserEpisodeProgress></ID>
+    <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getUserEvents</ID>
+    <ID>MaxLineLength:AffinityVectorCalculator.kt:AffinityVectorCalculator$context.logger.info("Recalculating affinity vector for user $userId (events: $cachedEventCount -> $currentEventCount)")</ID>
+    <ID>MaxLineLength:AffinityVectorCalculator.kt:AffinityVectorCalculator$val batch = context.catalog.getMediaDetailsBatch(keysToFetch.toList(), requireSeasons = false, requireVideos = false)</ID>
+    <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override fun observeBoolean: Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override fun observeString: Flow&lt;String?></ID>
+    <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest$"MR2 Failure: Time decay MUST monotonically decrease weight for older events (old=$oldTimeDecay, fresh=$freshTimeDecay)"</ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:AffinityVectorMetamorphicTest.kt:AffinityVectorMetamorphicTest.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:AllBlueprintsExhaustiveTestSuite.kt:AllBlueprintsExhaustiveTestSuite.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:DashboardBlueprints.kt:condition { context.affinityVector.directorWeights.isNotEmpty() &amp;&amp; context.affinityVector.companyWeights.isNotEmpty() }</ID>
+    <ID>MaxLineLength:DashboardBlueprints.kt:title = if (genreName.isNotBlank()) t("blueprint.temp_after_work_decompress.title", genreName) else t("blueprint.temp_after_work_decompress.title_fallback")</ID>
+    <ID>MaxLineLength:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:DashboardGeneratorTest.kt:DashboardGeneratorTest.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:FileSystemMediaCatalog.kt:FileSystemMediaCatalog$override suspend fun getRecommendations: List&lt;TmdbMovieDto></ID>
+    <ID>MaxLineLength:FileSystemMediaCatalog.kt:FileSystemMediaCatalog$override suspend fun getSeasonDetails: List&lt;EpisodeItem></ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:if (candidateCompany == null || candidateCompany == "420" || candidateCompany == "2" || candidateCompany == "174") "41077" else candidateCompany</ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:title = if (actorName != null) t("blueprint.movie_top_actor.title", actorName) else t("blueprint.movie_top_actor.title_fallback")</ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:title = if (companyName != null) t("blueprint.movie_studio_aesthetic.title", companyName) else t("blueprint.movie_studio_aesthetic.title_fallback")</ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:title = if (directorName != null) t("blueprint.movie_top_director.title", directorName) else t("blueprint.movie_top_director.title_fallback")</ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:title = if (genreName.isNotBlank()) t("blueprint.movie_top_genre_hero.title", genreName) else t("blueprint.movie_top_genre_hero.title_fallback")</ID>
+    <ID>MaxLineLength:MovieTabBlueprints.kt:title = if (movieTitle != null) t("blueprint.movie_because_you_watched.title", movieTitle) else t("blueprint.movie_because_you_watched.title_fallback")</ID>
+    <ID>MaxLineLength:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest$println(" 🎭 Любимые актеры (Топ-5): ${realVector.actorWeights.entries.sortedByDescending { it.value }.take(5)}")</ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RecommendationMath.kt:ExplicitFeedbackConstants.PROGRESS_PLATEAU_THRESHOLD - ExplicitFeedbackConstants.PROGRESS_BOUNCE_THRESHOLD</ID>
+    <ID>MaxLineLength:SideTabGenerator.kt:SideTabGenerator$if (targetEntityType == EntityType.TV) item.mediaType == MediaType.TV else item.mediaType == MediaType.MOVIE</ID>
+    <ID>MaxLineLength:SideTabGenerator.kt:SideTabGenerator$pluginContext.catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false, language = language).title</ID>
+    <ID>NestedBlockDepth:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
+    <ID>NestedBlockDepth:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
+    <ID>ReturnCount:BlueprintsLiveTest.kt:BlueprintsLiveTest$private fun getTmdbToken: String</ID>
+    <ID>ReturnCount:GenreTranslationLayer.kt:GenreTranslationLayer$fun translateToTarget: String</ID>
+    <ID>ReturnCount:RecommendationMath.kt:fun normalizeScore: Double</ID>
+    <ID>ReturnCount:TmdbMappingTest.kt:TmdbMappingTest$private fun getTmdbToken: String</ID>
+    <ID>SwallowedException:AffinityVectorCalculator.kt:AffinityVectorCalculator$e: Exception</ID>
+    <ID>SwallowedException:BlueprintDsl.kt:&lt;no name provided>$e: Exception</ID>
+    <ID>SwallowedException:BlueprintDsl.kt:&lt;no name provided>$e: RejectBlueprintException</ID>
+    <ID>SwallowedException:FileSystemMediaCatalog.kt:FileSystemMediaCatalog$e: Exception</ID>
+    <ID>SwallowedException:RecommendationI18nHelper.kt:RecommendationI18nHelper$e: Exception</ID>
+    <ID>SwallowedException:SideTabGenerator.kt:SideTabGenerator$e: Exception</ID>
+    <ID>TooManyFunctions:RecommendationMath.kt:org.ensodai.avalonmediacard.plugin.recommendation.calculator.RecommendationMath.kt</ID>
+    <ID>WildcardImport:AffinityRecalculationWorker.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:AffinityRecalculationWorkerTest.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:AffinityRecalculationWorkerTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:AffinityVectorCalculatorTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AffinityVectorCalculatorTest.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:AffinityVectorCalculatorTest.kt:import org.ensodai.avalonmediacard.contract.model.*</ID>
+    <ID>WildcardImport:AffinityVectorCalculatorTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:AffinityVectorMetamorphicTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AffinityVectorMetamorphicTest.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:AffinityVectorMetamorphicTest.kt:import org.ensodai.avalonmediacard.contract.model.*</ID>
+    <ID>WildcardImport:AffinityVectorMetamorphicTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:AllBlueprintsExhaustiveTestSuite.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AllBlueprintsExhaustiveTestSuite.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:AllBlueprintsExhaustiveTestSuite.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:BlueprintsLiveTest.kt:import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.blueprints.*</ID>
+    <ID>WildcardImport:DashboardGenerator.kt:import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.blueprints.*</ID>
+    <ID>WildcardImport:DashboardGeneratorTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:DashboardGeneratorTest.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:DashboardGeneratorTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:RealDataVisualSimulationTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:RealDataVisualSimulationTest.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:RealDataVisualSimulationTest.kt:import org.ensodai.avalonmediacard.contract.model.*</ID>
+    <ID>WildcardImport:RealDataVisualSimulationTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:RealUserDatabaseTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:RealUserDatabaseTest.kt:import io.ktor.client.engine.mock.*</ID>
+    <ID>WildcardImport:RealUserDatabaseTest.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:RelevanceMathTest.kt:import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.blueprints.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

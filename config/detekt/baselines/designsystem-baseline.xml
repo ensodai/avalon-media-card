@@ -1,0 +1,88 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AvalonInteractive.kt:enabled &amp;&amp; (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)</ID>
+    <ID>CyclomaticComplexMethod:AvalonButtons.kt:@Composable private fun AvalonButtonCore</ID>
+    <ID>CyclomaticComplexMethod:AvalonButtons.kt:AvalonButtonDefaults$@Composable fun metrics: AvalonButtonMetrics</ID>
+    <ID>CyclomaticComplexMethod:AvalonControls.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
+    <ID>CyclomaticComplexMethod:AvalonInputs.kt:@Composable fun AvalonTextField</ID>
+    <ID>CyclomaticComplexMethod:AvalonInteractive.kt:@Composable fun AvalonInputModalityProvider</ID>
+    <ID>CyclomaticComplexMethod:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
+    <ID>CyclomaticComplexMethod:AvalonOverlays.kt:@Composable fun AvalonDialog</ID>
+    <ID>CyclomaticComplexMethod:AvalonOverlays.kt:@Composable fun AvalonRightDrawer</ID>
+    <ID>CyclomaticComplexMethod:AvalonOverlays.kt:AvalonSideAnchorPopupPositionProvider$override fun calculatePosition: IntOffset</ID>
+    <ID>FunctionNaming:AvalonButtons.kt:@Composable fun AvalonButton</ID>
+    <ID>FunctionNaming:AvalonButtons.kt:@Composable fun AvalonIconButton</ID>
+    <ID>FunctionNaming:AvalonButtons.kt:@Composable fun AvalonSplitButton</ID>
+    <ID>FunctionNaming:AvalonButtons.kt:@Composable internal fun AvalonMicroSpinner</ID>
+    <ID>FunctionNaming:AvalonButtons.kt:@Composable private fun AvalonButtonCore</ID>
+    <ID>FunctionNaming:AvalonControls.kt:@Composable fun &lt;T> AvalonScrollableTabRow</ID>
+    <ID>FunctionNaming:AvalonControls.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
+    <ID>FunctionNaming:AvalonControls.kt:@Composable fun AvalonBadge</ID>
+    <ID>FunctionNaming:AvalonControls.kt:@Composable fun AvalonCarousel</ID>
+    <ID>FunctionNaming:AvalonControls.kt:@Composable fun BoxScope.AvalonNavigationZone</ID>
+    <ID>FunctionNaming:AvalonInputs.kt:@Composable fun AvalonStarRating</ID>
+    <ID>FunctionNaming:AvalonInputs.kt:@Composable fun AvalonTextField</ID>
+    <ID>FunctionNaming:AvalonInteractive.kt:@Composable fun AvalonInputModalityProvider</ID>
+    <ID>FunctionNaming:AvalonMediaCards.kt:@Composable fun AvalonBentoCard</ID>
+    <ID>FunctionNaming:AvalonMediaCards.kt:@Composable fun AvalonEpisodeCard</ID>
+    <ID>FunctionNaming:AvalonMediaCards.kt:@Composable fun AvalonPosterCard</ID>
+    <ID>FunctionNaming:AvalonMetaLine.kt:@Composable fun AvalonMetaLine</ID>
+    <ID>FunctionNaming:AvalonOverlays.kt:@Composable fun AvalonDialog</ID>
+    <ID>FunctionNaming:AvalonOverlays.kt:@Composable fun AvalonDropdownMenu</ID>
+    <ID>FunctionNaming:AvalonOverlays.kt:@Composable fun AvalonDropdownMenuItem</ID>
+    <ID>FunctionNaming:AvalonOverlays.kt:@Composable fun AvalonRightDrawer</ID>
+    <ID>FunctionNaming:AvalonPersonCard.kt:@Composable fun AvalonPersonCard</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonButton</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonCard</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonCircularProgressIndicator</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonDivider</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonIcon</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonSnackbarHost</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonSurface</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonSwitch</ID>
+    <ID>FunctionNaming:AvalonPrimitives.kt:@Composable fun AvalonText</ID>
+    <ID>FunctionNaming:AvalonTheme.kt:@Composable fun AvalonDesignSystemTheme</ID>
+    <ID>LongMethod:AvalonButtons.kt:@Composable fun AvalonSplitButton</ID>
+    <ID>LongMethod:AvalonButtons.kt:@Composable private fun AvalonButtonCore</ID>
+    <ID>LongMethod:AvalonControls.kt:@Composable fun &lt;T> AvalonScrollableTabRow</ID>
+    <ID>LongMethod:AvalonControls.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
+    <ID>LongMethod:AvalonControls.kt:@Composable fun AvalonBadge</ID>
+    <ID>LongMethod:AvalonControls.kt:@Composable fun AvalonCarousel</ID>
+    <ID>LongMethod:AvalonControls.kt:@Composable fun BoxScope.AvalonNavigationZone</ID>
+    <ID>LongMethod:AvalonInputs.kt:@Composable fun AvalonStarRating</ID>
+    <ID>LongMethod:AvalonInputs.kt:@Composable fun AvalonTextField</ID>
+    <ID>LongMethod:AvalonInteractive.kt:@Composable fun AvalonInputModalityProvider</ID>
+    <ID>LongMethod:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
+    <ID>LongMethod:AvalonMediaCards.kt:@Composable fun AvalonEpisodeCard</ID>
+    <ID>LongMethod:AvalonMetaLine.kt:@Composable fun AvalonMetaLine</ID>
+    <ID>LongMethod:AvalonOverlays.kt:@Composable fun AvalonDialog</ID>
+    <ID>LongMethod:AvalonOverlays.kt:@Composable fun AvalonDropdownMenu</ID>
+    <ID>LongMethod:AvalonOverlays.kt:@Composable fun AvalonDropdownMenuItem</ID>
+    <ID>LongMethod:AvalonOverlays.kt:@Composable fun AvalonRightDrawer</ID>
+    <ID>LongMethod:AvalonOverlays.kt:AvalonSideAnchorPopupPositionProvider$override fun calculatePosition: IntOffset</ID>
+    <ID>LongMethod:AvalonPersonCard.kt:@Composable fun AvalonPersonCard</ID>
+    <ID>LongMethod:AvalonTypography.kt:fun createAvalonTypographyDesktop: AvalonTypography</ID>
+    <ID>LongMethod:AvalonTypography.kt:fun createAvalonTypographyTv: AvalonTypography</ID>
+    <ID>MagicNumber:AvalonControls.kt:150</ID>
+    <ID>MagicNumber:AvalonInteractive.kt:12f</ID>
+    <ID>MagicNumber:AvalonMediaCards.kt:16f</ID>
+    <ID>MagicNumber:AvalonMediaCards.kt:3f</ID>
+    <ID>MagicNumber:AvalonMediaCards.kt:9f</ID>
+    <ID>MagicNumber:AvalonOverlays.kt:180</ID>
+    <ID>MagicNumber:AvalonOverlays.kt:200</ID>
+    <ID>MagicNumber:AvalonOverlays.kt:240</ID>
+    <ID>MagicNumber:AvalonOverlays.kt:280</ID>
+    <ID>MagicNumber:AvalonPrimitives.kt:AvalonSnackbarHostState$3500</ID>
+    <ID>MaxLineLength:AvalonControls.kt:isFirst -> RoundedCornerShape(topStart = 999.dp, bottomStart = 999.dp, topEnd = 0.dp, bottomEnd = 0.dp)</ID>
+    <ID>MaxLineLength:AvalonControls.kt:isLast -> RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 999.dp, bottomEnd = 999.dp)</ID>
+    <ID>MaxLineLength:AvalonControls.kt:style</ID>
+    <ID>MaxLineLength:AvalonInteractive.kt:(event.type == PointerEventType.Move &amp;&amp; state.modality == AvalonInputModality.Touch)</ID>
+    <ID>MaxLineLength:AvalonInteractive.kt:// Tonal Surface Elevation: on Web/Mouse we elevate background, borders only on Media cards or when baseBorder specified</ID>
+    <ID>MaxLineLength:AvalonInteractive.kt:if</ID>
+    <ID>MaxLineLength:AvalonOverlays.kt:AvalonSideAnchorPopupPositionProvider$.</ID>
+    <ID>MaxLineLength:AvalonOverlays.kt:AvalonSideAnchorPopupPositionProvider$val fitsRight = anchorBounds.right + horizontalMarginPx + popupContentSize.width &lt;= windowSize.width - screenPaddingPx</ID>
+    <ID>MaxLineLength:AvalonOverlays.kt:AvalonSideAnchorPopupPositionProvider$y</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -36,6 +36,8 @@ mpvLib = "0.1.12"
 kermit = "2.2.0"
 avalon-core-contract = "1.2.1"
 java-jwt = "4.6.2"
+detekt = "2.0.0-alpha.7"
+konsist = "1.0.0-beta.1"
 
 [libraries]
 avalon-core-contract = { module = "org.ensodai.avalonmediacard:avalon-media-card-core-contract", version.ref = "avalon-core-contract" }
@@ -120,6 +122,7 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 # libmpv bindings (Windows DLL binaries: https://github.com/zhongfly/mpv-winbuild/releases)
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -132,3 +135,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 kotlinx-rpc = { id = "org.jetbrains.kotlinx.rpc.plugin", version.ref = "kotlinx-rpc" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-compiler" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }

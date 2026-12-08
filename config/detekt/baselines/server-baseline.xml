@@ -1,0 +1,716 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:IntegrationSyncService.kt:IntegrationSyncService$historyToPush.isNotEmpty() || ratingsToPush.isNotEmpty() || watchlistToPush.isNotEmpty() || collectionToPush.isNotEmpty()</ID>
+    <ID>ComplexCondition:PluginProxyService.kt:PluginProxyService$config.isEnabled &amp;&amp; config.type == ProxyType.SOCKS5 &amp;&amp; username != null &amp;&amp; password != null</ID>
+    <ID>ComplexCondition:SsrfIpValidator.kt:SsrfIpValidator$inetAddress.isAnyLocalAddress || inetAddress.isLoopbackAddress || inetAddress.isLinkLocalAddress || inetAddress.isSiteLocalAddress || inetAddress.isMulticastAddress</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:(trimmed.startsWith("#EXT-X-MEDIA:") || trimmed.startsWith("#EXT-X-I-FRAME-STREAM-INF:")) &amp;&amp; !resolved.contains(".vtt", ignoreCase = true) &amp;&amp; !resolved.contains(".webvtt", ignoreCase = true)</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:&lt;no name provided>$lowerName != HttpHeaders.ContentType.lowercase() &amp;&amp; lowerName != HttpHeaders.ContentLength.lowercase() &amp;&amp; lowerName != HttpHeaders.TransferEncoding.lowercase() &amp;&amp; lowerName != HttpHeaders.Connection.lowercase() &amp;&amp; !lowerName.startsWith("access-control-")</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:cleanResolved.endsWith(".vtt", ignoreCase = true) || cleanResolved.endsWith(".webvtt", ignoreCase = true) || resolved.contains(".vtt", ignoreCase = true) || resolved.contains(".webvtt", ignoreCase = true)</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:clientRange != null &amp;&amp; proxyResponse.status == HttpStatusCode.OK &amp;&amp; length != null &amp;&amp; length > 0</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:e is ChannelWriteException || e is CancellationException || e is IOException || (cause != null &amp;&amp; cause::class.simpleName == "StacklessClosedChannelException")</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:lower != "host" &amp;&amp; lower != "authorization" &amp;&amp; lower != "if-none-match" &amp;&amp; lower != "if-modified-since" &amp;&amp; lower != "connection" &amp;&amp; lower != "range" &amp;&amp; lower != "if-range" &amp;&amp; lower != "referer" &amp;&amp; lower != "origin" &amp;&amp; lower != "accept-encoding" &amp;&amp; !lower.startsWith("sec-")</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:lowerName != HttpHeaders.ContentType.lowercase() &amp;&amp; lowerName != HttpHeaders.ContentLength.lowercase() &amp;&amp; lowerName != HttpHeaders.TransferEncoding.lowercase() &amp;&amp; lowerName != HttpHeaders.Connection.lowercase() &amp;&amp; !lowerName.startsWith("access-control-")</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:requestedSubPath != null &amp;&amp; !baseTargetUrl.substringBefore("?").endsWith("/$requestedSubPath", ignoreCase = true) &amp;&amp; !baseTargetUrl.substringBefore("?").endsWith(requestedSubPath, ignoreCase = true) &amp;&amp; requestedSubPath != "playlist.m3u8" &amp;&amp; requestedSubPath != "manifest.mpd" &amp;&amp; requestedSubPath != "video.mp4" &amp;&amp; requestedSubPath != "subs.m3u8" &amp;&amp; requestedSubPath != "subtitles.vtt" &amp;&amp; requestedSubPath != "meta" &amp;&amp; requestedSubPath != "segment.ts" &amp;&amp; requestedSubPath != "segment.m4s"</ID>
+    <ID>ComplexCondition:StreamProxyRoute.kt:trimmed.startsWith("#EXT-X-MEDIA:") || trimmed.startsWith("#EXT-X-KEY:") || trimmed.startsWith("#EXT-X-MAP:") || trimmed.startsWith("#EXT-X-I-FRAME-STREAM-INF:")</ID>
+    <ID>ComplexCondition:TmdbMetadataMapper.kt:block != Character.UnicodeBlock.BASIC_LATIN &amp;&amp; block != Character.UnicodeBlock.CYRILLIC &amp;&amp; block != Character.UnicodeBlock.CYRILLIC_SUPPLEMENTARY &amp;&amp; block != Character.UnicodeBlock.LATIN_1_SUPPLEMENT &amp;&amp; !char.isWhitespace() &amp;&amp; !char.isDigit() &amp;&amp; char != '–' &amp;&amp; char != '—' &amp;&amp; char != '-' &amp;&amp; char != ':' &amp;&amp; char != ',' &amp;&amp; char != '.' &amp;&amp; char != '?' &amp;&amp; char != '!' &amp;&amp; char != '&amp;' &amp;&amp; char != '(' &amp;&amp; char != ')'</ID>
+    <ID>ComplexCondition:WatchRoomSession.kt:WatchRoomSession$anyOnline &amp;&amp; isTorr &amp;&amp; !hash.isNullOrBlank() &amp;&amp; torrServerPinger != null</ID>
+    <ID>ComplexCondition:WatchRoomSession.kt:WatchRoomSession$controlMode == WatchRoomControlMode.HOST_ONLY &amp;&amp; participant.role != WatchRoomParticipantRole.HOST &amp;&amp; command !is RoomPlaybackCommand.ReportBuffer &amp;&amp; command !is RoomPlaybackCommand.ReportMediaReady &amp;&amp; command !is RoomPlaybackCommand.SetLobbyStatus</ID>
+    <ID>ComplexCondition:WatchRoomSession.kt:WatchRoomSession$id != null &amp;&amp; id.length == 40 &amp;&amp; id.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }</ID>
+    <ID>ConstructorParameterNaming:CoreIntegrations.kt:CoreIntegrations.ValidateTmdbToken$val tmdb_read_token: String</ID>
+    <ID>ConstructorParameterNaming:TmdbResultResponse.kt:TmdbPageResultResponse$val total_pages: Int = 0</ID>
+    <ID>ConstructorParameterNaming:TmdbResultResponse.kt:TmdbPageResultResponse$val total_results: Int = 0</ID>
+    <ID>CyclomaticComplexMethod:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend fun testTorrServerConnection: AdminActionResponse</ID>
+    <ID>CyclomaticComplexMethod:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend fun updateGlobalIntegrationSettings: AdminActionResponse</ID>
+    <ID>CyclomaticComplexMethod:Application.kt:fun Application.module</ID>
+    <ID>CyclomaticComplexMethod:CinematicArchetypeClassifier.kt:CinematicArchetypeClassifier$fun classify: ArchetypeDto?</ID>
+    <ID>CyclomaticComplexMethod:CollectionSyncProcessor.kt:CollectionSyncProcessor$suspend fun sync: List&lt;ExternalCollectionItem></ID>
+    <ID>CyclomaticComplexMethod:CoreIntegrations.kt:CoreIntegrations$private fun setupCoreSlotsAndCommands</ID>
+    <ID>CyclomaticComplexMethod:CorePlaybackSlotFactory.kt:CorePlaybackSlotFactory$fun buildPlayButtonsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>CyclomaticComplexMethod:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$suspend fun sync</ID>
+    <ID>CyclomaticComplexMethod:DatabaseFactory.kt:DatabaseFactory$fun init</ID>
+    <ID>CyclomaticComplexMethod:DatabaseFactory.kt:DatabaseFactory$private fun setupTriggers</ID>
+    <ID>CyclomaticComplexMethod:DefaultRecommendationEngine.kt:DefaultRecommendationEngine$override suspend fun generateTab: List&lt;DynamicSection></ID>
+    <ID>CyclomaticComplexMethod:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$suspend fun syncUser</ID>
+    <ID>CyclomaticComplexMethod:HistorySyncProcessor.kt:HistorySyncProcessor$suspend fun sync: List&lt;ExternalHistoryItem></ID>
+    <ID>CyclomaticComplexMethod:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getJackettSettings: ResolvedSearchEngineSetting?</ID>
+    <ID>CyclomaticComplexMethod:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getProwlarrSettings: ResolvedSearchEngineSetting?</ID>
+    <ID>CyclomaticComplexMethod:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getTorrServerHost: ResolvedIntegrationSetting?</ID>
+    <ID>CyclomaticComplexMethod:IntegrationSyncService.kt:IntegrationSyncService$suspend fun sync: Boolean</ID>
+    <ID>CyclomaticComplexMethod:MediaRepository.kt:MediaRepository$suspend fun getMetadata: MediaMetadata?</ID>
+    <ID>CyclomaticComplexMethod:MediaRepository.kt:MediaRepository$suspend fun getMetadataBatch: Map&lt;String, MediaMetadata></ID>
+    <ID>CyclomaticComplexMethod:MediaRepository.kt:MediaRepository$suspend fun upsertMetadata</ID>
+    <ID>CyclomaticComplexMethod:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getPlaybackMetadata: PlaybackMetadataResult</ID>
+    <ID>CyclomaticComplexMethod:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getStreamUrl: StreamPlaybackResult</ID>
+    <ID>CyclomaticComplexMethod:PluginI18nLoader.kt:PluginI18nLoader$fun loadI18n: PluginI18n</ID>
+    <ID>CyclomaticComplexMethod:PluginProxyService.kt:PluginProxyService$suspend fun testProxy: AdminActionResponse</ID>
+    <ID>CyclomaticComplexMethod:RatingSyncProcessor.kt:RatingSyncProcessor$suspend fun sync: List&lt;ExternalRatingItem></ID>
+    <ID>CyclomaticComplexMethod:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$fun evaluate: FreshnessStatus</ID>
+    <ID>CyclomaticComplexMethod:SsrfIpValidator.kt:SsrfIpValidator$fun isAllowed: Boolean</ID>
+    <ID>CyclomaticComplexMethod:StreamProxyRoute.kt:fun rewriteM3u8Playlist: String</ID>
+    <ID>CyclomaticComplexMethod:StreamProxyRoute.kt:fun rewriteMpdManifest: String</ID>
+    <ID>CyclomaticComplexMethod:StreamProxyRoute.kt:private suspend fun handleProxyRequest</ID>
+    <ID>CyclomaticComplexMethod:StreamProxyService.kt:StreamProxyService$fun sanitizeUrl: String</ID>
+    <ID>CyclomaticComplexMethod:StreamTokenService.kt:StreamTokenService$fun wrapUrl: String</ID>
+    <ID>CyclomaticComplexMethod:TmdbApi.kt:TmdbApi$private suspend inline fun &lt;reified T> getTmdbData: T?</ID>
+    <ID>CyclomaticComplexMethod:TmdbMediaCatalog.kt:TmdbMediaCatalog$override suspend fun getMediaDetails: MediaMetadata</ID>
+    <ID>CyclomaticComplexMethod:TmdbMetadataMapper.kt:TmdbMetadataMapper$fun mapMediaDetails: MediaMetadata</ID>
+    <ID>CyclomaticComplexMethod:TmdbMetadataMapper.kt:TmdbMetadataMapper$fun mapPersonDetails: PersonMetadata</ID>
+    <ID>CyclomaticComplexMethod:TmdbMetadataMapper.kt:private fun String.hasUnsupportedGlyphs: Boolean</ID>
+    <ID>CyclomaticComplexMethod:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$suspend fun getTorrServerHost: String</ID>
+    <ID>CyclomaticComplexMethod:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$suspend fun ping: Boolean</ID>
+    <ID>CyclomaticComplexMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun fetchUserData: ExternalUserData</ID>
+    <ID>CyclomaticComplexMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun fetchUserLists: List&lt;ExternalCustomList></ID>
+    <ID>CyclomaticComplexMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun pushUserData: Boolean</ID>
+    <ID>CyclomaticComplexMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun syncMediaItem: Boolean</ID>
+    <ID>CyclomaticComplexMethod:UserCustomListRepository.kt:UserCustomListRepository$suspend fun syncLists</ID>
+    <ID>CyclomaticComplexMethod:UserMovieRepository.kt:UserMovieRepository$override suspend fun getUserMediaKeys: List&lt;MediaKey></ID>
+    <ID>CyclomaticComplexMethod:UserMovieService.kt:UserMovieService$suspend fun updateUserEpisode: Boolean</ID>
+    <ID>CyclomaticComplexMethod:UserMovieService.kt:UserMovieService$suspend fun updateUserMovie: Boolean</ID>
+    <ID>CyclomaticComplexMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getActivityHeatmap: ActivityHeatmapDto</ID>
+    <ID>CyclomaticComplexMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getTopPeople: TopPeopleStatsDto</ID>
+    <ID>CyclomaticComplexMethod:UserStatsService.kt:UserStatsService$suspend fun getDayActivity: DayActivityDto</ID>
+    <ID>CyclomaticComplexMethod:WatchRoomSession.kt:WatchRoomSession$private fun checkTorrServerKeepAliveLocked</ID>
+    <ID>CyclomaticComplexMethod:WatchRoomSession.kt:WatchRoomSession$private suspend fun handleBufferReportLocked</ID>
+    <ID>CyclomaticComplexMethod:WatchRoomSession.kt:WatchRoomSession$suspend fun handleClientConnected: WatchRoomParticipantDto</ID>
+    <ID>CyclomaticComplexMethod:WatchRoomSession.kt:WatchRoomSession$suspend fun handleCommand: Boolean</ID>
+    <ID>CyclomaticComplexMethod:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun streamEvents: Flow&lt;WatchRoomEvent>?</ID>
+    <ID>EmptyFunctionBlock:TmdbApiTest.kt:TmdbApiTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:TmdbSeasonMappingTest.kt:TmdbSeasonMappingTest.&lt;no name provided>${}</ID>
+    <ID>EmptyFunctionBlock:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest.BrutalFakeWatchRoomRepository${}</ID>
+    <ID>EmptyFunctionBlock:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest.FakeWatchRoomRepository${}</ID>
+    <ID>LargeClass:AdminRpcServiceImpl.kt:AdminRpcServiceImpl : AdminRpcService</ID>
+    <ID>LargeClass:CoreIntegrations.kt:CoreIntegrations</ID>
+    <ID>LargeClass:MediaRepository.kt:MediaRepository</ID>
+    <ID>LargeClass:PluginManager.kt:PluginManager</ID>
+    <ID>LargeClass:TmdbApi.kt:TmdbApi</ID>
+    <ID>LargeClass:TraktDataSyncProvider.kt:TraktDataSyncProvider : ExternalDataSyncProviderExternalShowProgressProvider</ID>
+    <ID>LargeClass:UserCustomListRepository.kt:UserCustomListRepository : UserCustomListProvider</ID>
+    <ID>LargeClass:UserMovieRepository.kt:UserMovieRepository : UserMovieProvider</ID>
+    <ID>LargeClass:UserStatsRepository.kt:UserStatsRepository</ID>
+    <ID>LargeClass:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest</ID>
+    <ID>LargeClass:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl : WatchRoomRepository</ID>
+    <ID>LargeClass:WatchRoomSession.kt:WatchRoomSession</ID>
+    <ID>LargeClass:WatchRoomSessionManager.kt:WatchRoomSessionManager</ID>
+    <ID>LargeClass:WatchRoomSessionTest.kt:WatchRoomSessionTest</ID>
+    <ID>LongMethod:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend fun updateGlobalIntegrationSettings: AdminActionResponse</ID>
+    <ID>LongMethod:Application.kt:fun Application.module</ID>
+    <ID>LongMethod:CollectionSyncProcessor.kt:CollectionSyncProcessor$suspend fun sync: List&lt;ExternalCollectionItem></ID>
+    <ID>LongMethod:CoreIntegrations.kt:CoreIntegrations$private fun buildSubFilters: List&lt;SlotData.SourceSubFilter></ID>
+    <ID>LongMethod:CoreIntegrations.kt:CoreIntegrations$private fun setupCoreSlotsAndCommands</ID>
+    <ID>LongMethod:CoreIntegrations.kt:CoreIntegrations$private suspend fun fetchAndEmitSourcesForAllPlugins</ID>
+    <ID>LongMethod:CorePlaybackSlotFactory.kt:CorePlaybackSlotFactory$fun buildPlayButtonsFlow: Flow&lt;SlotUpdate></ID>
+    <ID>LongMethod:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$suspend fun sync</ID>
+    <ID>LongMethod:DatabaseFactory.kt:DatabaseFactory$fun init</ID>
+    <ID>LongMethod:DatabaseFactory.kt:DatabaseFactory$private fun setupTriggers</ID>
+    <ID>LongMethod:DefaultRecommendationEngine.kt:DefaultRecommendationEngine$override suspend fun generateDashboard: List&lt;DynamicSection></ID>
+    <ID>LongMethod:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$suspend fun syncUser</ID>
+    <ID>LongMethod:HistorySyncProcessor.kt:HistorySyncProcessor$suspend fun sync: List&lt;ExternalHistoryItem></ID>
+    <ID>LongMethod:IntegrationSyncService.kt:IntegrationSyncService$suspend fun sync: Boolean</ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$private fun upsertPerson: org.jetbrains.exposed.v1.core.dao.id.EntityID&lt;kotlin.uuid.Uuid></ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$suspend fun getMetadata: MediaMetadata?</ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$suspend fun getMetadataBatch: Map&lt;String, MediaMetadata></ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$suspend fun getSeasonDetails: CachedSeasonDetails?</ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$suspend fun upsertMetadata</ID>
+    <ID>LongMethod:MediaRepository.kt:MediaRepository$suspend fun upsertSeasonDetails</ID>
+    <ID>LongMethod:MediaRepositoryTest.kt:MediaRepositoryTest$@Test fun testSafeUpsertSeasonDetailsPreservesUserEpisodeProgressAndUpdatesTitles</ID>
+    <ID>LongMethod:MockDataGenerator.kt:MockDataGenerator$@Test @Ignore("Live network data generator") fun generateMocks</ID>
+    <ID>LongMethod:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getPlaybackMetadata: PlaybackMetadataResult</ID>
+    <ID>LongMethod:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getStreamUrl: StreamPlaybackResult</ID>
+    <ID>LongMethod:PluginManager.kt:PluginManager$fun loadPlugin: List&lt;AvalonPlugin></ID>
+    <ID>LongMethod:PluginProxyService.kt:PluginProxyService$suspend fun testProxy: AdminActionResponse</ID>
+    <ID>LongMethod:RatingSyncProcessor.kt:RatingSyncProcessor$suspend fun sync: List&lt;ExternalRatingItem></ID>
+    <ID>LongMethod:SduiRpcServiceImpl.kt:SduiRpcServiceImpl$override fun streamSidebar: Flow&lt;List&lt;SidebarItem>></ID>
+    <ID>LongMethod:SeasonFreshnessPolicyTest.kt:SeasonFreshnessPolicyTest$@Test fun testEvaluateFreshnessStatuses</ID>
+    <ID>LongMethod:SourceMappingProviderImpl.kt:SourceMappingProviderImpl$override suspend fun saveMapping: SourceMapping</ID>
+    <ID>LongMethod:StatsRpcServiceImpl.kt:StatsRpcServiceImpl$private fun emptyUserStats: UserStatsDto</ID>
+    <ID>LongMethod:StreamProxyRoute.kt:fun rewriteM3u8Playlist: String</ID>
+    <ID>LongMethod:StreamProxyRoute.kt:fun rewriteMpdManifest: String</ID>
+    <ID>LongMethod:StreamProxyRoute.kt:private suspend fun handleProxyRequest</ID>
+    <ID>LongMethod:StreamProxyService.kt:StreamProxyService$fun sanitizeStream: MediaStream</ID>
+    <ID>LongMethod:StreamProxyService.kt:StreamProxyService$fun sanitizeUrl: String</ID>
+    <ID>LongMethod:StreamProxyServiceTest.kt:StreamProxyServiceTest$@Test fun testSanitizeStreamWrapsPrimaryUrlAndAllQualitiesAndSubtitles</ID>
+    <ID>LongMethod:StreamTokenService.kt:StreamTokenService$fun decryptAndValidate: TokenPayload?</ID>
+    <ID>LongMethod:SyncWorker.kt:SyncWorker$private suspend fun processQueue</ID>
+    <ID>LongMethod:TmdbMetadataMapper.kt:TmdbMetadataMapper$fun mapMediaDetails: MediaMetadata</ID>
+    <ID>LongMethod:TmdbMetadataMapper.kt:TmdbMetadataMapper$fun mapPersonDetails: PersonMetadata</ID>
+    <ID>LongMethod:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$suspend fun ping: Boolean</ID>
+    <ID>LongMethod:TraktAddItemTest.kt:TraktAddItemTest$@Test fun `полный цикл - создать список, добавить фильм, проверить`</ID>
+    <ID>LongMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun fetchUserData: ExternalUserData</ID>
+    <ID>LongMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun fetchUserLists: List&lt;ExternalCustomList></ID>
+    <ID>LongMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun pushUserData: Boolean</ID>
+    <ID>LongMethod:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun syncMediaItem: Boolean</ID>
+    <ID>LongMethod:UserCustomListRepository.kt:UserCustomListRepository$suspend fun syncLists</ID>
+    <ID>LongMethod:UserEpisodeRepository.kt:UserEpisodeRepository$override suspend fun saveEpisodeProgress</ID>
+    <ID>LongMethod:UserMovieRepository.kt:UserMovieRepository$override suspend fun getUserMediaKeys: List&lt;MediaKey></ID>
+    <ID>LongMethod:UserMovieRepository.kt:UserMovieRepository$override suspend fun updateUserEpisode: Boolean</ID>
+    <ID>LongMethod:UserMovieRepository.kt:UserMovieRepository$override suspend fun updateUserMovie: Boolean</ID>
+    <ID>LongMethod:UserMovieRepository.kt:UserMovieRepository$suspend fun updateSyncStatus: Boolean</ID>
+    <ID>LongMethod:UserMovieRepositoryTest.kt:UserMovieRepositoryTest$@Test fun testUpdateAndGetUserEpisodes</ID>
+    <ID>LongMethod:UserMovieService.kt:UserMovieService$suspend fun updateUserEpisode: Boolean</ID>
+    <ID>LongMethod:UserMovieService.kt:UserMovieService$suspend fun updateUserMovie: Boolean</ID>
+    <ID>LongMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getActivityHeatmap: ActivityHeatmapDto</ID>
+    <ID>LongMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getDayActivityRaw: List&lt;DayActivityRawItem></ID>
+    <ID>LongMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getLibraryStats: LibraryStatsDto</ID>
+    <ID>LongMethod:UserStatsRepository.kt:UserStatsRepository$suspend fun getTopPeople: TopPeopleStatsDto</ID>
+    <ID>LongMethod:UserStatsService.kt:UserStatsService$suspend fun getDayActivity: DayActivityDto</ID>
+    <ID>LongMethod:UserStatsService.kt:UserStatsService$suspend fun getUserStats: UserStatsDto</ID>
+    <ID>LongMethod:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$@Test fun test_brutal_stampede_chaos_rapid_flapping</ID>
+    <ID>LongMethod:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$@Test fun test_reopen_room_preserves_position_even_if_client_reports_zero</ID>
+    <ID>LongMethod:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$@Test fun test_streamSavedRoomsForMedia_reactive_updates</ID>
+    <ID>LongMethod:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$@Test fun test_zombie_lobby_leak_and_clean_exit_auto_conserve</ID>
+    <ID>LongMethod:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$override suspend fun createRoom: WatchRoomDto</ID>
+    <ID>LongMethod:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$override suspend fun getRoomsForMedia: List&lt;WatchRoomSummaryDto></ID>
+    <ID>LongMethod:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$override suspend fun getRoomsForUser: List&lt;WatchRoomSummaryDto></ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$private fun checkTorrServerKeepAliveLocked</ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$private fun schedulePrerollTransitionLocked</ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$private suspend fun handleBufferReportLocked</ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$suspend fun handleClientConnected: WatchRoomParticipantDto</ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$suspend fun handleCommand: Boolean</ID>
+    <ID>LongMethod:WatchRoomSession.kt:WatchRoomSession$suspend fun triggerStartPlayback: Boolean</ID>
+    <ID>LongMethod:WatchRoomSessionManager.kt:WatchRoomSessionManager$private fun syncProgressToParticipants</ID>
+    <ID>LongMethod:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun getOrCreateSession: WatchRoomSession?</ID>
+    <ID>LongMethod:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun registerNewRoom: WatchRoomSession</ID>
+    <ID>LongMethod:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest$@Test fun test_streamUserRooms_emits_initial_state_and_live_updates_when_participant_enters_and_leaves</ID>
+    <ID>LongMethod:WatchlistSyncProcessor.kt:WatchlistSyncProcessor$suspend fun sync: List&lt;ExternalWatchlistItem></ID>
+    <ID>LoopWithTooManyJumpStatements:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:MediaCountryBackfillWorker.kt:MediaCountryBackfillWorker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:StreamProxyRoute.kt:for</ID>
+    <ID>MagicNumber:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$3</ID>
+    <ID>MagicNumber:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$4</ID>
+    <ID>MagicNumber:Application.kt:10.0</ID>
+    <ID>MagicNumber:Application.kt:1024</ID>
+    <ID>MagicNumber:Application.kt:10_000L</ID>
+    <ID>MagicNumber:Application.kt:20_000L</ID>
+    <ID>MagicNumber:Application.kt:86400</ID>
+    <ID>MagicNumber:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$3</ID>
+    <ID>MagicNumber:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$4</ID>
+    <ID>MagicNumber:CorePlaybackSlotFactory.kt:CorePlaybackSlotFactory$0.95</ID>
+    <ID>MagicNumber:DefaultRecommendationEngine.kt:DefaultRecommendationEngine$10.0</ID>
+    <ID>MagicNumber:EnvHelper.kt:EnvHelper$4</ID>
+    <ID>MagicNumber:HttpClientExtensions.kt:200</ID>
+    <ID>MagicNumber:HttpClientExtensions.kt:299</ID>
+    <ID>MagicNumber:JwtProvider.kt:JwtProvider$1000</ID>
+    <ID>MagicNumber:JwtProvider.kt:JwtProvider$24</ID>
+    <ID>MagicNumber:JwtProvider.kt:JwtProvider$30L</ID>
+    <ID>MagicNumber:JwtProvider.kt:JwtProvider$60</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$120000</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$15_000L</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$200</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$30000</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$5</ID>
+    <ID>MagicNumber:KoinModules.kt:AppKoinModule$60_000L</ID>
+    <ID>MagicNumber:MediaRepository.kt:MediaRepository$16</ID>
+    <ID>MagicNumber:MediaRepository.kt:MediaRepository$255</ID>
+    <ID>MagicNumber:PasswordHasher.kt:PasswordHasher$4</ID>
+    <ID>MagicNumber:PluginManager.kt:PluginManager$404</ID>
+    <ID>MagicNumber:PluginProxyService.kt:PluginProxyService$15</ID>
+    <ID>MagicNumber:PluginProxyService.kt:PluginProxyService$15_000L</ID>
+    <ID>MagicNumber:PluginProxyService.kt:PluginProxyService$60</ID>
+    <ID>MagicNumber:PluginProxyService.kt:PluginProxyService$60_000L</ID>
+    <ID>MagicNumber:PluginProxyService.kt:PluginProxyService$65535</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$10</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$7</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$8</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$96</ID>
+    <ID>MagicNumber:StreamProxyRoute.kt:20</ID>
+    <ID>MagicNumber:StreamProxyRoute.kt:250</ID>
+    <ID>MagicNumber:StreamProxyRoute.kt:300</ID>
+    <ID>MagicNumber:StreamProxyRoute.kt:308</ID>
+    <ID>MagicNumber:StreamProxyRoute.kt:500</ID>
+    <ID>MagicNumber:StreamTokenService.kt:StreamTokenService$8</ID>
+    <ID>MagicNumber:TmdbApi.kt:TmdbApi$200</ID>
+    <ID>MagicNumber:TmdbApi.kt:TmdbApi$401</ID>
+    <ID>MagicNumber:TmdbApi.kt:TmdbApi$403</ID>
+    <ID>MagicNumber:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$5000L</ID>
+    <ID>MagicNumber:TraktDataSyncProvider.kt:TraktDataSyncProvider$100.0</ID>
+    <ID>MagicNumber:TraktOAuthProvider.kt:TraktOAuthProvider$200</ID>
+    <ID>MagicNumber:TraktOAuthProvider.kt:TraktOAuthProvider$299</ID>
+    <ID>MagicNumber:UserMovieRepository.kt:UserMovieRepository$5</ID>
+    <ID>MagicNumber:UserStatsRepository.kt:UserStatsRepository$60</ID>
+    <ID>MagicNumber:UserStatsRepository.kt:UserStatsRepository$60L</ID>
+    <ID>MagicNumber:UserStatsService.kt:UserStatsService$100</ID>
+    <ID>MagicNumber:UserStatsService.kt:UserStatsService$30</ID>
+    <ID>MagicNumber:UserStatsService.kt:UserStatsService$300</ID>
+    <ID>MagicNumber:UserStatsService.kt:UserStatsService$5</ID>
+    <ID>MagicNumber:UserStatsService.kt:UserStatsService$72</ID>
+    <ID>MagicNumber:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$100000</ID>
+    <ID>MagicNumber:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$999999</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$1000</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$1000L</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$12</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$12_000L</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$40</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$45_000L</ID>
+    <ID>MagicNumber:WatchRoomSession.kt:WatchRoomSession$5000L</ID>
+    <ID>MagicNumber:WatchRoomSessionManager.kt:WatchRoomSessionManager$45_000L</ID>
+    <ID>MatchingDeclarationName:TmdbModels.kt:TmdbDetails</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$AdminActionResponse(success = false, error = "Не удалось авторизоваться в TMDB. Проверьте правильность токена.")</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$AdminActionResponse(success = false, error = "Не удалось подключиться к Jackett: ${e.message ?: "Сервер недоступен"}")</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$AdminActionResponse(success = false, error = "Не удалось подключиться к Prowlarr: ${e.message ?: "Сервер недоступен"}")</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$AdminActionResponse(success = false, error = "Не удалось подключиться к TorrServer: ${e.message ?: "Сервер недоступен"}")</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$jackettShareWithUsers = systemSettingsRepository.getSetting("jackett_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$prowlarrShareWithUsers = systemSettingsRepository.getSetting("prowlarr_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$return AdminActionResponse(success = false, error = "Вы не можете отозвать права администратора у собственного аккаунта")</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$tmdbShareWithUsers = systemSettingsRepository.getSetting("tmdb_share_with_users")?.toBooleanStrictOrNull() ?: true</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$torrServerShareWithUsers = systemSettingsRepository.getSetting("torrserver_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$torrServerUseGst = systemSettingsRepository.getSetting("torrserver_use_gst")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$val fullUrl = if (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://")) cleanUrl else "http://$cleanUrl"</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$val reloadMsg = if (reloaded) "Плагин успешно перезапущен с новыми настройками сети." else "Настройки сохранены. Перезапуск плагина не потребовался."</ID>
+    <ID>MaxLineLength:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$val url = if (cleanHost.startsWith("http://") || cleanHost.startsWith("https://")) cleanHost else "http://$cleanHost"</ID>
+    <ID>MaxLineLength:Application.kt:call.response.headers.append(HttpHeaders.CacheControl, "no-store, no-cache, must-revalidate")</ID>
+    <ID>MaxLineLength:Application.kt:call.response.headers.append(HttpHeaders.CacheControl, "public, max-age=31536000, immutable")</ID>
+    <ID>MaxLineLength:Application.kt:file.extension == "wasm" || name.matches(Regex("""^(?:.+[.-][0-9a-f]{8,}|[0-9a-f]{16,}|\d+)(?:\.chunk)?\.(wasm|js)$"""))</ID>
+    <ID>MaxLineLength:ApplicationTest.kt:ApplicationTest$movieDetailsManifest.layout.any { it.nodeId == "core" &amp;&amp; it.slotId == org.ensodai.avalonmediacard.contract.slot.SlotId.PlayButtons }</ID>
+    <ID>MaxLineLength:CollectionSyncProcessor.kt:CollectionSyncProcessor$logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is in collection locally. Pushing to external collection.")</ID>
+    <ID>MaxLineLength:CollectionSyncProcessor.kt:CollectionSyncProcessor$logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is in collection on Trakt. Marking in collection locally.")</ID>
+    <ID>MaxLineLength:CoreIntegrations.kt:CoreIntegrations$description = if (isEn) "Manage your profile synchronization." else "Управление синхронизацией вашего профиля."</ID>
+    <ID>MaxLineLength:CoreIntegrations.kt:CoreIntegrations$description = if (isEn) "Sync your watch history, ratings, and lists with Trakt." else "Синхронизируйте вашу историю просмотров, оценки и списки с Trakt."</ID>
+    <ID>MaxLineLength:CoreIntegrations.kt:CoreIntegrations$integrationManager = IntegrationSettingsManagerImpl("core", systemSettingsRepository, userIntegrationSettingsRepository, userExternalAuthRepository, userSettingsRepository)</ID>
+    <ID>MaxLineLength:CorePlaybackSlotFactory.kt:CorePlaybackSlotFactory$val hasProgress = userMovie != null &amp;&amp; userMovie.progressSeconds > 0 &amp;&amp; userMovie.status != MediaStatus.COMPLETED</ID>
+    <ID>MaxLineLength:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$logger.info("Successfully pushed custom list '${list.name}' to Trakt: externalId=${createdList.externalListId}")</ID>
+    <ID>MaxLineLength:DatabaseFactory.kt:DatabaseFactory$"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'flyway_%';"</ID>
+    <ID>MaxLineLength:DatabaseFactory.kt:DatabaseFactory$"Критическая ошибка старта: Схема БД (Flyway) не совпадает с кодом (Exposed Table)! Отсутствуют миграции для:\n"</ID>
+    <ID>MaxLineLength:DatabaseFactory.kt:DatabaseFactory$connectionInitSql = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=30000; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;"</ID>
+    <ID>MaxLineLength:DatabaseGenreDictionaryProvider.kt:DatabaseGenreDictionaryProvider$(MediaGenreDictionaryTable.genreId eq genre.id) and (MediaGenreDictionaryTable.languageCode eq targetLanguageCode)</ID>
+    <ID>MaxLineLength:DatabaseGenreDictionaryProvider.kt:DatabaseGenreDictionaryProvider$// Проверяем существование, чтобы не кидало ошибку DuplicateKey, если вдруг что-то упало на половине транзакции</ID>
+    <ID>MaxLineLength:DefaultRecommendationEngine.kt:DefaultRecommendationEngine$.</ID>
+    <ID>MaxLineLength:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + CoroutineName("EpisodeNotificationSyncWorkerScope"))</ID>
+    <ID>MaxLineLength:FixVerificationTest.kt:FixVerificationTest$val originalUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&amp;index=48&amp;play"</ID>
+    <ID>MaxLineLength:HistorySyncProcessor.kt:HistorySyncProcessor$logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is watched locally. Pushing history.")</ID>
+    <ID>MaxLineLength:HistorySyncProcessor.kt:HistorySyncProcessor$logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is watched on Trakt. Marking watched locally.")</ID>
+    <ID>MaxLineLength:HistorySyncProcessor.kt:HistorySyncProcessor$logger.info("Local watch date is newer for episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode}. Pushing history.")</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$?:</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$return userExternalAuthRepository.getToken(userId, org.ensodai.avalonmediacard.contract.model.IntegrationService.TRAKT) != null</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$userIntegrationSettingsRepository.getSetting(userId!!, pluginId, "use_torrserver_gst")?.toBooleanStrictOrNull()</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$val</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$val allowShared = systemSettingsRepository.getSetting("jackett_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$val allowShared = systemSettingsRepository.getSetting("prowlarr_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$val allowSharedTmdb = systemSettingsRepository.getSetting("tmdb_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$val allowSharedTorr = systemSettingsRepository.getSetting("torrserver_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:IntegrationSyncService.kt:IntegrationSyncService$if</ID>
+    <ID>MaxLineLength:IntegrationSyncService.kt:IntegrationSyncService$logger.info("Pushing local updates to ${service.id}. History: ${historyToPush.size}, Ratings: ${ratingsToPush.size}, Watchlist: ${watchlistToPush.size}, Collection: ${collectionToPush.size}")</ID>
+    <ID>MaxLineLength:IntegrationSyncService.kt:IntegrationSyncService$logger.info("Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing...")</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$(MediaSeasonTranslationTable.seasonId eq seasonId) and (MediaSeasonTranslationTable.language eq normLang)</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$.</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$MediaCreditTable.deleteWhere { (MediaCreditTable.mediaId eq mediaId) and (MediaCreditTable.role eq "Actor") }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$MediaCreditTable.deleteWhere { (MediaCreditTable.mediaId eq mediaId) and (MediaCreditTable.role eq "Director") }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$MediaImageTable.deleteWhere { (MediaImageTable.seasonId eq seasonId) and (MediaImageTable.language eq normLang) }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$MediaPersonTranslationTable</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$MediaSeasonTranslationTable</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$images.firstOrNull { it[MediaImageTable.imageType] == MediaImageType.BACKDROP &amp;&amp; normalizeLang(it[MediaImageTable.language]) == normLang }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$images.firstOrNull { it[MediaImageTable.imageType] == MediaImageType.POSTER &amp;&amp; normalizeLang(it[MediaImageTable.language]) == normLang }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$name = st?.get(MediaSeasonTranslationTable.name) ?: "Season ${row[MediaSeasonTable.seasonNumber]}"</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$numberOfSeasons = seasons.count { it.seasonNumber > 0 }.takeIf { it > 0 } ?: seasons.size.takeIf { it > 0 }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$suspend</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val directorId = directorRow?.let { persons[it[MediaCreditTable.personId]]?.get(MediaPersonTable.personId) }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val directorImageUrl = directorRow?.let { personImages[it[MediaCreditTable.personId]]?.get(MediaImageTable.url)?.toProxyImageUrl("w185") }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val directorPTransList = directorRow?.let { personTranslations[it[MediaCreditTable.personId]] } ?: emptyList()</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val enTrans = pTransList.firstOrNull { normalizeLang(it[MediaPersonTranslationTable.language]) == "en" }</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val p = MediaPersonTable.selectAll().where { MediaPersonTable.id eq pId }.firstOrNull() ?: return@mapNotNull null</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$val st = sTransList.firstOrNull { normalizeLang(it[MediaSeasonTranslationTable.language]) == normLang } ?: sTransList.firstOrNull()</ID>
+    <ID>MaxLineLength:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$?:</ID>
+    <ID>MaxLineLength:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$if</ID>
+    <ID>MaxLineLength:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$logger.info("selectSource: key=${key.id}, provider=$providerId, sourceId=$sourceId, season=$seasonNumber, episode=$episodeNumber")</ID>
+    <ID>MaxLineLength:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$val preparedStream = runCatching { pluginManager.prepareStream(targetStream, userId) }.getOrDefault(targetStream)</ID>
+    <ID>MaxLineLength:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$val userSettings = if (userId != null) runCatching { userSettingsRepository.getUserSettings(userId) }.getOrNull() else null</ID>
+    <ID>MaxLineLength:PluginManager.kt:PluginManager$integrationManager = IntegrationSettingsManagerImpl(plugin.id, systemSettingsRepository, userIntegrationSettingsRepository, userExternalAuthRepository, userSettingsRepository)</ID>
+    <ID>MaxLineLength:PluginManager.kt:PluginManager$return</ID>
+    <ID>MaxLineLength:PluginProxyService.kt:PluginProxyAuthenticator$return</ID>
+    <ID>MaxLineLength:PluginProxyService.kt:PluginProxyService$return AdminActionResponse(success = false, error = "Недопустимый порт: ${request.port} (ожидается 1..65535)")</ID>
+    <ID>MaxLineLength:PrepareStreamLogicTest.kt:PrepareStreamLogicTest$val streamUrl = "http://localhost:8081/api/stream-proxy/video.mkv?url=aHR0cDovLzEyNy4wLjAuMTo4MDkwL3N0cmVhbS92aWRlby5ta3Y_bGluaz1jYWYzNjg1NTQ1N2EzY2E2MzI2N2Y4MzgyMmU1NGYwZDdkZTUxOTJmJmluZGV4PTQ4JnBsYXk&amp;auth=QmFzaWMgZEdWemREcDBaWE4w&amp;format=mkv"</ID>
+    <ID>MaxLineLength:PrepareStreamLogicTest.kt:PrepareStreamLogicTest$val torrServerUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&amp;index=48&amp;play"</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$// Для первого синка примем, что внешняя оценка приоритетна, кроме случаев когда локальное обновление явно новее.</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$// При первом синке: если локальная оценка новее (судя по lastWatchedAt) или внешняя оценка старше,</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$// мы можем разрешить конфликт. Но проще и надежнее довериться внешней оценке, если локальный lastWatchedAt старше.</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$logger.info("Importing external rating for existing media ${extRating.tmdbId} -> ${extRating.rating}")</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$logger.info("Importing external rating for new media ${extRating.tmdbId} (${extRating.mediaType}) -> ${extRating.rating}")</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$logger.info("Importing newer/conflict external rating for ${localMovie.mediaId} -> ${extRating.rating}")</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$logger.info("Local rating is newer for ${localMovie.mediaId}. Pushing local rating ${localMovie.userRating} to Trakt.")</ID>
+    <ID>MaxLineLength:RatingSyncProcessor.kt:RatingSyncProcessor$logger.info("Rating conflict for ${localMovie.mediaId}. Overwriting local rating ${localMovie.userRating} with external ${extRating.rating}")</ID>
+    <ID>MaxLineLength:RequestOriginResolver.kt:RequestOriginResolver$if</ID>
+    <ID>MaxLineLength:SafeDnsResolver.kt:SafeDnsResolver$logger.warn("🚨 SSRF Blocked: Hostname '{}' resolved only to forbidden/private IPs: {}", hostname, addresses)</ID>
+    <ID>MaxLineLength:SafeDnsResolver.kt:SafeDnsResolver$throw UnknownHostException("SSRF Protection: Hostname $hostname resolved to restricted or private IP address")</ID>
+    <ID>MaxLineLength:SduiRpcServiceImpl.kt:SduiRpcServiceImpl$println("SduiRpcService streamScreen: screen=$screen (class=${screen::class}), allScreenSlots=${allScreenSlots.size}")</ID>
+    <ID>MaxLineLength:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$* Проверяет, находится ли сезон в «горячем окне» премьеры (есть серии с датой выхода в пределах [now - 2 дня, now + 2 дня]).</ID>
+    <ID>MaxLineLength:SeasonFreshnessPolicyTest.kt:SeasonFreshnessPolicyTest$policy.evaluate(archiveEpisodes, lastUpdatedAt = fixedNow - 10.days, expectedEpisodeCount = 1, now = fixedNow)</ID>
+    <ID>MaxLineLength:SeasonFreshnessPolicyTest.kt:SeasonFreshnessPolicyTest$policy.evaluate(archiveEpisodes, lastUpdatedAt = fixedNow - 35.days, expectedEpisodeCount = 1, now = fixedNow)</ID>
+    <ID>MaxLineLength:SoloRoomStrategy.kt:SoloRoomStrategy$logger.debug("[SoloRoomStrategy] Received command {} from user {} in solo room {}", command, userId, session.roomId)</ID>
+    <ID>MaxLineLength:SourceMappingProviderImpl.kt:SourceMappingProviderImpl$MediaTable.selectAll().where { MediaTable.externalId eq mediaIdVal }.firstOrNull()?.get(MediaTable.id)?.value</ID>
+    <ID>MaxLineLength:SsrfIpValidator.kt:SsrfIpValidator$byteArrayOf(169.toByte(), 254.toByte(), 0, 0) to 16</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:!resolved.contains(".vtt", ignoreCase = true)</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:(targetUrl.substringBefore("?").endsWith(".m3u8", ignoreCase = true) &amp;&amp; !contentTypeStr.startsWith("video/"))</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:(targetUrl.substringBefore("?").endsWith(".mpd", ignoreCase = true) &amp;&amp; !contentTypeStr.startsWith("video/"))</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:// Если в MPD нет &lt;BaseURL>, вставляем &lt;BaseURL> сразу после тега &lt;MPD ...> для явной привязки сегментов к прокси</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:URI(resolvedUri.scheme, resolvedUri.authority, resolvedUri.path, baseUri.query, resolvedUri.fragment).toString()</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:call.respondText(rewrittenM3u8, ContentType.parse("application/vnd.apple.mpegurl"), proxyResponse.status)</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:call.response.headers.append("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:call.response.headers.append("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag, Last-Modified")</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:effectiveHeaders[HttpHeaders.UserAgent] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:logger.debug("[STREAM_PROXY] Incoming request: method={}, path={}, targetUrl={}", call.request.httpMethod.value, requestedPath, payload?.targetUrl)</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:logger.debug("[STREAM_PROXY] Raw M3U8 (gzip={}, length={}, preview={})", isGzip, m3u8Text.length, m3u8Text.take(250).replace("\n", "\\n"))</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:logger.debug("[STREAM_PROXY] Rewritten M3U8 (length={}, preview={})", rewrittenM3u8.length, rewrittenM3u8.take(250).replace("\n", "\\n"))</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:logger.debug("[STREAM_PROXY] Upstream response: status={}, contentType={}, targetUrl={}", proxyResponse.status, proxyResponse.contentType(), targetUrl)</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:val</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:val token = call.parameters["token"] ?: return@handle call.respond(HttpStatusCode.BadRequest, "Missing token")</ID>
+    <ID>MaxLineLength:StreamProxyRoute.kt:}</ID>
+    <ID>MaxLineLength:StreamProxyService.kt:StreamProxyService$val filename = if (subUrl.contains(".m3u8") || subUrl.contains("/subs/")) "subs.m3u8" else "subtitles.vtt"</ID>
+    <ID>MaxLineLength:StreamProxyServiceTest.kt:StreamProxyServiceTest$assertEquals(sanitized.url, sanitized.qualityVariants[0].url, "Вариант качества, совпадающий с основным URL, должен делить идентичный безопасный URL")</ID>
+    <ID>MaxLineLength:StreamProxyServiceTest.kt:StreamProxyServiceTest$assertTrue(variant.url.startsWith("/api/stream-proxy/"), "Качество ${variant.label} должно идти через прокси")</ID>
+    <ID>MaxLineLength:StreamProxyServiceTest.kt:StreamProxyServiceTest$val token1080 = sanitized.qualityVariants[1].url.substringAfter("/api/stream-proxy/").substringBefore("/video.mp4")</ID>
+    <ID>MaxLineLength:StreamProxyTest.kt:StreamProxyTest$val originalUrl = "http://127.0.0.1:8090/stream/video.mp4?link=caf36855457a3ca63267f83822e54f0d7de5192f&amp;index=48&amp;play"</ID>
+    <ID>MaxLineLength:StreamProxyTest.kt:StreamProxyTest$val originalUrl = "http://127.0.0.1:8090/stream/video_test-1.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&amp;index=48&amp;play"</ID>
+    <ID>MaxLineLength:StreamProxyTest.kt:StreamProxyTest$val targetUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&amp;index=48&amp;play"</ID>
+    <ID>MaxLineLength:StreamTokenService.kt:StreamTokenService$systemSettingsRepository.saveSetting("system:stream_proxy_secret", Base64.getEncoder().encodeToString(generated))</ID>
+    <ID>MaxLineLength:StreamTokenService.kt:StreamTokenService$targetUrl.contains(".m3u8", ignoreCase = true) || targetUrl.contains("format=m3u8", ignoreCase = true) || targetUrl.contains("m3u8=", ignoreCase = true) || targetUrl.contains("/hls", ignoreCase = true) || targetUrl.contains("/balancer", ignoreCase = true) -> "playlist.m3u8"</ID>
+    <ID>MaxLineLength:StreamTokenService.kt:StreamTokenService$targetUrl.contains(".mpd", ignoreCase = true) || targetUrl.contains("/dash", ignoreCase = true) -> "manifest.mpd"</ID>
+    <ID>MaxLineLength:StreamTokenService.kt:StreamTokenService$targetUrl.contains(".ts", ignoreCase = true) || targetUrl.contains("format=ts", ignoreCase = true) -> "segment.ts"</ID>
+    <ID>MaxLineLength:StreamTokenService.kt:StreamTokenService$val headersJsonBytes = if (headers.isNotEmpty()) json.encodeToString(headers).toByteArray(Charsets.UTF_8) else ByteArray(0)</ID>
+    <ID>MaxLineLength:SyncWorker.kt:SyncWorker$logger.info("Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing...")</ID>
+    <ID>MaxLineLength:SyncWorker.kt:SyncWorker$logger.warn("Sync queue item ${item.id} exceeded maximum attempts (5). Setting to FAILED permanently.")</ID>
+    <ID>MaxLineLength:TmdbApi.kt:TmdbApi$suspend</ID>
+    <ID>MaxLineLength:TmdbApi.kt:TmdbApi$val appendValue = if (appendVideos) "credits,videos,external_ids,images,translations" else "credits,external_ids,images,translations"</ID>
+    <ID>MaxLineLength:TmdbApi.kt:TmdbApi$val userToken = userSettingsRepository.getUserSettings(currentUserId).tmdbReadToken?.takeIf { it.isNotBlank() }</ID>
+    <ID>MaxLineLength:TmdbMediaCatalog.kt:TmdbMediaCatalog$logger.info("getMediaDetailsBatch: ${result.size} найдено в БД, ${missingKeys.size} отсутствует. Запрашиваем TMDB...")</ID>
+    <ID>MaxLineLength:TmdbMediaCatalog.kt:TmdbMediaCatalog$logger.info("getSeasonDetails БД-КЭШ-ХИТ (STALE_REVALIDATE) для key=$key, season=$seasonNumber, lang=$language - запуск фоновой ревалидации")</ID>
+    <ID>MaxLineLength:TmdbMediaCatalog.kt:TmdbMediaCatalog$logger.info("getSeasonDetails КЭШ-МИСС/EXPIRED для key=$key, season=$seasonNumber, lang=$language - синхронная загрузка")</ID>
+    <ID>MaxLineLength:TmdbMediaCatalog.kt:TmdbMediaCatalog$repository.getMovieDetails(tmdbId, requireVideos, language) ?: throw Exception("Медиа не найдено в TMDB")</ID>
+    <ID>MaxLineLength:TmdbMetadataMapper.kt:TmdbMetadataMapper$fun</ID>
+    <ID>MaxLineLength:TmdbMetadataMapper.kt:char != '–'</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 10759, name = "Action &amp; Adventure"))</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 10765, name = "Sci-Fi &amp; Fantasy"))</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 9648, name = "Mystery"))</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "Fortiche Production"), TmdbCompanyResponse(id = 2, name = "Riot Games"))</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "bilibili"), TmdbCompanyResponse(id = 2, name = "Haoliners Animation League"))</ID>
+    <ID>MaxLineLength:TmdbMetadataMapperTest.kt:TmdbMetadataMapperTest$productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "ufotable"), TmdbCompanyResponse(id = 2, name = "Aniplex"))</ID>
+    <ID>MaxLineLength:TmdbModels.kt:TmdbDetails.Movie$override val englishTitle: String? get() = detail.translations?.translations?.find { it.iso639 == "en" }?.data?.title</ID>
+    <ID>MaxLineLength:TmdbModels.kt:TmdbDetails.Show$override val englishTitle: String? get() = detail.translations?.translations?.find { it.iso639 == "en" }?.data?.name</ID>
+    <ID>MaxLineLength:TmdbRepository.kt:TmdbRepository$suspend fun discoverMedia: List&lt;TmdbMovieDto></ID>
+    <ID>MaxLineLength:TmdbSeasonMappingTest.kt:TmdbSeasonMappingTest$println("Result of calling getSeasonDetails with 'tv:94997': episodes count = ${seasonDetailsResult?.episodes?.size}")</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$logger.debug("[TorrServerKeepAlive] GST heartbeat ping failed for hash={}: {}", cleanHash, e.message)</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$logger.warn("[TorrServerKeepAlive] Ping non-OK ({}) for hash={} on {}", statResponse.status, cleanHash, host)</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver_gst")?.toBooleanStrictOrNull()</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$userUseGst ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:use_torrserver_gst")?.toBooleanStrictOrNull() ?: true</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$val</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$val allowSharedTorr = systemSettingsRepository.getSetting("torrserver_share_with_users")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$val userHost = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_host")</ID>
+    <ID>MaxLineLength:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$val userUse = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver")?.toBooleanStrictOrNull() ?: false</ID>
+    <ID>MaxLineLength:TraktDataSyncProvider.kt:TraktDataSyncProvider$logger.error("Trakt API request failed on path $path: Status ${response.status.value}, Body: ${response.bodyAsText()}")</ID>
+    <ID>MaxLineLength:TraktDataSyncProvider.kt:TraktDataSyncProvider$logger.info("addMediaToList SUCCESS: slug='$externalListId', response added=${response.added}, notFound=${response.notFound}")</ID>
+    <ID>MaxLineLength:TraktOAuthProvider.kt:TraktOAuthProvider$return "https://trakt.tv/oauth/authorize?response_type=code&amp;client_id=$clientId&amp;redirect_uri=$redirectUri&amp;state=$state"</ID>
+    <ID>MaxLineLength:UserCustomListRepository.kt:UserCustomListRepository$UserCustomListItemTable</ID>
+    <ID>MaxLineLength:UserEpisodeNotificationTable.kt:UserEpisodeNotificationTable$val notificationType = enumerationByName("notification_type", 30, NotificationType::class).default(NotificationType.EPISODE_RELEASE)</ID>
+    <ID>MaxLineLength:UserMediaBindingRepositoryImpl.kt:UserMediaBindingRepositoryImpl$private val updates = MutableSharedFlow&lt;Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)</ID>
+    <ID>MaxLineLength:UserMediaBindingRepositoryTest.kt:UserMediaBindingRepositoryTest$val</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$"00-е", "00s" -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq 2000) and (MediaTable.releaseYear lessEq 2009)</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$"10-е", "10s" -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq 2010) and (MediaTable.releaseYear lessEq 2019)</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$"70-е", "70s" -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq 1970) and (MediaTable.releaseYear lessEq 1979)</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$"80-е", "80s" -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq 1980) and (MediaTable.releaseYear lessEq 1989)</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$"90-е", "90s" -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq 1990) and (MediaTable.releaseYear lessEq 1999)</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$((UserMediaSyncQueueTable.status eq SyncStatus.FAILED) and (UserMediaSyncQueueTable.attempts less 5))</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$((UserMovieTable.status eq MediaStatus.COMPLETED) or (UserMovieTable.progressSeconds greaterEq 60L))</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$.</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear greaterEq decadeStart) and (MediaTable.releaseYear lessEq (decadeStart + 9))</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$UserMovieTable</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$UserShowProgressTable</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$val</ID>
+    <ID>MaxLineLength:UserMovieRepository.kt:UserMovieRepository$year == 0 || year &lt; 1970 -> MediaTable.releaseYear.isNotNull() and (MediaTable.releaseYear less 1970)</ID>
+    <ID>MaxLineLength:UserRepository.kt:UserRepository$UserTable.selectAll().where { UserTable.status eq org.ensodai.avalonmediacard.contract.model.UserStatus.ACTIVE }.count()</ID>
+    <ID>MaxLineLength:UserRepository.kt:UserRepository$suspend</ID>
+    <ID>MaxLineLength:UserStatsRepository.kt:UserStatsRepository$.</ID>
+    <ID>MaxLineLength:UserStatsRepository.kt:UserStatsRepository$val watchingMovies = movieRows.count { it[UserMovieTable.status] == MediaStatus.WATCHING || (it[UserMovieTable.status] == MediaStatus.NONE &amp;&amp; it[UserMovieTable.progressSeconds] >= 60L) }</ID>
+    <ID>MaxLineLength:UserStatsRepository.kt:UserStatsRepository$}</ID>
+    <ID>MaxLineLength:UserStatsService.kt:UserStatsService$logger.info("[UserStatsService] Stats for user $userId calculated in ${totalMs}ms (time: ${tTime}ms, lib: ${tLib}ms, watched: ${tWatched}ms, ratings: ${tRatings}ms, genres: ${tGenres}ms, years: ${tYears}ms, archetype: ${tArchetype}ms, people: ${tPeople}ms, heatmap: ${tHeatmap}ms, countries: ${tCountries}ms)")</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$WatchRoomParticipantDto(userId = guest.userId, username = guest.username, role = WatchRoomParticipantRole.MEMBER, isOnline = false)</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$WatchRoomParticipantDto(userId = host.userId, username = host.username, role = WatchRoomParticipantRole.HOST, isOnline = false)</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$assertEquals(initialPosition * 1000L, initialSync.anchorPositionMs, "Начальный SyncState обязан содержать сохраненный таймкод 300с, а не 0с!")</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$assertEquals(initialPosition * 1000L, session.anchorPositionMs, "Сервер не должен сбрасывать сохраненную позицию в 0 при ReportMediaReady(0L)!")</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$assertEquals(initialPosition * 1000L, session.anchorPositionMs, "Сессия должна подняться с сохраненным временем 300с")</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$println("Финальный статус сессии: phase=${session.phase}, onlineCount=${session.getOnlineCount()}, pos=${session.anchorPositionMs}ms")</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest$role = if (it.userId == host.userId) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest.BrutalFakeWatchRoomRepository$hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId ?: Uuid.random()</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest.BrutalFakeWatchRoomRepository$override suspend</ID>
+    <ID>MaxLineLength:WatchPartyBrutalLifecycleStressTest.kt:WatchPartyBrutalLifecycleStressTest.BrutalFakeWatchRoomRepository$override suspend fun createRoom: WatchRoomDto</ID>
+    <ID>MaxLineLength:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$mediaCatalog.getMediaDetails(MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId), false, false)</ID>
+    <ID>MaxLineLength:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$(WatchRoomParticipantTable.roomId eq roomId) and (WatchRoomParticipantTable.role eq WatchRoomParticipantRole.HOST)</ID>
+    <ID>MaxLineLength:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$.</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$"[TrueSync:Server] Room {}: All participants disconnected. Auto-pausing at {} ms and conserving state in LOBBY."</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$"[TrueSync:Server] Room {}: Emitting SyncState: isPlaying={}, anchorPositionMs={} ms, anchorServerTime={}, triggeredBy={}"</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$"[TrueSync:Server] Room {}: Received PAUSE from user {} at pos {} ms (savedPos={} ms). ServerNow={}"</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$"[TrueSync:Server] Room {}: Received PLAY from user {} at pos {} ms. ServerNow={}, targetStart={} (+{}ms)"</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$"[TrueSync:Server] Room {}: Received SEEK while playing from user {} to {} ms. Scheduled preroll targetStart={}"</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$(phase == RoomPhase.PLAYING_IN_SYNC || phase == RoomPhase.STARTING_SCHEDULED || phase == RoomPhase.PARTIAL_BUFFERING)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$_events.emit(WatchRoomEvent.SystemNotice("Возобновляем воспроизведение. $names продолжит просмотр после завершения загрузки."))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$_events.emit(WatchRoomEvent.SystemNotice("Подготовка видео: $readyCount/$total готовы ($unreadyNames загружает...)"))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$_events.emit(WatchRoomEvent.SystemNotice("Подготовка к совместному просмотру... Ожидание загрузки видео всеми участниками."))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$_events.emit(WatchRoomEvent.SystemNotice("Смена серии (S${command.season}E${command.episode}). Загрузка видео всеми участниками..."))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$_events.emit(WatchRoomEvent.SystemNotice("Старт воспроизведения. $names продолжит просмотр после завершения загрузки."))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$isDesynced = (mode == RoomMode.PARTY &amp;&amp; role != WatchRoomParticipantRole.HOST &amp;&amp; (phase == RoomPhase.PLAYING_IN_SYNC || phase == RoomPhase.STARTING_SCHEDULED))</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.debug("[TrueSync:Server] Room {}: Participant {} buffering during PREPARING.", roomId, participant.userId)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.debug("[TrueSync:Server] Room {}: Participant {} buffering during STARTING_SCHEDULED (preroll). Recorded.", roomId, participant.userId)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("Connection {} for user {} closed, but {} other connection(s) still active.", connectionId, userId, connections.size)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TorrServerKeepAlive] All viewers disconnected. Starting 45s grace period for room {} before stopping ping", roomId)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TorrServerKeepAlive] Grace period expired, stopping keepalive for room {}", roomId)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TorrServerKeepAlive] Started for room {} (mode={}), sourceId={}, isGst={}", roomId, mode, hash, isGst)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TrueSync:Server] Room {}: All buffering participants ready in PARTIAL_BUFFERING. Resuming playback!", roomId)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TrueSync:Server] Room {}: All participants READY in PREPARING phase! Scheduling synchronized start at {}", roomId, targetStart)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TrueSync:Server] Room {}: Media preparation in progress: {}/{} ready. Waiting for: {}", roomId, readyCount, total, unreadyNames)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TrueSync:Server] Room {}: Participant {} reported MEDIA READY at pos {} ms. Phase={}", roomId, participant.userId, positionMs, phase)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.info("[TrueSync:Server] Room {}: STARTING_SCHEDULED -> PLAYING_IN_SYNC at {}", roomId, targetStart)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.warn("[TrueSync:Server] Room {}: Grace period expired for participants: {}. Marking desynced.", roomId, names)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.warn("[TrueSync:Server] Room {}: Host ({}) is still buffering after grace period. Holding room in pause.", roomId, hostName)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.warn("[TrueSync:Server] Room {}: Participant {} stalled during PLAYING_IN_SYNC at {} ms. Entering PARTIAL_BUFFERING.", roomId, participant.userId, currentPos)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.warn("[TrueSync:Server] Room {}: Preparation watchdog timeout ({}s) expired for: {}. Marking desynced.", roomId, PREPARATION_TIMEOUT_MS / 1000, names)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$logger.warn("[TrueSync:Server] Room {}: STARTING_SCHEDULED -> PARTIAL_BUFFERING. Participants still buffering: {}", roomId, names)</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$private val onProgressChanged: suspend (season: Int?, episode: Int?, positionSeconds: Long) -> Unit = { _, _, _ -> }</ID>
+    <ID>MaxLineLength:WatchRoomSession.kt:WatchRoomSession$val leadTimeMs = if (phase == RoomPhase.LOBBY || phase == RoomPhase.PREPARING) START_LEAD_TIME_MS else RESUME_LEAD_TIME_MS</ID>
+    <ID>MaxLineLength:WatchRoomSessionManager.kt:WatchRoomSessionManager$logger.info("[SoloSession] 45s grace period expired. Cleaning up solo session {} for mediaId={}", roomId, s.mediaId)</ID>
+    <ID>MaxLineLength:WatchRoomSessionManager.kt:WatchRoomSessionManager$logger.info("[SoloSession] Created solo session {} for user {}, mediaId={}, sourceId={}", soloRoomId, userId, mediaId, sourceId)</ID>
+    <ID>MaxLineLength:WatchRoomSessionManager.kt:WatchRoomSessionManager$logger.info("[streamEvents] Client disconnected: room={}, user={}, cause={}", roomId, user.username, cause?.message ?: "Normal completion")</ID>
+    <ID>MaxLineLength:WatchRoomSessionManager.kt:WatchRoomSessionManager$status = if (sessionPhase == WatchRoomPhase.PLAYING_IN_SYNC) WatchRoomStatus.ACTIVE else WatchRoomStatus.PAUSED</ID>
+    <ID>MaxLineLength:WatchRoomSessionManager.kt:WatchRoomSessionManager$val role = if (session.hostUserId == user.userId) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest$WatchRoomParticipantDto(userId = guestUserId, username = "Guest", role = WatchRoomParticipantRole.MEMBER, isOnline = false)</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest$WatchRoomParticipantDto(userId = hostUserId, username = "Host", role = WatchRoomParticipantRole.HOST, isOnline = false)</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest$assertFalse(finalList.first().participants.first { it.userId == guestUserId }.isOnline, "Гость должен стать оффлайн")</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest$assertTrue(updatedList.first().participants.first { it.userId == guestUserId }.isOnline, "Гость должен стать онлайн в стриме комнат")</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest.FakeWatchRoomRepository$hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId ?: Uuid.random()</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest.FakeWatchRoomRepository$override suspend fun createRoom: WatchRoomDto</ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest.FakeWatchRoomRepository$override suspend fun getRoomsForMedia: List&lt;WatchRoomSummaryDto></ID>
+    <ID>MaxLineLength:WatchRoomSessionManagerTest.kt:WatchRoomSessionManagerTest.FakeWatchRoomRepository$override suspend fun updateRoomSource: Boolean</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertEquals(0, session.getOnlineCount(), "При инициализации из БД онлайн должен быть 0, пока клиенты не подключились!")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertEquals(WatchRoomPlaybackState.BUFFERING, host.playbackState, "При перемотке участник должен перейти в BUFFERING")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertEquals(WatchRoomPlaybackState.READY, hostReady?.playbackState, "После загрузки чанков участник переходит в READY")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertFalse(participants.first { it.userId == guestId }.isOnline, "Гость не должен быть онлайн до реального подключения WebSocket")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertFalse(participants.first { it.userId == hostId }.isOnline, "Хост не должен быть онлайн до реального подключения WebSocket")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertFalse(session.isPlaying, "Аварийная буферизация в PLAYING_IN_SYNC должна перевести комнату в PARTIAL_BUFFERING")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertTrue(leadTimeMs in 1800..2500, "Lead time при Seek во время воспроизведения должен быть ~2000 мс (было: $leadTimeMs ms)")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$assertTrue(participantInSession.isOnline, "Участник должен оставаться online, пока активно хотя бы одно соединение")</ID>
+    <ID>MaxLineLength:WatchRoomSessionTest.kt:WatchRoomSessionTest$session.handleCommand(hostId, org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand.Play(positionMs = 10_000L))</ID>
+    <ID>MaxLineLength:WatchRoomTable.kt:WatchRoomTable$val controlMode = enumerationByName("control_mode", 20, WatchRoomControlMode::class).default(WatchRoomControlMode.HOST_ONLY)</ID>
+    <ID>NestedBlockDepth:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$suspend fun sync</ID>
+    <ID>NestedBlockDepth:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$suspend fun syncUser</ID>
+    <ID>NestedBlockDepth:PluginI18nLoader.kt:PluginI18nLoader$fun loadI18n: PluginI18n</ID>
+    <ID>NestedBlockDepth:RatingSyncProcessor.kt:RatingSyncProcessor$suspend fun sync: List&lt;ExternalRatingItem></ID>
+    <ID>NestedBlockDepth:StreamProxyRoute.kt:fun rewriteM3u8Playlist: String</ID>
+    <ID>NestedBlockDepth:StreamProxyRoute.kt:private suspend fun handleProxyRequest</ID>
+    <ID>NewLineAtEndOfFile:Application.kt:org.ensodai.avalonmediacard.Application.kt</ID>
+    <ID>NewLineAtEndOfFile:ApplicationTest.kt:org.ensodai.avalonmediacard.ApplicationTest.kt</ID>
+    <ID>NewLineAtEndOfFile:MediaPersonTable.kt:org.ensodai.avalonmediacard.database.MediaPersonTable.kt</ID>
+    <ID>PrintStackTrace:PluginManager.kt:PluginManager$e</ID>
+    <ID>PrintStackTrace:SduiRpcServiceImpl.kt:SduiRpcServiceImpl$e</ID>
+    <ID>PrintStackTrace:TmdbMediaCatalog.kt:TmdbMediaCatalog$e</ID>
+    <ID>PrintStackTrace:UserExternalAuthRepository.kt:UserExternalAuthRepository$e</ID>
+    <ID>PrintStackTrace:UserMovieRepository.kt:UserMovieRepository$e</ID>
+    <ID>PrintStackTrace:UserMovieService.kt:UserMovieService$e</ID>
+    <ID>ReturnCount:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend fun createUser: AdminActionResponse</ID>
+    <ID>ReturnCount:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$override suspend fun uploadPlugin: Boolean</ID>
+    <ID>ReturnCount:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$override suspend fun authenticate: AuthResponse?</ID>
+    <ID>ReturnCount:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$override suspend fun login: AuthResponse</ID>
+    <ID>ReturnCount:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$override suspend fun register: AuthResponse</ID>
+    <ID>ReturnCount:CoreIntegrations.kt:CoreIntegrations$private fun buildSubFilters: List&lt;SlotData.SourceSubFilter></ID>
+    <ID>ReturnCount:EnvHelper.kt:EnvHelper$fun getEnv: String?</ID>
+    <ID>ReturnCount:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getJackettSettings: ResolvedSearchEngineSetting?</ID>
+    <ID>ReturnCount:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getProwlarrSettings: ResolvedSearchEngineSetting?</ID>
+    <ID>ReturnCount:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getTmdbToken: ResolvedIntegrationSetting?</ID>
+    <ID>ReturnCount:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getTorrServerAuth: String?</ID>
+    <ID>ReturnCount:IntegrationSettingsManagerImpl.kt:IntegrationSettingsManagerImpl$override suspend fun getTorrServerHost: ResolvedIntegrationSetting?</ID>
+    <ID>ReturnCount:JwtProvider.kt:JwtProvider$fun verifyToken: DecodedJwtPayload?</ID>
+    <ID>ReturnCount:PasswordHasher.kt:PasswordHasher$fun verify: Boolean</ID>
+    <ID>ReturnCount:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getPlaybackMetadata: PlaybackMetadataResult</ID>
+    <ID>ReturnCount:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun getStreamUrl: StreamPlaybackResult</ID>
+    <ID>ReturnCount:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$override suspend fun selectSource: SourceSelectionResult</ID>
+    <ID>ReturnCount:PluginManager.kt:PluginManager$suspend fun getPlaylistForMedia: List&lt;MediaStream>?</ID>
+    <ID>ReturnCount:PluginManager.kt:PluginManager$suspend fun prepareStream: MediaStream</ID>
+    <ID>ReturnCount:PluginProxyService.kt:PluginProxyAuthenticator$override fun getPasswordAuthentication: PasswordAuthentication?</ID>
+    <ID>ReturnCount:PluginProxyService.kt:PluginProxyService$suspend fun getHttpClientForPlugin: HttpClient</ID>
+    <ID>ReturnCount:PluginProxyService.kt:PluginProxyService$suspend fun testProxy: AdminActionResponse</ID>
+    <ID>ReturnCount:RequestOriginResolver.kt:RequestOriginResolver$fun normalizeHttpOrigin: String?</ID>
+    <ID>ReturnCount:RequestOriginResolver.kt:RequestOriginResolver$fun resolve: String?</ID>
+    <ID>ReturnCount:RequestOriginResolver.kt:RequestOriginResolver$internal fun splitHostPort: Pair&lt;String, Int?></ID>
+    <ID>ReturnCount:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$fun evaluate: FreshnessStatus</ID>
+    <ID>ReturnCount:SsrfIpValidator.kt:SsrfIpValidator$fun isAllowed: Boolean</ID>
+    <ID>ReturnCount:SsrfIpValidator.kt:SsrfIpValidator$private fun matchBytes: Boolean</ID>
+    <ID>ReturnCount:StreamProxyService.kt:StreamProxyService$fun sanitizeUrl: String</ID>
+    <ID>ReturnCount:StreamTokenService.kt:StreamTokenService$fun decryptAndValidate: TokenPayload?</ID>
+    <ID>ReturnCount:SyncWorker.kt:SyncWorker$private suspend fun processSyncItem: Boolean</ID>
+    <ID>ReturnCount:TmdbApi.kt:TmdbApi$internal suspend fun getGenres: List&lt;TmdbGenreResponse></ID>
+    <ID>ReturnCount:TmdbApi.kt:TmdbApi$private suspend fun getToken: String?</ID>
+    <ID>ReturnCount:TmdbApi.kt:TmdbApi$suspend fun discoverMedia: List&lt;TmdbMovieDto></ID>
+    <ID>ReturnCount:TmdbApi.kt:TmdbApi$suspend fun discoverMediaByParams: List&lt;TmdbMovieDto></ID>
+    <ID>ReturnCount:TmdbApi.kt:TmdbApi$suspend fun getEnglishKeywords: List&lt;KeywordMetadata></ID>
+    <ID>ReturnCount:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$suspend fun getTorrServerHost: String</ID>
+    <ID>ReturnCount:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun createCustomList: ExternalCustomList?</ID>
+    <ID>ReturnCount:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun getShowWatchedProgress: WatchedProgress?</ID>
+    <ID>ReturnCount:TraktDataSyncProvider.kt:TraktDataSyncProvider$override suspend fun syncMediaItem: Boolean</ID>
+    <ID>ReturnCount:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$override suspend fun joinRoomById: JoinRoomResult</ID>
+    <ID>ReturnCount:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$override suspend fun joinRoomByPin: JoinRoomResult</ID>
+    <ID>ReturnCount:WatchRoomSession.kt:WatchRoomSession$private fun isTorrServerSource: Boolean</ID>
+    <ID>ReturnCount:WatchRoomSession.kt:WatchRoomSession$suspend fun sendReaction: Boolean</ID>
+    <ID>ReturnCount:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun closeRoom: Boolean</ID>
+    <ID>ReturnCount:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun getOrCreateSession: WatchRoomSession?</ID>
+    <ID>ReturnCount:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun joinRoom: WatchRoomDto?</ID>
+    <ID>ReturnCount:WatchRoomSessionManager.kt:WatchRoomSessionManager$suspend fun updateRoomSource: Boolean</ID>
+    <ID>SwallowedException:EnvHelper.kt:EnvHelper$e: Exception</ID>
+    <ID>SwallowedException:HttpClientExtensions.kt:e: Exception</ID>
+    <ID>SwallowedException:JwtProvider.kt:JwtProvider$e: Exception</ID>
+    <ID>SwallowedException:MediaDiscoverCacheRepository.kt:MediaDiscoverCacheRepository$e: Exception</ID>
+    <ID>SwallowedException:PluginI18nLoader.kt:PluginI18nLoader$e: Exception</ID>
+    <ID>SwallowedException:PrepareStreamLogicTest.kt:PrepareStreamLogicTest$e: Exception</ID>
+    <ID>SwallowedException:StreamTokenService.kt:StreamTokenService$e: Exception</ID>
+    <ID>SwallowedException:TraktDataSyncProvider.kt:TraktDataSyncProvider$e: Exception</ID>
+    <ID>SwallowedException:UserClickstreamRepository.kt:UserClickstreamRepository$e: Exception</ID>
+    <ID>SwallowedException:UserFeedCacheRepository.kt:UserFeedCacheRepository$e: Exception</ID>
+    <ID>SwallowedException:UserMovieRepositoryTest.kt:UserMovieRepositoryTest$e: Exception</ID>
+    <ID>SwallowedException:UserMovieService.kt:UserMovieService$e: Exception</ID>
+    <ID>SwallowedException:UserRepositoryTest.kt:UserRepositoryTest$e: Exception</ID>
+    <ID>SwallowedException:WidgetSettingsRepositoryTest.kt:WidgetSettingsRepositoryTest$e: Exception</ID>
+    <ID>ThrowsCount:HttpClientExtensions.kt:suspend inline fun &lt;reified T> HttpClient.safeGet: T</ID>
+    <ID>ThrowsCount:TmdbApi.kt:TmdbApi$private suspend inline fun &lt;reified T> getTmdbData: T?</ID>
+    <ID>TooGenericExceptionThrown:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$throw Exception("Forbidden: Administrator access required")</ID>
+    <ID>TooGenericExceptionThrown:AuthRpcServiceImpl.kt:AuthRpcServiceImpl$throw Exception("Пользователь не авторизован")</ID>
+    <ID>TooGenericExceptionThrown:HttpClientExtensions.kt:throw Exception(errorMsg)</ID>
+    <ID>TooGenericExceptionThrown:HttpClientExtensions.kt:throw Exception(errorMsg, e)</ID>
+    <ID>TooGenericExceptionThrown:TmdbMediaCatalog.kt:TmdbMediaCatalog$throw Exception("Актер не найден в TMDB")</ID>
+    <ID>TooGenericExceptionThrown:TmdbMediaCatalog.kt:TmdbMediaCatalog$throw Exception("Медиа не найдено в TMDB")</ID>
+    <ID>TooGenericExceptionThrown:TraktOAuthProvider.kt:TraktOAuthProvider$throw Exception("AccessToken is null in response")</ID>
+    <ID>TooGenericExceptionThrown:TraktOAuthProvider.kt:TraktOAuthProvider$throw Exception("Failed to exchange Trakt OAuth code", e)</ID>
+    <ID>TooGenericExceptionThrown:TraktOAuthProvider.kt:TraktOAuthProvider$throw Exception("Failed to refresh Trakt token", e)</ID>
+    <ID>TooManyFunctions:AdminRpcServiceImpl.kt:AdminRpcServiceImpl : AdminRpcService</ID>
+    <ID>TooManyFunctions:MediaRepository.kt:MediaRepository</ID>
+    <ID>TooManyFunctions:PluginManager.kt:PluginManager</ID>
+    <ID>TooManyFunctions:TmdbApi.kt:TmdbApi</ID>
+    <ID>TooManyFunctions:TmdbMediaCatalog.kt:TmdbMediaCatalog : MediaCatalog</ID>
+    <ID>TooManyFunctions:TmdbRepository.kt:TmdbRepository</ID>
+    <ID>TooManyFunctions:TmdbRepository.kt:TmdbRepositoryImpl : TmdbRepository</ID>
+    <ID>TooManyFunctions:TraktDataSyncProvider.kt:TraktDataSyncProvider : ExternalDataSyncProviderExternalShowProgressProvider</ID>
+    <ID>TooManyFunctions:UserCustomListRepository.kt:UserCustomListRepository : UserCustomListProvider</ID>
+    <ID>TooManyFunctions:UserEpisodeNotificationRepository.kt:UserEpisodeNotificationRepository : UserEpisodeNotificationProvider</ID>
+    <ID>TooManyFunctions:UserMovieRepository.kt:UserMovieRepository : UserMovieProvider</ID>
+    <ID>TooManyFunctions:UserRepository.kt:UserRepository</ID>
+    <ID>TooManyFunctions:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl : WatchPartyRpcService</ID>
+    <ID>TooManyFunctions:WatchRoomRepository.kt:WatchRoomRepository</ID>
+    <ID>TooManyFunctions:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl : WatchRoomRepository</ID>
+    <ID>TooManyFunctions:WatchRoomSession.kt:WatchRoomSession</ID>
+    <ID>TooManyFunctions:WatchRoomSessionManager.kt:WatchRoomSessionManager</ID>
+    <ID>VariableNaming:WatchRoomRepositoryImpl.kt:WatchRoomRepositoryImpl$private val WatchRoomParticipantRoleCol get() = WatchRoomParticipantTable.role</ID>
+    <ID>WildcardImport:AdminRpcServiceImpl.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AdminRpcServiceImpl.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:AdminRpcServiceImpl.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:AdminRpcServiceImpl.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.application.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.engine.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.http.content.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.netty.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.plugins.compression.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.plugins.cors.routing.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.plugins.forwardedheaders.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.plugins.partialcontent.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.response.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.routing.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.server.websocket.*</ID>
+    <ID>WildcardImport:Application.kt:import io.ktor.util.*</ID>
+    <ID>WildcardImport:Application.kt:import org.ensodai.avalonmediacard.rpc.*</ID>
+    <ID>WildcardImport:ApplicationTest.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:ApplicationTest.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:ApplicationTest.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:ApplicationTest.kt:import io.ktor.server.testing.*</ID>
+    <ID>WildcardImport:CoreIntegrations.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:CoreIntegrations.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:CoreIntegrations.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+    <ID>WildcardImport:CorePlaybackSlotFactory.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
+    <ID>WildcardImport:HttpClientExtensions.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:HttpClientExtensions.kt:import io.ktor.client.call.*</ID>
+    <ID>WildcardImport:HttpClientExtensions.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:HttpClientExtensions.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.server.response.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.server.routing.*</ID>
+    <ID>WildcardImport:ImageProxyRoute.kt:import io.ktor.utils.io.*</ID>
+    <ID>WildcardImport:IntegrationSyncService.kt:import org.ensodai.avalonmediacard.sync.processors.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.client.engine.okhttp.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.client.plugins.cache.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.client.plugins.contentnegotiation.*</ID>
+    <ID>WildcardImport:KoinModules.kt:import io.ktor.serialization.kotlinx.json.*</ID>
+    <ID>WildcardImport:KoinPlugin.kt:import io.ktor.server.application.*</ID>
+    <ID>WildcardImport:MediaKeywordsEnrichmentWorker.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:MediaRepository.kt:import org.ensodai.avalonmediacard.database.*</ID>
+    <ID>WildcardImport:MockDataGenerator.kt:import io.ktor.server.testing.*</ID>
+    <ID>WildcardImport:PlaybackRpcServiceImpl.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:PluginManager.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:PluginManager.kt:import org.ensodai.avalonmediacard.contract.plugins.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.engine.okhttp.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.plugins.contentnegotiation.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:PluginProxyService.kt:import io.ktor.serialization.kotlinx.json.*</ID>
+    <ID>WildcardImport:PluginSettingsImpl.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:SduiRpcServiceImpl.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:SourceMappingProviderImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.server.application.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.server.request.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.server.response.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.server.routing.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.util.cio.*</ID>
+    <ID>WildcardImport:StreamProxyRoute.kt:import io.ktor.utils.io.*</ID>
+    <ID>WildcardImport:StreamProxyTest.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:StreamProxyTest.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:StreamProxyTest.kt:import io.ktor.server.testing.*</ID>
+    <ID>WildcardImport:SyncWorker.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import io.ktor.client.call.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:TmdbApi.kt:import org.ensodai.avalonmediacard.tmdb.responses.*</ID>
+    <ID>WildcardImport:TmdbApiTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:TmdbApiTest.kt:import io.ktor.client.plugins.contentnegotiation.*</ID>
+    <ID>WildcardImport:TmdbApiTest.kt:import io.ktor.serialization.kotlinx.json.*</ID>
+    <ID>WildcardImport:TmdbMetadataMapperTest.kt:import org.ensodai.avalonmediacard.tmdb.responses.*</ID>
+    <ID>WildcardImport:TmdbModels.kt:import org.ensodai.avalonmediacard.tmdb.responses.*</ID>
+    <ID>WildcardImport:TmdbSeasonMappingTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:TmdbSeasonMappingTest.kt:import io.ktor.client.plugins.contentnegotiation.*</ID>
+    <ID>WildcardImport:TmdbSeasonMappingTest.kt:import io.ktor.serialization.kotlinx.json.*</ID>
+    <ID>WildcardImport:TraktAddItemTest.kt:import app.moviebase.trakt.model.*</ID>
+    <ID>WildcardImport:TraktAddItemTest.kt:import io.ktor.client.plugins.auth.providers.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import app.moviebase.trakt.model.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import io.ktor.client.plugins.auth.providers.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:TraktDataSyncProvider.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:TraktListsIntegrationTest.kt:import io.ktor.client.plugins.auth.providers.*</ID>
+    <ID>WildcardImport:TraktOAuthProvider.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:TraktOAuthProvider.kt:import io.ktor.client.plugins.auth.providers.*</ID>
+    <ID>WildcardImport:TraktOAuthProvider.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:TraktOAuthProvider.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:UserEpisodeRepository.kt:import org.ensodai.avalonmediacard.database.*</ID>
+    <ID>WildcardImport:UserEpisodeRepository.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:UserIntegrationSettingsRepository.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:UserMediaBindingRepositoryImpl.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:UserMediaBindingRepositoryTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:UserMediaBindingRepositoryTest.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:UserMovieRepository.kt:import org.ensodai.avalonmediacard.database.*</ID>
+    <ID>WildcardImport:UserMovieRepository.kt:import org.jetbrains.exposed.v1.core.*</ID>
+    <ID>WildcardImport:UserMovieRepository.kt:import org.jetbrains.exposed.v1.jdbc.*</ID>
+    <ID>WildcardImport:UserMovieRepositoryTest.kt:import kotlin.test.*</ID>
+    <ID>WildcardImport:UserRepositoryTest.kt:import kotlin.test.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

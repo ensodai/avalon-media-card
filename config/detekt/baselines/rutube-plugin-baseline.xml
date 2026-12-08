@@ -1,0 +1,168 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$!isAiredComplete &amp;&amp; dominantAuthorId != null &amp;&amp; !dominantAuthorName.isNullOrBlank() &amp;&amp; dominantAuthorName != "Rutube" &amp;&amp; maxAuthorEpisodes >= 2</ID>
+    <ID>ComplexCondition:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$origNorm.isNotBlank() &amp;&amp; origNorm.length >= 3 &amp;&amp; (titleNorm.contains(origNorm) || authorNorm.contains(origNorm))</ID>
+    <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildMoviePlaylist: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildPlaylistFromDbMappings: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSingleEpisodePlaylist: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testDiagnosticSilo</ID>
+    <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testDiagnosticVisitors</ID>
+    <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testEndToEndGroupingForLostWorld</ID>
+    <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testSeasonDiscoveryForLostWorld</ID>
+    <ID>CyclomaticComplexMethod:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$private fun parseMasterPlaylist: List&lt;VideoQuality></ID>
+    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchMovieStreams: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSeasonGroupedStreams: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSpecificEpisodeStreams: List&lt;MediaStream></ID>
+    <ID>EmptyFunctionBlock:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>${}</ID>
+    <ID>LargeClass:RutubeIntegrationTest.kt:RutubeIntegrationTest</ID>
+    <ID>LargeClass:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase</ID>
+    <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildMoviePlaylist: List&lt;MediaStream></ID>
+    <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildPlaylistFromDbMappings: List&lt;MediaStream></ID>
+    <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
+    <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSingleEpisodePlaylist: List&lt;MediaStream></ID>
+    <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testDiagnosticSearchStarTrekDeepSpaceNine</ID>
+    <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testDiagnosticSilo</ID>
+    <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testDiagnosticVisitors</ID>
+    <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testEndToEndGroupingForLostWorld</ID>
+    <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testSeasonDiscoveryForLostWorld</ID>
+    <ID>LongMethod:RutubePlugin.kt:RutubePlugin$override fun onInitialize</ID>
+    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchMovieStreams: List&lt;MediaStream></ID>
+    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSeasonGroupedStreams: List&lt;MediaStream></ID>
+    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSpecificEpisodeStreams: List&lt;MediaStream></ID>
+    <ID>LoopWithTooManyJumpStatements:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RutubeApiClient.kt:RutubeApiClient$while</ID>
+    <ID>LoopWithTooManyJumpStatements:RutubeIntegrationTest.kt:RutubeIntegrationTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$for</ID>
+    <ID>MagicNumber:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$300.0</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$0.5</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$11</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$19</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$20</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$3</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$300.0</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$4</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$5</ID>
+    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$99</ID>
+    <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$logger.info("Rutube: Successfully assembled instant database playlist of ${playlist.size} episodes for season $seasonNum")</ID>
+    <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$title = if (metadata?.title?.isNotBlank() == true) "${metadata.title} • ${streamInfo.title}" else streamInfo.title</ID>
+    <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$val epMatch = Regex("""(?&lt;!\d)(\d{1,3})\s*(?:серия|сер|эпизод|ep|e)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
+    <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$val seasonMatch = Regex("""(?&lt;!\d)(\d{1,2})\s*(?:сезон|season|s)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
+    <ID>MaxLineLength:RutubeApiClient.kt:RutubeApiClient$logger.warn("Rutube: Get author videos failed with status: ${response.status} for authorId: $authorId (page $currentPage)")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$.</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$if</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$if (mainClean.isNotBlank() &amp;&amp; (titleLower.contains(mainClean) || authorLower.contains(mainClean))) return true</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$if (origClean.isNotBlank() &amp;&amp; (titleLower.contains(origClean) || authorLower.contains(origClean))) return true</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println(" -> $mainTitle • Сезон $seasonNum ($epCount серий) | Канал «$author» [серии: ${distinctEpisodes.map { it.episode }.take(5)}...${distinctEpisodes.last().episode}]")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println(" -> ID='${st.id}' Title='${st.title}' | Subtitle='${st.episodeName}' | Season=${st.seasonNumber} Count=${st.episodesCount}/${st.episodesTotal}")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println(" -> [${st.subFilterLabel}] Title='${st.title}' | Subtitle='${st.episodeName}' | Count=${st.episodesCount}")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println(" [$idx] id=${r.id}, duration=${r.duration}s, author='${r.author?.name}' (id=${r.author?.id}), title='${r.title}'")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println("=== Сезон $s: найдено ${eps.size} серий (уникальных серий: ${eps.distinctBy { it.episode }.size}) ===")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$println("Source: $srcId -> seasons: ${mapList.flatMap { it.seasons ?: emptyList() }.distinct()}, episodes: ${mapList.flatMap { it.episodes ?: emptyList() }.sorted()}")</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$private</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$val allDiscoveredVideos = mutableListOf&lt;org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem>()</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$val e = if (m is org.ensodai.avalonmediacard.contract.parsers.MappingResult.Success) m.episodes.firstOrNull() else null</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$val s = if (m is org.ensodai.avalonmediacard.contract.parsers.MappingResult.Success) m.seasons.firstOrNull() ?: 1 else 1</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest$val useCase = org.ensodai.avalonmediacard.plugins.rutube.domain.usecase.SearchRutubeStreamsUseCase(mockContext, repo)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s1", seasonNumber = 1, name = "Season 1", episodeCount = 12)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s1", seasonNumber = 1, name = "Season 1", episodeCount = 20)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s1", seasonNumber = 1, name = "Season 1", episodeCount = 22)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s2", seasonNumber = 2, name = "Season 2", episodeCount = 10)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s2", seasonNumber = 2, name = "Season 2", episodeCount = 22)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s2", seasonNumber = 2, name = "Season 2", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s3", seasonNumber = 3, name = "Season 3", episodeCount = 22)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s3", seasonNumber = 3, name = "Season 3", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s4", seasonNumber = 4, name = "Season 4", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s5", seasonNumber = 5, name = "Season 5", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s6", seasonNumber = 6, name = "Season 6", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$org.ensodai.avalonmediacard.contract.model.SeasonMetadata(id = "s7", seasonNumber = 7, name = "Season 7", episodeCount = 26)</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun observeBoolean: kotlinx.coroutines.flow.Flow&lt;Boolean></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun observeListItems: kotlinx.coroutines.flow.Flow&lt;List&lt;org.ensodai.avalonmediacard.contract.model.MediaKey>></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun observeString: kotlinx.coroutines.flow.Flow&lt;String?></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun observeUserLists: kotlinx.coroutines.flow.Flow&lt;List&lt;org.ensodai.avalonmediacard.contract.plugins.CustomListInfo>></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun observeUserMovies: kotlinx.coroutines.flow.Flow&lt;List&lt;org.ensodai.avalonmediacard.contract.model.UserMovieItem>></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override fun registerEngine</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun createList</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun discoverMedia</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun discoverMediaByParams</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getBinding: String?</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getCustomListsWithStatus: List&lt;org.ensodai.avalonmediacard.contract.plugins.CustomListStatus></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getEpisodesProgress: List&lt;org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getMappingsByHash: List&lt;org.ensodai.avalonmediacard.contract.plugins.TorrentMapping></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getMappingsByMediaId: List&lt;org.ensodai.avalonmediacard.contract.plugins.TorrentMapping></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getMediaDetailsBatch</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getPersonDetails</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getPopularShows</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getRecommendations</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getSeasonDetails</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getSimilar</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTmdbToken: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTopRated</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTopRatedShows</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTorrServerHost: org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting?</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTrending</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getTrendingShows</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getUpcoming</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getUserEpisodes: List&lt;org.ensodai.avalonmediacard.contract.model.UserEpisodeItem></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getUserEvents: List&lt;org.ensodai.avalonmediacard.contract.model.TelemetryEvent></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getUserMovies: List&lt;org.ensodai.avalonmediacard.contract.model.UserMovieItem></ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun getVector: org.ensodai.avalonmediacard.contract.model.AffinityVector?</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun saveBinding</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun saveEpisodeProgress</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun saveMapping: org.ensodai.avalonmediacard.contract.plugins.TorrentMapping</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun saveVector</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun searchMedia</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun toggleList</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun updateUserEpisode: Boolean</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override suspend fun updateUserMovie: Boolean</ID>
+    <ID>MaxLineLength:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>$override val vectorUpdates: kotlinx.coroutines.flow.Flow&lt;kotlin.uuid.Uuid> = kotlinx.coroutines.flow.emptyFlow()</ID>
+    <ID>MaxLineLength:RutubePlugin.kt:RutubePlugin$val</ID>
+    <ID>MaxLineLength:RutubeRepository.kt:RutubeRepository$suspend</ID>
+    <ID>MaxLineLength:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$private</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$.</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$dominantAuthorEpisodes = dominantAuthorEntry?.value?.map { it.episode }?.distinct()?.sorted() ?: emptyList()</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$expectedTotal != null &amp;&amp; expectedTotal > 0 &amp;&amp; epCount >= expectedTotal -> "$epCount ${pluralizeEpisodes(epCount)} (все)"</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$expectedTotal != null &amp;&amp; expectedTotal > 0 -> "$epCount из $expectedTotal ${pluralizeEpisodes(expectedTotal)}"</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$if</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$if (origNorm.isNotBlank() &amp;&amp; origNorm.length >= 3 &amp;&amp; (titleNorm.contains(origNorm) || authorNorm.contains(origNorm))) return true</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: Filtered out incomplete channel '$author' for Season $seasonNum ($epCount &lt; ${maxForSeason * 0.5})")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: Searching specific episode S${targetSeason}E${targetEpisode} for '$mainTitle' (queries=$searchQueries)")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: COMPLETE] Season $seasonNum author '$dominantAuthorName' has all $maxAuthorEpisodes/$expectedEpisodesCount aired episodes ✅")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: INNER GAP] Season $seasonNum missing ep $missingEp -> Scheduling sniper query: '$sniperQuery'")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: MISSING] Season $seasonNum -> Scheduling season query: '$seasonQuery'")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: ONGOING TAIL] Season $seasonNum has continuous 1..$maxAuthorEpisodes episodes (out of $expectedEpisodesCount). No inner gaps.")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis] Season $seasonNum hasn't aired yet (airDate=$seasonAirDate). Skipping.")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 1: Broad Search] Starting express search for '$mainTitle' (queries=$broadQueries, limit=100)")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 2: Author Expansion] Fetching channel uploads via Person API for '$dominantAuthorName' (ID: $dominantAuthorId)...")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 2: Gap Analysis] Season $seasonNum -> Dominant: '$dominantAuthorName' ($maxAuthorEpisodes eps, airedExpected: $expectedEpisodesCount, innerGaps: $missingInnerEpisodes)")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 3: Fallback Execution] Executing ${sniperSearches.size} sniper queries under Semaphore (limit=100)")</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val channelSubtitle = if (!authorClean.isNullOrBlank() &amp;&amp; authorClean != "Rutube") "Канал «$authorClean»" else "S${targetSeason}E$targetEpisode"</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val channelSubtitle = if (!authorClean.isNullOrBlank() &amp;&amp; authorClean != "Rutube") "Канал «$authorClean»" else null</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val epMatch = Regex("""(?&lt;!\d)(\d{1,3})\s*(?:серия|сер|эпизод|ep|e)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val seasonMatch = Regex("""(?&lt;!\d)(\d{1,2})\s*(?:сезон|season|s)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val shouldEmitComposite = epCount >= 2 &amp;&amp; (epCount > maxSingleAuthorCount || (expectedTotal != null &amp;&amp; epCount == expectedTotal &amp;&amp; maxSingleAuthorCount &lt; expectedTotal))</ID>
+    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$var dominantAuthorEpisodes = dominantAuthorEntry?.value?.map { it.episode }?.distinct()?.sorted() ?: emptyList()</ID>
+    <ID>ReturnCount:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
+    <ID>ReturnCount:RutubeIntegrationTest.kt:RutubeIntegrationTest$fun matchesKeywords: Boolean</ID>
+    <ID>ReturnCount:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$override suspend fun getStreamInfo: RutubeStreamInfo?</ID>
+    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$fun matchesKeywords: Boolean</ID>
+    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private fun isMatchingEpisode: Boolean</ID>
+    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private fun isStopWord: Boolean</ID>
+    <ID>SwallowedException:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$e: Exception</ID>
+    <ID>SwallowedException:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$e: Exception</ID>
+    <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.engine.cio.*</ID>
+    <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.plugins.*</ID>
+    <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:SearchRutubeStreamsUseCase.kt:import io.ktor.http.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

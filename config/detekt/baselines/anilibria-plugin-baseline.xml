@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$suspend fun execute: List&lt;MediaStream></ID>
+    <ID>CyclomaticComplexMethod:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$suspend fun execute: List&lt;MediaStream></ID>
+    <ID>LongMethod:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$suspend fun execute: List&lt;MediaStream></ID>
+    <ID>LongMethod:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$suspend fun resolveTmdbEpisode: Pair&lt;Int, EpisodeItem?></ID>
+    <ID>LongMethod:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$suspend fun execute: List&lt;MediaStream></ID>
+    <ID>LoopWithTooManyJumpStatements:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$for</ID>
+    <ID>MaxLineLength:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$*</ID>
+    <ID>MaxLineLength:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$try { context.catalog.getSeasonDetails(tvKey, season.seasonNumber) } catch (e: Exception) { emptyList() }</ID>
+    <ID>MaxLineLength:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$try { context.catalog.getSeasonDetails(tvKey, tmdbSeasons.first().seasonNumber) } catch (e: Exception) { emptyList() }</ID>
+    <ID>MaxLineLength:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$val finalEpisodeName = tmdbEp?.name?.takeIf { it.isNotBlank() } ?: ep.name?.takeIf { it.isNotBlank() } ?: context.i18n.t("episode.ordinal_fmt", ep.ordinal)</ID>
+    <ID>MaxLineLength:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$val tmdbSeasons = mediaMetadata?.seasons?.filter { it.seasonNumber > 0 }?.sortedBy { it.seasonNumber } ?: emptyList()</ID>
+    <ID>MaxLineLength:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$logger.info("AniLibria: Searching anime for '${metadata.title}' (titles=$searchTitles) [S${targetSeason}E${targetEpisode}]")</ID>
+    <ID>ReturnCount:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$suspend fun resolveTmdbEpisode: Pair&lt;Int, EpisodeItem?></ID>
+    <ID>ReturnCount:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$suspend fun execute: List&lt;MediaStream></ID>
+    <ID>SwallowedException:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$e: Exception</ID>
+    <ID>WildcardImport:AniLibriaApiClient.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AniLibriaApiClient.kt:import io.ktor.client.request.*</ID>
+    <ID>WildcardImport:AniLibriaApiClient.kt:import io.ktor.client.statement.*</ID>
+    <ID>WildcardImport:AniLibriaApiClient.kt:import io.ktor.http.*</ID>
+    <ID>WildcardImport:AniLibriaIntegrationTest.kt:import io.ktor.client.*</ID>
+    <ID>WildcardImport:AniLibriaIntegrationTest.kt:import io.ktor.client.engine.cio.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

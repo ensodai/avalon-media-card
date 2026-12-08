@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InvalidPackageDeclaration:PluginRequestOriginElementTest.kt:package org.ensodai.avalonmediacard.contract.i18n</ID>
+    <ID>InvalidPackageDeclaration:SamsungTvWidgetTest.kt:package org.ensodai.avalonmediacard.plugins.samsungtv.domain</ID>
+    <ID>LongMethod:SamsungTvSettingsPresenter.kt:SamsungTvSettingsPresenter$private suspend fun buildSlot: SlotUpdate</ID>
+    <ID>LongMethod:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$private suspend fun loadContinueWatching: List&lt;SamsungPreviewItem></ID>
+    <ID>MagicNumber:SamsungTvPlugin.kt:SamsungTvPlugin$500</ID>
+    <ID>MaxLineLength:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$"Samsung TV widget registered at ${outputDir().absolutePath} (enabled=$enabled, publicUrl=${publicBaseUrl.ifBlank { "&lt;unset>" }})"</ID>
+    <ID>ReturnCount:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$fun toAbsoluteUrl: String?</ID>
+    <ID>ReturnCount:SamsungTvPaths.kt:SamsungTvPaths$fun widgetOutputDir: File</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -17,6 +17,37 @@ plugins {
     alias(libs.plugins.ktor) apply false
     alias(libs.plugins.kotlinx.rpc) apply false
     alias(libs.plugins.koin.compiler) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+subprojects {
+    val configureDetekt: (Boolean) -> Unit = { isKmp ->
+        if (!pluginManager.hasPlugin("dev.detekt")) {
+            pluginManager.apply("dev.detekt")
+            extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+                buildUponDefaultConfig.set(true)
+                parallel.set(true)
+                config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+                if (isKmp) {
+                    source.setFrom(
+                        "src/commonMain/kotlin",
+                        "src/jvmMain/kotlin",
+                        "src/androidMain/kotlin",
+                        "src/wasmJsMain/kotlin"
+                    )
+                }
+                val baselineFile = rootProject.file("config/detekt/baselines/${project.name}-baseline.xml")
+                if (baselineFile.exists()) {
+                    baseline.set(baselineFile)
+                }
+            }
+            tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+                baseline.set(rootProject.file("config/detekt/baselines/${project.name}-baseline.xml"))
+            }
+        }
+    }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") { configureDetekt(false) }
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") { configureDetekt(true) }
 }
 
 plugins.withType<WasmYarnPlugin> {

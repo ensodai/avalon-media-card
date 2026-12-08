@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$private suspend fun buildEpisodesFeed: SlotData.EpisodesFeed</ID>
+    <ID>LargeClass:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin : AvalonPlugin</ID>
+    <ID>LongMethod:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$override fun onInitialize</ID>
+    <ID>LongMethod:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$private suspend fun buildEpisodesFeed: SlotData.EpisodesFeed</ID>
+    <ID>MagicNumber:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$3</ID>
+    <ID>MaxLineLength:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$context.catalog.getMediaDetails(key, requireSeasons = !isMovie, requireVideos = false, language = userLang)</ID>
+    <ID>MaxLineLength:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$val firstEp = showOlderEpisodes.minByOrNull { (it.seasonNumber ?: 0) * 1000 + (it.episodeNumber ?: 0) } ?: showOlderEpisodes.first()</ID>
+    <ID>MaxLineLength:EpisodesNotificationPlugin.kt:EpisodesNotificationPlugin$val lastEp = showOlderEpisodes.maxByOrNull { (it.seasonNumber ?: 0) * 1000 + (it.episodeNumber ?: 0) } ?: showOlderEpisodes.last()</ID>
+  </CurrentIssues>
+</SmellBaseline>

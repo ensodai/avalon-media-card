@@ -44,6 +44,7 @@ import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.ensodai.avalonmediacard.service.watchparty.WatchRoomSessionManager
 import org.ensodai.avalonmediacard.sync.EpisodeNotificationSyncWorker
 import org.ensodai.avalonmediacard.sync.SyncWorker
+import org.ensodai.avalonmediacard.tmdb.MediaCountryBackfillWorker
 import org.ensodai.avalonmediacard.tmdb.MediaKeywordsEnrichmentWorker
 import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.koin.core.parameter.parametersOf
@@ -78,6 +79,7 @@ fun Application.module() {
     val pluginManager by inject<PluginManager>()
     val syncWorker by inject<SyncWorker>()
     val keywordsWorker by inject<MediaKeywordsEnrichmentWorker>()
+    val countryBackfillWorker by inject<MediaCountryBackfillWorker>()
     val episodeNotificationSyncWorker by inject<EpisodeNotificationSyncWorker>()
     val streamTokenService by inject<StreamTokenService>()
     val safeProxyHttpClient by inject<HttpClient>(named("safeProxyHttpClient"))
@@ -260,10 +262,12 @@ fun Application.module() {
     // Запуск фоновой синхронизации
     syncWorker.start()
     keywordsWorker.start()
+    countryBackfillWorker.start()
     episodeNotificationSyncWorker.start()
     monitor.subscribe(ApplicationStopped) {
         syncWorker.stop()
         keywordsWorker.stop()
+        countryBackfillWorker.stop()
         episodeNotificationSyncWorker.stop()
         pluginManager.destroyAll()
         DatabaseFactory.close()

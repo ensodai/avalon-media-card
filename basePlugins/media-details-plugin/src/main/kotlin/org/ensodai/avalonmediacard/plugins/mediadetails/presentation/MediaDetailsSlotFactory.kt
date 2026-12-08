@@ -72,7 +72,8 @@ class MediaDetailsSlotFactory(
                         backgroundUrl = customized.backgroundUrl,
                         trailerUrl = customized.trailers.firstOrNull()?.videoUrl,
                         mediaType = key.type.name,
-                        status = customized.status
+                        status = customized.status,
+                        productionCountries = customized.productionCountries
                     )
                 }
                 val slotState = when {

@@ -21,6 +21,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonMetaLine
 import org.ensodai.avalonmediacard.designsystem.components.MetaSegment
 import org.ensodai.avalonmediacard.designsystem.components.StatusTone
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
+import org.ensodai.avalonmediacard.presentation.utils.rememberResolvedCountryNames
 
 @Composable
 fun WebMetaLine(
@@ -71,6 +72,7 @@ fun WebMetaLine(
             val year = header.releaseDate?.split("-")?.firstOrNull() ?: header.releaseDate?.take(4)
             val genres = header.genres
             val mediaType = header.mediaType?.uppercase()
+            val countriesText = rememberResolvedCountryNames(header.productionCountries)
 
             val segments = buildList {
                 // 1. Rating
@@ -86,6 +88,11 @@ fun WebMetaLine(
                 // 2. Year
                 if (!year.isNullOrBlank()) {
                     add(MetaSegment.Fact(year))
+                }
+
+                // 2.5 Production Countries
+                if (!countriesText.isNullOrBlank()) {
+                    add(MetaSegment.Fact(countriesText))
                 }
 
                 // 3. Media Type (Фильм / Сериал)

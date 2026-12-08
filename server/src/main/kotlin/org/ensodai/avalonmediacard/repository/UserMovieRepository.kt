@@ -168,17 +168,7 @@ class UserMovieRepository : UserMovieProvider {
                         (MediaGenreTable.genreId eq filter.genreId) and
                         ((UserMovieTable.status eq MediaStatus.COMPLETED) or (UserMovieTable.progressSeconds greaterEq 60L))
                     }
-                    .map { row ->
-                        Triple(
-                            MediaKey(
-                                provider = resolveMediaProvider(row[MediaTable.catalogId]),
-                                type = resolveEntityType(row[MediaTable.mediaType]),
-                                id = row[MediaTable.externalId]
-                            ),
-                            row[UserMovieTable.lastWatchedAt],
-                            row[MediaTable.externalId]
-                        )
-                    }
+                    .map(::toWatchedMovieEntry)
 
                 val watchedShows = (UserEpisodeTable innerJoin MediaEpisodeTable innerJoin MediaSeasonTable innerJoin MediaTable innerJoin MediaGenreTable)
                     .select(MediaTable.externalId, MediaTable.mediaType, MediaTable.catalogId, UserEpisodeTable.lastWatchedAt)
@@ -187,22 +177,32 @@ class UserMovieRepository : UserMovieProvider {
                         (UserEpisodeTable.isWatched eq true) and
                         (MediaGenreTable.genreId eq filter.genreId)
                     }
-                    .map { row ->
-                        Triple(
-                            MediaKey(
-                                provider = resolveMediaProvider(row[MediaTable.catalogId]),
-                                type = EntityType.TV,
-                                id = row[MediaTable.externalId]
-                            ),
-                            row[UserEpisodeTable.lastWatchedAt],
-                            row[MediaTable.externalId]
-                        )
-                    }
+                    .map(::toWatchedShowEntry)
 
-                (watchedMovies + watchedShows)
-                    .distinctBy { it.third }
-                    .sortedByDescending { it.second }
-                    .map { it.first }
+                mergeWatchedEntries(watchedMovies, watchedShows)
+            }
+
+            is UserMediaFilter.ByCountry -> {
+                val targetCode = filter.countryCode.value.trim().uppercase()
+                val watchedMovies = (UserMovieTable innerJoin MediaTable innerJoin MediaCountryTable)
+                    .select(MediaTable.externalId, MediaTable.mediaType, MediaTable.catalogId, UserMovieTable.lastWatchedAt)
+                    .where {
+                        (UserMovieTable.userId eq userId) and
+                        (MediaCountryTable.countryCode eq targetCode) and
+                        ((UserMovieTable.status eq MediaStatus.COMPLETED) or (UserMovieTable.progressSeconds greaterEq 60L))
+                    }
+                    .map(::toWatchedMovieEntry)
+
+                val watchedShows = (UserEpisodeTable innerJoin MediaEpisodeTable innerJoin MediaSeasonTable innerJoin MediaTable innerJoin MediaCountryTable)
+                    .select(MediaTable.externalId, MediaTable.mediaType, MediaTable.catalogId, UserEpisodeTable.lastWatchedAt)
+                    .where {
+                        (UserEpisodeTable.userId eq userId) and
+                        (UserEpisodeTable.isWatched eq true) and
+                        (MediaCountryTable.countryCode eq targetCode)
+                    }
+                    .map(::toWatchedShowEntry)
+
+                mergeWatchedEntries(watchedMovies, watchedShows)
             }
 
             is UserMediaFilter.ByDecade -> {
@@ -273,6 +273,34 @@ class UserMovieRepository : UserMovieProvider {
             }
         }
     }
+
+    private fun toWatchedMovieEntry(row: ResultRow): Triple<MediaKey, Instant, String> = Triple(
+        MediaKey(
+            provider = resolveMediaProvider(row[MediaTable.catalogId]),
+            type = resolveEntityType(row[MediaTable.mediaType]),
+            id = row[MediaTable.externalId]
+        ),
+        row[UserMovieTable.lastWatchedAt],
+        row[MediaTable.externalId]
+    )
+
+    private fun toWatchedShowEntry(row: ResultRow): Triple<MediaKey, Instant, String> = Triple(
+        MediaKey(
+            provider = resolveMediaProvider(row[MediaTable.catalogId]),
+            type = EntityType.TV,
+            id = row[MediaTable.externalId]
+        ),
+        row[UserEpisodeTable.lastWatchedAt],
+        row[MediaTable.externalId]
+    )
+
+    private fun mergeWatchedEntries(
+        movies: List<Triple<MediaKey, Instant, String>>,
+        shows: List<Triple<MediaKey, Instant, String>>
+    ): List<MediaKey> = (movies + shows)
+        .distinctBy { it.third }
+        .sortedByDescending { it.second }
+        .map { it.first }
 
     override suspend fun updateUserMovie(item: UserMovieItem): Boolean = dbQuery {
             try {

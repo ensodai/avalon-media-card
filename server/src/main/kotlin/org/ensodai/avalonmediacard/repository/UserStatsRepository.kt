@@ -1,5 +1,8 @@
 package org.ensodai.avalonmediacard.repository
 
+import org.ensodai.avalonmediacard.contract.model.CountryCode
+import org.ensodai.avalonmediacard.database.MediaCountryTable
+
 import org.ensodai.avalonmediacard.contract.model.ActivityHeatmapDto
 import org.ensodai.avalonmediacard.contract.model.CriticProfileType
 import org.ensodai.avalonmediacard.contract.model.HeatmapDayDto
@@ -110,7 +113,7 @@ class UserStatsRepository {
             .toInt()
 
         val tvRows = UserMovieTable
-            .select(UserMovieTable.mediaId, UserMovieTable.status)
+            .select(UserMovieTable.mediaId, UserMovieTable.status, UserMovieTable.progressSeconds)
             .where { (UserMovieTable.userId eq userId) and (UserMovieTable.mediaType eq MediaType.TV) }
             .toList()
 
@@ -119,7 +122,13 @@ class UserStatsRepository {
         val onHoldShows = tvRows.count { it[UserMovieTable.status] == MediaStatus.PLANNED }
         val dnfShows = tvRows.count { it[UserMovieTable.status] == MediaStatus.DROPPED }
 
-        val tvMediaIdsFromMovies = tvRows.map { it[UserMovieTable.mediaId].value }.toSet()
+        val tvMediaIdsFromMovies = tvRows
+            .filter {
+                it[UserMovieTable.status] == MediaStatus.COMPLETED ||
+                    it[UserMovieTable.progressSeconds] >= 60L
+            }
+            .map { it[UserMovieTable.mediaId].value }
+            .toSet()
 
         val tvMediaIdsFromEpisodes = (UserEpisodeTable innerJoin MediaEpisodeTable innerJoin MediaSeasonTable)
             .select(MediaSeasonTable.mediaId)
@@ -233,6 +242,20 @@ class UserStatsRepository {
     /**
      * Возвращает список пар (genreId, genreName) для просмотренных тайтлов.
      */
+    suspend fun getMediaCountries(mediaIds: Set<Uuid>): List<CountryCode> = dbQuery {
+        if (mediaIds.isEmpty()) return@dbQuery emptyList()
+
+        val countries = mutableListOf<CountryCode>()
+        for (chunk in mediaIds.chunked(SQL_CHUNK_SIZE)) {
+            val chunkCountries = MediaCountryTable
+                .select(MediaCountryTable.countryCode)
+                .where { MediaCountryTable.mediaId inList chunk }
+                .map { CountryCode(it[MediaCountryTable.countryCode]) }
+            countries.addAll(chunkCountries)
+        }
+        countries
+    }
+
     suspend fun getMediaGenres(mediaIds: Set<Uuid>, locale: String): List<Pair<Int, String>> = dbQuery {
         if (mediaIds.isEmpty()) return@dbQuery emptyList()
 

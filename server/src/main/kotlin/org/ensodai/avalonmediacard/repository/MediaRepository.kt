@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.repository
 import org.ensodai.avalonmediacard.contract.classification.AnimeClassificationEngine
 import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
 import org.ensodai.avalonmediacard.contract.model.ActorMetadata
+import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.GenreMetadata
 import org.ensodai.avalonmediacard.contract.model.KeywordMetadata
 import org.ensodai.avalonmediacard.contract.model.MediaImageType
@@ -11,20 +12,23 @@ import org.ensodai.avalonmediacard.contract.model.SeasonMetadata
 import org.ensodai.avalonmediacard.contract.plugins.GenreDictionaryProvider
 import org.ensodai.avalonmediacard.contract.utils.toProxyImageUrl
 import org.ensodai.avalonmediacard.database.*
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * Метаданные закешированного сезона из локальной базы данных.
@@ -39,10 +43,22 @@ data class CachedSeasonDetails(
     val expectedCount: Int?
 )
 
+/**
+ * Кандидат из таблицы `media` для одноразового дозаполнения стран производства из TMDB.
+ */
+data class CountryBackfillTarget(
+    val mediaId: Uuid,
+    val mediaType: EntityType,
+    val externalId: String
+)
+
 @Single
 class MediaRepository(
     private val genreDictionaryProvider: GenreDictionaryProvider
 ) {
+    private companion object {
+        const val TMDB_CATALOG_ID = "tmdb"
+    }
     suspend fun upsertMetadata(
         catalogId: String,
         externalId: String,
@@ -136,6 +152,11 @@ class MediaRepository(
                     it[this.mediaId] = mediaId
                     it[genreId] = genre.id
                 }
+            }
+
+            // Production Countries
+            if (metadata.productionCountries.isNotEmpty()) {
+                replaceProductionCountries(mediaId, metadata.productionCountries)
             }
 
             // Director
@@ -487,6 +508,10 @@ class MediaRepository(
                     rating = existing[MediaTable.tmdbRating]?.toString(),
                     genres = genres,
                     keywords = keywords,
+                    productionCountries = MediaCountryTable
+                        .select(MediaCountryTable.countryCode)
+                        .where { MediaCountryTable.mediaId eq id }
+                        .map { it[MediaCountryTable.countryCode] },
                     releaseDate = existing[MediaTable.releaseYear]?.toString(),
                     status = existing[MediaTable.status],
                     director = director,
@@ -662,6 +687,10 @@ class MediaRepository(
                 rating = tmdbRatingStr,
                 genres = genres,
                 keywords = keywords,
+                productionCountries = MediaCountryTable
+                    .select(MediaCountryTable.countryCode)
+                    .where { MediaCountryTable.mediaId eq id }
+                    .map { it[MediaCountryTable.countryCode] },
                 releaseDate = existing[MediaTable.releaseYear]?.toString(),
                 status = existing[MediaTable.status],
                 director = director,
@@ -877,6 +906,85 @@ class MediaRepository(
             updatedAt = seasonUpdatedAt,
             expectedCount = expectedCount
         )
+    }
+
+    /**
+     * Возвращает все TMDB-записи без заполненных стран производства.
+     * Записи из пользовательских списков и просмотров (`user_movies`, `user_episodes`) идут первыми.
+     */
+    suspend fun getTmdbMediaWithoutCountries(): List<CountryBackfillTarget> = dbQuery {
+        val mediaIdsWithCountries = MediaCountryTable
+            .select(MediaCountryTable.mediaId)
+            .withDistinct(true)
+            .map { it[MediaCountryTable.mediaId].value }
+            .toSet()
+
+        val userMovieMediaIds = UserMovieTable
+            .select(UserMovieTable.mediaId)
+            .withDistinct(true)
+            .map { it[UserMovieTable.mediaId].value }
+            .toSet()
+
+        val userEpisodeMediaIds = (UserEpisodeTable innerJoin MediaEpisodeTable innerJoin MediaSeasonTable)
+            .select(MediaSeasonTable.mediaId)
+            .withDistinct(true)
+            .map { it[MediaSeasonTable.mediaId].value }
+            .toSet()
+
+        val prioritizedMediaIds = userMovieMediaIds + userEpisodeMediaIds
+
+        MediaTable
+            .select(MediaTable.id, MediaTable.mediaType, MediaTable.externalId)
+            .where { MediaTable.catalogId eq TMDB_CATALOG_ID }
+            .mapNotNull { row ->
+                val id = row[MediaTable.id].value
+                if (id in mediaIdsWithCountries) return@mapNotNull null
+
+                val rawType = row[MediaTable.mediaType]
+                val entityType = if (rawType.equals(EntityType.TV.name, ignoreCase = true)) {
+                    EntityType.TV
+                } else {
+                    EntityType.MOVIE
+                }
+
+                CountryBackfillTarget(
+                    mediaId = id,
+                    mediaType = entityType,
+                    externalId = row[MediaTable.externalId]
+                )
+            }
+            .sortedByDescending { it.mediaId in prioritizedMediaIds }
+    }
+
+    /**
+     * Обновляет список стран производства для указанной записи `media` (если список не пуст).
+     */
+    suspend fun saveProductionCountries(mediaId: Uuid, countries: List<String>) = dbQuery {
+        if (countries.isEmpty()) return@dbQuery
+        val mediaEntityId = MediaTable
+            .select(MediaTable.id)
+            .where { MediaTable.id eq mediaId }
+            .singleOrNull()
+            ?.get(MediaTable.id)
+            ?: return@dbQuery
+
+        replaceProductionCountries(mediaEntityId, countries)
+    }
+
+    private fun replaceProductionCountries(mediaId: EntityID<Uuid>, rawCountries: List<String>) {
+        val normalized = rawCountries
+            .map { it.trim().uppercase() }
+            .filter { it.isNotBlank() }
+            .distinct()
+        if (normalized.isEmpty()) return
+
+        MediaCountryTable.deleteWhere { MediaCountryTable.mediaId eq mediaId }
+        normalized.forEach { code ->
+            MediaCountryTable.insert {
+                it[this.mediaId] = mediaId
+                it[countryCode] = code
+            }
+        }
     }
 
     suspend fun count(): Long = dbQuery {

@@ -7,6 +7,7 @@ val AllDatabaseTables: Array<Table> = arrayOf(
     MediaCreditTranslationTable,
     MediaDiscoverCacheTable,
     MediaEpisodeTable,
+    MediaCountryTable,
     MediaEpisodeTranslationTable,
     MediaExternalIdTable,
     MediaGenreDictionaryTable,

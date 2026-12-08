@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.service
 
+import org.ensodai.avalonmediacard.contract.model.CountryStatDto
+
 import org.ensodai.avalonmediacard.contract.model.ActivityHeatmapDto
 import org.ensodai.avalonmediacard.contract.model.DayActivityDto
 import org.ensodai.avalonmediacard.contract.model.DayActivityItemDto
@@ -115,8 +117,26 @@ class UserStatsService(
             activityHeatmap = userStatsRepository.getActivityHeatmap(userId)
         }
 
+        // 10. География просмотров (Country Breakdown)
+        lateinit var countryBreakdown: List<CountryStatDto>
+        val tCountries = measureTimeMillis {
+            val rawCountries = userStatsRepository.getMediaCountries(watchedMediaIds)
+            val countryCounts = rawCountries.groupingBy { it }.eachCount()
+            val totalCountryHits = countryCounts.values.sum().coerceAtLeast(1)
+
+            countryBreakdown = countryCounts.entries
+                .sortedByDescending { it.value }
+                .map { (code, count) ->
+                    CountryStatDto(
+                        countryCode = code,
+                        watchedCount = count,
+                        percentage = (count.toFloat() / totalCountryHits) * 100f
+                    )
+                }
+        }
+
         val totalMs = System.currentTimeMillis() - startTotal
-        logger.info("[UserStatsService] Stats for user $userId calculated in ${totalMs}ms (time: ${tTime}ms, lib: ${tLib}ms, watched: ${tWatched}ms, ratings: ${tRatings}ms, genres: ${tGenres}ms, years: ${tYears}ms, archetype: ${tArchetype}ms, people: ${tPeople}ms, heatmap: ${tHeatmap}ms)")
+        logger.info("[UserStatsService] Stats for user $userId calculated in ${totalMs}ms (time: ${tTime}ms, lib: ${tLib}ms, watched: ${tWatched}ms, ratings: ${tRatings}ms, genres: ${tGenres}ms, years: ${tYears}ms, archetype: ${tArchetype}ms, people: ${tPeople}ms, heatmap: ${tHeatmap}ms, countries: ${tCountries}ms)")
 
         return UserStatsDto(
             timeOverview = timeOverview,
@@ -126,7 +146,8 @@ class UserStatsService(
             topPeople = topPeople,
             archetype = archetype,
             decadesBreakdown = decadesBreakdown,
-            activityHeatmap = activityHeatmap
+            activityHeatmap = activityHeatmap,
+            countryBreakdown = countryBreakdown
         )
     }
 

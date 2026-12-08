@@ -193,6 +193,7 @@ class TmdbMetadataMapper {
             genres = movie.genres.map { GenreMetadata(id = it.id, name = it.name) },
             keywords = emptyList(),
             productionCompanies = companiesList,
+            productionCountries = movie.originCountry,
             releaseDate = movie.releaseDate,
             tagline = movie.tagline,
             director = directorName,

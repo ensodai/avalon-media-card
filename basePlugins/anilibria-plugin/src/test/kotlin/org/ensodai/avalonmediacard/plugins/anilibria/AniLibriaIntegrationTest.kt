@@ -7,10 +7,12 @@ import org.ensodai.avalonmediacard.contract.plugins.DefaultPluginLogger
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.anilibria.data.network.AniLibriaApiClient
 import org.ensodai.avalonmediacard.plugins.anilibria.data.repository.AniLibriaRepositoryImpl
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+@Ignore("Live network test against external AniLibria API")
 class AniLibriaIntegrationTest {
 
     private val testLogger = DefaultPluginLogger("AniLibria Test")

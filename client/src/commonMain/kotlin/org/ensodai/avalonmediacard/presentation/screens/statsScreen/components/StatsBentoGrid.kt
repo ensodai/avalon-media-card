@@ -116,6 +116,13 @@ fun StatsBentoGrid(
                     onPersonClicked = onPersonClicked,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (stats.countryBreakdown.isNotEmpty()) {
+                    CountryGeographyCard(
+                        countries = stats.countryBreakdown,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             } else {
                 // Мобильный адаптивный стек: последовательность перевернутой пирамиды
                 ArchetypeCard(archetype = stats.archetype, onShare = onShareArchetype)
@@ -130,6 +137,9 @@ fun StatsBentoGrid(
                 DecadesCard(decades = stats.decadesBreakdown)
                 ActivityHeatmapCard(heatmap = stats.activityHeatmap)
                 TopPeopleCard(topPeople = stats.topPeople, onPersonClicked = onPersonClicked)
+                if (stats.countryBreakdown.isNotEmpty()) {
+                    CountryGeographyCard(countries = stats.countryBreakdown)
+                }
             }
         }
     }

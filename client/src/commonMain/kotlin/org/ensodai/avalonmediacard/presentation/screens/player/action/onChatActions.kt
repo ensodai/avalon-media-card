@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerChatUiMessage
 import kotlin.time.Clock
@@ -91,7 +92,7 @@ fun PlayerViewModel.onSendChatMessage() {
     viewModelScope.launch {
         try {
             val success = rpcService.sendChatMessage(
-                roomId = roomId,
+                roomId = WatchRoomId(roomId),
                 text = text,
                 playbackPositionMs = posMs
             )

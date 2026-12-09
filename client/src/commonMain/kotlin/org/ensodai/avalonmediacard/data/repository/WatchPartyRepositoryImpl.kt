@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.JoinRoomResult
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
@@ -52,7 +53,7 @@ class WatchPartyRepositoryImpl(
         rpcService.joinRoomByPin(pin)
 
     override suspend fun joinRoomById(roomId: Uuid): JoinRoomResult =
-        rpcService.joinRoomById(roomId)
+        rpcService.joinRoomById(WatchRoomId(roomId))
 
     override suspend fun getSavedRoomsForMedia(mediaId: String): List<WatchRoomSummaryDto> =
         rpcService.getSavedRoomsForMedia(mediaId)
@@ -64,35 +65,35 @@ class WatchPartyRepositoryImpl(
         refreshUserRooms()
 
     override suspend fun leaveRoom(roomId: Uuid): Boolean {
-        val result = rpcService.leaveRoom(roomId)
+        val result = rpcService.leaveRoom(WatchRoomId(roomId))
         if (result) runCatching { refreshUserRooms() }
         return result
     }
 
     override suspend fun closeRoom(roomId: Uuid): Boolean {
-        val result = rpcService.closeRoom(roomId)
+        val result = rpcService.closeRoom(WatchRoomId(roomId))
         if (result) runCatching { refreshUserRooms() }
         return result
     }
 
     override fun streamLobbyState(roomId: Uuid): Flow<LobbyEvent> =
-        rpcService.streamLobbyState(roomId)
+        rpcService.streamLobbyState(WatchRoomId(roomId))
 
     override suspend fun setLobbyStatus(roomId: Uuid, request: SetLobbyStatusRequest): Boolean =
-        rpcService.setLobbyStatus(roomId, request)
+        rpcService.setLobbyStatus(WatchRoomId(roomId), request)
 
     override suspend fun updateRoomSource(request: UpdateRoomSourceRequest): Boolean =
         rpcService.updateRoomSource(request)
 
     override suspend fun triggerStartPlayback(roomId: Uuid): Boolean =
-        rpcService.triggerStartPlayback(roomId)
+        rpcService.triggerStartPlayback(WatchRoomId(roomId))
 
     override fun streamRoomEvents(roomId: Uuid): Flow<WatchRoomEvent> =
-        rpcService.streamRoomEvents(roomId)
+        rpcService.streamRoomEvents(WatchRoomId(roomId))
 
     override suspend fun sendPlaybackCommand(roomId: Uuid, command: RoomPlaybackCommand): Boolean =
-        rpcService.sendPlaybackCommand(roomId, command)
+        rpcService.sendPlaybackCommand(WatchRoomId(roomId), command)
 
     override suspend fun sendReaction(roomId: Uuid, emoji: String): Boolean =
-        rpcService.sendReaction(roomId, emoji)
+        rpcService.sendReaction(WatchRoomId(roomId), emoji)
 }

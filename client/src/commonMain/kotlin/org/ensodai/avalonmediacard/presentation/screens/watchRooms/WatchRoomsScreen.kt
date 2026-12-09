@@ -45,7 +45,7 @@ fun WatchRoomsScreen(
     val onRoomClick: (WatchRoomSummaryDto) -> Unit = { room ->
         if (room.phase != WatchRoomPhase.LOBBY) {
             if (onStartPlayback != null) {
-                onStartPlayback.invoke(room.id, room.currentSeason, room.currentEpisode, room.lastPositionSeconds)
+                onStartPlayback.invoke(room.id.value, room.currentSeason, room.currentEpisode, room.lastPositionSeconds)
             } else {
                 val entityType = if (room.mediaType == MediaType.TV) EntityType.TV else EntityType.MOVIE
                 val mediaKey = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId)
@@ -62,7 +62,7 @@ fun WatchRoomsScreen(
                         mode = PlayerMode.WATCH_PARTY,
                         sourceType = room.sourceType,
                         sourceId = room.sourceId,
-                        watchRoomId = room.id,
+                        watchRoomId = room.id.value,
                         isHost = room.isHost
                     ),
                     onClose = {
@@ -76,7 +76,7 @@ fun WatchRoomsScreen(
                 )
             }
         } else {
-            actions.onOpenRoom(room.id)
+            actions.onOpenRoom(room.id.value)
         }
     }
 

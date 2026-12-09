@@ -23,7 +23,7 @@ class RpcSessionContext {
     }
 
     suspend fun awaitUserId(): Uuid {
-        return state.filterIsInstance<AuthState.Authorized>().first().userId
+        return state.filterIsInstance<AuthState.Authorized>().first().userId.value
     }
 
     fun pluginCoroutineContext(locale: String, userId: Uuid?): CoroutineContext {

@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.data.rpc
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.rpc.withService
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPong
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
@@ -15,7 +16,6 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
-import kotlin.uuid.Uuid
 
 class ReconnectingWatchPartyRpcService(
     private val connectionManager: RpcConnectionManager,
@@ -35,7 +35,7 @@ class ReconnectingWatchPartyRpcService(
             joinRoomByPin(pin)
         }
 
-    override suspend fun joinRoomById(roomId: Uuid): JoinRoomResult =
+    override suspend fun joinRoomById(roomId: WatchRoomId): JoinRoomResult =
         executor.execute("joinRoomById", getService = { getService() }) {
             joinRoomById(roomId)
         }
@@ -60,52 +60,56 @@ class ReconnectingWatchPartyRpcService(
             streamUserRooms()
         }
 
-    override suspend fun leaveRoom(roomId: Uuid): Boolean =
+    override suspend fun leaveRoom(roomId: WatchRoomId): Boolean =
         executor.execute("leaveRoom", getService = { getService() }) {
             leaveRoom(roomId)
         }
 
-    override suspend fun closeRoom(roomId: Uuid): Boolean =
+    override suspend fun closeRoom(roomId: WatchRoomId): Boolean =
         executor.execute("closeRoom", getService = { getService() }) {
             closeRoom(roomId)
         }
 
-    override fun streamLobbyState(roomId: Uuid): Flow<LobbyEvent> =
+    override fun streamLobbyState(roomId: WatchRoomId): Flow<LobbyEvent> =
         executor.executeFlow("streamLobbyState($roomId)", getService = { getService() }) {
             streamLobbyState(roomId)
         }
 
-    override suspend fun setLobbyStatus(roomId: Uuid, request: SetLobbyStatusRequest): Boolean =
+    override suspend fun setLobbyStatus(roomId: WatchRoomId, request: SetLobbyStatusRequest): Boolean =
         executor.execute("setLobbyStatus", getService = { getService() }) {
             setLobbyStatus(roomId, request)
         }
 
-    override suspend fun triggerStartPlayback(roomId: Uuid): Boolean =
+    override suspend fun triggerStartPlayback(roomId: WatchRoomId): Boolean =
         executor.execute("triggerStartPlayback", getService = { getService() }) {
             triggerStartPlayback(roomId)
         }
 
-    override fun streamRoomEvents(roomId: Uuid): Flow<WatchRoomEvent> =
+    override fun streamRoomEvents(roomId: WatchRoomId): Flow<WatchRoomEvent> =
         executor.executeFlow("streamRoomEvents($roomId)", getService = { getService() }) {
             streamRoomEvents(roomId)
         }
 
-    override suspend fun sendPlaybackCommand(roomId: Uuid, command: RoomPlaybackCommand): Boolean =
+    override suspend fun sendPlaybackCommand(roomId: WatchRoomId, command: RoomPlaybackCommand): Boolean =
         executor.execute("sendPlaybackCommand", getService = { getService() }) {
             sendPlaybackCommand(roomId, command)
         }
 
-    override suspend fun sendReaction(roomId: Uuid, emoji: String): Boolean =
+    override suspend fun sendReaction(roomId: WatchRoomId, emoji: String): Boolean =
         executor.execute("sendReaction", getService = { getService() }) {
             sendReaction(roomId, emoji)
         }
 
-    override suspend fun sendChatMessage(roomId: Uuid, text: String, playbackPositionMs: Long): Boolean =
+    override suspend fun sendChatMessage(roomId: WatchRoomId, text: String, playbackPositionMs: Long): Boolean =
         executor.execute("sendChatMessage", getService = { getService() }) {
             sendChatMessage(roomId, text, playbackPositionMs)
         }
 
-    override suspend fun getRoomChatHistory(roomId: Uuid, season: Int?, episode: Int?): List<WatchRoomChatMessageDto> =
+    override suspend fun getRoomChatHistory(
+        roomId: WatchRoomId,
+        season: Int?,
+        episode: Int?
+    ): List<WatchRoomChatMessageDto> =
         executor.execute("getRoomChatHistory", getService = { getService() }) {
             getRoomChatHistory(roomId, season, episode)
         }

@@ -201,14 +201,14 @@ fun WatchRoomsLayoutTv(
                 else -> {
                     itemsIndexed(state.rooms, key = { _, room -> room.id.toString() }) { index, room ->
                         val isTargetForFocus = if (lastFocusedRoomId != null) {
-                            room.id == lastFocusedRoomId
+                            room.id.value == lastFocusedRoomId
                         } else {
                             index == 0
                         }
                         WatchRoomSummaryCard(
                             room = room,
                             onClick = {
-                                lastFocusedRoomId = room.id
+                                lastFocusedRoomId = room.id.value
                                 focusedIndex = index
                                 onRoomClick(room)
                             },
@@ -217,7 +217,7 @@ fun WatchRoomsLayoutTv(
                                 .onFocusChanged {
                                     if (it.hasFocus) {
                                         focusedIndex = index
-                                        lastFocusedRoomId = room.id
+                                        lastFocusedRoomId = room.id.value
                                     }
                                 }
                         )

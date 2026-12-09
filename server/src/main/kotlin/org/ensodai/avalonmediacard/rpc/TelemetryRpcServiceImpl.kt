@@ -17,7 +17,7 @@ class TelemetryRpcServiceImpl(
     override suspend fun logEvent(event: TelemetryEvent) {
         val currentState = session.state.value
         if (currentState is AuthState.Authorized) {
-            repository.logEvent(currentState.userId, event)
+            repository.logEvent(currentState.userId.value, event)
         }
     }
 }

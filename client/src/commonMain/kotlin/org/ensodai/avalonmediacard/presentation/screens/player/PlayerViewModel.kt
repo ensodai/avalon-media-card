@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
@@ -150,11 +151,11 @@ class PlayerViewModel(
                             is WatchRoomEvent.ChatHistorySnapshot -> {
                                 val currentUid = viewState.value.currentUserId
                                 val uiMessages = event.messages.map { msg ->
-                                    val isMe = msg.senderUserId.toString() == currentUid
+                                    val isMe = msg.senderUserId.value.toString() == currentUid
                                     val isHost = viewState.value.watchRoomParticipants.find { it.userId == msg.senderUserId }?.role == WatchRoomParticipantRole.HOST
                                     PlayerChatUiMessage(
                                         id = msg.id,
-                                        senderUserId = msg.senderUserId,
+                                        senderUserId = msg.senderUserId.value,
                                         senderUsername = msg.senderUsername,
                                         senderAvatarUrl = msg.senderAvatarUrl,
                                         text = msg.text,
@@ -177,11 +178,11 @@ class PlayerViewModel(
                             is WatchRoomEvent.ChatMessageReceived -> {
                                 val currentUid = viewState.value.currentUserId
                                 val msg = event.message
-                                val isMe = msg.senderUserId.toString() == currentUid
+                                val isMe = msg.senderUserId.value.toString() == currentUid
                                 val isHost = viewState.value.watchRoomParticipants.find { it.userId == msg.senderUserId }?.role == WatchRoomParticipantRole.HOST
                                 val uiMessage = PlayerChatUiMessage(
                                     id = msg.id,
-                                    senderUserId = msg.senderUserId,
+                                    senderUserId = msg.senderUserId.value,
                                     senderUsername = msg.senderUsername,
                                     senderAvatarUrl = msg.senderAvatarUrl,
                                     text = msg.text,
@@ -524,7 +525,7 @@ class PlayerViewModel(
         soloSessionJob?.cancel()
         soloSessionJob = viewModelScope.launch {
             try {
-                rpcService.streamRoomEvents(sessionId).collect {
+                rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {
                     // Solo presence stream: держит сокет открытым, пока открыт плеер
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -637,7 +638,7 @@ class PlayerViewModel(
                 if (sc != null) {
                     sc.sendReaction(emoji)
                 } else {
-                    rpcService.sendReaction(roomId, emoji)
+                    rpcService.sendReaction(WatchRoomId(roomId), emoji)
                 }
             } catch (_: Exception) {
             }
@@ -648,7 +649,7 @@ class PlayerViewModel(
         val roomId = viewState.value.watchRoomId ?: return
         viewModelScope.launch {
             try {
-                rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.ReturnToLobby)
+                rpcService.sendPlaybackCommand(WatchRoomId(roomId), RoomPlaybackCommand.ReturnToLobby)
             } catch (_: Exception) {
             }
         }

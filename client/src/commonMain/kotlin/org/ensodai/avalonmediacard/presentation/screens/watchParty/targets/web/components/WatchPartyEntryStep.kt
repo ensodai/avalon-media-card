@@ -180,7 +180,7 @@ fun WatchPartyEntryStep(
                                     Color.White.copy(alpha = 0.08f),
                                     RoundedCornerShape(12.dp)
                                 )
-                                .clickable { actions.onJoinById(room.id) }
+                                .clickable { actions.onJoinById(room.id.value) }
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween

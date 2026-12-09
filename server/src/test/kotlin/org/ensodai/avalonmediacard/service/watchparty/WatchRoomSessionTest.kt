@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
@@ -62,7 +63,7 @@ class WatchRoomSessionTest {
         assertTrue(firstEvent is LobbyEvent.InitialSnapshot)
         assertEquals(2, firstEvent.participants.size)
 
-        val guestDto = firstEvent.participants.find { it.userId == guestId }
+        val guestDto = firstEvent.participants.find { it.userId.value == guestId }
         assertNotNull(guestDto)
         assertTrue(guestDto.isOnline)
         assertEquals("GuestUser", guestDto.username)
@@ -86,7 +87,7 @@ class WatchRoomSessionTest {
 
         val lastEvent = events.lastOrNull()
         assertTrue(lastEvent is LobbyEvent.ParticipantUpdated)
-        assertEquals(guestId, lastEvent.participant.userId)
+        assertEquals(UserId(guestId), lastEvent.participant.userId)
         assertTrue(lastEvent.participant.isReady)
         assertEquals(WatchParticipantIntent.BACKGROUND_LISTENING, lastEvent.participant.intent)
 
@@ -113,11 +114,11 @@ class WatchRoomSessionTest {
 
         val updateEvent = events.lastOrNull()
         assertTrue(updateEvent is LobbyEvent.ParticipantUpdated)
-        assertEquals(guestId, updateEvent.participant.userId)
+        assertEquals(UserId(guestId), updateEvent.participant.userId)
         assertFalse(updateEvent.participant.isOnline, "Участник должен быть помечен offline при разрыве соединения")
 
         // Участник остается в сессии с isOnline = false
-        val participantInSession = session.getParticipantList().find { it.userId == guestId }
+        val participantInSession = session.getParticipantList().find { it.userId.value == guestId }
         assertNotNull(participantInSession, "Участник должен оставаться в комнате после отключения")
         assertFalse(participantInSession.isOnline)
 
@@ -153,10 +154,10 @@ class WatchRoomSessionTest {
 
         val lastEvent = events.lastOrNull()
         assertTrue(lastEvent is LobbyEvent.ParticipantUpdated)
-        assertEquals(guestId, lastEvent.participant.userId)
+        assertEquals(UserId(guestId), lastEvent.participant.userId)
         assertTrue(lastEvent.participant.isOnline, "После реконнекта участник снова должен быть online")
 
-        val participantInSession = session.getParticipantList().find { it.userId == guestId }
+        val participantInSession = session.getParticipantList().find { it.userId.value == guestId }
         assertNotNull(participantInSession)
         assertTrue(participantInSession.isOnline)
 
@@ -190,7 +191,7 @@ class WatchRoomSessionTest {
         assertNull(removedEvent, "Участник НЕ должен автоматически удаляться из комнаты")
 
         // Участник на месте с isOnline = false
-        val participantInSession = session.getParticipantList().find { it.userId == guestId }
+        val participantInSession = session.getParticipantList().find { it.userId.value == guestId }
         assertNotNull(participantInSession, "Участник должен оставаться в комнате неограниченно")
         assertFalse(participantInSession.isOnline)
 
@@ -223,7 +224,7 @@ class WatchRoomSessionTest {
         runCurrent()
 
         // Проверяем: гость НЕ должен стать offline, потому что conn2 все еще активен!
-        val participantInSession = session.getParticipantList().find { it.userId == guestId }
+        val participantInSession = session.getParticipantList().find { it.userId.value == guestId }
         assertNotNull(participantInSession)
         assertTrue(participantInSession.isOnline, "Участник должен оставаться online, пока активно хотя бы одно соединение")
 
@@ -406,21 +407,21 @@ class WatchRoomSessionTest {
         assertTrue(leadTimeMs in 1800..2500, "Lead time при Seek во время воспроизведения должен быть ~2000 мс (было: $leadTimeMs ms)")
         assertEquals(RoomPhase.STARTING_SCHEDULED, session.phase)
 
-        val host = session.getParticipantList().find { it.userId == hostId }
+        val host = session.getParticipantList().find { it.userId.value == hostId }
         assertNotNull(host)
         assertEquals(WatchRoomPlaybackState.BUFFERING, host.playbackState, "При перемотке участник должен перейти в BUFFERING")
 
         // Участник подтверждает окончание буферизации во время преролла
         session.handleCommand(hostId, RoomPlaybackCommand.ReportBuffer(isBuffering = false))
         runCurrent()
-        val hostReady = session.getParticipantList().find { it.userId == hostId }
+        val hostReady = session.getParticipantList().find { it.userId.value == hostId }
         assertEquals(WatchRoomPlaybackState.READY, hostReady?.playbackState, "После загрузки чанков участник переходит в READY")
 
         // По истечении преролла (2000 мс) комната переходит в PLAYING_IN_SYNC, а участник в PLAYING
         advanceTimeBy(2100.milliseconds)
         runCurrent()
         assertEquals(RoomPhase.PLAYING_IN_SYNC, session.phase)
-        val hostPlaying = session.getParticipantList().find { it.userId == hostId }
+        val hostPlaying = session.getParticipantList().find { it.userId.value == hostId }
         assertEquals(WatchRoomPlaybackState.PLAYING, hostPlaying?.playbackState)
     }
 
@@ -493,7 +494,7 @@ class WatchRoomSessionTest {
         runCurrent()
 
         // Комната должна была пометить гостя desynced и перейти в STARTING_SCHEDULED
-        val guest = session.getParticipantList().find { it.userId == guestId }
+        val guest = session.getParticipantList().find { it.userId.value == guestId }
         assertNotNull(guest)
         assertEquals(RoomPhase.STARTING_SCHEDULED, session.phase)
 
@@ -591,8 +592,14 @@ class WatchRoomSessionTest {
         // ПРОВЕРКА: Ни один клиент еще не подключился по WebSocket (не вызвал handleClientConnected)
         assertEquals(0, session.getOnlineCount(), "При инициализации из БД онлайн должен быть 0, пока клиенты не подключились!")
         val participants = session.getParticipantList()
-        assertFalse(participants.first { it.userId == hostId }.isOnline, "Хост не должен быть онлайн до реального подключения WebSocket")
-        assertFalse(participants.first { it.userId == guestId }.isOnline, "Гость не должен быть онлайн до реального подключения WebSocket")
+        assertFalse(
+            participants.first { it.userId.value == hostId }.isOnline,
+            "Хост не должен быть онлайн до реального подключения WebSocket"
+        )
+        assertFalse(
+            participants.first { it.userId.value == guestId }.isOnline,
+            "Гость не должен быть онлайн до реального подключения WebSocket"
+        )
     }
 
     /**
@@ -624,7 +631,7 @@ class WatchRoomSessionTest {
         assertEquals(2, session.getOnlineCount())
         val guestJoinedEvent = hostEvents.filterIsInstance<LobbyEvent.ParticipantUpdated>().lastOrNull()
         assertNotNull(guestJoinedEvent)
-        assertEquals(guestId, guestJoinedEvent.participant.userId)
+        assertEquals(UserId(guestId), guestJoinedEvent.participant.userId)
         assertTrue(guestJoinedEvent.participant.isOnline, "Хост должен получить событие, что Гость теперь онлайн")
 
         // 3. Гость закрывает лобби (дисконнект WebSocket)
@@ -634,7 +641,7 @@ class WatchRoomSessionTest {
         assertEquals(1, session.getOnlineCount())
         val guestLeftEvent = hostEvents.filterIsInstance<LobbyEvent.ParticipantUpdated>().lastOrNull()
         assertNotNull(guestLeftEvent)
-        assertEquals(guestId, guestLeftEvent.participant.userId)
+        assertEquals(UserId(guestId), guestLeftEvent.participant.userId)
         assertFalse(guestLeftEvent.participant.isOnline, "Хост должен получить событие, что Гость теперь оффлайн")
 
         // 4. Хост тоже закрывает лобби (дисконнект WebSocket)
@@ -643,8 +650,8 @@ class WatchRoomSessionTest {
 
         assertEquals(0, session.getOnlineCount(), "Когда оба закрыли лобби, онлайн в сессии обязан быть 0!")
         val finalParticipants = session.getParticipantList()
-        assertFalse(finalParticipants.first { it.userId == hostId }.isOnline)
-        assertFalse(finalParticipants.first { it.userId == guestId }.isOnline)
+        assertFalse(finalParticipants.first { it.userId.value == hostId }.isOnline)
+        assertFalse(finalParticipants.first { it.userId.value == guestId }.isOnline)
 
         hostCollectJob.cancel()
     }

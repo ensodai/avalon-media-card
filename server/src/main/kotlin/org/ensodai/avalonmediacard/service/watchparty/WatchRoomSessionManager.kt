@@ -148,10 +148,10 @@ class WatchRoomSessionManager(
         if (roomDto.status == WatchRoomStatus.ARCHIVED) return null
 
         val newSession = WatchRoomSession(
-            roomId = roomDto.id,
+            roomId = roomDto.id.value,
             mediaId = roomDto.mediaId,
             title = roomDto.title,
-            hostUserId = roomDto.hostUserId,
+            hostUserId = roomDto.hostUserId.value,
             controlMode = roomDto.controlMode,
             initialSeason = roomDto.currentSeason,
             initialEpisode = roomDto.currentEpisode,
@@ -160,9 +160,9 @@ class WatchRoomSessionManager(
             initialSourceId = roomDto.sourceId,
             scope = scope,
             onProgressChanged = { season, episode, posSec ->
-                watchRoomRepository.updateRoomProgress(roomDto.id, season, episode, posSec)
+                watchRoomRepository.updateRoomProgress(roomDto.id.value, season, episode, posSec)
                 syncProgressToParticipants(
-                    roomId = roomDto.id,
+                    roomId = roomDto.id.value,
                     mediaId = roomDto.mediaId,
                     mediaType = roomDto.mediaType,
                     season = season,
@@ -171,7 +171,7 @@ class WatchRoomSessionManager(
                 )
             },
             onHostMigrated = { newHostId ->
-                watchRoomRepository.transferHost(roomDto.id, newHostId)
+                watchRoomRepository.transferHost(roomDto.id.value, newHostId)
             },
             onRoomStateChanged = { updatedRoomId -> notifyRoomUpdated(updatedRoomId) },
             mode = RoomMode.PARTY,
@@ -181,7 +181,7 @@ class WatchRoomSessionManager(
         // Загружаем постоянных участников комнаты из БД строго со статусом оффлайн
         roomDto.participants.forEach { p ->
             newSession.addOrUpdateParticipant(
-                userId = p.userId,
+                userId = p.userId.value,
                 username = p.username,
                 role = p.role,
                 isOnline = false
@@ -197,10 +197,10 @@ class WatchRoomSessionManager(
      */
     suspend fun registerNewRoom(roomDto: WatchRoomDto, hostUser: AuthState.Authorized): WatchRoomSession {
         val session = WatchRoomSession(
-            roomId = roomDto.id,
+            roomId = roomDto.id.value,
             mediaId = roomDto.mediaId,
             title = roomDto.title,
-            hostUserId = hostUser.userId,
+            hostUserId = hostUser.userId.value,
             controlMode = roomDto.controlMode,
             initialSeason = roomDto.currentSeason,
             initialEpisode = roomDto.currentEpisode,
@@ -209,9 +209,9 @@ class WatchRoomSessionManager(
             initialSourceId = roomDto.sourceId,
             scope = scope,
             onProgressChanged = { season, episode, posSec ->
-                watchRoomRepository.updateRoomProgress(roomDto.id, season, episode, posSec)
+                watchRoomRepository.updateRoomProgress(roomDto.id.value, season, episode, posSec)
                 syncProgressToParticipants(
-                    roomId = roomDto.id,
+                    roomId = roomDto.id.value,
                     mediaId = roomDto.mediaId,
                     mediaType = roomDto.mediaType,
                     season = season,
@@ -220,7 +220,7 @@ class WatchRoomSessionManager(
                 )
             },
             onHostMigrated = { newHostId ->
-                watchRoomRepository.transferHost(roomDto.id, newHostId)
+                watchRoomRepository.transferHost(roomDto.id.value, newHostId)
             },
             onRoomStateChanged = { updatedRoomId -> notifyRoomUpdated(updatedRoomId) },
             mode = RoomMode.PARTY,
@@ -228,14 +228,14 @@ class WatchRoomSessionManager(
         )
 
         session.addOrUpdateParticipant(
-            userId = hostUser.userId,
+            userId = hostUser.userId.value,
             username = hostUser.username,
             role = WatchRoomParticipantRole.HOST,
             isOnline = false
         )
 
-        sessions[roomDto.id] = session
-        notifyRoomUpdated(roomDto.id)
+        sessions[roomDto.id.value] = session
+        notifyRoomUpdated(roomDto.id.value)
         return session
     }
 
@@ -250,11 +250,11 @@ class WatchRoomSessionManager(
     suspend fun joinRoom(roomId: Uuid, user: AuthState.Authorized): WatchRoomDto? {
         val session = getOrCreateSession(roomId) ?: return null
 
-        val isHost = session.hostUserId == user.userId
+        val isHost = session.hostUserId == user.userId.value
         val role = if (isHost) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER
 
-        session.addOrUpdateParticipant(user.userId, user.username, role, isOnline = false)
-        watchRoomRepository.addParticipant(roomId, user.userId, role)
+        session.addOrUpdateParticipant(user.userId.value, user.username, role, isOnline = false)
+        watchRoomRepository.addParticipant(roomId, user.userId.value, role)
         notifyRoomUpdated(roomId)
 
         val dbRoom = watchRoomRepository.findRoomById(roomId) ?: return null
@@ -337,7 +337,7 @@ class WatchRoomSessionManager(
 
     fun enrichRoomsWithLiveSessionState(rooms: List<WatchRoomSummaryDto>): List<WatchRoomSummaryDto> {
         return rooms.map { room ->
-            val session = sessions[room.id]?.takeIf { it.mode == RoomMode.PARTY }
+            val session = sessions[room.id.value]?.takeIf { it.mode == RoomMode.PARTY }
             if (session != null) {
                 val sessionPhase = session.phase
                 val participants = session.getParticipantList()
@@ -423,9 +423,13 @@ class WatchRoomSessionManager(
     ): Flow<WatchRoomEvent>? {
         val session = sessions[roomId] ?: getOrCreateSession(roomId) ?: return null
 
-        val role = if (session.hostUserId == user.userId) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER
+        val role = if (session.hostUserId == user.userId.value) {
+            WatchRoomParticipantRole.HOST
+        } else {
+            WatchRoomParticipantRole.MEMBER
+        }
         val connectionId = Uuid.random()
-        session.handleClientConnected(user.userId, user.username, role, connectionId)
+        session.handleClientConnected(user.userId.value, user.username, role, connectionId)
         if (session.mode == RoomMode.SOLO) {
             soloCleanupJobs.remove(roomId)?.cancel()
         }
@@ -433,7 +437,7 @@ class WatchRoomSessionManager(
         return session.createEventsFlow(user, connectionId).onCompletion { cause ->
             withContext(NonCancellable) {
                 logger.info("[streamEvents] Client disconnected: room={}, user={}, cause={}", roomId, user.username, cause?.message ?: "Normal completion")
-                session.handleClientDisconnected(user.userId, connectionId)
+                session.handleClientDisconnected(user.userId.value, connectionId)
                 if (session.mode == RoomMode.SOLO && session.getOnlineCount() == 0) {
                     soloCleanupJobs[roomId]?.cancel()
                     soloCleanupJobs[roomId] = scope.launch {
@@ -456,13 +460,17 @@ class WatchRoomSessionManager(
         user: AuthState.Authorized
     ): Flow<LobbyEvent>? {
         val session = getOrCreateSession(roomId) ?: return null
-        val role = if (session.hostUserId == user.userId) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER
+        val role = if (session.hostUserId == user.userId.value) {
+            WatchRoomParticipantRole.HOST
+        } else {
+            WatchRoomParticipantRole.MEMBER
+        }
         val connectionId = Uuid.random()
-        session.handleClientConnected(user.userId, user.username, role, connectionId)
+        session.handleClientConnected(user.userId.value, user.username, role, connectionId)
 
         return session.subscribeLobby().onCompletion {
             withContext(NonCancellable) {
-                session.handleClientDisconnected(user.userId, connectionId)
+                session.handleClientDisconnected(user.userId.value, connectionId)
             }
         }
     }
@@ -502,7 +510,7 @@ class WatchRoomSessionManager(
                         userMovieRepository.updateUserMovie(
                             UserMovieItem(
                                 id = Uuid.random(),
-                                userId = p.userId,
+                                userId = p.userId.value,
                                 catalogId = "tmdb",
                                 mediaId = mediaId,
                                 mediaType = MediaType.MOVIE,
@@ -519,7 +527,7 @@ class WatchRoomSessionManager(
                     val ep = episode ?: 1
                     currentParticipants.forEach { p ->
                         userEpisodeRepository.saveEpisodeProgress(
-                            userId = p.userId,
+                            userId = p.userId.value,
                             catalogId = "tmdb",
                             mediaId = mediaId,
                             season = s,

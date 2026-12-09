@@ -118,7 +118,7 @@ class AdminRpcServiceImpl(
         requireAdmin()
         return userRepository.getAllUsers().map { 
             UserDto(
-                id = UserId(it.id),
+                id = it.id,
                 username = it.username,
                 role = it.role,
                 status = it.status
@@ -128,7 +128,7 @@ class AdminRpcServiceImpl(
 
     override suspend fun updateUserStatus(userId: UserId, status: UserStatus): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId == userId.value && status == UserStatus.FROZEN) {
+        if (caller.userId == userId && status == UserStatus.FROZEN) {
             return AdminActionResponse(success = false, error = "Вы не можете заморозить собственный аккаунт")
         }
         return try {
@@ -145,7 +145,7 @@ class AdminRpcServiceImpl(
 
     override suspend fun updateUserRole(userId: UserId, role: UserRole): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId == userId.value && role != UserRole.ADMIN) {
+        if (caller.userId == userId && role != UserRole.ADMIN) {
             return AdminActionResponse(success = false, error = "Вы не можете отозвать права администратора у собственного аккаунта")
         }
         return try {
@@ -162,7 +162,7 @@ class AdminRpcServiceImpl(
 
     override suspend fun deleteUser(userId: UserId): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId == userId.value) {
+        if (caller.userId == userId) {
             return AdminActionResponse(success = false, error = "Вы не можете удалить собственный аккаунт")
         }
         return try {

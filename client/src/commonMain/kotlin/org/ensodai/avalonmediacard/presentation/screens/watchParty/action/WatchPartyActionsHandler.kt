@@ -175,7 +175,7 @@ fun WatchPartyViewModel.onJoinByPin() {
             is JoinRoomResult.Success -> {
                 val room = result.room
                 val myId = viewState.value.myUserId
-                val isHost = room.hostUserId == myId
+                val isHost = room.hostUserId.value == myId
                 val mediaType = if (room.mediaType == MediaType.TV) EntityType.TV else EntityType.MOVIE
                 val isRoomMovie = room.mediaType == MediaType.MOVIE || mediaType == EntityType.MOVIE
                 val resolvedKey = if (viewState.value.mediaKey?.id == room.mediaId && viewState.value.mediaKey?.type == mediaType) {
@@ -196,7 +196,7 @@ fun WatchPartyViewModel.onJoinByPin() {
                         selectedSourceType = room.sourceType,
                         selectedSourceId = room.sourceId,
                         selectedSourceName = null,
-                        participantsMap = room.participants.associateBy { p -> p.userId },
+                        participantsMap = room.participants.associateBy { p -> p.userId.value },
                         isHost = isHost,
                         step = WatchPartyStep.LOBBY,
                         isJoining = false,
@@ -204,7 +204,7 @@ fun WatchPartyViewModel.onJoinByPin() {
                         isActionPending = false
                     )
                 }
-                subscribeToLobbyState(room.id)
+                subscribeToLobbyState(room.id.value)
                 searchSources(resolvedKey)
                 subscribeToMediaSources(resolvedKey)
             }
@@ -222,7 +222,7 @@ fun WatchPartyViewModel.onJoinById(roomId: Uuid) {
             is JoinRoomResult.Success -> {
                 val room = result.room
                 val myId = viewState.value.myUserId
-                val isHost = room.hostUserId == myId
+                val isHost = room.hostUserId.value == myId
                 val mediaType = if (room.mediaType == MediaType.TV) EntityType.TV else EntityType.MOVIE
                 val isRoomMovie = room.mediaType == MediaType.MOVIE || mediaType == EntityType.MOVIE
                 val resolvedKey = if (viewState.value.mediaKey?.id == room.mediaId && viewState.value.mediaKey?.type == mediaType) {
@@ -243,7 +243,7 @@ fun WatchPartyViewModel.onJoinById(roomId: Uuid) {
                         selectedSourceType = room.sourceType,
                         selectedSourceId = room.sourceId,
                         selectedSourceName = null,
-                        participantsMap = room.participants.associateBy { p -> p.userId },
+                        participantsMap = room.participants.associateBy { p -> p.userId.value },
                         isHost = isHost,
                         step = WatchPartyStep.LOBBY,
                         isJoining = false,
@@ -251,7 +251,7 @@ fun WatchPartyViewModel.onJoinById(roomId: Uuid) {
                         isActionPending = false
                     )
                 }
-                subscribeToLobbyState(room.id)
+                subscribeToLobbyState(room.id.value)
                 searchSources(resolvedKey)
                 subscribeToMediaSources(resolvedKey)
             }
@@ -386,7 +386,7 @@ fun WatchPartyViewModel.onCreateRoom() {
                 it.copy(
                     activeRoom = room,
                     mediaTitle = resolvedMediaTitle,
-                    participantsMap = room.participants.associateBy { p -> p.userId },
+                    participantsMap = room.participants.associateBy { p -> p.userId.value },
                     isHost = true,
                     step = WatchPartyStep.LOBBY,
                     isCreatingRoom = false,
@@ -394,7 +394,7 @@ fun WatchPartyViewModel.onCreateRoom() {
                     isActionPending = false
                 )
             }
-            subscribeToLobbyState(room.id)
+            subscribeToLobbyState(room.id.value)
         } catch (e: Exception) {
             val errorFallback = getString(Res.string.watch_party_error_create_failed)
             updateViewState { it.copy(createError = e.message ?: errorFallback, isCreatingRoom = false) }
@@ -415,7 +415,7 @@ fun WatchPartyViewModel.onSetMyIntent(intent: WatchParticipantIntent) {
     viewModelScope.launch {
         try {
             setLobbyStatusUseCase(
-                roomId = room.id,
+                roomId = room.id.value,
                 request = SetLobbyStatusRequest(
                     isReady = nextReady,
                     intent = intent
@@ -436,7 +436,7 @@ fun WatchPartyViewModel.onToggleReady() {
     viewModelScope.launch {
         try {
             setLobbyStatusUseCase(
-                roomId = room.id,
+                roomId = room.id.value,
                 request = SetLobbyStatusRequest(
                     isReady = nextReady,
                     intent = currentIntent
@@ -453,7 +453,7 @@ fun WatchPartyViewModel.onStartPlayback() {
     viewModelScope.launch {
         updateViewState { it.copy(isStartingPlayback = true) }
         try {
-            val success = triggerStartPlaybackUseCase(room.id)
+            val success = triggerStartPlaybackUseCase(room.id.value)
             if (!success) {
                 updateViewState { it.copy(isStartingPlayback = false) }
             }
@@ -467,7 +467,7 @@ fun WatchPartyViewModel.onLeaveRoom() {
     val room = viewState.value.activeRoom ?: return
     viewModelScope.launch {
         try {
-            leaveWatchRoomUseCase(room.id)
+            leaveWatchRoomUseCase(room.id.value)
         } catch (_: Exception) {
         }
         eventStreamJob?.cancel()
@@ -514,7 +514,7 @@ fun WatchPartyViewModel.subscribeToLobbyState(roomId: Uuid) {
             streamLobbyStateUseCase(roomId).collect { event ->
                 when (event) {
                     is LobbyEvent.InitialSnapshot -> {
-                        val map = event.participants.associateBy { it.userId }
+                        val map = event.participants.associateBy { it.userId.value }
                         val myId = viewState.value.myUserId
                         val me = myId?.let { map[it] }
                         val isMovie = viewState.value.mediaKey?.type == EntityType.MOVIE || viewState.value.activeRoom?.mediaType == MediaType.MOVIE
@@ -541,10 +541,11 @@ fun WatchPartyViewModel.subscribeToLobbyState(roomId: Uuid) {
                     }
                     is LobbyEvent.ParticipantUpdated -> {
                         val myId = viewState.value.myUserId
-                        val isMe = event.participant.userId == myId
+                        val isMe = event.participant.userId.value == myId
                         updateViewState {
                             it.copy(
-                                participantsMap = it.participantsMap + (event.participant.userId to event.participant),
+                                participantsMap = it.participantsMap +
+                                    (event.participant.userId.value to event.participant),
                                 myIsReady = if (isMe) event.participant.isReady else it.myIsReady,
                                 myIntent = if (isMe) (if (event.participant.isReady) event.participant.intent else null) else it.myIntent,
                                 isActionPending = if (isMe) false else it.isActionPending
@@ -553,7 +554,7 @@ fun WatchPartyViewModel.subscribeToLobbyState(roomId: Uuid) {
                     }
                     is LobbyEvent.ParticipantRemoved -> {
                         updateViewState {
-                            it.copy(participantsMap = it.participantsMap - event.userId)
+                            it.copy(participantsMap = it.participantsMap - event.userId.value)
                         }
                     }
                     is LobbyEvent.SourceUpdated -> {

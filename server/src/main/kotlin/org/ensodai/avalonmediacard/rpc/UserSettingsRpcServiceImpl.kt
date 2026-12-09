@@ -18,13 +18,13 @@ class UserSettingsRpcServiceImpl(
 
     override suspend fun getUserSettings(): UserSettingsDto {
         val state = session.state.value
-        val userId = (state as? AuthState.Authorized)?.userId ?: return UserSettingsDto()
+        val userId = (state as? AuthState.Authorized)?.userId?.value ?: return UserSettingsDto()
         return userSettingsRepository.getUserSettings(userId)
     }
 
     override suspend fun updateUserSettings(settings: UserSettingsDto): Boolean {
         val state = session.state.value
-        val userId = (state as? AuthState.Authorized)?.userId ?: return false
+        val userId = (state as? AuthState.Authorized)?.userId?.value ?: return false
         userSettingsRepository.saveUserSettings(userId, settings)
         runCatching { userFeedCacheRepository.invalidateUser(userId) }
         return true

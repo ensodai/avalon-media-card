@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.repository
 
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserInfo
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.database.UserTable
@@ -33,7 +34,7 @@ class UserRepository {
             .where { UserTable.username eq username }
             .map {
                 UserInfo(
-                    id = it[UserTable.id].value,
+                    id = UserId(it[UserTable.id].value),
                     username = it[UserTable.username],
                     role = it[UserTable.role],
                     status = it[UserTable.status]
@@ -46,7 +47,7 @@ class UserRepository {
         UserTable.selectAll()
             .map {
                 UserInfo(
-                    id = it[UserTable.id].value,
+                    id = UserId(it[UserTable.id].value),
                     username = it[UserTable.username],
                     role = it[UserTable.role],
                     status = it[UserTable.status]
@@ -59,7 +60,7 @@ class UserRepository {
             .where { UserTable.id eq id }
             .map {
                 UserInfo(
-                    id = it[UserTable.id].value,
+                    id = UserId(it[UserTable.id].value),
                     username = it[UserTable.username],
                     role = it[UserTable.role],
                     status = it[UserTable.status]
@@ -109,7 +110,7 @@ class UserRepository {
                 println("Пароль администратора $username успешно обновлен.")
             }
             if (existing.role != UserRole.ADMIN) {
-                updateRole(existing.id, UserRole.ADMIN)
+                updateRole(existing.id.value, UserRole.ADMIN)
                 println("Роль пользователя $username обновлена до ADMIN.")
             }
         }

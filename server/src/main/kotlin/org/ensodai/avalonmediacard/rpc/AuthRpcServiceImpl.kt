@@ -6,6 +6,7 @@ import org.ensodai.avalonmediacard.contract.auth.AuthResponse
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
 import org.ensodai.avalonmediacard.contract.auth.RegisterRequest
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.IntegrationStatus
 import org.ensodai.avalonmediacard.contract.model.UserRole
@@ -40,7 +41,7 @@ class AuthRpcServiceImpl(
             return AuthResponse(success = false, error = "Неверный пароль")
         }
 
-        val token = JwtProvider.generateToken(user.id, user.username, user.role)
+        val token = JwtProvider.generateToken(user.id.value, user.username, user.role)
         session.updateState(
             AuthState.Authorized(
                 userId = user.id,
@@ -52,7 +53,7 @@ class AuthRpcServiceImpl(
             success = true,
             token = token,
             role = user.role,
-            userId = user.id.toString(),
+            userId = user.id.value.toString(),
             username = user.username
         )
     }
@@ -77,7 +78,7 @@ class AuthRpcServiceImpl(
         val token = JwtProvider.generateToken(userId, usernameTrimmed, UserRole.USER)
         session.updateState(
             AuthState.Authorized(
-                userId = userId,
+                userId = UserId(userId),
                 username = usernameTrimmed,
                 role = UserRole.USER
             )
@@ -108,7 +109,7 @@ class AuthRpcServiceImpl(
             success = true,
             token = token,
             role = user.role,
-            userId = user.id.toString(),
+            userId = user.id.value.toString(),
             username = user.username
         )
     }
@@ -128,7 +129,7 @@ class AuthRpcServiceImpl(
         if (authState !is AuthState.Authorized) {
             throw Exception("Пользователь не авторизован")
         }
-        val userId = authState.userId
+        val userId = authState.userId.value
 
         val provider = oauthProviders.find { it.serviceName.equals(service, ignoreCase = true) }
             ?: throw IllegalArgumentException("Неподдерживаемый сервис: $service")
@@ -148,7 +149,7 @@ class AuthRpcServiceImpl(
         if (authState !is AuthState.Authorized) {
             return emptyList()
         }
-        val userId = authState.userId
+        val userId = authState.userId.value
 
         return oauthProviders.map { provider ->
             val serviceEnum = IntegrationService.fromId(provider.serviceName) ?: IntegrationService.TRAKT
@@ -177,7 +178,7 @@ class AuthRpcServiceImpl(
 
     override suspend fun updateLocale(locale: String): Boolean {
         val state = session.state.value
-        val userId = (state as? AuthState.Authorized)?.userId ?: return false
+        val userId = (state as? AuthState.Authorized)?.userId?.value ?: return false
         userSettingsRepository.saveUserLocale(userId, locale)
         return true
     }

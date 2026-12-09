@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
@@ -51,7 +52,7 @@ data class ActiveParticipant(
     var isDesynced: Boolean = false
 ) {
     fun toDto() = WatchRoomParticipantDto(
-        userId = userId,
+        userId = UserId(userId),
         username = username,
         role = role,
         isOnline = isOnline,
@@ -566,7 +567,7 @@ class WatchRoomSession(
         checkTorrServerKeepAliveLocked()
 
         if (mode == RoomMode.PARTY) {
-            _lobbyEvents.emit(LobbyEvent.ParticipantRemoved(userId))
+            _lobbyEvents.emit(LobbyEvent.ParticipantRemoved(UserId(userId)))
             _events.emit(WatchRoomEvent.ParticipantsUpdated(getParticipantListLocked()))
             notifyRoomStateChanged()
 
@@ -1048,7 +1049,7 @@ class WatchRoomSession(
         val participant = participants[userId] ?: return false
         _events.emit(
             WatchRoomEvent.ReactionTriggered(
-                userId = userId,
+                userId = UserId(userId),
                 username = participant.username,
                 emoji = emoji
             )
@@ -1105,7 +1106,7 @@ class WatchRoomSession(
     fun getParticipantList(): List<WatchRoomParticipantDto> {
         return participants.values.map {
             WatchRoomParticipantDto(
-                userId = it.userId,
+                userId = UserId(it.userId),
                 username = it.username,
                 role = it.role,
                 isOnline = it.isOnline,
@@ -1119,7 +1120,7 @@ class WatchRoomSession(
     private fun getParticipantListLocked(): List<WatchRoomParticipantDto> {
         return participants.values.map {
             WatchRoomParticipantDto(
-                userId = it.userId,
+                userId = UserId(it.userId),
                 username = it.username,
                 role = it.role,
                 isOnline = it.isOnline,
@@ -1148,7 +1149,7 @@ class WatchRoomSession(
             anchorServerTime = anchorServerTime,
             season = currentSeason,
             episode = currentEpisode,
-            triggeredByUserId = triggeredByUserId
+            triggeredByUserId = triggeredByUserId?.let(::UserId)
         )
         logger.info(
             "[TrueSync:Server] Room {}: Emitting SyncState: isPlaying={}, anchorPositionMs={} ms, anchorServerTime={}, triggeredBy={}",

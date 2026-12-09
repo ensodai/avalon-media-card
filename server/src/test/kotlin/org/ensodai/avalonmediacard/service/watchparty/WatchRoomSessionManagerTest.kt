@@ -5,6 +5,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.ensodai.avalonmediacard.contract.common.UserId
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
@@ -31,7 +33,7 @@ class WatchRoomSessionManagerTest {
     ) : WatchRoomRepository {
         override suspend fun createRoom(hostUserId: Uuid, request: CreateRoomRequest, pin: String): WatchRoomDto = TODO()
         override suspend fun findRoomById(roomId: Uuid): WatchRoomDto? {
-            val r = rooms.find { it.id == roomId } ?: return null
+            val r = rooms.find { it.id.value == roomId } ?: return null
             return WatchRoomDto(
                 id = r.id,
                 title = r.title,
@@ -40,7 +42,8 @@ class WatchRoomSessionManagerTest {
                 currentSeason = r.currentSeason,
                 currentEpisode = r.currentEpisode,
                 lastPositionSeconds = r.lastPositionSeconds,
-                hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId ?: Uuid.random(),
+                hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId
+                    ?: UserId.generate(),
                 controlMode = WatchRoomControlMode.HOST_ONLY,
                 status = r.status,
                 joinPin = r.joinPin,
@@ -68,13 +71,23 @@ class WatchRoomSessionManagerTest {
         val guestUserId = Uuid.random()
 
         val initialSummary = WatchRoomSummaryDto(
-            id = roomId,
+            id = WatchRoomId(roomId),
             title = "Party Room",
             mediaId = "m1",
             mediaType = MediaType.MOVIE,
             participants = listOf(
-                WatchRoomParticipantDto(userId = hostUserId, username = "Host", role = WatchRoomParticipantRole.HOST, isOnline = false),
-                WatchRoomParticipantDto(userId = guestUserId, username = "Guest", role = WatchRoomParticipantRole.MEMBER, isOnline = false)
+                WatchRoomParticipantDto(
+                    userId = UserId(hostUserId),
+                    username = "Host",
+                    role = WatchRoomParticipantRole.HOST,
+                    isOnline = false
+                ),
+                WatchRoomParticipantDto(
+                    userId = UserId(guestUserId),
+                    username = "Guest",
+                    role = WatchRoomParticipantRole.MEMBER,
+                    isOnline = false
+                )
             ),
             isHost = true,
             status = WatchRoomStatus.ACTIVE
@@ -100,8 +113,8 @@ class WatchRoomSessionManagerTest {
         assertEquals(1, emittedSnapshots.size)
         val initialList = emittedSnapshots.first()
         assertEquals(0, initialList.first().onlineParticipantsCount)
-        assertFalse(initialList.first().participants.first { it.userId == hostUserId }.isOnline)
-        assertFalse(initialList.first().participants.first { it.userId == guestUserId }.isOnline)
+        assertFalse(initialList.first().participants.first { it.userId.value == hostUserId }.isOnline)
+        assertFalse(initialList.first().participants.first { it.userId.value == guestUserId }.isOnline)
 
         // 2. Гость подключается к лобби по сокету
         val session = manager.getOrCreateSession(roomId)!!
@@ -116,8 +129,14 @@ class WatchRoomSessionManagerTest {
         assertEquals(2, emittedSnapshots.size)
         val updatedList = emittedSnapshots.last()
         assertEquals(1, updatedList.first().onlineParticipantsCount)
-        assertTrue(updatedList.first().participants.first { it.userId == guestUserId }.isOnline, "Гость должен стать онлайн в стриме комнат")
-        assertFalse(updatedList.first().participants.first { it.userId == hostUserId }.isOnline, "Хост все еще оффлайн")
+        assertTrue(
+            updatedList.first().participants.first { it.userId.value == guestUserId }.isOnline,
+            "Гость должен стать онлайн в стриме комнат"
+        )
+        assertFalse(
+            updatedList.first().participants.first { it.userId.value == hostUserId }.isOnline,
+            "Хост все еще оффлайн"
+        )
 
         // 3. Гость закрывает лобби (дисконнект сокета)
         session.handleClientDisconnected(guestUserId, guestConn)
@@ -128,7 +147,10 @@ class WatchRoomSessionManagerTest {
         assertEquals(3, emittedSnapshots.size)
         val finalList = emittedSnapshots.last()
         assertEquals(0, finalList.first().onlineParticipantsCount)
-        assertFalse(finalList.first().participants.first { it.userId == guestUserId }.isOnline, "Гость должен стать оффлайн")
+        assertFalse(
+            finalList.first().participants.first { it.userId.value == guestUserId }.isOnline,
+            "Гость должен стать оффлайн"
+        )
 
         job.cancel()
     }

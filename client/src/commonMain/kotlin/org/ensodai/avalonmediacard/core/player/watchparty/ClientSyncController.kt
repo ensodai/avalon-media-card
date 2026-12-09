@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
@@ -42,6 +43,7 @@ class ClientSyncController(
     val coroutineScope: CoroutineScope
 ) {
     private val logger = AppLogging.logger("ClientSyncController")
+    private val typedRoomId = WatchRoomId(roomId)
 
     var isAwaitingNewStream: Boolean = false
         internal set
@@ -288,7 +290,7 @@ class ClientSyncController(
                 coroutineScope.launch {
                     try {
                         rpcService.sendPlaybackCommand(
-                            roomId,
+                            typedRoomId,
                             RoomPlaybackCommand.ReportBuffer(isBuffering = true)
                         )
                     } catch (e: CancellationException) {
@@ -379,7 +381,7 @@ class ClientSyncController(
         eventSubscriptionJob?.cancel()
         eventSubscriptionJob = coroutineScope.launch {
             try {
-                rpcService.streamRoomEvents(roomId).collect { event ->
+                rpcService.streamRoomEvents(typedRoomId).collect { event ->
                     _roomEvents.emit(event)
                     when (event) {
                         is WatchRoomEvent.SyncState -> handleSyncState(event)
@@ -410,7 +412,7 @@ class ClientSyncController(
                         lastReportedBuffering = isBuffering
                         try {
                             rpcService.sendPlaybackCommand(
-                                roomId,
+                                typedRoomId,
                                 RoomPlaybackCommand.ReportBuffer(isBuffering = isBuffering)
                             )
                         } catch (e: CancellationException) {
@@ -444,7 +446,7 @@ class ClientSyncController(
             logger.i { "[TrueSync:Client] Reporting Media Ready at $reportedPos ms (actual: $currentMs ms, duration: $duration s) for room $roomId" }
             try {
                 rpcService.sendPlaybackCommand(
-                    roomId,
+                    typedRoomId,
                     RoomPlaybackCommand.ReportMediaReady(positionMs = reportedPos)
                 )
                 val state = latestSyncState
@@ -473,36 +475,36 @@ class ClientSyncController(
 
     suspend fun reportMediaReady(positionMs: Long = 0L) {
         hasReportedMediaReady = true
-        rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.ReportMediaReady(positionMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.ReportMediaReady(positionMs))
     }
 
     suspend fun sendPlay() {
         val currentMs = underlyingController.getCurrentPositionMs()
         logger.i { "[TrueSync:Client] Sending Play command to room $roomId at pos $currentMs ms" }
-        rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.Play(currentMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Play(currentMs))
     }
 
     suspend fun sendPause() {
         val currentMs = underlyingController.getCurrentPositionMs()
         logger.i { "[TrueSync:Client] Sending Pause command to room $roomId at pos $currentMs ms" }
-        rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.Pause(currentMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Pause(currentMs))
     }
 
     suspend fun sendSeek(targetSeconds: Double) {
         val targetMs = (targetSeconds * 1000).toLong().coerceAtLeast(0L)
         logger.i { "[TrueSync:Client] Sending Seek command to room $roomId to $targetSeconds s ($targetMs ms)" }
-        rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.Seek(targetMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Seek(targetMs))
     }
 
     suspend fun sendReaction(emoji: String) {
-        rpcService.sendReaction(roomId, emoji)
+        rpcService.sendReaction(typedRoomId, emoji)
     }
 
     suspend fun sendChangeEpisode(season: Int?, episode: Int?) {
         val s = season ?: 1
         val e = episode ?: 1
         logger.i { "[TrueSync:Client] Sending ChangeEpisode command to room $roomId (S${s}E${e})" }
-        rpcService.sendPlaybackCommand(roomId, RoomPlaybackCommand.ChangeEpisode(s, e))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.ChangeEpisode(s, e))
     }
 
     /**

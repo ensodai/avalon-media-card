@@ -38,7 +38,7 @@ class PlaybackRpcServiceImpl(
 
     private fun currentUserId(): Uuid? {
         val state = session.state.value
-        return (state as? AuthState.Authorized)?.userId
+        return (state as? AuthState.Authorized)?.userId?.value
     }
 
     override suspend fun getPlaybackMetadata(

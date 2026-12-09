@@ -25,13 +25,14 @@ class StatsRpcServiceImpl(
 
     override suspend fun getUserStats(): UserStatsDto {
         val state = session.state.value
-        val userId = (state as? AuthState.Authorized)?.userId ?: return emptyUserStats()
+        val userId = (state as? AuthState.Authorized)?.userId?.value ?: return emptyUserStats()
         return userStatsService.getUserStats(userId)
     }
 
     override suspend fun getDayActivity(date: String): DayActivityDto {
         val state = session.state.value
-        val userId = (state as? AuthState.Authorized)?.userId ?: return DayActivityDto(date, 0L, emptyList(), null)
+        val userId = (state as? AuthState.Authorized)?.userId?.value
+            ?: return DayActivityDto(date, 0L, emptyList(), null)
         return userStatsService.getDayActivity(userId, date)
     }
 

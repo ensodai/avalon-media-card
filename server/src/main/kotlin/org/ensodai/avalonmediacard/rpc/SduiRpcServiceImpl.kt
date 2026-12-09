@@ -35,7 +35,7 @@ class SduiRpcServiceImpl(
 
     private fun currentUserId(): Uuid? {
         val state = session.state.value
-        return (state as? AuthState.Authorized)?.userId
+        return (state as? AuthState.Authorized)?.userId?.value
     }
 
     private suspend fun getUserLocale(userId: Uuid?): String {

@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.UserId
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
 import org.ensodai.avalonmediacard.contract.model.MediaType
@@ -50,7 +52,7 @@ class WatchPartyBrutalLifecycleStressTest {
 
         override suspend fun createRoom(hostUserId: Uuid, request: CreateRoomRequest, pin: String): WatchRoomDto = TODO()
         override suspend fun findRoomById(roomId: Uuid): WatchRoomDto? {
-            val r = rooms.find { it.id == roomId } ?: return null
+            val r = rooms.find { it.id.value == roomId } ?: return null
             return WatchRoomDto(
                 id = r.id,
                 title = r.title,
@@ -59,7 +61,8 @@ class WatchPartyBrutalLifecycleStressTest {
                 currentSeason = r.currentSeason,
                 currentEpisode = r.currentEpisode,
                 lastPositionSeconds = r.lastPositionSeconds,
-                hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId ?: Uuid.random(),
+                hostUserId = r.participants.firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId
+                    ?: UserId.generate(),
                 controlMode = WatchRoomControlMode.HOST_ONLY,
                 status = r.status,
                 joinPin = r.joinPin,
@@ -74,7 +77,7 @@ class WatchPartyBrutalLifecycleStressTest {
             lastSavedSeason = season
             lastSavedEpisode = episode
             lastSavedPositionSec = positionSeconds
-            val idx = rooms.indexOfFirst { it.id == roomId }
+            val idx = rooms.indexOfFirst { it.id.value == roomId }
             if (idx != -1) {
                 rooms[idx] = rooms[idx].copy(
                     currentSeason = season,
@@ -90,7 +93,7 @@ class WatchPartyBrutalLifecycleStressTest {
             season: Int?,
             episode: Int?
         ): Boolean {
-            val idx = rooms.indexOfFirst { it.id == roomId }
+            val idx = rooms.indexOfFirst { it.id.value == roomId }
             if (idx != -1) {
                 rooms[idx] = rooms[idx].copy(
                     sourceType = sourceType,
@@ -103,7 +106,7 @@ class WatchPartyBrutalLifecycleStressTest {
         }
         override suspend fun updateRoomStatus(roomId: Uuid, status: WatchRoomStatus) {
             lastSavedStatus = status
-            val idx = rooms.indexOfFirst { it.id == roomId }
+            val idx = rooms.indexOfFirst { it.id.value == roomId }
             if (idx != -1) {
                 rooms[idx] = rooms[idx].copy(status = status)
             }
@@ -117,7 +120,7 @@ class WatchPartyBrutalLifecycleStressTest {
     }
 
     private fun createAuthUser(name: String, id: Uuid = Uuid.random()): AuthState.Authorized =
-        AuthState.Authorized(userId = id, username = name, role = UserRole.USER)
+        AuthState.Authorized(userId = UserId(id), username = name, role = UserRole.USER)
 
     /**
      * Сценарий 1: Ловим и доказываем баг с «зомби-сокетом» лобби и зависанием «Идет просмотр».
@@ -139,7 +142,7 @@ class WatchPartyBrutalLifecycleStressTest {
         val guest = createAuthUser("GuestUser")
 
         val summary = WatchRoomSummaryDto(
-            id = roomId,
+            id = WatchRoomId(roomId),
             title = "Lioness Party",
             mediaId = "lioness_s1",
             mediaType = MediaType.TV,
@@ -147,8 +150,18 @@ class WatchPartyBrutalLifecycleStressTest {
             currentEpisode = 1,
             lastPositionSeconds = 0L,
             participants = listOf(
-                WatchRoomParticipantDto(userId = host.userId, username = host.username, role = WatchRoomParticipantRole.HOST, isOnline = false),
-                WatchRoomParticipantDto(userId = guest.userId, username = guest.username, role = WatchRoomParticipantRole.MEMBER, isOnline = false)
+                WatchRoomParticipantDto(
+                    userId = host.userId,
+                    username = host.username,
+                    role = WatchRoomParticipantRole.HOST,
+                    isOnline = false
+                ),
+                WatchRoomParticipantDto(
+                    userId = guest.userId,
+                    username = guest.username,
+                    role = WatchRoomParticipantRole.MEMBER,
+                    isOnline = false
+                )
             ),
             isHost = true,
             status = WatchRoomStatus.ACTIVE
@@ -165,7 +178,7 @@ class WatchPartyBrutalLifecycleStressTest {
         // Подписываемся на стрим комнат (как на экране карточек)
         val roomSummaries = mutableListOf<List<WatchRoomSummaryDto>>()
         val summaryJob = launch {
-            manager.streamUserRooms(host.userId).collect {
+            manager.streamUserRooms(host.userId.value).collect {
                 roomSummaries.add(it)
             }
         }
@@ -188,7 +201,7 @@ class WatchPartyBrutalLifecycleStressTest {
         assertEquals(2, session.getOnlineCount(), "В лобби оба участника должны быть онлайн")
 
         // 2. Хост запускает воспроизведение
-        manager.triggerStartPlayback(roomId, host.userId)
+        manager.triggerStartPlayback(roomId, host.userId.value)
         runCurrent()
         assertEquals(RoomPhase.PREPARING, session.phase)
 
@@ -204,8 +217,8 @@ class WatchPartyBrutalLifecycleStressTest {
         runCurrent()
 
         // Рапортуем готовность медиа
-        manager.sendPlaybackCommand(roomId, host.userId, RoomPlaybackCommand.ReportMediaReady(0L))
-        manager.sendPlaybackCommand(roomId, guest.userId, RoomPlaybackCommand.ReportMediaReady(0L))
+        manager.sendPlaybackCommand(roomId, host.userId.value, RoomPlaybackCommand.ReportMediaReady(0L))
+        manager.sendPlaybackCommand(roomId, guest.userId.value, RoomPlaybackCommand.ReportMediaReady(0L))
         runCurrent()
 
         // Ждем старта воспроизведения (1500мс lead time)
@@ -214,7 +227,7 @@ class WatchPartyBrutalLifecycleStressTest {
         assertEquals(RoomPhase.PLAYING_IN_SYNC, session.phase, "Комната должна быть в PLAYING_IN_SYNC")
 
         // 4. Перематываем на 150 секунд (2:30)
-        manager.sendPlaybackCommand(roomId, host.userId, RoomPlaybackCommand.Seek(150_000L))
+        manager.sendPlaybackCommand(roomId, host.userId.value, RoomPlaybackCommand.Seek(150_000L))
         advanceTimeBy(2100.milliseconds)
         runCurrent()
         assertEquals(150_000L, session.anchorPositionMs, "Позиция должна встать на 150 секунд")
@@ -263,7 +276,7 @@ class WatchPartyBrutalLifecycleStressTest {
         // Изначально комната уже имеет сохраненный таймкод 300 секунд (5 минут)
         val initialPosition = 300L
         val summary = WatchRoomSummaryDto(
-            id = roomId,
+            id = WatchRoomId(roomId),
             title = "Lioness Party",
             mediaId = "lioness_s1",
             mediaType = MediaType.TV,
@@ -271,8 +284,18 @@ class WatchPartyBrutalLifecycleStressTest {
             currentEpisode = 2,
             lastPositionSeconds = initialPosition,
             participants = listOf(
-                WatchRoomParticipantDto(userId = host.userId, username = host.username, role = WatchRoomParticipantRole.HOST, isOnline = false),
-                WatchRoomParticipantDto(userId = guest.userId, username = guest.username, role = WatchRoomParticipantRole.MEMBER, isOnline = false)
+                WatchRoomParticipantDto(
+                    userId = host.userId,
+                    username = host.username,
+                    role = WatchRoomParticipantRole.HOST,
+                    isOnline = false
+                ),
+                WatchRoomParticipantDto(
+                    userId = guest.userId,
+                    username = guest.username,
+                    role = WatchRoomParticipantRole.MEMBER,
+                    isOnline = false
+                )
             ),
             isHost = true,
             status = WatchRoomStatus.PAUSED
@@ -305,7 +328,7 @@ class WatchPartyBrutalLifecycleStressTest {
         assertEquals(initialPosition * 1000L, initialSync.anchorPositionMs, "Начальный SyncState обязан содержать сохраненный таймкод 300с, а не 0с!")
 
         // 2. АТАКА: Клиент с багом (старый PlayerViewModel) присылает ReportMediaReady(0L)
-        manager.sendPlaybackCommand(roomId, host.userId, RoomPlaybackCommand.ReportMediaReady(positionMs = 0L))
+        manager.sendPlaybackCommand(roomId, host.userId.value, RoomPlaybackCommand.ReportMediaReady(positionMs = 0L))
         runCurrent()
 
         // Проверяем: сервер НЕ должен был перезатереть anchorPositionMs нулем!
@@ -334,7 +357,7 @@ class WatchPartyBrutalLifecycleStressTest {
         val allUsers = listOf(host) + guests
 
         val summary = WatchRoomSummaryDto(
-            id = roomId,
+            id = WatchRoomId(roomId),
             title = "Stampede Room",
             mediaId = "chaos_media",
             mediaType = MediaType.MOVIE,
@@ -378,7 +401,7 @@ class WatchPartyBrutalLifecycleStressTest {
         assertEquals(15, session.getOnlineCount(), "Все 15 участников должны быть онлайн в лобби")
 
         // Этап 2: Хост запускает просмотр
-        manager.triggerStartPlayback(roomId, host.userId)
+        manager.triggerStartPlayback(roomId, host.userId.value)
         runCurrent()
 
         // Все 15 открывают плеер
@@ -392,7 +415,7 @@ class WatchPartyBrutalLifecycleStressTest {
 
         // Рапортуют готовность
         allUsers.forEach { user ->
-            manager.sendPlaybackCommand(roomId, user.userId, RoomPlaybackCommand.ReportMediaReady(50_000L))
+            manager.sendPlaybackCommand(roomId, user.userId.value, RoomPlaybackCommand.ReportMediaReady(50_000L))
         }
         advanceTimeBy(1600.milliseconds)
         runCurrent()
@@ -403,11 +426,15 @@ class WatchPartyBrutalLifecycleStressTest {
         for (wave in 1..10) {
             // Случайный Seek от хоста
             val newSeekSec = random.nextLong(100L, 1000L)
-            manager.sendPlaybackCommand(roomId, host.userId, RoomPlaybackCommand.Seek(newSeekSec * 1000L))
+            manager.sendPlaybackCommand(roomId, host.userId.value, RoomPlaybackCommand.Seek(newSeekSec * 1000L))
 
             // Случайные отчеты буферизации от половины участников
             guests.shuffled(random).take(5).forEach { g ->
-                manager.sendPlaybackCommand(roomId, g.userId, RoomPlaybackCommand.ReportBuffer(isBuffering = true))
+                manager.sendPlaybackCommand(
+                    roomId,
+                    g.userId.value,
+                    RoomPlaybackCommand.ReportBuffer(isBuffering = true)
+                )
             }
 
             advanceTimeBy(200.milliseconds)
@@ -467,7 +494,7 @@ class WatchPartyBrutalLifecycleStressTest {
 
         val receivedLists = mutableListOf<List<WatchRoomSummaryDto>>()
         val collectJob = launch {
-            manager.streamSavedRoomsForMedia(targetMediaId, observerUser.userId).collect {
+            manager.streamSavedRoomsForMedia(targetMediaId, observerUser.userId.value).collect {
                 receivedLists.add(it)
             }
         }
@@ -480,7 +507,7 @@ class WatchPartyBrutalLifecycleStressTest {
         // 2. Создаем комнату для целевого тайтла
         val roomId = Uuid.random()
         val roomDto = WatchRoomDto(
-            id = roomId,
+            id = WatchRoomId(roomId),
             title = "Матрица вместе",
             mediaId = targetMediaId,
             mediaType = MediaType.MOVIE,
@@ -502,7 +529,7 @@ class WatchPartyBrutalLifecycleStressTest {
         )
         repo.rooms.add(
             WatchRoomSummaryDto(
-                id = roomId,
+                id = WatchRoomId(roomId),
                 title = roomDto.title,
                 mediaId = roomDto.mediaId,
                 mediaType = roomDto.mediaType,
@@ -535,7 +562,7 @@ class WatchPartyBrutalLifecycleStressTest {
         assertEquals(2, updatedRoom.participants.size)
 
         // 4. Хост закрывает комнату
-        manager.closeRoom(roomId, hostUser.userId)
+        manager.closeRoom(roomId, hostUser.userId.value)
 
         advanceTimeBy(150.milliseconds)
         runCurrent()

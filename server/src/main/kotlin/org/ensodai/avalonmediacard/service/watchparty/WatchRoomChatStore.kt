@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.service.watchparty
 
 import java.util.concurrent.ConcurrentHashMap
+import org.ensodai.avalonmediacard.contract.common.UserId
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -42,8 +44,8 @@ class WatchRoomChatStore(
         val list = chatHistoryByEpisode.computeIfAbsent(key) { ArrayList() }
         val message = WatchRoomChatMessageDto(
             id = Uuid.random(),
-            roomId = roomId,
-            senderUserId = senderUserId,
+            roomId = WatchRoomId(roomId),
+            senderUserId = UserId(senderUserId),
             senderUsername = senderUsername,
             senderAvatarUrl = senderAvatarUrl,
             text = text,

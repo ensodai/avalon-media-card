@@ -170,7 +170,7 @@ class EpisodeNotificationSyncWorker(
     private suspend fun syncAllUsers() {
         val users = userRepository.getAllUsers()
         for (user in users) {
-            syncUser(user.id)
+            syncUser(user.id.value)
         }
     }
 }

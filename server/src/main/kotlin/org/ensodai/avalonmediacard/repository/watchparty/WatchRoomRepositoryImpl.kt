@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.repository.watchparty
 
+import org.ensodai.avalonmediacard.contract.common.UserId
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
@@ -101,7 +103,7 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
             .singleOrNull() ?: "Хост"
 
         val hostParticipant = WatchRoomParticipantDto(
-            userId = hostUserId,
+            userId = UserId(hostUserId),
             username = hostUsername,
             role = WatchRoomParticipantRole.HOST,
             isOnline = true,
@@ -124,14 +126,14 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
         }
 
         WatchRoomDto(
-            id = newRoomId,
+            id = WatchRoomId(newRoomId),
             title = roomTitle,
             mediaId = request.mediaId,
             mediaType = request.mediaType,
             currentSeason = request.season,
             currentEpisode = request.episode,
             lastPositionSeconds = request.startPositionSeconds,
-            hostUserId = hostUserId,
+            hostUserId = UserId(hostUserId),
             sourceType = request.sourceType,
             sourceId = request.sourceId,
             joinPin = pin,
@@ -222,14 +224,14 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
 
             val participantsInRoom = participantsByRoom[roomId].orEmpty().map { partRow ->
                 WatchRoomParticipantDto(
-                    userId = partRow[WatchRoomParticipantTable.userId],
+                    userId = UserId(partRow[WatchRoomParticipantTable.userId]),
                     username = partRow[UserTable.username],
                     role = partRow[WatchRoomParticipantTable.role],
                     isOnline = false,
                     playbackState = WatchRoomPlaybackState.READY
                 )
             }
-            val isParticipant = participantsInRoom.any { it.userId == currentUserId }
+            val isParticipant = participantsInRoom.any { it.userId.value == currentUserId }
 
             // Если комната приватная, показываем её только участникам и хосту
             if (isPrivate && !isHost && !isParticipant) {
@@ -239,7 +241,7 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
             val currentMediaId = row[WatchRoomTable.mediaId].value
 
             WatchRoomSummaryDto(
-                id = roomId,
+                id = WatchRoomId(roomId),
                 title = row[WatchRoomTable.title],
                 mediaId = row[MediaTable.externalId],
                 mediaType = row[WatchRoomTable.mediaType],
@@ -299,7 +301,7 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
             val isHost = row[WatchRoomTable.hostUserId] == userId
             val participantsInRoom = participantsByRoom[roomId].orEmpty().map { partRow ->
                 WatchRoomParticipantDto(
-                    userId = partRow[WatchRoomParticipantTable.userId],
+                    userId = UserId(partRow[WatchRoomParticipantTable.userId]),
                     username = partRow[UserTable.username],
                     role = partRow[WatchRoomParticipantTable.role],
                     isOnline = false,
@@ -310,7 +312,7 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
             val currentMediaId = row[WatchRoomTable.mediaId].value
 
             WatchRoomSummaryDto(
-                id = roomId,
+                id = WatchRoomId(roomId),
                 title = row[WatchRoomTable.title],
                 mediaId = row[MediaTable.externalId],
                 mediaType = row[WatchRoomTable.mediaType],
@@ -449,7 +451,7 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
             .where { WatchRoomParticipantTable.roomId eq roomId }
             .map { row ->
                 WatchRoomParticipantDto(
-                    userId = row[WatchRoomParticipantTable.userId],
+                    userId = UserId(row[WatchRoomParticipantTable.userId]),
                     username = row[UserTable.username],
                     role = row[WatchRoomParticipantRoleCol],
                     isOnline = true,
@@ -489,14 +491,14 @@ class WatchRoomRepositoryImpl : WatchRoomRepository {
         mediaTitle: String? = null
     ): WatchRoomDto {
         return WatchRoomDto(
-            id = row[WatchRoomTable.id].value,
+            id = WatchRoomId(row[WatchRoomTable.id].value),
             title = row[WatchRoomTable.title],
             mediaId = row[MediaTable.externalId],
             mediaType = row[WatchRoomTable.mediaType],
             currentSeason = row[WatchRoomTable.currentSeason],
             currentEpisode = row[WatchRoomTable.currentEpisode],
             lastPositionSeconds = row[WatchRoomTable.lastPositionSeconds],
-            hostUserId = row[WatchRoomTable.hostUserId],
+            hostUserId = UserId(row[WatchRoomTable.hostUserId]),
             sourceType = row[WatchRoomTable.sourceType],
             sourceId = row[WatchRoomTable.sourceId],
             joinPin = row[WatchRoomTable.joinPin],

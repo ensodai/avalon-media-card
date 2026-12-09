@@ -76,7 +76,7 @@ class UserRepositoryTest {
 
         val retrievedByUsername = repository.findByUsername(username)
         assertNotNull(retrievedByUsername)
-        assertEquals(userId, retrievedByUsername.id)
+        assertEquals(userId, retrievedByUsername.id.value)
         assertEquals(username, retrievedByUsername.username)
         assertEquals(UserRole.USER, retrievedByUsername.role)
 

@@ -1,10 +1,18 @@
 package org.ensodai.avalonmediacard.data.serialization
 
+import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import org.ensodai.avalonmediacard.contract.slot.*
 
 val SduiClientSerializersModule = SerializersModule {
+    polymorphicDefaultDeserializer(SlotData::class) { className ->
+        UnknownSlotDeserializer(className)
+    }
+
     // Handle unknown Actions (e.g. from plugins) in SlotData deserialization
     polymorphic(Action::class) {
         defaultDeserializer { className ->
@@ -58,4 +66,21 @@ val SduiClientSerializersModule = SerializersModule {
 
     // Register a custom top-level serializer for sending ServerActions via kRPC
     contextual(ServerAction::class, ClientServerActionSerializer)
+}
+
+private class UnknownSlotDeserializer(
+    private val rawKind: String?
+) : DeserializationStrategy<SlotData.Unsupported> {
+    private val delegate = SlotData.Unsupported.serializer()
+    override val descriptor: SerialDescriptor = delegate.descriptor
+
+    override fun deserialize(decoder: Decoder): SlotData.Unsupported {
+        val jsonDecoder = decoder as? JsonDecoder
+        if (jsonDecoder != null) {
+            jsonDecoder.decodeJsonElement()
+        } else {
+            delegate.deserialize(decoder)
+        }
+        return SlotData.Unsupported(rawKind = rawKind)
+    }
 }

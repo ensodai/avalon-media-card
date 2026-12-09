@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.repository
 
-import org.ensodai.avalonmediacard.contract.model.CountryCode
+import org.ensodai.avalonmediacard.contract.common.Iso3166CountryCode
+import org.ensodai.avalonmediacard.contract.common.PersonId
 import org.ensodai.avalonmediacard.database.MediaCountryTable
 
 import org.ensodai.avalonmediacard.contract.model.ActivityHeatmapDto
@@ -240,17 +241,17 @@ class UserStatsRepository {
     }
 
     /**
-     * Возвращает список пар (genreId, genreName) для просмотренных тайтлов.
+     * Возвращает список кодов стран производства для просмотренных тайтлов.
      */
-    suspend fun getMediaCountries(mediaIds: Set<Uuid>): List<CountryCode> = dbQuery {
+    suspend fun getMediaCountries(mediaIds: Set<Uuid>): List<Iso3166CountryCode> = dbQuery {
         if (mediaIds.isEmpty()) return@dbQuery emptyList()
 
-        val countries = mutableListOf<CountryCode>()
+        val countries = mutableListOf<Iso3166CountryCode>()
         for (chunk in mediaIds.chunked(SQL_CHUNK_SIZE)) {
             val chunkCountries = MediaCountryTable
                 .select(MediaCountryTable.countryCode)
                 .where { MediaCountryTable.mediaId inList chunk }
-                .map { CountryCode(it[MediaCountryTable.countryCode]) }
+                .mapNotNull { Iso3166CountryCode.parseOrNull(it[MediaCountryTable.countryCode]) }
             countries.addAll(chunkCountries)
         }
         countries
@@ -493,7 +494,7 @@ class UserStatsRepository {
         val directors = candidateDirectors.mapNotNull { (personUuid, tmdbPersonId, stats) ->
             val name = namesMap[personUuid] ?: return@mapNotNull null
             PersonStatDto(
-                personId = tmdbPersonId,
+                personId = PersonId.of(tmdbPersonId),
                 name = name,
                 photoUrl = photosMap[personUuid]?.toProxyImageUrl("w185"),
                 watchedCount = stats.first,
@@ -504,7 +505,7 @@ class UserStatsRepository {
         val actors = candidateActors.mapNotNull { (personUuid, tmdbPersonId, stats) ->
             val name = namesMap[personUuid] ?: return@mapNotNull null
             PersonStatDto(
-                personId = tmdbPersonId,
+                personId = PersonId.of(tmdbPersonId),
                 name = name,
                 photoUrl = photosMap[personUuid]?.toProxyImageUrl("w185"),
                 watchedCount = stats.first,

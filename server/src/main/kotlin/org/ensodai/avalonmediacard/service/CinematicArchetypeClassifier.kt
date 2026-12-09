@@ -19,8 +19,8 @@ class CinematicArchetypeClassifier {
     ): ArchetypeDto? {
         if (genres.isEmpty()) return null
 
-        val dominantGenreIds = genres.take(3).map { it.genreId }
-        val genreScoreMap = genres.associate { it.genreId to it.percentage }
+        val dominantGenreIds = genres.take(3).map { it.genreId.value }
+        val genreScoreMap = genres.associate { it.genreId.value to it.percentage }
 
         // Весовые категории архетипов на основе процентов просмотренных жанров:
         // 1. SCIFI_VISIONARY: Sci-Fi (878), Fantasy (14)

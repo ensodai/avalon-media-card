@@ -58,7 +58,7 @@ fun PluginProxyConfigPanel(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 AvalonText(
-                    text = "ID: ${selectedPlugin.pluginId} • v${selectedPlugin.pluginVersion}",
+                    text = "ID: ${selectedPlugin.pluginId.value} • v${selectedPlugin.pluginVersion}",
                     fontSize = 12.sp,
                     color = AvalonTheme.colors.onSurfaceVariant
                 )

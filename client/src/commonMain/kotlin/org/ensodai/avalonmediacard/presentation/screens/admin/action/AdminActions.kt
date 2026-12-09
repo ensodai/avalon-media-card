@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin.action
 
 import org.ensodai.avalonmediacard.contract.admin.ProxyType
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseActions
@@ -13,10 +14,10 @@ data class AdminActions(
     val onCreateUserClicked: () -> Unit,
     val clearMessages: () -> Unit,
     val loadUsers: () -> Unit,
-    val onUserStatusChange: (String, UserStatus) -> Unit,
-    val onUserRoleChange: (String, UserRole) -> Unit,
-    val onResetUserPassword: (String, String) -> Unit,
-    val onDeleteUser: (String) -> Unit,
+    val onUserStatusChange: (UserId, UserStatus) -> Unit,
+    val onUserRoleChange: (UserId, UserRole) -> Unit,
+    val onResetUserPassword: (UserId, String) -> Unit,
+    val onDeleteUser: (UserId) -> Unit,
     
     // Integrations Tab
     val onTmdbTokenChanged: (String) -> Unit,

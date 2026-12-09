@@ -41,6 +41,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.User
 import com.composables.icons.lucide.Users
+import org.ensodai.avalonmediacard.contract.common.PersonId
 import org.ensodai.avalonmediacard.contract.model.PersonStatDto
 import org.ensodai.avalonmediacard.contract.model.TopPeopleStatsDto
 import org.ensodai.avalonmediacard.contract.utils.toProxyImageUrl
@@ -167,7 +168,7 @@ private fun PeopleList(
     isDirector: Boolean
 ) {
     val colors = AvalonTheme.colors
-    var hoveredPersonId by remember { mutableStateOf<String?>(null) }
+    var hoveredPersonId by remember { mutableStateOf<PersonId?>(null) }
 
     if (people.isEmpty()) {
         val emptyRes = if (isDirector) Res.string.stats_people_empty_directors else Res.string.stats_people_empty_actors
@@ -192,7 +193,7 @@ private fun PeopleList(
                     onHoverChange = { hovered ->
                         hoveredPersonId = if (hovered) person.personId else null
                     },
-                    onClick = { onPersonClicked(person.personId, person.name) }
+                    onClick = { onPersonClicked(person.personId.value, person.name) }
                 )
             }
         }

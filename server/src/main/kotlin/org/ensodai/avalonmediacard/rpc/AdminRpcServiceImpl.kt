@@ -19,6 +19,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UserDto
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
@@ -117,7 +118,7 @@ class AdminRpcServiceImpl(
         requireAdmin()
         return userRepository.getAllUsers().map { 
             UserDto(
-                id = it.id.toString(),
+                id = UserId(it.id),
                 username = it.username,
                 role = it.role,
                 status = it.status
@@ -125,14 +126,13 @@ class AdminRpcServiceImpl(
         }
     }
 
-    override suspend fun updateUserStatus(userId: String, status: UserStatus): AdminActionResponse {
+    override suspend fun updateUserStatus(userId: UserId, status: UserStatus): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId.toString() == userId && status == UserStatus.FROZEN) {
+        if (caller.userId == userId.value && status == UserStatus.FROZEN) {
             return AdminActionResponse(success = false, error = "Вы не можете заморозить собственный аккаунт")
         }
         return try {
-            val id = Uuid.parse(userId)
-            val success = userRepository.updateStatus(id, status)
+            val success = userRepository.updateStatus(userId.value, status)
             if (success) {
                 AdminActionResponse(success = true)
             } else {
@@ -143,14 +143,13 @@ class AdminRpcServiceImpl(
         }
     }
 
-    override suspend fun updateUserRole(userId: String, role: UserRole): AdminActionResponse {
+    override suspend fun updateUserRole(userId: UserId, role: UserRole): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId.toString() == userId && role != UserRole.ADMIN) {
+        if (caller.userId == userId.value && role != UserRole.ADMIN) {
             return AdminActionResponse(success = false, error = "Вы не можете отозвать права администратора у собственного аккаунта")
         }
         return try {
-            val id = Uuid.parse(userId)
-            val success = userRepository.updateRole(id, role)
+            val success = userRepository.updateRole(userId.value, role)
             if (success) {
                 AdminActionResponse(success = true)
             } else {
@@ -161,14 +160,13 @@ class AdminRpcServiceImpl(
         }
     }
 
-    override suspend fun deleteUser(userId: String): AdminActionResponse {
+    override suspend fun deleteUser(userId: UserId): AdminActionResponse {
         val caller = getCallerAdmin()
-        if (caller.userId.toString() == userId) {
+        if (caller.userId == userId.value) {
             return AdminActionResponse(success = false, error = "Вы не можете удалить собственный аккаунт")
         }
         return try {
-            val id = Uuid.parse(userId)
-            val success = userRepository.deleteUser(id)
+            val success = userRepository.deleteUser(userId.value)
             if (success) {
                 AdminActionResponse(success = true)
             } else {
@@ -179,12 +177,11 @@ class AdminRpcServiceImpl(
         }
     }
 
-    override suspend fun resetUserPassword(userId: String, newPasswordRaw: String): AdminActionResponse {
+    override suspend fun resetUserPassword(userId: UserId, newPasswordRaw: String): AdminActionResponse {
         requireAdmin()
         return try {
-            val id = Uuid.parse(userId)
             val newHash = PasswordHasher.hash(newPasswordRaw)
-            val success = userRepository.updatePasswordHashById(id, newHash)
+            val success = userRepository.updatePasswordHashById(userId.value, newHash)
             if (success) {
                 AdminActionResponse(success = true)
             } else {
@@ -487,11 +484,11 @@ class AdminRpcServiceImpl(
         requireAdmin()
         return try {
             pluginProxyService.saveProxySetting(request)
-            val reloaded = pluginManager.reloadPlugin(request.pluginId)
+            val reloaded = pluginManager.reloadPlugin(request.pluginId.value)
             val reloadMsg = if (reloaded) "Плагин успешно перезапущен с новыми настройками сети." else "Настройки сохранены. Перезапуск плагина не потребовался."
             AdminActionResponse(success = true, error = reloadMsg)
         } catch (e: Exception) {
-            logger.error("Failed to update proxy setting for plugin {}", request.pluginId, e)
+            logger.error("Failed to update proxy setting for plugin {}", request.pluginId.value, e)
             AdminActionResponse(success = false, error = e.message ?: "Ошибка при сохранении настроек прокси")
         }
     }

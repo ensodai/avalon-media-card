@@ -146,18 +146,18 @@ fun PluginProxyDialog(
                     ) {
                         items(
                             items = state.pluginProxySettings,
-                            key = { it.pluginId }
+                            key = { it.pluginId.value }
                         ) { plugin ->
                             PluginProxyListItem(
                                 plugin = plugin,
-                                isSelected = plugin.pluginId == state.editingPluginId,
-                                onClick = { actions.onSelectPluginForEdit(plugin.pluginId) }
+                                isSelected = plugin.pluginId.value == state.editingPluginId,
+                                onClick = { actions.onSelectPluginForEdit(plugin.pluginId.value) }
                             )
                         }
                     }
 
                     // Right: Config form for selected plugin
-                    val selectedPlugin = state.pluginProxySettings.find { it.pluginId == state.editingPluginId }
+                    val selectedPlugin = state.pluginProxySettings.find { it.pluginId.value == state.editingPluginId }
                     if (selectedPlugin != null) {
                         PluginProxyConfigPanel(
                             selectedPlugin = selectedPlugin,

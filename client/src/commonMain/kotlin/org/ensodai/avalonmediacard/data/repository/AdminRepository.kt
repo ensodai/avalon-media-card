@@ -13,6 +13,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UserDto
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
@@ -28,19 +29,19 @@ class AdminRepository(private val adminRpcService: AdminRpcService) {
         return adminRpcService.getUsers()
     }
 
-    suspend fun updateUserStatus(userId: String, status: UserStatus): AdminActionResponse {
+    suspend fun updateUserStatus(userId: UserId, status: UserStatus): AdminActionResponse {
         return adminRpcService.updateUserStatus(userId, status)
     }
 
-    suspend fun updateUserRole(userId: String, role: UserRole): AdminActionResponse {
+    suspend fun updateUserRole(userId: UserId, role: UserRole): AdminActionResponse {
         return adminRpcService.updateUserRole(userId, role)
     }
 
-    suspend fun resetUserPassword(userId: String, newPasswordRaw: String): AdminActionResponse {
+    suspend fun resetUserPassword(userId: UserId, newPasswordRaw: String): AdminActionResponse {
         return adminRpcService.resetUserPassword(userId, newPasswordRaw)
     }
 
-    suspend fun deleteUser(userId: String): AdminActionResponse {
+    suspend fun deleteUser(userId: UserId): AdminActionResponse {
         return adminRpcService.deleteUser(userId)
     }
 

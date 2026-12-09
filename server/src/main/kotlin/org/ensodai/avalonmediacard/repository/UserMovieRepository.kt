@@ -165,7 +165,7 @@ class UserMovieRepository : UserMovieProvider {
                     .select(MediaTable.externalId, MediaTable.mediaType, MediaTable.catalogId, UserMovieTable.lastWatchedAt)
                     .where {
                         (UserMovieTable.userId eq userId) and
-                        (MediaGenreTable.genreId eq filter.genreId) and
+                        (MediaGenreTable.genreId eq filter.genreId.value) and
                         ((UserMovieTable.status eq MediaStatus.COMPLETED) or (UserMovieTable.progressSeconds greaterEq 60L))
                     }
                     .map(::toWatchedMovieEntry)
@@ -175,7 +175,7 @@ class UserMovieRepository : UserMovieProvider {
                     .where {
                         (UserEpisodeTable.userId eq userId) and
                         (UserEpisodeTable.isWatched eq true) and
-                        (MediaGenreTable.genreId eq filter.genreId)
+                        (MediaGenreTable.genreId eq filter.genreId.value)
                     }
                     .map(::toWatchedShowEntry)
 

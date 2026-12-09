@@ -244,10 +244,11 @@ fun AdminUsersTab(
                 }
             }
         } else {
-            items(state.users, key = { it.id }) { user ->
+            items(state.users, key = { it.id.value.toString() }) { user ->
                 val isAdmin = user.role == UserRole.ADMIN
                 val isFrozen = user.status == UserStatus.FROZEN
-                val isCurrentUser = (user.id == state.currentUserId) || (state.currentUsername != null && user.username.equals(state.currentUsername, ignoreCase = true))
+                val isCurrentUser = (user.id.value.toString() == state.currentUserId) ||
+                    (state.currentUsername != null && user.username.equals(state.currentUsername, ignoreCase = true))
 
                 Row(
                     modifier = Modifier

@@ -14,6 +14,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UserDto
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
@@ -35,16 +36,16 @@ class ReconnectingAdminRpcService(
     override suspend fun getUsers(): List<UserDto> =
         executor.execute("getUsers", getService = { getService() }) { getUsers() }
 
-    override suspend fun updateUserStatus(userId: String, status: UserStatus): AdminActionResponse =
+    override suspend fun updateUserStatus(userId: UserId, status: UserStatus): AdminActionResponse =
         executor.execute("updateUserStatus", getService = { getService() }) { updateUserStatus(userId, status) }
 
-    override suspend fun updateUserRole(userId: String, role: UserRole): AdminActionResponse =
+    override suspend fun updateUserRole(userId: UserId, role: UserRole): AdminActionResponse =
         executor.execute("updateUserRole", getService = { getService() }) { updateUserRole(userId, role) }
 
-    override suspend fun resetUserPassword(userId: String, newPasswordRaw: String): AdminActionResponse =
+    override suspend fun resetUserPassword(userId: UserId, newPasswordRaw: String): AdminActionResponse =
         executor.execute("resetUserPassword", getService = { getService() }) { resetUserPassword(userId, newPasswordRaw) }
 
-    override suspend fun deleteUser(userId: String): AdminActionResponse =
+    override suspend fun deleteUser(userId: UserId): AdminActionResponse =
         executor.execute("deleteUser", getService = { getService() }) { deleteUser(userId) }
         
     override suspend fun getGlobalIntegrationSettings(): GlobalIntegrationSettingsDto =

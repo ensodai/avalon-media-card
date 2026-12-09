@@ -105,7 +105,7 @@ fun PluginProxyListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AvalonText(
-                text = "ID: ${plugin.pluginId} • v${plugin.pluginVersion}",
+                text = "ID: ${plugin.pluginId.value} • v${plugin.pluginVersion}",
                 fontSize = 11.sp,
                 color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = 0.8f)
             )

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.*
 import com.composables.icons.lucide.Lucide
 import kotlin.math.roundToInt
+import org.ensodai.avalonmediacard.contract.common.GenreId
 import org.ensodai.avalonmediacard.contract.model.GenreStatDto
 import org.ensodai.avalonmediacard.contract.model.UserMediaFilter
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
@@ -71,7 +72,7 @@ fun GenreDnaCard(
         0
     }
 
-    var hoveredGenreId by remember { mutableStateOf<Int?>(null) }
+    var hoveredGenreId by remember { mutableStateOf<GenreId?>(null) }
 
     AvalonBentoCard(
         modifier = modifier.defaultMinSize(minHeight = 260.dp),
@@ -178,9 +179,9 @@ private fun GenreRow(
     isLeader: Boolean,
     isHovered: Boolean,
     isAnyHovered: Boolean,
-    genreId: Int,
-    hoveredGenreId: Int?,
-    onHoverChange: (Int?) -> Unit,
+    genreId: GenreId,
+    hoveredGenreId: GenreId?,
+    onHoverChange: (GenreId?) -> Unit,
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors

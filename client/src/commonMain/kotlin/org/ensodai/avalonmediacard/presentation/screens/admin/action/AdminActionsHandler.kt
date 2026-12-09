@@ -8,6 +8,8 @@ import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
+import org.ensodai.avalonmediacard.contract.common.PluginId
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
@@ -105,7 +107,7 @@ fun AdminViewModel.loadUsers(getUsersUseCase: GetUsersUseCase) {
 }
 
 fun AdminViewModel.onUserStatusChange(
-    userId: String,
+    userId: UserId,
     status: UserStatus,
     updateUserStatusUseCase: UpdateUserStatusUseCase,
     getUsersUseCase: GetUsersUseCase
@@ -125,7 +127,7 @@ fun AdminViewModel.onUserStatusChange(
 }
 
 fun AdminViewModel.onUserRoleChange(
-    userId: String,
+    userId: UserId,
     role: UserRole,
     updateUserRoleUseCase: UpdateUserRoleUseCase,
     getUsersUseCase: GetUsersUseCase
@@ -145,7 +147,7 @@ fun AdminViewModel.onUserRoleChange(
 }
 
 fun AdminViewModel.onDeleteUser(
-    userId: String,
+    userId: UserId,
     deleteUserUseCase: DeleteUserUseCase,
     getUsersUseCase: GetUsersUseCase
 ) {
@@ -164,7 +166,7 @@ fun AdminViewModel.onDeleteUser(
 }
 
 fun AdminViewModel.onResetUserPassword(
-    userId: String,
+    userId: UserId,
     newPasswordRaw: String,
     resetUserPasswordUseCase: ResetUserPasswordUseCase
 ) {
@@ -839,12 +841,12 @@ fun AdminViewModel.openPluginProxiesDialog(getPluginProxySettingsUseCase: GetPlu
         getPluginProxySettingsUseCase().fold(
             onSuccess = { settings ->
                 val currentEditingId = viewState.value.editingPluginId
-                val targetPlugin = settings.find { it.pluginId == currentEditingId } ?: settings.firstOrNull()
+                val targetPlugin = settings.find { it.pluginId.value == currentEditingId } ?: settings.firstOrNull()
                 updateViewState {
                     it.copy(
                         isPluginProxiesLoading = false,
                         pluginProxySettings = settings,
-                        editingPluginId = targetPlugin?.pluginId,
+                        editingPluginId = targetPlugin?.pluginId?.value,
                         editProxyEnabled = targetPlugin?.isEnabled ?: false,
                         editProxyType = targetPlugin?.type ?: ProxyType.HTTP,
                         editProxyHost = targetPlugin?.host ?: "",
@@ -871,7 +873,7 @@ fun AdminViewModel.closePluginProxiesDialog() {
 }
 
 fun AdminViewModel.selectPluginForEdit(pluginId: String) {
-    val setting = viewState.value.pluginProxySettings.find { it.pluginId == pluginId }
+    val setting = viewState.value.pluginProxySettings.find { it.pluginId.value == pluginId }
     updateViewState {
         it.copy(
             editingPluginId = pluginId,
@@ -985,7 +987,7 @@ fun AdminViewModel.savePluginProxy(
 
     viewModelScope.launch {
         val request = UpdatePluginProxyRequest(
-            pluginId = pluginId,
+            pluginId = PluginId.of(pluginId),
             isEnabled = state.editProxyEnabled,
             type = state.editProxyType,
             host = state.editProxyHost.trim(),

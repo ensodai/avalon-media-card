@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.service
 
+import org.ensodai.avalonmediacard.contract.common.GenreId
 import org.ensodai.avalonmediacard.contract.model.CountryStatDto
 
 import org.ensodai.avalonmediacard.contract.model.ActivityHeatmapDto
@@ -83,7 +84,7 @@ class UserStatsService(
                 .map { (pair, count) ->
                     val (genreId, genreName) = pair
                     GenreStatDto(
-                        genreId = genreId,
+                        genreId = GenreId(genreId),
                         genreName = genreName,
                         watchedCount = count,
                         percentage = (count.toFloat() / totalGenreHits) * 100f

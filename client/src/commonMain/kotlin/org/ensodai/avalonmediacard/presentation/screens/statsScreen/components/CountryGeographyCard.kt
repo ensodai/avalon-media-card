@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.*
-import org.ensodai.avalonmediacard.contract.model.CountryCode
+import org.ensodai.avalonmediacard.contract.common.Iso3166CountryCode
 import org.ensodai.avalonmediacard.contract.model.CountryStatDto
 import org.ensodai.avalonmediacard.contract.model.UserMediaFilter
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
@@ -62,7 +62,7 @@ fun CountryGeographyCard(
     val cardTitle = "География просмотров"
 
     var expanded by remember { mutableStateOf(false) }
-    var hoveredCountryCode by remember { mutableStateOf<CountryCode?>(null) }
+    var hoveredCountryCode by remember { mutableStateOf<Iso3166CountryCode?>(null) }
 
     val hasMore = countries.size > DEFAULT_VISIBLE_COUNTRIES
     val visibleCountries = if (expanded) countries else countries.take(DEFAULT_VISIBLE_COUNTRIES)
@@ -183,9 +183,9 @@ private fun CountryRow(
     isLeader: Boolean,
     isHovered: Boolean,
     isAnyHovered: Boolean,
-    countryCode: CountryCode,
-    hoveredCountryCode: CountryCode?,
-    onHoverChange: (CountryCode?) -> Unit,
+    countryCode: Iso3166CountryCode,
+    hoveredCountryCode: Iso3166CountryCode?,
+    onHoverChange: (Iso3166CountryCode?) -> Unit,
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors

@@ -15,6 +15,7 @@ import okhttp3.Authenticator as OkHttpAuthenticator
 import okhttp3.Credentials
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
+import org.ensodai.avalonmediacard.contract.common.PluginId
 import org.ensodai.avalonmediacard.contract.admin.ProxyType
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
@@ -153,7 +154,7 @@ class PluginProxyService(
         }
 
         return PluginProxySettingDto(
-            pluginId = pluginId,
+            pluginId = PluginId.of(pluginId),
             pluginName = pluginName,
             pluginVersion = pluginVersion,
             isEnabled = config.isEnabled,
@@ -179,8 +180,8 @@ class PluginProxyService(
             password = password
         )
         val serialized = json.encodeToString(config)
-        systemSettingsRepository.saveSetting(settingKey(request.pluginId), serialized)
-        invalidateClient(request.pluginId)
+        systemSettingsRepository.saveSetting(settingKey(request.pluginId.value), serialized)
+        invalidateClient(request.pluginId.value)
 
         if (config.isEnabled && config.type == ProxyType.SOCKS5 && username != null && password != null) {
             PluginProxyAuthenticator.register(cleanHost, config.port, username, password)

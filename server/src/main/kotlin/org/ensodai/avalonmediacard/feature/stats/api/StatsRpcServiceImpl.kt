@@ -37,51 +37,40 @@ class StatsRpcServiceImpl(
         return userStatsService.getDayActivity(userId, date)
     }
 
-    private fun emptyUserStats(): UserStatsDto {
-        return UserStatsDto(
-            timeOverview = TimeStatsDto(
-                totalMinutes = 0,
-                moviesMinutes = 0,
-                showsMinutes = 0,
-                milestone = TimeMilestoneDto(
-                    type = TimeMilestoneType.FIRST_STEPS,
-                    param = 0
-                )
-            ),
-            libraryOverview = LibraryStatsDto(
-                totalMoviesCount = 0,
-                totalEpisodesCount = 0,
-                totalShowsCount = 0,
-                watchingShowsCount = 0,
-                completedShowsCount = 0,
-                onHoldShowsCount = 0,
-                dnfShowsCount = 0,
-                watchingMoviesCount = 0,
-                completedMoviesCount = 0,
-                onHoldMoviesCount = 0,
-                dnfMoviesCount = 0
-            ),
-            genreBreakdown = emptyList(),
-            ratingDistribution = RatingDistributionDto(
-                averageRating = null,
-                totalRatedCount = 0,
-                distribution = (1..10).associateWith { 0 },
-                criticProfile = CriticProfileType.NO_RATINGS
-            ),
-            topPeople = TopPeopleStatsDto(
-                directors = emptyList(),
-                actors = emptyList()
-            ),
-            archetype = null,
-            decadesBreakdown = emptyList(),
-            activityHeatmap = ActivityHeatmapDto(
-                days = emptyList(),
-                totalActiveDays = 0,
-                currentStreakDays = 0,
-                longestStreakDays = 0,
-                peakDayDate = null,
-                peakDayMinutes = 0L
-            )
+    private fun emptyUserStats(): UserStatsDto = UserStatsDto(
+        timeOverview = TimeStatsDto(0, 0, 0, TimeMilestoneDto(TimeMilestoneType.FIRST_STEPS, 0)),
+        libraryOverview = emptyLibraryStats(),
+        genreBreakdown = emptyList(),
+        ratingDistribution = RatingDistributionDto(
+            averageRating = null,
+            totalRatedCount = 0,
+            distribution = (1..10).associateWith { 0 },
+            criticProfile = CriticProfileType.NO_RATINGS
+        ),
+        topPeople = TopPeopleStatsDto(directors = emptyList(), actors = emptyList()),
+        archetype = null,
+        decadesBreakdown = emptyList(),
+        activityHeatmap = ActivityHeatmapDto(
+            days = emptyList(),
+            totalActiveDays = 0,
+            currentStreakDays = 0,
+            longestStreakDays = 0,
+            peakDayDate = null,
+            peakDayMinutes = 0L
         )
-    }
+    )
+
+    private fun emptyLibraryStats(): LibraryStatsDto = LibraryStatsDto(
+        totalMoviesCount = 0,
+        totalEpisodesCount = 0,
+        totalShowsCount = 0,
+        watchingShowsCount = 0,
+        completedShowsCount = 0,
+        onHoldShowsCount = 0,
+        dnfShowsCount = 0,
+        watchingMoviesCount = 0,
+        completedMoviesCount = 0,
+        onHoldMoviesCount = 0,
+        dnfMoviesCount = 0
+    )
 }

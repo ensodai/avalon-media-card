@@ -19,10 +19,11 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-
+import org.slf4j.LoggerFactory
 
 @Single
 class MediaDiscoverCacheRepository {
+    private val logger = LoggerFactory.getLogger(MediaDiscoverCacheRepository::class.java)
     private val json = ContractJson
 
     private fun computeParamsHash(params: Map<String, String>): String {
@@ -55,6 +56,7 @@ class MediaDiscoverCacheRepository {
         try {
             json.decodeFromString<List<TmdbMovieDto>>(row[MediaDiscoverCacheTable.resultsJson])
         } catch (e: Exception) {
+            logger.debug("Failed to decode cached discover results for key={}: {}", key, e.message)
             null
         }
     }

@@ -7,29 +7,26 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
@@ -37,10 +34,42 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val DEFAULT_SCALE_TARGET = 1.08f
+private const val WEB_HOVER_SCALE_WHEN_LARGE = 1.02f
+private const val DEFAULT_ACTIVE_BORDER_DP = 2
+private const val TV_PRESS_BUFFER_CAPACITY = 10
+private const val TV_PRESS_RELEASE_MS = 100L
+private const val PRESS_SCALE_ANIM_MS = 50
+private const val BG_COLOR_ANIM_MS = 120
+private const val CAMERA_DISTANCE_MULTIPLIER = 12f
+
+private class HoverMutableStates(
+    val maxDimensionPx: MutableState<Float>,
+    val isHovered: MutableState<Boolean>,
+    val isFocused: MutableState<Boolean>,
+    val tvPressed: MutableState<Boolean>,
+    val componentSize: MutableState<IntSize>,
+    val targetRotationX: MutableState<Float>,
+    val targetRotationY: MutableState<Float>,
+    val interactionSource: MutableInteractionSource,
+    val tvPressEvents: MutableSharedFlow<Boolean>
+)
+
+private class HoverAnimatedStyle(
+    val isActive: Boolean,
+    val scale: Float,
+    val rotationX: Float,
+    val rotationY: Float,
+    val borderWidth: Dp,
+    val borderColor: Color,
+    val bgColor: Color
+)
+
+@Suppress("LongParameterList")
 fun Modifier.tvAndWebHoverEffect(
-    scaleTarget: Float = 1.08f,
-    webHoverScale: Float = if (scaleTarget > 1.0f) 1.02f else 1.0f,
-    activeBorderWidth: Dp = 2.dp,
+    scaleTarget: Float = DEFAULT_SCALE_TARGET,
+    webHoverScale: Float = if (scaleTarget > 1.0f) WEB_HOVER_SCALE_WHEN_LARGE else 1.0f,
+    activeBorderWidth: Dp = DEFAULT_ACTIVE_BORDER_DP.dp,
     activeBorderColor: Color = Color.White,
     webHoverBorderWidth: Dp? = null,
     webHoverBorderColor: Color? = null,
@@ -56,219 +85,126 @@ fun Modifier.tvAndWebHoverEffect(
     onStateChange: ((isActive: Boolean) -> Unit)? = null
 ): Modifier = composed {
     val density = LocalDensity.current
-    val deviceTarget = LocalDeviceTarget.current
-    val isTv = deviceTarget.isTv
-    var maxDimensionPx by remember { mutableStateOf(0f) }
-
-    var isHovered by remember { mutableStateOf(false) }
-    var isFocused by remember { mutableStateOf(false) }
-    var tvPressed by remember { mutableStateOf(false) }
-
-    val interactionSource = remember { MutableInteractionSource() }
-    val isItemPressed by interactionSource.collectIsPressedAsState()
-    val isItemHovered by interactionSource.collectIsHoveredAsState()
-
-    val isMouseHovered = (isHovered || isItemHovered) && !isTv
-    val isKeyboardFocused = isFocused && !isTv && !isMouseHovered
-    val isTvActive = (isFocused || isHovered || isItemHovered) && isTv
-
-    val isPressed = isItemPressed || tvPressed
-    val isActive = isMouseHovered || isKeyboardFocused || isTvActive
-
-    val tvPressEvents = remember { MutableSharedFlow<Boolean>(extraBufferCapacity = 10) }
-
-    LaunchedEffect(Unit) {
-        tvPressEvents.collectLatest { pressed ->
-            if (pressed) {
-                tvPressed = true
-            } else {
-                delay(100.milliseconds)
-                tvPressed = false
-            }
-        }
-    }
-
-    LaunchedEffect(isActive) {
-        onStateChange?.invoke(isActive)
-    }
-
-    var componentSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-
-    var targetRotationX by remember { mutableStateOf(0f) }
-    var targetRotationY by remember { mutableStateOf(0f) }
-
-    val currentRotationX by animateFloatAsState(targetValue = targetRotationX, label = "rotX")
-    val currentRotationY by animateFloatAsState(targetValue = targetRotationY, label = "rotY")
-
-    val hoverScale = remember(maxDimensionPx, scaleTarget) {
-        if (maxDimensionPx <= 0f) scaleTarget else {
-            val growPx = with(density) { 8.dp.toPx() }
-            val calculated = 1f + (growPx / maxDimensionPx)
-            minOf(calculated, scaleTarget)
-        }
-    }
-
-    val pressScale = remember(maxDimensionPx, isTv) {
-        if (maxDimensionPx <= 0f) {
-            if (isTv) 0.95f else 0.98f
-        } else {
-            val shrinkDp = if (isTv) 4.dp else 2.dp
-            val shrinkPx = with(density) { shrinkDp.toPx() }
-            val calculated = 1f - (shrinkPx / maxDimensionPx)
-            calculated.coerceIn(if (isTv) 0.85f else 0.95f, 0.995f)
-        }
-    }
-
-    val targetScale = when {
-        isPressed -> pressScale
-        isTvActive -> hoverScale
-        isMouseHovered -> webHoverScale
-        isKeyboardFocused -> 1.0f
-        else -> 1.0f
-    }
-
-    val resolvedWebBorderWidth = webHoverBorderWidth ?: if (hoverBgColor != null) 0.dp else 1.dp
-
-    val targetBorderWidth = when {
-        isTvActive -> activeBorderWidth
-        isKeyboardFocused -> activeBorderWidth
-        isMouseHovered -> resolvedWebBorderWidth
-        else -> defaultBorderWidth
-    }
-
-    val targetBorderColor = when {
-        isTvActive -> activeBorderColor
-        isKeyboardFocused -> activeBorderColor
-        isMouseHovered -> {
-            when {
-                webHoverBorderColor != null -> webHoverBorderColor
-                resolvedWebBorderWidth == 0.dp -> Color.Transparent
-                activeBorderColor == Color.Transparent -> Color.Transparent
-                activeBorderColor == Color.White -> Color.White.copy(alpha = 0.35f)
-                else -> activeBorderColor
-            }
-        }
-        else -> defaultBorderColor
-    }
-
-    val targetBgColor = when {
-        isPressed && hoverBgColor != null -> hoverBgColor
-        isMouseHovered && hoverBgColor != null -> hoverBgColor
-        else -> defaultBgColor
-    }
-
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = if (isPressed) tween(50) else spring(),
-        label = "hover_scale"
-    )
-    val currentBorderWidth by animateDpAsState(
-        targetValue = targetBorderWidth,
-        label = "hover_border_width"
-    )
-    val currentBorderColor by animateColorAsState(
-        targetValue = targetBorderColor,
-        label = "hover_border_color"
-    )
-    val currentBgColor by animateColorAsState(
-        targetValue = targetBgColor,
-        animationSpec = tween(120),
-        label = "hover_bg_color"
+    val states = rememberHoverMutableStates()
+    val style = rememberHoverAnimatedStyle(
+        states, density, scaleTarget, webHoverScale, activeBorderWidth, activeBorderColor,
+        webHoverBorderWidth, webHoverBorderColor, defaultBorderWidth, defaultBorderColor,
+        defaultBgColor, hoverBgColor, onStateChange
     )
 
     this
         .onSizeChanged { size ->
-            componentSize = size
-            maxDimensionPx = maxOf(size.width, size.height).toFloat()
+            states.componentSize.value = size
+            states.maxDimensionPx.value = maxOf(size.width, size.height).toFloat()
         }
-        .zIndex(if (isActive) 1f else 0f)
-        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-        .onPreviewKeyEvent { event ->
-            if (focusEnabled && (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-                when (event.type) {
-                    KeyEventType.KeyDown -> {
-                        if (clickEnabled) {
-                            tvPressEvents.tryEmit(true)
-                            return@onPreviewKeyEvent true
-                        }
-                    }
-                    KeyEventType.KeyUp -> {
-                        if (clickEnabled) {
-                            tvPressEvents.tryEmit(false)
-                            onClick?.invoke()
-                            return@onPreviewKeyEvent true
-                        }
-                    }
-                }
+        .zIndex(if (style.isActive) 1f else 0f)
+        .applyHoverFocusAndClick(
+            focusEnabled, clickEnabled, states.interactionSource, states.tvPressEvents,
+            onFocusChanged = { states.isFocused.value = it },
+            onClick = onClick
+        )
+        .applyHoverPointerTilt(
+            tiltEnabled,
+            componentSizeProvider = { states.componentSize.value },
+            maxDimensionPxProvider = { states.maxDimensionPx.value },
+            onHoverChange = { states.isHovered.value = it },
+            onRotationChange = { rx, ry ->
+                states.targetRotationX.value = rx
+                states.targetRotationY.value = ry
             }
-            false
-        }
-        .focusable(enabled = focusEnabled)
-        .pointerHoverIcon(
-            if (onClick != null && clickEnabled) PointerIcon.Hand else PointerIcon.Default,
-            overrideDescendants = onClick != null && clickEnabled
         )
-        .then(
-            if (clickEnabled && onClick != null) {
-                Modifier.clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = true,
-                    onClick = onClick
-                )
-            } else Modifier
-        )
-        .hoverable(
-            interactionSource = interactionSource,
-            enabled = clickEnabled || focusEnabled
-        )
-        .focusProperties { canFocus = focusEnabled }
-        .pointerInput(tiltEnabled) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    when (event.type) {
-                        PointerEventType.Enter -> isHovered = true
-                        PointerEventType.Move -> {
-                            isHovered = true
-                            if (tiltEnabled && componentSize.width > 0 && componentSize.height > 0) {
-                                val position = event.changes.firstOrNull()?.position ?: continue
-                                val nx = (position.x / componentSize.width) * 2f - 1f
-                                val ny = (position.y / componentSize.height) * 2f - 1f
-
-                                val maxRotation = if (maxDimensionPx <= 0f) 10f else {
-                                    (300f / maxDimensionPx * 10f).coerceIn(1.5f, 10f)
-                                }
-
-                                targetRotationY = nx * maxRotation
-                                targetRotationX = -ny * maxRotation
-                            }
-                        }
-                        PointerEventType.Exit -> {
-                            isHovered = false
-                            targetRotationX = 0f
-                            targetRotationY = 0f
-                        }
-                    }
-                }
-            }
-        }
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            rotationX = currentRotationX
-            rotationY = currentRotationY
-            cameraDistance = 12f * density.density
+            scaleX = style.scale
+            scaleY = style.scale
+            rotationX = style.rotationX
+            rotationY = style.rotationY
+            cameraDistance = CAMERA_DISTANCE_MULTIPLIER * density.density
         }
-        .then(
-            if (currentBorderWidth > 0.dp && currentBorderColor != Color.Transparent) {
-                Modifier.border(currentBorderWidth, currentBorderColor, shape)
-            } else Modifier
-        )
-        .then(
-            if (currentBgColor != Color.Transparent) {
-                Modifier.background(currentBgColor, shape)
-            } else Modifier
-        )
-        .clip(shape)
+        .applyHoverDecorations(style.borderWidth, style.borderColor, style.bgColor, shape)
 }
+
+@Composable
+private fun rememberHoverMutableStates(): HoverMutableStates {
+    val interactionSource = remember { MutableInteractionSource() }
+    val tvPressEvents = remember { MutableSharedFlow<Boolean>(extraBufferCapacity = TV_PRESS_BUFFER_CAPACITY) }
+    val tvPressed = remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        tvPressEvents.collectLatest { pressed ->
+            if (pressed) {
+                tvPressed.value = true
+            } else {
+                delay(TV_PRESS_RELEASE_MS.milliseconds)
+                tvPressed.value = false
+            }
+        }
+    }
+
+    return HoverMutableStates(
+        maxDimensionPx = remember { mutableStateOf(0f) },
+        isHovered = remember { mutableStateOf(false) },
+        isFocused = remember { mutableStateOf(false) },
+        tvPressed = tvPressed,
+        componentSize = remember { mutableStateOf(IntSize.Zero) },
+        targetRotationX = remember { mutableStateOf(0f) },
+        targetRotationY = remember { mutableStateOf(0f) },
+        interactionSource = interactionSource,
+        tvPressEvents = tvPressEvents
+    )
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun rememberHoverAnimatedStyle(
+    states: HoverMutableStates,
+    density: Density,
+    scaleTarget: Float,
+    webHoverScale: Float,
+    activeBorderWidth: Dp,
+    activeBorderColor: Color,
+    webHoverBorderWidth: Dp?,
+    webHoverBorderColor: Color?,
+    defaultBorderWidth: Dp,
+    defaultBorderColor: Color,
+    defaultBgColor: Color,
+    hoverBgColor: Color?,
+    onStateChange: ((Boolean) -> Unit)?
+): HoverAnimatedStyle {
+    val isTv = LocalDeviceTarget.current.isTv
+    val isItemPressed by states.interactionSource.collectIsPressedAsState()
+    val isItemHovered by states.interactionSource.collectIsHoveredAsState()
+    val flags = computeHoverInteractionFlags(
+        isTv, states.isHovered.value, isItemHovered, states.isFocused.value, isItemPressed, states.tvPressed.value
+    )
+    LaunchedEffect(flags.isActive) { onStateChange?.invoke(flags.isActive) }
+    val targets = resolveHoverVisualTargets(
+        flags, isTv, states.maxDimensionPx.value, density, scaleTarget, webHoverScale,
+        activeBorderWidth, activeBorderColor, webHoverBorderWidth, webHoverBorderColor,
+        defaultBorderWidth, defaultBorderColor, defaultBgColor, hoverBgColor
+    )
+    val scale by animateFloatAsState(
+        targets.scale, if (flags.isPressed) tween(PRESS_SCALE_ANIM_MS) else spring(), label = "hover_scale"
+    )
+    val rotX by animateFloatAsState(states.targetRotationX.value, label = "rotX")
+    val rotY by animateFloatAsState(states.targetRotationY.value, label = "rotY")
+    val borderW by animateDpAsState(targets.borderWidth, label = "hover_border_width")
+    val borderC by animateColorAsState(targets.borderColor, label = "hover_border_color")
+    val bgC by animateColorAsState(targets.bgColor, tween(BG_COLOR_ANIM_MS), label = "hover_bg_color")
+    return HoverAnimatedStyle(flags.isActive, scale, rotX, rotY, borderW, borderC, bgC)
+}
+
+private fun Modifier.applyHoverDecorations(
+    borderWidth: Dp,
+    borderColor: Color,
+    bgColor: Color,
+    shape: Shape
+): Modifier = this
+    .then(
+        if (borderWidth > 0.dp && borderColor != Color.Transparent) {
+            Modifier.border(borderWidth, borderColor, shape)
+        } else {
+            Modifier
+        }
+    )
+    .then(if (bgColor != Color.Transparent) Modifier.background(bgColor, shape) else Modifier)
+    .clip(shape)

@@ -17,7 +17,8 @@ object WatchRoomTable : BaseUuidTable("watch_rooms") {
     val sourceType = varchar("source_type", 64).nullable()
     val sourceId = text("source_id").nullable()
     val joinPin = varchar("join_pin", 10).nullable().index()
-    val controlMode = enumerationByName("control_mode", 20, WatchRoomControlMode::class).default(WatchRoomControlMode.HOST_ONLY)
+    val controlMode = enumerationByName("control_mode", 20, WatchRoomControlMode::class)
+        .default(WatchRoomControlMode.HOST_ONLY)
     val status = enumerationByName("status", 20, WatchRoomStatus::class).default(WatchRoomStatus.ACTIVE)
     val isPrivate = bool("is_private").default(false)
 

@@ -6,7 +6,30 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
-import org.ensodai.avalonmediacard.contract.slot.*
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenSources
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenUrl
+import org.ensodai.avalonmediacard.contract.slot.ActionPlayVideo
+import org.ensodai.avalonmediacard.contract.slot.ActionPreparePlayer
+import org.ensodai.avalonmediacard.contract.slot.CreateCustomListCommand
+import org.ensodai.avalonmediacard.contract.slot.MarkNotificationsReadCommand
+import org.ensodai.avalonmediacard.contract.slot.MarkSeasonWatchedCommand
+import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
+import org.ensodai.avalonmediacard.contract.slot.RefreshIntegrationsCommand
+import org.ensodai.avalonmediacard.contract.slot.SaveEpisodeProgressCommand
+import org.ensodai.avalonmediacard.contract.slot.SaveMovieProgressCommand
+import org.ensodai.avalonmediacard.contract.slot.SearchQueryCommand
+import org.ensodai.avalonmediacard.contract.slot.SelectSeasonCommand
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SetRatingCommand
+import org.ensodai.avalonmediacard.contract.slot.SetStatusCommand
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.ToggleCollectionCommand
+import org.ensodai.avalonmediacard.contract.slot.ToggleCustomListCommand
+import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
+import org.ensodai.avalonmediacard.contract.slot.UpdateIntegrationSettingCommand
+import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
 
 val SduiClientSerializersModule = SerializersModule {
     polymorphicDefaultDeserializer(SlotData::class) { className ->

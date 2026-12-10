@@ -1,0 +1,238 @@
+package org.ensodai.avalonmediacard.routes
+
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
+import io.ktor.http.contentLength
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.header
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytesWriter
+import io.ktor.server.response.respondRedirect
+import io.ktor.server.response.respondText
+import io.ktor.utils.io.copyTo
+import java.net.URI
+import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.security.StreamTokenService
+import org.slf4j.Logger
+
+private const val ERROR_BODY_PREVIEW = 500
+private const val MANIFEST_LOG_PREVIEW = 250
+private const val REDIRECT_STATUS_MIN = 300
+private const val REDIRECT_STATUS_MAX = 308
+private const val EXPOSE_HEADERS_BASIC = "Content-Length, Content-Range, Accept-Ranges"
+private const val EXPOSE_HEADERS_FULL =
+    "Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag, Last-Modified"
+
+internal data class ProxyRequestSpec(
+    val call: ApplicationCall,
+    val baseTargetUrl: String,
+    val requestedSubPath: String?,
+    val userId: Uuid?,
+    val flags: Byte,
+    val customHeaders: Map<String, String>,
+    val authHeader: String?
+)
+
+internal suspend fun dispatchProxyResponse(
+    spec: ProxyRequestSpec,
+    targetUrl: String,
+    effectiveHeaders: Map<String, String>,
+    isHead: Boolean,
+    proxyResponse: HttpResponse,
+    tokenService: StreamTokenService,
+    logger: Logger
+) {
+    val redirectLocation = if (proxyResponse.status.value in REDIRECT_STATUS_MIN..REDIRECT_STATUS_MAX) {
+        proxyResponse.headers[HttpHeaders.Location]
+    } else {
+        null
+    }
+    when {
+        redirectLocation != null ->
+            respondWithTokenizedRedirect(spec, targetUrl, redirectLocation, effectiveHeaders, tokenService)
+        isHead -> respondHeadResponse(spec.call, proxyResponse)
+        else -> {
+            logger.debug(
+                "[STREAM_PROXY] Upstream response: status={}, contentType={}, targetUrl={}",
+                proxyResponse.status,
+                proxyResponse.contentType(),
+                targetUrl
+            )
+            dispatchBodyResponse(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService, logger)
+        }
+    }
+}
+
+private suspend fun dispatchBodyResponse(
+    spec: ProxyRequestSpec,
+    targetUrl: String,
+    effectiveHeaders: Map<String, String>,
+    proxyResponse: HttpResponse,
+    tokenService: StreamTokenService,
+    logger: Logger
+) {
+    val contentTypeStr = proxyResponse.contentType()?.toString().orEmpty()
+    when {
+        !proxyResponse.status.isSuccess() && proxyResponse.status != HttpStatusCode.PartialContent ->
+            respondUpstreamError(spec.call, proxyResponse, logger)
+        isM3u8Response(contentTypeStr, spec.requestedSubPath, targetUrl) ->
+            respondRewrittenM3u8(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService, logger)
+        isDashResponse(contentTypeStr, spec.requestedSubPath, targetUrl) ->
+            respondRewrittenM3u8OrMpd(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService)
+        else -> streamMediaBody(spec.call, proxyResponse, logger)
+    }
+}
+
+private suspend fun respondWithTokenizedRedirect(
+    spec: ProxyRequestSpec,
+    targetUrl: String,
+    location: String,
+    effectiveHeaders: Map<String, String>,
+    tokenService: StreamTokenService
+) {
+    val absoluteLocation = try { URI(targetUrl).resolve(location).toString() } catch (_: Exception) { location }
+    val ext = if (absoluteLocation.substringBefore("?").endsWith(".mpd", ignoreCase = true)) {
+        "manifest.mpd"
+    } else {
+        "playlist.m3u8"
+    }
+    val newToken = tokenService.generateToken(
+        targetUrl = absoluteLocation,
+        userId = spec.userId,
+        flags = spec.flags,
+        headers = effectiveHeaders,
+        authHeader = spec.authHeader
+    )
+    spec.call.respondRedirect("/api/stream-proxy/$newToken/$ext")
+}
+
+private suspend fun respondHeadResponse(call: ApplicationCall, proxyResponse: HttpResponse) {
+    val headContent = object : OutgoingContent.NoContent() {
+        override val status: HttpStatusCode = proxyResponse.status
+        override val contentLength: Long? = proxyResponse.contentLength()
+        override val contentType: ContentType? = proxyResponse.contentType()
+        override val headers: Headers = Headers.build {
+            copySafeResponseHeaders(proxyResponse.headers, excludeTypeAndLength = true) { name, value ->
+                append(name, value)
+            }
+            append(HttpHeaders.AcceptRanges, "bytes")
+            append("Access-Control-Expose-Headers", EXPOSE_HEADERS_FULL)
+        }
+    }
+    call.respond(headContent)
+}
+
+private suspend fun respondUpstreamError(
+    call: ApplicationCall,
+    proxyResponse: HttpResponse,
+    logger: Logger
+) {
+    val errorBody = proxyResponse.bodyAsText()
+    logger.warn(
+        "[STREAM_PROXY] Upstream error (status={}): {}",
+        proxyResponse.status,
+        errorBody.take(ERROR_BODY_PREVIEW)
+    )
+    copySafeResponseHeaders(proxyResponse.headers, excludeTypeAndLength = false) { name, value ->
+        call.response.headers.append(name, value)
+    }
+    call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_BASIC)
+    call.respond(proxyResponse.status, errorBody)
+}
+
+private suspend fun respondRewrittenM3u8(
+    spec: ProxyRequestSpec,
+    targetUrl: String,
+    effectiveHeaders: Map<String, String>,
+    proxyResponse: HttpResponse,
+    tokenService: StreamTokenService,
+    logger: Logger
+) {
+    val m3u8Text = String(decompressIfGzip(proxyResponse.bodyAsBytes()), Charsets.UTF_8)
+    logger.debug(
+        "[STREAM_PROXY] Raw M3U8 (length={}, preview={})",
+        m3u8Text.length,
+        m3u8Text.take(MANIFEST_LOG_PREVIEW).replace("\n", "\\n")
+    )
+    val rewrittenM3u8 = rewriteM3u8Playlist(
+        content = m3u8Text,
+        baseUrlStr = targetUrl,
+        userId = spec.userId,
+        flags = spec.flags,
+        customHeaders = effectiveHeaders,
+        authHeader = spec.authHeader,
+        tokenService = tokenService
+    )
+    logger.debug(
+        "[STREAM_PROXY] Rewritten M3U8 (length={}, preview={})",
+        rewrittenM3u8.length,
+        rewrittenM3u8.take(MANIFEST_LOG_PREVIEW).replace("\n", "\\n")
+    )
+    spec.call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_BASIC)
+    spec.call.respondText(rewrittenM3u8, ContentType.parse("application/vnd.apple.mpegurl"), proxyResponse.status)
+}
+
+private suspend fun respondRewrittenM3u8OrMpd(
+    spec: ProxyRequestSpec,
+    targetUrl: String,
+    effectiveHeaders: Map<String, String>,
+    proxyResponse: HttpResponse,
+    tokenService: StreamTokenService
+) {
+    val mpdText = String(decompressIfGzip(proxyResponse.bodyAsBytes()), Charsets.UTF_8)
+    val rewrittenMpd = rewriteMpdManifest(
+        content = mpdText,
+        baseUrlStr = targetUrl,
+        userId = spec.userId,
+        flags = spec.flags,
+        customHeaders = effectiveHeaders,
+        authHeader = spec.authHeader,
+        tokenService = tokenService
+    )
+    spec.call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_BASIC)
+    spec.call.respondText(rewrittenMpd, ContentType.parse("application/dash+xml"), proxyResponse.status)
+}
+
+private suspend fun streamMediaBody(call: ApplicationCall, proxyResponse: HttpResponse, logger: Logger) {
+    copySafeResponseHeaders(proxyResponse.headers, excludeTypeAndLength = true) { name, value ->
+        call.response.headers.append(name, value)
+    }
+    call.response.headers.append(HttpHeaders.AcceptRanges, "bytes")
+    call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_FULL)
+
+    val length = proxyResponse.contentLength()
+    val clientRange = call.request.header(HttpHeaders.Range)
+    val shouldUpgradeToPartial = clientRange != null &&
+        proxyResponse.status == HttpStatusCode.OK &&
+        length != null &&
+        length > 0
+    val effectiveStatus = if (shouldUpgradeToPartial) {
+        call.response.headers.append(HttpHeaders.ContentRange, "bytes 0-${length - 1}/$length")
+        HttpStatusCode.PartialContent
+    } else {
+        proxyResponse.status
+    }
+
+    call.respondBytesWriter(
+        status = effectiveStatus,
+        contentType = proxyResponse.contentType(),
+        contentLength = length
+    ) {
+        try {
+            proxyResponse.bodyAsChannel().copyTo(this)
+        } catch (e: Exception) {
+            if (!isClientDisconnectException(e)) {
+                logger.debug("Stream proxy channel disconnected: {}", e.message)
+            }
+        }
+    }
+}

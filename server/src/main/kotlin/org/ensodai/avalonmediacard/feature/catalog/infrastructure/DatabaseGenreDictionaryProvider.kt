@@ -83,9 +83,9 @@ class DatabaseGenreDictionaryProvider(
 
         dbQuery {
             combined.forEach { genre ->
-                // Проверяем существование, чтобы не кидало ошибку DuplicateKey, если вдруг что-то упало на половине транзакции
                 val exists = MediaGenreDictionaryTable.selectAll().where {
-                    (MediaGenreDictionaryTable.genreId eq genre.id) and (MediaGenreDictionaryTable.languageCode eq targetLanguageCode)
+                    (MediaGenreDictionaryTable.genreId eq genre.id) and
+                        (MediaGenreDictionaryTable.languageCode eq targetLanguageCode)
                 }.count() > 0
 
                 if (!exists) {

@@ -1,13 +1,15 @@
 package org.ensodai.avalonmediacard.service
 
-import io.ktor.client.*
-import io.ktor.client.engine.okhttp.*
-import io.ktor.client.plugins.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.get
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
 import java.net.Authenticator as JavaAuthenticator
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -33,6 +35,15 @@ import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
+private const val OKHTTP_CONNECT_TIMEOUT_SECONDS = 15L
+private const val OKHTTP_IO_TIMEOUT_SECONDS = 60L
+private const val CLIENT_REQUEST_TIMEOUT_MS = 60_000L
+private const val CLIENT_CONNECT_TIMEOUT_MS = 15_000L
+private const val TEST_PROBE_TIMEOUT_MS = 15_000L
+private const val TEST_PROBE_CONNECT_TIMEOUT_MS = 12_000L
+private const val MIN_PORT_NUMBER = 1
+private const val MAX_PORT_NUMBER = 65_535
+private val IPV4_REGEX = Regex("""\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b""")
 
 @Serializable
 data class StoredPluginProxyConfig(
@@ -55,12 +66,13 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
         val auth = PasswordAuthentication(username, password.toCharArray())
         registeredProxies.add(ProxyKey(cleanHost, port))
         credentials["$cleanHost:$port"] = auth
-        runCatching {
-            val address = InetAddress.getByName(cleanHost)
-            val ip = address.hostAddress
+        try {
+            val ip = InetAddress.getByName(cleanHost).hostAddress
             if (!ip.isNullOrBlank() && ip != cleanHost) {
                 credentials["$ip:$port"] = auth
             }
+        } catch (_: Exception) {
+            // Optional DNS pre-resolution for IP-keyed lookup
         }
     }
 
@@ -68,44 +80,37 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
         val cleanHost = sanitizeHost(host).lowercase()
         registeredProxies.remove(ProxyKey(cleanHost, port))
         credentials.remove("$cleanHost:$port")
-        runCatching {
-            val address = InetAddress.getByName(cleanHost)
-            val ip = address.hostAddress
+        try {
+            val ip = InetAddress.getByName(cleanHost).hostAddress
             if (!ip.isNullOrBlank()) {
                 credentials.remove("$ip:$port")
             }
+        } catch (_: Exception) {
+            // Optional DNS cleanup
         }
     }
 
     override fun getPasswordAuthentication(): PasswordAuthentication? {
-        val host = requestingHost?.lowercase()?.trim()
         val port = requestingPort
-        val siteAddress = requestingSite?.hostAddress
-        val siteName = requestingSite?.hostName?.lowercase()?.trim()
+        val directMatch = listOfNotNull(
+            requestingHost?.lowercase()?.trim()?.let { "$it:$port" },
+            requestingSite?.hostAddress?.let { "$it:$port" },
+            requestingSite?.hostName?.lowercase()?.trim()?.let { "$it:$port" }
+        ).firstNotNullOfOrNull { credentials[it] }
+        return directMatch ?: resolveSocksFallback(port)
+    }
 
-        val candidates = listOfNotNull(
-            host?.let { "$it:$port" },
-            siteAddress?.let { "$it:$port" },
-            siteName?.let { "$it:$port" }
-        )
-
-        for (candidate in candidates) {
-            credentials[candidate]?.let { return it }
-        }
-
+    private fun resolveSocksFallback(port: Int): PasswordAuthentication? {
         val isSocks = requestingProtocol?.equals("SOCKS5", ignoreCase = true) == true ||
             requestingPrompt?.contains("SOCKS", ignoreCase = true) == true
-        if (isSocks) {
-            val byPort = credentials.entries.filter { it.key.endsWith(":$port") }
-            if (byPort.size == 1) {
-                return byPort.first().value
-            }
-            if (registeredProxies.size == 1) {
-                return credentials.values.firstOrNull()
-            }
-        }
+        if (!isSocks) return null
 
-        return null
+        val byPort = credentials.entries.filter { it.key.endsWith(":$port") }
+        return when {
+            byPort.size == 1 -> byPort.first().value
+            registeredProxies.size == 1 -> credentials.values.firstOrNull()
+            else -> null
+        }
     }
 
     fun sanitizeHost(raw: String): String {
@@ -115,11 +120,10 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
             .removePrefix("http://")
             .removePrefix("https://")
             .trimEnd('/')
-        return if (!trimmed.startsWith("[") && trimmed.count { it == ':' } == 1 && trimmed.substringAfter(':').all { it.isDigit() }) {
-            trimmed.substringBefore(':')
-        } else {
-            trimmed
-        }
+        val hasSinglePortSuffix = !trimmed.startsWith("[") &&
+            trimmed.count { it == ':' } == 1 &&
+            trimmed.substringAfter(':').all { it.isDigit() }
+        return if (hasSinglePortSuffix) trimmed.substringBefore(':') else trimmed
     }
 }
 
@@ -134,9 +138,7 @@ class PluginProxyService(
     }
 
     private val logger = LoggerFactory.getLogger(PluginProxyService::class.java)
-
     private val json = ContractJson
-
     private val pluginClients = ConcurrentHashMap<String, HttpClient>()
 
     private fun settingKey(pluginId: String): String = "plugin:proxy:$pluginId"
@@ -148,8 +150,11 @@ class PluginProxyService(
     ): PluginProxySettingDto {
         val storedJson = systemSettingsRepository.getSetting(settingKey(pluginId))
         val config = if (!storedJson.isNullOrBlank()) {
-            runCatching { json.decodeFromString<StoredPluginProxyConfig>(storedJson) }
-                .getOrElse { StoredPluginProxyConfig() }
+            try {
+                json.decodeFromString<StoredPluginProxyConfig>(storedJson)
+            } catch (_: Exception) {
+                StoredPluginProxyConfig()
+            }
         } else {
             StoredPluginProxyConfig()
         }
@@ -180,37 +185,50 @@ class PluginProxyService(
             username = username,
             password = password
         )
-        val serialized = json.encodeToString(config)
-        systemSettingsRepository.saveSetting(settingKey(request.pluginId.value), serialized)
+        systemSettingsRepository.saveSetting(settingKey(request.pluginId.value), json.encodeToString(config))
         invalidateClient(request.pluginId.value)
 
-        if (config.isEnabled && config.type == ProxyType.SOCKS5 && username != null && password != null) {
+        val registerSocks = config.isEnabled && config.type == ProxyType.SOCKS5
+        if (registerSocks && username != null && password != null) {
             PluginProxyAuthenticator.register(cleanHost, config.port, username, password)
         } else {
             PluginProxyAuthenticator.unregister(cleanHost, config.port)
         }
 
-        logger.info("Saved proxy setting for plugin {}: enabled={}, type={}, host={}:{}",
-            request.pluginId, config.isEnabled, config.type, config.host, config.port)
+        logger.info(
+            "Saved proxy setting for plugin {}: enabled={}, type={}, host={}:{}",
+            request.pluginId,
+            config.isEnabled,
+            config.type,
+            config.host,
+            config.port
+        )
     }
 
     suspend fun getHttpClientForPlugin(pluginId: String): HttpClient {
-        val storedJson = systemSettingsRepository.getSetting(settingKey(pluginId)) ?: return sharedHttpClient
-        val config = runCatching { json.decodeFromString<StoredPluginProxyConfig>(storedJson) }.getOrNull()
-            ?: return sharedHttpClient
-
-        if (!config.isEnabled || config.host.isBlank() || config.port <= 0) {
-            return sharedHttpClient
+        val storedJson = systemSettingsRepository.getSetting(settingKey(pluginId))
+        val config = storedJson?.let { raw ->
+            try {
+                json.decodeFromString<StoredPluginProxyConfig>(raw)
+            } catch (_: Exception) {
+                null
+            }
         }
-
-        return pluginClients.computeIfAbsent(pluginId) {
-            createConfiguredHttpClient(config)
+        val activeConfig = config?.takeIf { it.isEnabled && it.host.isNotBlank() && it.port > 0 }
+        return if (activeConfig == null) {
+            sharedHttpClient
+        } else {
+            pluginClients.computeIfAbsent(pluginId) { createConfiguredHttpClient(activeConfig) }
         }
     }
 
     fun invalidateClient(pluginId: String) {
         pluginClients.remove(pluginId)?.let { client ->
-            runCatching { client.close() }
+            try {
+                client.close()
+            } catch (_: Exception) {
+                // Ignore client close errors on teardown
+            }
         }
     }
 
@@ -231,23 +249,25 @@ class PluginProxyService(
             engine {
                 proxy = javaProxy
                 config {
-                    connectTimeout(15, TimeUnit.SECONDS)
-                    readTimeout(60, TimeUnit.SECONDS)
-                    writeTimeout(60, TimeUnit.SECONDS)
+                    connectTimeout(OKHTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    readTimeout(OKHTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    writeTimeout(OKHTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     if (hasAuth && config.type == ProxyType.HTTP) {
-                        proxyAuthenticator(OkHttpAuthenticator { _, response ->
-                            val credential = Credentials.basic(username, password)
-                            response.request.newBuilder()
-                                .header("Proxy-Authorization", credential)
-                                .build()
-                        })
+                        proxyAuthenticator(
+                            OkHttpAuthenticator { _, response ->
+                                val credential = Credentials.basic(username, password)
+                                response.request.newBuilder()
+                                    .header("Proxy-Authorization", credential)
+                                    .build()
+                            }
+                        )
                     }
                 }
             }
             install(HttpTimeout) {
-                requestTimeoutMillis = 60_000L
-                connectTimeoutMillis = 15_000L
-                socketTimeoutMillis = 60_000L
+                requestTimeoutMillis = CLIENT_REQUEST_TIMEOUT_MS
+                connectTimeoutMillis = CLIENT_CONNECT_TIMEOUT_MS
+                socketTimeoutMillis = CLIENT_REQUEST_TIMEOUT_MS
             }
             install(ContentNegotiation) {
                 json(ExternalApiJson)
@@ -257,16 +277,22 @@ class PluginProxyService(
 
     suspend fun testProxy(request: TestPluginProxyRequest): AdminActionResponse {
         val cleanHost = PluginProxyAuthenticator.sanitizeHost(request.host)
-        if (cleanHost.isBlank()) {
-            return AdminActionResponse(success = false, error = "Хост прокси не может быть пустым")
+        val validationError = when {
+            cleanHost.isBlank() -> "Хост прокси не может быть пустым"
+            request.port !in MIN_PORT_NUMBER..MAX_PORT_NUMBER ->
+                "Недопустимый порт: ${request.port} (ожидается $MIN_PORT_NUMBER..$MAX_PORT_NUMBER)"
+            else -> null
         }
-        if (request.port !in 1..65535) {
-            return AdminActionResponse(success = false, error = "Недопустимый порт: ${request.port} (ожидается 1..65535)")
-        }
+        return validationError?.let { AdminActionResponse(success = false, error = it) }
+            ?: executeProxyProbe(cleanHost, request)
+    }
 
+    private suspend fun executeProxyProbe(
+        cleanHost: String,
+        request: TestPluginProxyRequest
+    ): AdminActionResponse {
         val username = request.username?.trim()?.takeIf { it.isNotBlank() }
         val password = request.password?.takeIf { it.isNotBlank() }
-
         val tempConfig = StoredPluginProxyConfig(
             isEnabled = true,
             type = request.type,
@@ -275,58 +301,56 @@ class PluginProxyService(
             username = username,
             password = password
         )
-
-        val hasSocksAuth = request.type == ProxyType.SOCKS5 && username != null && password != null
-        if (hasSocksAuth) {
+        if (request.type == ProxyType.SOCKS5 && username != null && password != null) {
             PluginProxyAuthenticator.register(cleanHost, request.port, username, password)
         }
 
-        var testClient: HttpClient? = null
+        val testClient = createConfiguredHttpClient(tempConfig)
         return try {
-            testClient = createConfiguredHttpClient(tempConfig)
             val startMark = clock.now()
-
-            val response = suspendRunCatching {
-                testClient.get("https://api.ipify.org?format=json") {
-                    timeout {
-                        requestTimeoutMillis = 15_000L
-                        connectTimeoutMillis = 12_000L
-                        socketTimeoutMillis = 15_000L
-                    }
-                }
-            }.getOrElse {
-                testClient.get("https://icanhazip.com") {
-                    timeout {
-                        requestTimeoutMillis = 15_000L
-                        connectTimeoutMillis = 12_000L
-                        socketTimeoutMillis = 15_000L
-                    }
-                }
-            }
-
+            val response = probeExternalIpEndpoint(testClient)
             val elapsed = (clock.now() - startMark).inWholeMilliseconds
-            if (response.status.isSuccess()) {
-                val body = response.bodyAsText().trim()
-                val externalIp = Regex("""\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b""").find(body)?.value ?: body
-                AdminActionResponse(
-                    success = true,
-                    error = "Прокси работает! Внешний IP: $externalIp (пинг: ${elapsed}мс)"
-                )
-            } else {
-                AdminActionResponse(
-                    success = false,
-                    error = "Прокси ответил ошибкой HTTP ${response.status.value}: ${response.status.description}"
-                )
-            }
+            formatProbeResponse(response, elapsed)
         } catch (e: Exception) {
             val rootMsg = e.cause?.message ?: e.message ?: "Неизвестная ошибка"
             logger.warn("Proxy connection test failed for {}:{}: {}", cleanHost, request.port, rootMsg)
+            AdminActionResponse(success = false, error = "Ошибка подключения через прокси: $rootMsg")
+        } finally {
+            try {
+                testClient.close()
+            } catch (_: Exception) {
+                // Ignore temporary client close errors
+            }
+        }
+    }
+
+    private suspend fun probeExternalIpEndpoint(testClient: HttpClient): HttpResponse =
+        suspendRunCatching {
+            testClient.get("https://api.ipify.org?format=json") { applyProbeTimeout() }
+        }.getOrElse {
+            testClient.get("https://icanhazip.com") { applyProbeTimeout() }
+        }
+
+    private suspend fun formatProbeResponse(response: HttpResponse, elapsedMs: Long): AdminActionResponse =
+        if (response.status.isSuccess()) {
+            val body = response.bodyAsText().trim()
+            val externalIp = IPV4_REGEX.find(body)?.value ?: body
+            AdminActionResponse(
+                success = true,
+                error = "Прокси работает! Внешний IP: $externalIp (пинг: ${elapsedMs}мс)"
+            )
+        } else {
             AdminActionResponse(
                 success = false,
-                error = "Ошибка подключения через прокси: $rootMsg"
+                error = "Прокси ответил ошибкой HTTP ${response.status.value}: ${response.status.description}"
             )
-        } finally {
-            runCatching { testClient?.close() }
         }
+}
+
+private fun io.ktor.client.request.HttpRequestBuilder.applyProbeTimeout() {
+    timeout {
+        requestTimeoutMillis = TEST_PROBE_TIMEOUT_MS
+        connectTimeoutMillis = TEST_PROBE_CONNECT_TIMEOUT_MS
+        socketTimeoutMillis = TEST_PROBE_TIMEOUT_MS
     }
 }

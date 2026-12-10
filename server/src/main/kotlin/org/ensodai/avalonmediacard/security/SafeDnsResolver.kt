@@ -24,8 +24,14 @@ class SafeDnsResolver : Dns {
 
         val safeAddresses = addresses.filter { SsrfIpValidator.isAllowed(it) }
         if (safeAddresses.isEmpty()) {
-            logger.warn("🚨 SSRF Blocked: Hostname '{}' resolved only to forbidden/private IPs: {}", hostname, addresses)
-            throw UnknownHostException("SSRF Protection: Hostname $hostname resolved to restricted or private IP address")
+            logger.warn(
+                "SSRF Blocked: Hostname '{}' resolved only to forbidden/private IPs: {}",
+                hostname,
+                addresses
+            )
+            throw UnknownHostException(
+                "SSRF Protection: Hostname $hostname resolved to restricted or private IP address"
+            )
         }
 
         return safeAddresses

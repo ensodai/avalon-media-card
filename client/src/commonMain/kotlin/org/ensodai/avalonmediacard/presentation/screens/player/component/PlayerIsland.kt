@@ -210,49 +210,53 @@ fun PlayerIslandDynamicButton(
 ) {
     val hasText = !text.isNullOrBlank()
     val finalShape = if (hasText) shape else CircleShape
+    val boxModifier = modifier
+        .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        .then(if (hasText) Modifier else Modifier.size(44.dp))
+        .tvAndWebHoverEffect(
+            scaleTarget = 1.08f,
+            shape = finalShape,
+            activeBorderColor = AvalonTheme.colors.accentPrimary,
+            activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+            defaultBorderColor = borderColor,
+            defaultBorderWidth = 1.dp,
+            onClick = onClick
+        )
+        .clip(finalShape)
+        .background(backgroundColor)
+        .then(if (hasText) Modifier.padding(horizontal = 14.dp, vertical = 9.dp) else Modifier)
 
-    Box(
-        modifier = modifier
-            .then(
-                if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier
-            )
-            .then(
-                if (hasText) Modifier else Modifier.size(44.dp)
-            )
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
-                shape = finalShape,
-                activeBorderColor = AvalonTheme.colors.accentPrimary,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                defaultBorderColor = borderColor,
-                defaultBorderWidth = 1.dp,
-                onClick = onClick
-            )
-            .clip(finalShape)
-            .background(backgroundColor)
-            .then(
-                if (hasText) Modifier.padding(horizontal = 14.dp, vertical = 9.dp) else Modifier
-            ),
-        contentAlignment = Alignment.Center
+    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
+        DynamicIslandButtonContent(icon, text, hasText, contentDescription, iconTint, textColor)
+    }
+}
+
+@Composable
+private fun DynamicIslandButtonContent(
+    icon: ImageVector,
+    text: String?,
+    hasText: Boolean,
+    contentDescription: String?,
+    iconTint: Color,
+    textColor: Color
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            AvalonIcon(
-                imageVector = icon,
-                contentDescription = contentDescription ?: text,
-                tint = iconTint,
-                modifier = Modifier.size(if (hasText) 17.dp else 22.dp)
+        AvalonIcon(
+            imageVector = icon,
+            contentDescription = contentDescription ?: text,
+            tint = iconTint,
+            modifier = Modifier.size(if (hasText) 17.dp else 22.dp)
+        )
+        if (hasText && text != null) {
+            Spacer(modifier = Modifier.width(7.dp))
+            AvalonText(
+                text = text,
+                color = textColor,
+                style = AvalonTheme.typography.labelSmall
             )
-            if (hasText && text != null) {
-                Spacer(modifier = Modifier.width(7.dp))
-                AvalonText(
-                    text = text,
-                    color = textColor,
-                    style = AvalonTheme.typography.labelSmall
-                )
-            }
         }
     }
 }

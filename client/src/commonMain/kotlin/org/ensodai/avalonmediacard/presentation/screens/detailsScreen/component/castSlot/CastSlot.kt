@@ -2,10 +2,12 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_cast_title
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -16,7 +18,7 @@ fun CastSlot(
 ) {
     if (state == null) return
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,

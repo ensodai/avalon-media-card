@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 
 @Composable
 fun CommentsSlot(
@@ -15,7 +15,7 @@ fun CommentsSlot(
 ) {
     if (state == null) return
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,

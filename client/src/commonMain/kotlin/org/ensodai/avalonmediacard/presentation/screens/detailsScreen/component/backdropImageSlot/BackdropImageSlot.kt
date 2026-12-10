@@ -32,7 +32,11 @@ fun BackdropImageSlot(
     
     val imageUrl = state.data?.let { it.backgroundUrl ?: it.posterUrl }
     if (imageUrl != null) {
-        logger.d { "[PROFILING] BackdropImageSlot URL: $imageUrl (backgroundUrl: ${state.data?.backgroundUrl}, posterUrl: ${state.data?.posterUrl})" }
+        logger.d {
+            val bg = state.data?.backgroundUrl
+            val poster = state.data?.posterUrl
+            "[PROFILING] BackdropImageSlot URL: $imageUrl (backgroundUrl: $bg, posterUrl: $poster)"
+        }
     }
 
     ShimmerImage(

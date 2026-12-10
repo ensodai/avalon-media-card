@@ -7,22 +7,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
-import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
-import org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPlaybackState
-import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMode
 import org.ensodai.avalonmediacard.service.TorrServerKeepAlivePinger
-
 
 /**
  * Модель активного участника комнаты в оперативной памяти сервера.
@@ -68,25 +63,25 @@ class WatchRoomSession(
     val initialSourceId: String? = null,
     scope: CoroutineScope,
     onProgressChanged: suspend (season: Int?, episode: Int?, positionSeconds: Long) -> Unit = { _, _, _ -> },
-    private val onHostMigrated: suspend (newHostUserId: Uuid) -> Unit = {},
+    internal val onHostMigrated: suspend (newHostUserId: Uuid) -> Unit = {},
     val onRoomStateChanged: (roomId: Uuid) -> Unit = {},
     val mode: RoomMode = RoomMode.PARTY,
     torrServerPinger: TorrServerKeepAlivePinger? = null
 ) {
-    private val mutex = Mutex()
+    internal val mutex = Mutex()
 
     var sourceType: String? = initialSourceType
         private set
     var sourceId: String? = initialSourceId
         private set
 
-    private val chatStore = WatchRoomChatStore()
-    private val roster = WatchRoomRoster(roomId, mode)
-    private val eventBus = WatchRoomEventBus(roomId, mode, onRoomStateChanged)
-    private val syncState = TrueSyncState(roomId, scope, mutex, eventBus, roster, onProgressChanged)
-    private val bufferingCoordinator = TrueSyncBufferingCoordinator(roomId, mode, scope, mutex, syncState)
-    private val commandHandler = TrueSyncCommandHandler(roomId, mode, syncState, bufferingCoordinator, chatStore)
-    private val torrServerTracker = TorrServerKeepAliveTracker(roomId, mode, scope, mutex, torrServerPinger)
+    internal val chatStore = WatchRoomChatStore()
+    internal val roster = WatchRoomRoster(roomId, mode)
+    internal val eventBus = WatchRoomEventBus(roomId, mode, onRoomStateChanged)
+    internal val syncState = TrueSyncState(roomId, scope, mutex, eventBus, roster, onProgressChanged)
+    internal val bufferingCoordinator = TrueSyncBufferingCoordinator(roomId, mode, scope, mutex, syncState)
+    internal val commandHandler = TrueSyncCommandHandler(roomId, mode, syncState, bufferingCoordinator, chatStore)
+    internal val torrServerTracker = TorrServerKeepAliveTracker(roomId, mode, scope, mutex, torrServerPinger)
 
     val phase: RoomPhase
         get() = syncState.phase
@@ -111,47 +106,6 @@ class WatchRoomSession(
             syncState.emitCurrentSyncState(null)
         }
     }
-
-    fun createEventsFlow(
-        user: AuthState.Authorized,
-        @Suppress("UNUSED_PARAMETER") connectionId: Uuid
-    ): Flow<WatchRoomEvent> = eventBus.createEventsFlow(
-        user = user,
-        syncStateProvider = ::getCurrentSyncState,
-        participantsProvider = ::getParticipantList,
-        chatSnapshotProvider = {
-            WatchRoomEvent.ChatHistorySnapshot(
-                season = currentSeason,
-                episode = currentEpisode,
-                messages = getChatHistory(currentSeason, currentEpisode)
-            )
-        }
-    )
-
-    fun subscribeLobby(): Flow<LobbyEvent> = eventBus.subscribeLobby(
-        snapshotProvider = {
-            LobbyEvent.InitialSnapshot(
-                roomStatus = WatchRoomStatus.ACTIVE,
-                participants = getParticipantList(),
-                sourceType = sourceType,
-                sourceId = sourceId,
-                season = currentSeason,
-                episode = currentEpisode
-            )
-        },
-        transitionProvider = {
-            if (phase == RoomPhase.PLAYING_IN_SYNC || phase == RoomPhase.STARTING_SCHEDULED) {
-                LobbyEvent.TransitionToPlayer(
-                    playAtServerTime = Clock.System.now(),
-                    season = currentSeason,
-                    episode = currentEpisode,
-                    startPositionSeconds = getCurrentPositionSeconds()
-                )
-            } else {
-                null
-            }
-        }
-    )
 
     suspend fun updateSource(
         newSourceType: String,
@@ -201,10 +155,7 @@ class WatchRoomSession(
         dto
     }
 
-    suspend fun handleClientDisconnected(
-        userId: Uuid,
-        connectionId: Uuid? = null
-    ) = mutex.withLock {
+    suspend fun handleClientDisconnected(userId: Uuid, connectionId: Uuid? = null) = mutex.withLock {
         val disconnected = roster.disconnectLocked(userId, connectionId) ?: return@withLock
         if (phase != RoomPhase.PREPARING) {
             syncState.bufferingParticipants.remove(userId)
@@ -222,31 +173,6 @@ class WatchRoomSession(
         }
     }
 
-    suspend fun setLobbyStatus(
-        userId: Uuid,
-        intent: WatchParticipantIntent,
-        isReady: Boolean
-    ): Boolean = mutex.withLock {
-        if (mode != RoomMode.PARTY) return@withLock true
-        val participant = roster.get(userId) ?: return@withLock false
-        participant.intent = intent
-        participant.isReady = isReady
-
-        eventBus.emitLobbyEvent(LobbyEvent.ParticipantUpdated(participant.toDto()))
-        eventBus.emitRoomEvent(WatchRoomEvent.ParticipantsUpdated(roster.participantDtos))
-        true
-    }
-
-    suspend fun triggerStartPlayback(userId: Uuid): Boolean = mutex.withLock {
-        commandHandler.triggerStartPlaybackLocked(userId, controlMode)
-    }
-
-    fun getCurrentPositionMs(): Long = syncState.currentPositionMs
-
-    fun isActivelyPlaying(): Boolean = syncState.isActivelyPlaying
-
-    fun getOnlineCount(): Int = roster.onlineCount
-
     fun getCurrentPositionSeconds(): Long = syncState.currentPositionSeconds
 
     suspend fun addOrUpdateParticipant(
@@ -257,7 +183,6 @@ class WatchRoomSession(
     ): List<WatchRoomParticipantDto> = mutex.withLock {
         val participant = roster.upsertLocked(userId, username, role, isOnline)
         refreshTorrServerKeepAliveLocked()
-
         val dtoList = roster.participantDtos
         if (mode == RoomMode.PARTY) {
             participant?.let { eventBus.emitLobbyEvent(LobbyEvent.ParticipantUpdated(it.toDto())) }
@@ -267,75 +192,21 @@ class WatchRoomSession(
         dtoList
     }
 
-    suspend fun markParticipantOffline(userId: Uuid) = handleClientDisconnected(userId)
-
     suspend fun removeParticipant(userId: Uuid) = mutex.withLock {
         roster.removeLocked(userId)
         syncState.bufferingParticipants.remove(userId)
         bufferingCoordinator.reconcileBufferingAfterChangeLocked()
         refreshTorrServerKeepAliveLocked()
-
         if (mode == RoomMode.PARTY) {
             eventBus.emitLobbyEvent(LobbyEvent.ParticipantRemoved(UserId(userId)))
             eventBus.emitRoomEvent(WatchRoomEvent.ParticipantsUpdated(roster.participantDtos))
             eventBus.notifyRoomStateChanged()
-
-            if (userId == hostUserId) {
-                checkHostMigrationLocked()
-            }
-            if (!roster.isAnyOnline) {
-                syncState.autoPauseAndConserveLocked()
-            }
+            if (userId == hostUserId) checkHostMigrationLocked()
+            if (!roster.isAnyOnline) syncState.autoPauseAndConserveLocked()
         }
     }
 
-    suspend fun handleCommand(userId: Uuid, command: RoomPlaybackCommand): Boolean = mutex.withLock {
-        commandHandler.handleCommandLocked(userId, controlMode, command)
-    }
-
-    suspend fun sendReaction(userId: Uuid, emoji: String): Boolean {
-        if (mode != RoomMode.PARTY) return true
-        val participant = roster.get(userId) ?: return false
-        eventBus.emitRoomEvent(
-            WatchRoomEvent.ReactionTriggered(
-                userId = UserId(userId),
-                username = participant.username,
-                emoji = emoji
-            )
-        )
-        return true
-    }
-
-    suspend fun sendChatMessage(
-        userId: Uuid,
-        text: String,
-        playbackPositionMs: Long
-    ): Boolean = mutex.withLock {
-        if (mode != RoomMode.PARTY) return false
-        val participant = roster.get(userId) ?: return false
-        val cleanText = text.trim()
-        if (cleanText.isBlank() || cleanText.length > MAX_CHAT_MESSAGE_LENGTH) return false
-
-        val message = chatStore.addMessage(
-            roomId = roomId,
-            senderUserId = userId,
-            senderUsername = participant.username,
-            senderAvatarUrl = null,
-            text = cleanText,
-            playbackPositionMs = playbackPositionMs,
-            season = currentSeason,
-            episode = currentEpisode
-        )
-        eventBus.emitRoomEvent(WatchRoomEvent.ChatMessageReceived(message))
-        return true
-    }
-
-    fun getChatHistory(season: Int?, episode: Int?): List<WatchRoomChatMessageDto> =
-        chatStore.getHistory(season, episode)
-
     fun getParticipantList(): List<WatchRoomParticipantDto> = roster.participantDtos
-
-    fun getCurrentSyncState(): WatchRoomEvent.SyncState = syncState.getCurrentSyncState()
 
     suspend fun flushProgress() = mutex.withLock {
         syncState.persistProgressLocked(getCurrentPositionSeconds())
@@ -349,29 +220,11 @@ class WatchRoomSession(
         eventBus.emitClosedNotices()
     }
 
-    private fun refreshTorrServerKeepAliveLocked() {
-        torrServerTracker.updateLocked(
-            sourceType = sourceType,
-            sourceId = sourceId,
-            hostUserId = hostUserId,
-            isAnyoneOnline = roster::isAnyOnline
-        )
-    }
-
-    private suspend fun checkHostMigrationLocked() {
-        val nextHost = roster.tryMigrateHostLocked(hostUserId) ?: return
-        hostUserId = nextHost.userId
-        eventBus.emitRoomEvent(WatchRoomEvent.SystemNotice("${nextHost.username} теперь ведущий комнаты."))
-        eventBus.emitRoomEvent(WatchRoomEvent.ParticipantsUpdated(roster.participantDtos))
-        onHostMigrated(nextHost.userId)
-    }
-
     companion object {
         const val PREPARATION_TIMEOUT_MS = 120_000L
         const val GRACE_PERIOD_MS = 10_000L
         const val START_LEAD_TIME_MS = 1500L
         const val SEEK_LEAD_TIME_MS = 2000L
         const val RESUME_LEAD_TIME_MS = 500L
-        private const val MAX_CHAT_MESSAGE_LENGTH = 1000
     }
 }

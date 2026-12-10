@@ -1,65 +1,100 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.EntityType
+import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.slot.SaveEpisodeProgressCommand
 import org.ensodai.avalonmediacard.contract.slot.SaveMovieProgressCommand
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
+import kotlin.coroutines.EmptyCoroutineContext
 
 private val logger = AppLogging.logger("PlayerProgress")
+private const val WATCHED_THRESHOLD = 0.9
 
 fun PlayerViewModel.persistProgress(state: PlayerViewState, force: Boolean = false) {
-    if (state.mode == PlayerMode.TEST_PREVIEW || state.mode == PlayerMode.WATCH_PARTY) return
-    if (!force && state.status == PlaybackStatus.IDLE) return
-    val mediaKey = state.mediaKey ?: return
-    val current = state.currentTime
-    val duration = state.duration
-    if (current <= 0.0 || duration <= 0.0) return
+    val mediaKey = state.mediaKey
+    if (!shouldPersistProgress(state, force, mediaKey)) return
 
-    val currentSeconds = current.toLong()
-    if (!force && currentSeconds == lastPersistedSeconds) return
+    val resolvedKey = mediaKey ?: return
+    val currentSeconds = state.currentTime.toLong()
     lastPersistedSeconds = currentSeconds
 
     viewModelScope.launch {
-        withContext(if (force) NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
+        val context = if (force) NonCancellable else EmptyCoroutineContext
+        withContext(context) {
             try {
-                logger.d { "persistProgress: type=${mediaKey.type}, id=${mediaKey.id}, pos=${currentSeconds}s/${duration.toLong()}s" }
-                if (mediaKey.type == EntityType.TV) {
-                    val playingEp = state.playlist.find { it.url == state.currentStreamUrl }
-                        ?: state.currentEpisode
-
-                    if (playingEp?.seasonNumber != null && playingEp.episodeNumber != null) {
-                        executeServerAction(
-                            SaveEpisodeProgressCommand(
-                                mediaId = mediaKey.id,
-                                season = playingEp.seasonNumber!!,
-                                episode = playingEp.episodeNumber!!,
-                                progressSeconds = currentSeconds,
-                                durationSeconds = duration.toLong(),
-                                isWatched = (playingEp.isWatched == true) || (current >= duration * 0.9)
-                            )
-                        )
-                    }
-                } else if (mediaKey.type == EntityType.MOVIE) {
-                    executeServerAction(
-                        SaveMovieProgressCommand(
-                            mediaId = mediaKey.id,
-                            progressSeconds = currentSeconds,
-                            durationSeconds = duration.toLong(),
-                            isWatched = current >= duration * 0.9
-                        )
-                    )
+                logger.d {
+                    "persistProgress: type=${resolvedKey.type}, id=${resolvedKey.id}, " +
+                        "pos=${currentSeconds}s/${state.duration.toLong()}s"
                 }
-            } catch (e: Throwable) {
+                sendProgressToServer(state, resolvedKey, currentSeconds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 logger.e(e) { "Failed to persist progress: ${e.message}" }
             }
         }
     }
+}
+
+private fun PlayerViewModel.shouldPersistProgress(
+    state: PlayerViewState,
+    force: Boolean,
+    mediaKey: MediaKey?
+): Boolean {
+    val isExcludedMode = state.mode == PlayerMode.TEST_PREVIEW || state.mode == PlayerMode.WATCH_PARTY
+    val isIdle = !force && state.status == PlaybackStatus.IDLE
+    val hasValidRange = state.currentTime > 0.0 && state.duration > 0.0
+    val isDuplicateSecond = !force && state.currentTime.toLong() == lastPersistedSeconds
+    return !isExcludedMode && !isIdle && mediaKey != null && hasValidRange && !isDuplicateSecond
+}
+
+private suspend fun PlayerViewModel.sendProgressToServer(
+    state: PlayerViewState,
+    mediaKey: MediaKey,
+    currentSeconds: Long
+) {
+    val duration = state.duration
+    if (mediaKey.type == EntityType.TV) {
+        saveTvEpisodeProgress(state, mediaKey, currentSeconds, duration)
+    } else if (mediaKey.type == EntityType.MOVIE) {
+        executeServerAction(
+            SaveMovieProgressCommand(
+                mediaId = mediaKey.id,
+                progressSeconds = currentSeconds,
+                durationSeconds = duration.toLong(),
+                isWatched = state.currentTime >= duration * WATCHED_THRESHOLD
+            )
+        )
+    }
+}
+
+private suspend fun PlayerViewModel.saveTvEpisodeProgress(
+    state: PlayerViewState,
+    mediaKey: MediaKey,
+    currentSeconds: Long,
+    duration: Double
+) {
+    val playingEp = state.playlist.find { it.url == state.currentStreamUrl }
+        ?: state.currentEpisode
+    val season = playingEp?.seasonNumber ?: return
+    val episode = playingEp.episodeNumber ?: return
+    executeServerAction(
+        SaveEpisodeProgressCommand(
+            mediaId = mediaKey.id,
+            season = season,
+            episode = episode,
+            progressSeconds = currentSeconds,
+            durationSeconds = duration.toLong(),
+            isWatched = playingEp.isWatched || (state.currentTime >= duration * WATCHED_THRESHOLD)
+        )
+    )
 }

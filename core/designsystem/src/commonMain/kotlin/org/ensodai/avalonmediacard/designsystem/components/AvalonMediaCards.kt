@@ -27,6 +27,9 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
+private const val POSTER_ASPECT_RATIO = 2f / 3f
+private const val WIDE_ASPECT_RATIO = 16f / 9f
+
 /**
  * 1. Catalog Poster Card (2:3 ratio).
  */
@@ -46,7 +49,7 @@ fun AvalonPosterCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2f / 3f)
+                .aspectRatio(POSTER_ASPECT_RATIO)
                 .avalonInteractive(
                     role = AvalonInteractiveRole.MediaPoster,
                     shape = shape,
@@ -92,13 +95,12 @@ fun AvalonEpisodeCard(
 ) {
     val colors = AvalonTheme.colors
     val shape = AvalonTheme.shapes.media // 12.dp
-    val badgeShape = AvalonTheme.shapes.micro // 4.dp
 
     Column(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
+                .aspectRatio(WIDE_ASPECT_RATIO)
                 .avalonInteractive(
                     role = AvalonInteractiveRole.MediaWide,
                     shape = shape,
@@ -107,55 +109,85 @@ fun AvalonEpisodeCard(
                 )
         ) {
             artwork()
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 8.dp, bottom = if (progress != null) 12.dp else 8.dp)
-                    .clip(badgeShape)
-                    .background(colors.bgCanvas.copy(alpha = 0.84f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                BasicText(
-                    text = durationText,
-                    style = AvalonTheme.typography.monoTech.copy(color = colors.textPrimary),
-                    maxLines = 1
-                )
-            }
+            EpisodeDurationBadge(
+                durationText = durationText,
+                hasProgress = progress != null,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
             if (progress != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                        .height(3.dp)
-                        .clip(AvalonTheme.shapes.micro)
-                        .background(colors.chartTrack.copy(alpha = 0.85f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress.coerceIn(0f, 1f))
-                            .height(3.dp)
-                            .background(colors.accentPrimary)
-                    )
-                }
+                EpisodeProgressTrack(
+                    progress = progress,
+                    modifier = Modifier.align(Alignment.BottomStart)
+                )
             }
         }
         Spacer(Modifier.height(AvalonTheme.spacing.space8))
+        EpisodeCardLabels(title = "$episodeCode · $title", subtitle = subtitle)
+    }
+}
+
+@Composable
+private fun EpisodeCardLabels(title: String, subtitle: String?) {
+    val colors = AvalonTheme.colors
+    BasicText(
+        text = title,
+        style = AvalonTheme.typography.cardTitle.copy(color = colors.textPrimary),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+    if (!subtitle.isNullOrBlank()) {
+        Spacer(Modifier.height(2.dp))
         BasicText(
-            text = "$episodeCode · $title",
-            style = AvalonTheme.typography.cardTitle.copy(color = colors.textPrimary),
-            maxLines = 1,
+            text = subtitle,
+            style = AvalonTheme.typography.metadata.copy(color = colors.textSecondary),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        if (!subtitle.isNullOrBlank()) {
-            Spacer(Modifier.height(2.dp))
-            BasicText(
-                text = subtitle,
-                style = AvalonTheme.typography.metadata.copy(color = colors.textSecondary),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+    }
+}
+
+@Composable
+private fun EpisodeDurationBadge(
+    durationText: String,
+    hasProgress: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = AvalonTheme.colors
+    Box(
+        modifier = modifier
+            .padding(end = 8.dp, bottom = if (hasProgress) 12.dp else 8.dp)
+            .clip(AvalonTheme.shapes.micro)
+            .background(colors.bgCanvas.copy(alpha = 0.84f))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        BasicText(
+            text = durationText,
+            style = AvalonTheme.typography.monoTech.copy(color = colors.textPrimary),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun EpisodeProgressTrack(
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
+    val colors = AvalonTheme.colors
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .height(3.dp)
+            .clip(AvalonTheme.shapes.micro)
+            .background(colors.chartTrack.copy(alpha = 0.85f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .height(3.dp)
+                .background(colors.accentPrimary)
+        )
     }
 }
 

@@ -61,51 +61,7 @@ class SamsungTvSettingsPresenter(
                 SlotData.SettingsGroup(
                     title = context.i18n.t("settings.title"),
                     description = context.i18n.t("settings.description"),
-                    fields = listOf(
-                        SettingField.Toggle(
-                            key = SamsungTvPaths.SETTING_ENABLED,
-                            label = context.i18n.t("settings.enabled"),
-                            value = enabled,
-                            onChangeAction = SaveSamsungTvSettingsCommand()
-                        ),
-                        SettingField.TextField(
-                            key = SamsungTvPaths.SETTING_PUBLIC_URL,
-                            label = context.i18n.t("settings.public_url"),
-                            value = publicUrl,
-                            placeholder = "http://192.168.1.10:8080",
-                            isSensitive = false,
-                            isEnabled = enabled
-                        ),
-                        SettingField.Info(
-                            key = "widget_url",
-                            label = context.i18n.t("settings.widget_url"),
-                            description = widgetUrl,
-                            action = ActionOpenUrl(widgetUrl),
-                            actionLabel = context.i18n.t("settings.open_widget")
-                        ),
-                        SettingField.Info(
-                            key = "wgt_download",
-                            label = context.i18n.t("settings.wgt_file"),
-                            description = wgtUrl,
-                            action = ActionOpenUrl(wgtUrl),
-                            actionLabel = context.i18n.t("settings.download_wgt")
-                        ),
-                        SettingField.Info(
-                            key = "preview_url",
-                            label = context.i18n.t("settings.preview_url"),
-                            description = previewUrl
-                        ),
-                        SettingField.Info(
-                            key = "msx_url",
-                            label = context.i18n.t("settings.msx_url"),
-                            description = msxUrl
-                        ),
-                        SettingField.Info(
-                            key = "install_hint",
-                            label = context.i18n.t("settings.install_title"),
-                            description = context.i18n.t("settings.install_steps")
-                        )
-                    ),
+                    fields = buildSettingsFields(enabled, publicUrl, widgetUrl, wgtUrl, previewUrl, msxUrl),
                     saveAction = SaveSamsungTvSettingsCommand(),
                     saveActionLabel = context.i18n.t("settings.save"),
                     isSaveEnabled = enabled,
@@ -118,4 +74,72 @@ class SamsungTvSettingsPresenter(
             )
         )
     }
+
+    private suspend fun buildSettingsFields(
+        enabled: Boolean,
+        publicUrl: String,
+        widgetUrl: String,
+        wgtUrl: String,
+        previewUrl: String,
+        msxUrl: String
+    ): List<SettingField> =
+        buildCoreSettingsFields(enabled, publicUrl) +
+            buildUrlSettingsFields(widgetUrl, wgtUrl, previewUrl, msxUrl)
+
+    private suspend fun buildCoreSettingsFields(
+        enabled: Boolean,
+        publicUrl: String
+    ): List<SettingField> = listOf(
+        SettingField.Toggle(
+            key = SamsungTvPaths.SETTING_ENABLED,
+            label = context.i18n.t("settings.enabled"),
+            value = enabled,
+            onChangeAction = SaveSamsungTvSettingsCommand()
+        ),
+        SettingField.TextField(
+            key = SamsungTvPaths.SETTING_PUBLIC_URL,
+            label = context.i18n.t("settings.public_url"),
+            value = publicUrl,
+            placeholder = "http://192.168.1.10:8080",
+            isSensitive = false,
+            isEnabled = enabled
+        )
+    )
+
+    private suspend fun buildUrlSettingsFields(
+        widgetUrl: String,
+        wgtUrl: String,
+        previewUrl: String,
+        msxUrl: String
+    ): List<SettingField> = listOf(
+        SettingField.Info(
+            key = "widget_url",
+            label = context.i18n.t("settings.widget_url"),
+            description = widgetUrl,
+            action = ActionOpenUrl(widgetUrl),
+            actionLabel = context.i18n.t("settings.open_widget")
+        ),
+        SettingField.Info(
+            key = "wgt_download",
+            label = context.i18n.t("settings.wgt_file"),
+            description = wgtUrl,
+            action = ActionOpenUrl(wgtUrl),
+            actionLabel = context.i18n.t("settings.download_wgt")
+        ),
+        SettingField.Info(
+            key = "preview_url",
+            label = context.i18n.t("settings.preview_url"),
+            description = previewUrl
+        ),
+        SettingField.Info(
+            key = "msx_url",
+            label = context.i18n.t("settings.msx_url"),
+            description = msxUrl
+        ),
+        SettingField.Info(
+            key = "install_hint",
+            label = context.i18n.t("settings.install_title"),
+            description = context.i18n.t("settings.install_steps")
+        )
+    )
 }

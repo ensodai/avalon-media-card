@@ -10,24 +10,20 @@ import kotlin.test.assertTrue
 class TmdbMappingTest {
 
     private fun getTmdbToken(): String {
-        val fromEnv = System.getenv("TMDB_READ_TOKEN")
-        if (!fromEnv.isNullOrBlank()) return fromEnv.trim().removeSurrounding("\"")
-
-        val candidates = listOf(
-            File(".env"),
-            File("../../.env"),
-            File("../../../.env")
-        )
-        for (envFile in candidates) {
-            if (envFile.exists()) {
-                val tokenLine = envFile.readLines().firstOrNull { it.startsWith("TMDB_READ_TOKEN=") }
-                if (tokenLine != null) {
-                    val token = tokenLine.substringAfter("=").trim().removeSurrounding("\"")
-                    if (token.isNotEmpty()) return token
-                }
-            }
+        val fromEnv = System.getenv("TMDB_READ_TOKEN")?.trim()?.removeSurrounding("\"").orEmpty()
+        val fromDotEnv = if (fromEnv.isEmpty()) {
+            listOf(File(".env"), File("../../.env"), File("../../../.env"))
+                .firstOrNull { it.exists() }
+                ?.readLines()
+                ?.firstOrNull { it.startsWith("TMDB_READ_TOKEN=") }
+                ?.substringAfter("=")
+                ?.trim()
+                ?.removeSurrounding("\"")
+                .orEmpty()
+        } else {
+            ""
         }
-        return ""
+        return fromEnv.ifEmpty { fromDotEnv }
     }
 
     @Test

@@ -1,22 +1,24 @@
 package org.ensodai.avalonmediacard.plugins.mediadetails.useractions
 
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.EntityType
+import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
-import org.ensodai.avalonmediacard.contract.model.UserMovieItem
-import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
+import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.contract.plugins.CustomListStatus
 import org.ensodai.avalonmediacard.contract.plugins.UserCustomListProvider
 import org.ensodai.avalonmediacard.contract.plugins.UserMovieProvider
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
 
 data class UserMediaState(
     val item: UserMovieItem? = null,
@@ -30,303 +32,191 @@ class UserActionsStateManager(
     private val userCustomListProvider: UserCustomListProvider,
     private val catalog: MediaCatalog
 ) {
-    // Map: UserId + MediaId -> UserMediaState
+    private val logger = AppLogging.logger("UserActionsStateManager")
     private val statesMap = ConcurrentHashMap<String, MutableStateFlow<UserMediaState>>()
-    fun getStateFlow(userId: Uuid, key: MediaKey): StateFlow<UserMediaState> {
-        return statesMap.getOrPut(getStateKey(userId, key)) { MutableStateFlow(UserMediaState(isLoading = true)) }
-    }
 
-    private fun getStateKey(userId: Uuid, key: MediaKey) = "${userId}-${key.id}"
+    fun getStateFlow(userId: Uuid, key: MediaKey): StateFlow<UserMediaState> =
+        statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState(isLoading = true)) }
 
     fun loadInitial(userId: Uuid, key: MediaKey) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState(isLoading = true)) }
+        val flow = statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState(isLoading = true)) }
         if (!flow.value.isLoading && flow.value.item != null) return
 
         scope.launch {
-            try {
+            suspendRunCatching {
                 val movies = userMovieProvider.getUserMovies(userId)
-                val expectedType =
-                    if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
+                val expectedType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
                 val item = movies.find { it.mediaId == key.id && it.mediaType == expectedType }
-
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
-
                 flow.value = UserMediaState(item = item, customLists = lists, isLoading = false)
-            } catch (e: Exception) {
+            }.onFailure { error ->
+                logger.w { "Failed to load user actions state for ${key.id}: ${error.message}" }
                 flow.value = flow.value.copy(isLoading = false)
             }
         }
     }
 
     fun toggleCollection(userId: Uuid, key: MediaKey, inCollection: Boolean) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState()) }
-        val currentState: UserMediaState? = flow.value
-        val currentItem = currentState?.item
-
-        val updated = currentItem?.copy(
-            inCollection = inCollection,
-            mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
-        )
-            ?: UserMovieItem(
-                id = Uuid.random(),
-                userId = userId,
-                catalogId = key.provider.id.lowercase(),
-                mediaId = key.id,
-                mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV,
-                status = MediaStatus.NONE,
-                inCollection = inCollection,
-                lastWatchedAt = Clock.System.now()
-            )
-
-        flow.value =
-            currentState?.copy(item = updated, isLoading = false) ?: UserMediaState(item = updated, isLoading = false)
-
-        scope.launch {
-            try {
-                userMovieProvider.updateUserMovie(updated)
-            } catch (e: Exception) {
-                // Revert or log
-            }
-        }
+        updateUserMovie(userId, key) { it.copy(inCollection = inCollection) }
     }
 
     fun setRating(userId: Uuid, key: MediaKey, rating: Int) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState()) }
-        val currentState: UserMediaState? = flow.value
-        val currentItem = currentState?.item
-
-        val updated = currentItem?.copy(
-            userRating = rating,
-            mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
-        )
-            ?: UserMovieItem(
-                id = Uuid.random(),
-                userId = userId,
-                catalogId = key.provider.id.lowercase(),
-                mediaId = key.id,
-                mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV,
-                status = MediaStatus.NONE,
-                userRating = rating,
-                lastWatchedAt = Clock.System.now()
-            )
-
-        flow.value =
-            currentState?.copy(item = updated, isLoading = false) ?: UserMediaState(item = updated, isLoading = false)
-
-        scope.launch {
-            try {
-                userMovieProvider.updateUserMovie(updated)
-            } catch (e: Exception) {
-                // Ignore
-            }
-        }
+        updateUserMovie(userId, key) { it.copy(userRating = rating) }
     }
 
     fun setStatus(userId: Uuid, key: MediaKey, status: MediaStatus) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState()) }
-        val currentState: UserMediaState? = flow.value
-        val currentItem = currentState?.item
+        updateUserMovie(userId, key) { it.copy(status = status) }
+    }
 
-        val updated = currentItem?.copy(
-            status = status,
-            mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
+    private fun updateUserMovie(userId: Uuid, key: MediaKey, transform: (UserMovieItem) -> UserMovieItem) {
+        val flow = statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState()) }
+        val currentState = flow.value
+        val mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
+        val baseItem = currentState.item?.copy(mediaType = mediaType) ?: UserMovieItem(
+            id = Uuid.random(),
+            userId = userId,
+            catalogId = key.provider.id.lowercase(),
+            mediaId = key.id,
+            mediaType = mediaType,
+            status = MediaStatus.NONE,
+            lastWatchedAt = Clock.System.now()
         )
-            ?: UserMovieItem(
-                id = Uuid.random(),
-                userId = userId,
-                catalogId = key.provider.id.lowercase(),
-                mediaId = key.id,
-                mediaType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV,
-                status = status,
-                lastWatchedAt = Clock.System.now()
-            )
-
-        flow.value =
-            currentState?.copy(item = updated, isLoading = false) ?: UserMediaState(item = updated, isLoading = false)
+        val updated = transform(baseItem)
+        flow.value = currentState.copy(item = updated, isLoading = false)
 
         scope.launch {
-            try {
-                userMovieProvider.updateUserMovie(updated)
-            } catch (e: Exception) {
-                // Ignore
-            }
+            suspendRunCatching { userMovieProvider.updateUserMovie(updated) }
+                .onFailure { error -> logger.w { "Failed to update user movie ${key.id}: ${error.message}" } }
         }
     }
 
     fun toggleCustomList(userId: Uuid, key: MediaKey, listId: String) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState()) }
-        val current: UserMediaState? = flow.value
-
-        // Optimistic UI update
-        if (current != null) {
-            val updatedLists = current.customLists.map {
-                if (it.id == listId) it.copy(isAdded = !it.isAdded) else it
-            }
-            flow.value = current.copy(customLists = updatedLists)
+        val flow = statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState()) }
+        val current = flow.value
+        val updatedLists = current.customLists.map {
+            if (it.id == listId) it.copy(isAdded = !it.isAdded) else it
         }
+        flow.value = current.copy(customLists = updatedLists)
 
         scope.launch {
-            try {
+            suspendRunCatching {
                 userCustomListProvider.toggleList(userId, listId, key)
-                // Reload lists to sync with server
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
-                val newCurrent = flow.value
-                flow.value = newCurrent.copy(customLists = lists)
-            } catch (e: Exception) {
-                // Ignore
+                flow.value = flow.value.copy(customLists = lists)
+            }.onFailure { error ->
+                logger.w { "Failed to toggle custom list $listId for ${key.id}: ${error.message}" }
             }
         }
     }
 
     fun createCustomList(userId: Uuid, key: MediaKey, listName: String) {
-        val stateKey = getStateKey(userId, key)
-        val flow = statesMap.getOrPut(stateKey) { MutableStateFlow(UserMediaState()) }
-        val current: UserMediaState? = flow.value
-        if (current == null) return
-
-        // Optimistic UI update
-        val optimisticList = CustomListStatus(
-            id = "temp_${Uuid.random()}",
-            name = listName,
-            isAdded = true
-        )
+        val flow = statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState()) }
+        val current = flow.value
+        val optimisticList = CustomListStatus(id = "temp_${Uuid.random()}", name = listName, isAdded = true)
         flow.value = current.copy(customLists = current.customLists + optimisticList)
 
         scope.launch {
-            try {
+            suspendRunCatching {
                 userCustomListProvider.createList(userId, listName, key)
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
-                val newCurrent = flow.value
-                if (newCurrent != null) {
-                    flow.value = newCurrent.copy(customLists = lists)
-                }
-            } catch (e: Exception) {
-                // Ignore
+                flow.value = flow.value.copy(customLists = lists)
+            }.onFailure { error ->
+                logger.w { "Failed to create custom list '$listName': ${error.message}" }
             }
         }
     }
 
     fun toggleEpisodeWatched(userId: Uuid, key: MediaKey, seasonNumber: Int, episodeNumber: Int, isWatched: Boolean) {
         scope.launch {
-            try {
-                // Here we fetch existing episode or create new one
+            suspendRunCatching {
                 val episodes = userMovieProvider.getUserEpisodes(userId, key.id)
                 val existing = episodes.find { it.season == seasonNumber && it.episode == episodeNumber }
-
-                val item = existing?.copy(isWatched = isWatched, lastWatchedAt = kotlin.time.Clock.System.now())
-                    ?: UserEpisodeItem(
-                        id = Uuid.random(),
-                        userId = userId,
-                        catalogId = key.provider.id.lowercase(),
-                        mediaId = key.id,
-                        season = seasonNumber,
-                        episode = episodeNumber,
-                        isWatched = isWatched,
-                        lastWatchedAt = Clock.System.now()
-                    )
-
+                val item = buildUserEpisodeItem(userId, key, seasonNumber, episodeNumber, existing)
+                    .copy(isWatched = isWatched, lastWatchedAt = Clock.System.now())
                 userMovieProvider.updateUserEpisode(item)
 
-                // If it's watched, ensure the main show status is at least WATCHING
                 if (isWatched) {
-                    val movies = userMovieProvider.getUserMovies(userId)
-                    val expectedType =
-                        if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
-                    val show = movies.find { it.mediaId == key.id && it.mediaType == expectedType }
-                    if (show == null || show.status == MediaStatus.NONE) {
-                        setStatus(userId, key, MediaStatus.WATCHING)
+                    ensureShowIsWatching(userMovieProvider, userId, key) { newStatus ->
+                        setStatus(userId, key, newStatus)
                     }
                 }
                 userMovieProvider.notifyUpdate()
-            } catch (e: Exception) {
-                // Ignore
+            }.onFailure { error ->
+                logger.w { "Failed to toggle episode S${seasonNumber}E$episodeNumber: ${error.message}" }
             }
         }
     }
 
     fun rateEpisode(userId: Uuid, key: MediaKey, seasonNumber: Int, episodeNumber: Int, rating: Int) {
         scope.launch {
-            try {
+            suspendRunCatching {
                 val episodes = userMovieProvider.getUserEpisodes(userId, key.id)
                 val existing = episodes.find { it.season == seasonNumber && it.episode == episodeNumber }
-
-                val item = existing?.copy(userRating = rating, lastWatchedAt = kotlin.time.Clock.System.now())
-                    ?: UserEpisodeItem(
-                        id = Uuid.random(),
-                        userId = userId,
-                        catalogId = key.provider.id.lowercase(),
-                        mediaId = key.id,
-                        season = seasonNumber,
-                        episode = episodeNumber,
-                        userRating = rating,
-                        lastWatchedAt = Clock.System.now()
-                    )
-
+                val item = buildUserEpisodeItem(userId, key, seasonNumber, episodeNumber, existing)
+                    .copy(userRating = rating, lastWatchedAt = Clock.System.now())
                 userMovieProvider.updateUserEpisode(item)
                 userMovieProvider.notifyUpdate()
-            } catch (e: Exception) {
-                // Ignore
+            }.onFailure { error ->
+                logger.w { "Failed to rate episode S${seasonNumber}E$episodeNumber: ${error.message}" }
             }
         }
     }
 
     fun markSeasonWatched(userId: Uuid, key: MediaKey, seasonNumber: Int, isWatched: Boolean) {
         scope.launch {
-            try {
+            suspendRunCatching {
                 val episodes = catalog.getSeasonDetails(key, seasonNumber)
                 val existingEpisodes = userMovieProvider.getUserEpisodes(userId, key.id)
-
                 episodes.forEach { ep ->
-                    val item = existingEpisodes.find { it.season == seasonNumber && it.episode == ep.episodeNumber }
-                        ?.copy(
-                            isWatched = isWatched,
-                            lastWatchedAt = kotlin.time.Clock.System.now()
-                        )
-                        ?: UserEpisodeItem(
-                            id = Uuid.random(),
-                            userId = userId,
-                            catalogId = key.provider.id.lowercase(),
-                            mediaId = key.id,
-                            season = seasonNumber,
-                            episode = ep.episodeNumber,
-                            isWatched = isWatched,
-                            inCollection = false,
-                            lastWatchedAt = Clock.System.now()
-                        )
-                    userMovieProvider.updateUserEpisode(item)
+                    val existing = existingEpisodes.find {
+                        it.season == seasonNumber && it.episode == ep.episodeNumber
+                    }
+                    val updated = buildUserEpisodeItem(userId, key, seasonNumber, ep.episodeNumber, existing)
+                        .copy(isWatched = isWatched, lastWatchedAt = Clock.System.now())
+                    userMovieProvider.updateUserEpisode(updated)
                 }
-
-                // If watched, also auto-update show status to WATCHING if needed
                 if (isWatched) {
-                    val userMovie = userMovieProvider.getUserMovies(userId)
-                        .find { it.mediaId == key.id && it.mediaType == MediaType.TV }
-                    if (userMovie == null || userMovie.status == MediaStatus.NONE) {
-                        userMovieProvider.updateUserMovie(
-                            (userMovie ?: UserMovieItem(
-                                id = Uuid.random(),
-                                userId = userId,
-                                catalogId = key.provider.id.lowercase(),
-                                mediaId = key.id,
-                                mediaType = MediaType.TV,
-                                status = MediaStatus.NONE,
-                                lastWatchedAt = Clock.System.now()
-                            )).copy(
-                                status = MediaStatus.WATCHING,
-                                lastWatchedAt = kotlin.time.Clock.System.now()
-                            )
-                        )
+                    ensureShowIsWatching(userMovieProvider, userId, key) { newStatus ->
+                        setStatus(userId, key, newStatus)
                     }
                 }
-
                 userMovieProvider.notifyUpdate()
-            } catch (e: Exception) {
-                // Ignore
+            }.onFailure { error ->
+                logger.w { "Failed to mark season $seasonNumber watched: ${error.message}" }
             }
         }
     }
 }
+
+private suspend fun ensureShowIsWatching(
+    userMovieProvider: UserMovieProvider,
+    userId: Uuid,
+    key: MediaKey,
+    onSetStatus: (MediaStatus) -> Unit
+) {
+    val expectedType = if (key.type == EntityType.MOVIE) MediaType.MOVIE else MediaType.TV
+    val existingShow = userMovieProvider.getUserMovies(userId)
+        .find { it.mediaId == key.id && it.mediaType == expectedType }
+    if (existingShow == null || existingShow.status == MediaStatus.NONE) {
+        onSetStatus(MediaStatus.WATCHING)
+    }
+}
+
+private fun buildStateKey(userId: Uuid, key: MediaKey): String = "$userId-${key.id}"
+
+private fun buildUserEpisodeItem(
+    userId: Uuid,
+    key: MediaKey,
+    seasonNumber: Int,
+    episodeNumber: Int,
+    existing: UserEpisodeItem?
+): UserEpisodeItem = existing ?: UserEpisodeItem(
+    id = Uuid.random(),
+    userId = userId,
+    catalogId = key.provider.id.lowercase(),
+    mediaId = key.id,
+    season = seasonNumber,
+    episode = episodeNumber,
+    inCollection = false,
+    lastWatchedAt = Clock.System.now()
+)

@@ -1,39 +1,44 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.formatTime
+
+private const val INACTIVE_ALPHA = 0.7f
+
+private class SeekBarInteractionState(
+    val isTv: Boolean,
+    val currentTime: Double,
+    val duration: Double,
+    val bufferTime: Double,
+    val onSeek: (Double) -> Unit
+) {
+    var isDragging by mutableStateOf(false)
+    var dragProgress by mutableFloatStateOf(0f)
+    var hoverProgress by mutableFloatStateOf(-1f)
+    var isFocused by mutableStateOf(false)
+    var pendingSeekTime by mutableStateOf<Double?>(null)
+}
 
 @Composable
 fun PremiumSeekBar(
@@ -43,268 +48,153 @@ fun PremiumSeekBar(
     onSeek: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val deviceTarget = LocalDeviceTarget.current
-    val isTv = deviceTarget.isTv
-
-    var isDragging by remember { mutableStateOf(false) }
-    var dragProgress by remember { mutableStateOf(0f) }
-    var hoverProgress by remember { mutableStateOf(-1f) }
-    var isFocused by remember { mutableStateOf(false) }
-    var pendingSeekTime by remember { mutableStateOf<Double?>(null) }
-
+    val isTv = LocalDeviceTarget.current.isTv
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-
-    val isDpadSeeking = isFocused && pendingSeekTime != null
-    val isActive = isHovered || isDragging || isFocused
-
-    val trackHeight by animateDpAsState(if (isActive) 6.dp else 3.dp)
-    val thumbRadius by animateDpAsState(
-        if (isDpadSeeking) 10.dp
-        else if (isFocused) 9.dp
-        else if (isActive) 8.dp
-        else 0.dp
-    )
-    val activeAlpha by animateFloatAsState(if (isActive) 1f else 0.7f)
-
-    val progress = if (duration > 0.0) (currentTime / duration).toFloat().coerceIn(0f, 1f) else 0f
-    val bufferProgress = if (duration > 0.0) (bufferTime / duration).toFloat().coerceIn(progress, 1f) else 0f
-
-    val pendingProgress = if (pendingSeekTime != null && duration > 0.0) {
-        (pendingSeekTime!! / duration).toFloat().coerceIn(0f, 1f)
-    } else null
-
-    val currentDrawProgress = when {
-        isDragging -> dragProgress
-        pendingProgress != null -> pendingProgress
-        else -> progress
+    val state = remember(isTv, currentTime, duration, bufferTime, onSeek) {
+        SeekBarInteractionState(isTv, currentTime, duration, bufferTime, onSeek)
     }
-
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-    val primaryColor = colors.accentPrimary
-    val trackInactiveColor = colors.chartTrack
-    val bufferColor = colors.textMuted.copy(alpha = 0.35f)
-    val hoverPreviewColor = colors.borderStrong
-    val focusedThumbInnerColor = colors.bgCanvas
 
     BoxWithConstraints(modifier = modifier) {
         val widthPx = constraints.maxWidth.toFloat()
-
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp) // Touch / Focus target size
-                .hoverable(interactionSource)
-                .pointerHoverIcon(PointerIcon.Hand)
-                .onFocusChanged { focusState ->
-                    val newFocused = focusState.isFocused || focusState.hasFocus
-                    if (!newFocused && isFocused) {
-                        pendingSeekTime = null
-                    }
-                    isFocused = newFocused
-                }
-                .focusable()
-                .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown) {
-                        when (event.key) {
-                            Key.DirectionLeft -> {
-                                if (duration > 0.0) {
-                                    if (isTv) {
-                                        val current = pendingSeekTime ?: currentTime
-                                        val step = maxOf(10.0, duration * 0.005)
-                                        pendingSeekTime = (current - step).coerceIn(0.0, duration)
-                                    } else {
-                                        onSeek((currentTime - 5.0).coerceIn(0.0, duration))
-                                    }
-                                }
-                                true
-                            }
-
-                            Key.DirectionRight -> {
-                                if (duration > 0.0) {
-                                    if (isTv) {
-                                        val current = pendingSeekTime ?: currentTime
-                                        val step = maxOf(10.0, duration * 0.005)
-                                        pendingSeekTime = (current + step).coerceIn(0.0, duration)
-                                    } else {
-                                        onSeek((currentTime + 5.0).coerceIn(0.0, duration))
-                                    }
-                                }
-                                true
-                            }
-
-                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                                if (pendingSeekTime != null) {
-                                    onSeek(pendingSeekTime!!)
-                                    pendingSeekTime = null
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-
-                            Key.Back, Key.Escape -> {
-                                if (pendingSeekTime != null) {
-                                    pendingSeekTime = null
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-
-                            else -> false
-                        }
-                    } else false
-                }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            when (event.type) {
-                                PointerEventType.Move, PointerEventType.Enter -> {
-                                    val change = event.changes.firstOrNull()
-                                    if (change != null) {
-                                        val width = size.width.toFloat()
-                                        if (width > 0) {
-                                            hoverProgress = (change.position.x / width).coerceIn(0f, 1f)
-                                        }
-                                    }
-                                }
-
-                                PointerEventType.Exit -> {
-                                    hoverProgress = -1f
-                                }
-                            }
-                        }
-                    }
-                }
-                .pointerInput(duration) {
-                    if (duration <= 0.0) return@pointerInput
-                    awaitPointerEventScope {
-                        while (true) {
-                            val down = awaitFirstDown()
-                            isDragging = true
-                            val width = size.width.toFloat()
-                            dragProgress = (down.position.x / width).coerceIn(0f, 1f)
-
-                            var pointerId = down.id
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == pointerId }
-                                if (change == null || !change.pressed) {
-                                    isDragging = false
-                                    onSeek(dragProgress.toDouble() * duration)
-                                    break
-                                } else {
-                                    dragProgress = (change.position.x / width).coerceIn(0f, 1f)
-                                    change.consume()
-                                }
-                            }
-                        }
-                    }
-                }
-        ) {
-            val canvasWidth = size.width
-            val canvasHeight = size.height
-            val centerY = canvasHeight / 2f
-            val trackH = trackHeight.toPx()
-            val cornerRadius = CornerRadius(trackH / 2f, trackH / 2f)
-
-            // 1. Background Track (Inactive)
-            drawRoundRect(
-                color = trackInactiveColor,
-                topLeft = Offset(0f, centerY - trackH / 2f),
-                size = Size(canvasWidth, trackH),
-                cornerRadius = cornerRadius
-            )
-
-            // 2. Buffer Track
-            if (bufferProgress > 0f) {
-                drawRoundRect(
-                    color = bufferColor,
-                    topLeft = Offset(0f, centerY - trackH / 2f),
-                    size = Size(canvasWidth * bufferProgress, trackH),
-                    cornerRadius = cornerRadius
-                )
-            }
-
-            // 3. Hover Preview Track
-            if (isActive && !isDragging && hoverProgress > currentDrawProgress) {
-                drawRoundRect(
-                    color = hoverPreviewColor,
-                    topLeft = Offset(0f, centerY - trackH / 2f),
-                    size = Size(canvasWidth * hoverProgress, trackH),
-                    cornerRadius = cornerRadius
-                )
-            }
-
-            // 4. Active Track
-            drawRoundRect(
-                color = primaryColor.copy(alpha = activeAlpha),
-                topLeft = Offset(0f, centerY - trackH / 2f),
-                size = Size(canvasWidth * currentDrawProgress, trackH),
-                cornerRadius = cornerRadius
-            )
-
-            // 5. Thumb
-            val tRadius = thumbRadius.toPx()
-            if (tRadius > 0f) {
-                drawCircle(
-                    color = primaryColor,
-                    radius = tRadius,
-                    center = Offset(canvasWidth * currentDrawProgress, centerY)
-                )
-                if (isFocused) {
-                    drawCircle(
-                        color = focusedThumbInnerColor,
-                        radius = tRadius * 0.45f,
-                        center = Offset(canvasWidth * currentDrawProgress, centerY)
-                    )
-                }
-            }
-        }
-
-        // Tooltip
-        val tooltipProgress = when {
-            isDragging -> dragProgress
-            isDpadSeeking && pendingProgress != null -> pendingProgress
-            isActive && hoverProgress >= 0f -> hoverProgress
-            else -> null
-        }
-        val tooltipTime = when {
-            isDragging -> (dragProgress * duration).coerceIn(0.0, duration)
-            isDpadSeeking && pendingSeekTime != null -> pendingSeekTime!!
-            isActive && hoverProgress >= 0f -> (hoverProgress * duration).coerceIn(0.0, duration)
-            else -> null
-        }
-
-        if (tooltipProgress != null && tooltipTime != null && duration > 0.0) {
-            Box(
-                modifier = Modifier
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(0, 0) {
-                            placeable.place(0, 0)
-                        }
-                    }
-                    .graphicsLayer {
-                        val xPos = (tooltipProgress * widthPx) - (size.width / 2f)
-                        val maxX = (widthPx - size.width).coerceAtLeast(0f)
-                        translationX = xPos.coerceIn(0f, maxX)
-                        translationY = -size.height - 6.dp.toPx()
-                    }
-                    .background(colors.bgOverlay, shapes.micro)
-                    .border(1.dp, colors.borderOverlay, shapes.micro)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                AvalonText(
-                    text = formatTime(tooltipTime),
-                    color = colors.textPrimary,
-                    style = AvalonTheme.typography.monoTech
-                )
-            }
-        }
+        SeekBarInteractiveCanvas(
+            state = state,
+            interactionSource = interactionSource,
+            isHovered = isHovered
+        )
+        val isDpadSeeking = state.isFocused && state.pendingSeekTime != null
+        val isActive = isHovered || state.isDragging || state.isFocused
+        val pendingProgress = state.pendingSeekTime?.let { computeFraction(it, duration) }
+        SeekBarTooltip(
+            tooltipProgress = resolveTooltipProgress(state, isDpadSeeking, pendingProgress, isActive),
+            tooltipTime = resolveTooltipTime(state, isDpadSeeking, isActive),
+            duration = duration,
+            widthPx = widthPx
+        )
     }
 }
 
+@Composable
+private fun SeekBarInteractiveCanvas(
+    state: SeekBarInteractionState,
+    interactionSource: MutableInteractionSource,
+    isHovered: Boolean
+) {
+    val isDpadSeeking = state.isFocused && state.pendingSeekTime != null
+    val isActive = isHovered || state.isDragging || state.isFocused
+    val seekColors = rememberSeekBarColors()
+    val trackHeight by animateDpAsState(if (isActive) 6.dp else 3.dp)
+    val thumbRadius by animateDpAsState(resolveThumbRadiusDp(isDpadSeeking, state.isFocused, isActive))
+    val activeAlpha by animateFloatAsState(if (isActive) 1f else INACTIVE_ALPHA)
+    val drawConfig = buildDrawConfig(state, trackHeight, thumbRadius, activeAlpha, isActive)
+
+    Canvas(
+        modifier = buildSeekBarCanvasModifier(state, interactionSource)
+    ) {
+        drawSeekBarTracks(config = drawConfig, colors = seekColors)
+    }
+}
+
+private fun buildSeekBarCanvasModifier(
+    state: SeekBarInteractionState,
+    interactionSource: MutableInteractionSource
+): Modifier = Modifier
+    .fillMaxWidth()
+    .height(24.dp)
+    .hoverable(interactionSource)
+    .pointerHoverIcon(PointerIcon.Hand)
+    .onFocusChanged { focusState ->
+        val newFocused = focusState.isFocused || focusState.hasFocus
+        if (!newFocused && state.isFocused) state.pendingSeekTime = null
+        state.isFocused = newFocused
+    }
+    .focusable()
+    .onPreviewKeyEvent {
+        handleSeekBarKeyEvent(
+            event = it,
+            config = SeekBarKeyConfig(
+                isTv = state.isTv,
+                currentTime = state.currentTime,
+                duration = state.duration,
+                pendingSeekTime = state.pendingSeekTime,
+                onPendingSeekChange = { next -> state.pendingSeekTime = next },
+                onSeek = state.onSeek
+            )
+        )
+    }
+    .seekBarHoverTracking { state.hoverProgress = it }
+    .seekBarDragTracking(
+        duration = state.duration,
+        onDragStart = { start -> state.isDragging = true; state.dragProgress = start },
+        onDragMove = { move -> state.dragProgress = move },
+        onDragEnd = { state.isDragging = false; state.onSeek(state.dragProgress.toDouble() * state.duration) }
+    )
+
+private fun buildDrawConfig(
+    state: SeekBarInteractionState,
+    trackHeight: androidx.compose.ui.unit.Dp,
+    thumbRadius: androidx.compose.ui.unit.Dp,
+    activeAlpha: Float,
+    isActive: Boolean
+): SeekBarDrawConfig {
+    val progress = computeFraction(state.currentTime, state.duration)
+    val bufferProgress = if (state.duration > 0.0) {
+        (state.bufferTime / state.duration).toFloat().coerceIn(progress, 1f)
+    } else {
+        0f
+    }
+    val pendingProgress = state.pendingSeekTime?.let { computeFraction(it, state.duration) }
+    val drawProgress = when {
+        state.isDragging -> state.dragProgress
+        pendingProgress != null -> pendingProgress
+        else -> progress
+    }
+    return SeekBarDrawConfig(
+        trackHeight = trackHeight,
+        thumbRadius = thumbRadius,
+        activeAlpha = activeAlpha,
+        bufferProgress = bufferProgress,
+        hoverProgress = state.hoverProgress,
+        currentDrawProgress = drawProgress,
+        isActive = isActive,
+        isDragging = state.isDragging,
+        isFocused = state.isFocused
+    )
+}
+
+private fun resolveThumbRadiusDp(
+    isDpadSeeking: Boolean,
+    isFocused: Boolean,
+    isActive: Boolean
+) = when {
+    isDpadSeeking -> 10.dp
+    isFocused -> 9.dp
+    isActive -> 8.dp
+    else -> 0.dp
+}
+
+private fun computeFraction(value: Double, duration: Double): Float =
+    if (duration > 0.0) (value / duration).toFloat().coerceIn(0f, 1f) else 0f
+
+private fun resolveTooltipProgress(
+    state: SeekBarInteractionState,
+    isDpadSeeking: Boolean,
+    pendingProgress: Float?,
+    isActive: Boolean
+): Float? = when {
+    state.isDragging -> state.dragProgress
+    isDpadSeeking -> pendingProgress
+    isActive && state.hoverProgress >= 0f -> state.hoverProgress
+    else -> null
+}
+
+private fun resolveTooltipTime(
+    state: SeekBarInteractionState,
+    isDpadSeeking: Boolean,
+    isActive: Boolean
+): Double? = when {
+    state.isDragging -> (state.dragProgress * state.duration).coerceIn(0.0, state.duration)
+    isDpadSeeking -> state.pendingSeekTime
+    isActive && state.hoverProgress >= 0f -> (state.hoverProgress * state.duration).coerceIn(0.0, state.duration)
+    else -> null
+}

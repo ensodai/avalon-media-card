@@ -15,7 +15,13 @@ data class WatchPartyActions(
     val onRoomTitleChanged: (String) -> Unit,
     val onControlModeChanged: (WatchRoomControlMode) -> Unit,
     val onSeasonEpisodeChanged: (season: Int?, episode: Int?) -> Unit,
-    val onSelectSource: (sourceType: String, sourceId: String, sourceName: String, seasonNumber: Int?, episodeNumber: Int?) -> Unit,
+    val onSelectSource: (
+        sourceType: String,
+        sourceId: String,
+        sourceName: String,
+        seasonNumber: Int?,
+        episodeNumber: Int?
+    ) -> Unit,
     val onToggleSelectSource: (Boolean) -> Unit,
     val onTestSource: () -> Unit,
     val onTestSourceVerified: (Boolean) -> Unit,

@@ -1,9 +1,11 @@
 package org.ensodai.avalonmediacard.security
 
 import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.Base64
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -19,6 +21,14 @@ import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
+private const val AES_KEY_SIZE_BYTES = 32
+private const val GCM_TAG_LENGTH_BITS = 128
+private const val BITS_PER_BYTE = 8
+private const val IV_LENGTH_BYTES = 12
+private const val TOKEN_VERSION: Byte = 0x01
+private const val DEFAULT_TOKEN_TTL_SECONDS = 86_400L
+private const val USHORT_MASK = 0xFFFF
+private const val PAYLOAD_FIXED_BYTES = 1 + 8 + 16 + 1 + 2 + 2 + 2
 
 /**
  * Сервис криптографических Playback Tickets (AEAD AES-256-GCM).
@@ -30,9 +40,6 @@ class StreamTokenService(
 ) {
     private val logger = LoggerFactory.getLogger(StreamTokenService::class.java)
     private val json = ContractJson
-    private val gcmTagLengthBits = 128
-    private val ivLengthBytes = 12
-    private val tokenVersion: Byte = 0x01
 
     private val secretKey: SecretKey by lazy {
         initSecretKey()
@@ -40,30 +47,39 @@ class StreamTokenService(
 
     private fun initSecretKey(): SecretKey {
         val envSecret = System.getenv("STREAM_PROXY_SECRET")?.takeIf { it.isNotBlank() }
-        val rawKey: ByteArray = if (envSecret != null) {
+        val rawKey = if (envSecret != null) {
             val keyBytes = envSecret.toByteArray(Charsets.UTF_8)
-            if (keyBytes.size == 32) keyBytes
-            else java.security.MessageDigest.getInstance("SHA-256").digest(keyBytes)
-        } else {
-            val stored = runCatching {
-                runBlocking {
-                    systemSettingsRepository.getSetting("system:stream_proxy_secret")
-                }
-            }.getOrNull()
-
-            if (!stored.isNullOrBlank()) {
-                Base64.getDecoder().decode(stored)
+            if (keyBytes.size == AES_KEY_SIZE_BYTES) {
+                keyBytes
             } else {
-                val generated = ByteArray(32).apply { SecureRandom().nextBytes(this) }
-                runCatching {
-                    runBlocking {
-                        systemSettingsRepository.saveSetting("system:stream_proxy_secret", Base64.getEncoder().encodeToString(generated))
-                    }
-                }
-                generated
+                MessageDigest.getInstance("SHA-256").digest(keyBytes)
             }
+        } else {
+            loadOrCreatePersistedKey()
         }
         return SecretKeySpec(rawKey, "AES")
+    }
+
+    private fun loadOrCreatePersistedKey(): ByteArray {
+        val stored = try {
+            runBlocking { systemSettingsRepository.getSetting("system:stream_proxy_secret") }
+        } catch (e: Exception) {
+            logger.debug("Failed to read stored stream secret: {}", e.message)
+            null
+        }
+        if (!stored.isNullOrBlank()) {
+            return Base64.getDecoder().decode(stored)
+        }
+        val generated = ByteArray(AES_KEY_SIZE_BYTES).apply { SecureRandom().nextBytes(this) }
+        try {
+            runBlocking {
+                val encoded = Base64.getEncoder().encodeToString(generated)
+                systemSettingsRepository.saveSetting("system:stream_proxy_secret", encoded)
+            }
+        } catch (e: Exception) {
+            logger.debug("Failed to persist generated stream secret: {}", e.message)
+        }
+        return generated
     }
 
     data class TokenPayload(
@@ -83,28 +99,24 @@ class StreamTokenService(
         flags: Byte = 0x00,
         headers: Map<String, String> = emptyMap(),
         authHeader: String? = null,
-        ttlSeconds: Long = 86_400L // 24 часа по умолчанию (хватает для длинных фильмов, сериалов, перемоток и пауз)
+        ttlSeconds: Long = DEFAULT_TOKEN_TTL_SECONDS
     ): String {
         val expiresAt = Instant.now().epochSecond + ttlSeconds
         val urlBytes = targetUrl.toByteArray(Charsets.UTF_8)
-        val headersJsonBytes = if (headers.isNotEmpty()) json.encodeToString(headers).toByteArray(Charsets.UTF_8) else ByteArray(0)
+        val headersJsonBytes = if (headers.isNotEmpty()) {
+            json.encodeToString(headers).toByteArray(Charsets.UTF_8)
+        } else {
+            ByteArray(0)
+        }
         val authBytes = authHeader?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
 
         val javaUuid = userId?.toJavaUuid()
-        val mostSigBits = javaUuid?.mostSignificantBits ?: 0L
-        val leastSigBits = javaUuid?.leastSignificantBits ?: 0L
-
-        // Структура:
-        // Version (1) + ExpiresAt (8) + UUID (16) + Flags (1) +
-        // UrlLen (2) + UrlBytes +
-        // HeadersLen (2) + HeadersBytes +
-        // AuthLen (2) + AuthBytes
-        val payloadLength = 1 + 8 + 16 + 1 + 2 + urlBytes.size + 2 + headersJsonBytes.size + 2 + authBytes.size
+        val payloadLength = PAYLOAD_FIXED_BYTES + urlBytes.size + headersJsonBytes.size + authBytes.size
         val payload = ByteBuffer.allocate(payloadLength)
-            .put(tokenVersion)
+            .put(TOKEN_VERSION)
             .putLong(expiresAt)
-            .putLong(mostSigBits)
-            .putLong(leastSigBits)
+            .putLong(javaUuid?.mostSignificantBits ?: 0L)
+            .putLong(javaUuid?.leastSignificantBits ?: 0L)
             .put(flags)
             .putShort(urlBytes.size.toShort())
             .put(urlBytes)
@@ -114,11 +126,9 @@ class StreamTokenService(
             .put(authBytes)
             .array()
 
-        val iv = ByteArray(ivLengthBytes).apply { SecureRandom().nextBytes(this) }
-        val parameterSpec = GCMParameterSpec(gcmTagLengthBits, iv)
-
+        val iv = ByteArray(IV_LENGTH_BYTES).apply { SecureRandom().nextBytes(this) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, parameterSpec)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
         val ciphertext = cipher.doFinal(payload)
 
         val combined = ByteBuffer.allocate(iv.size + ciphertext.size)
@@ -133,67 +143,63 @@ class StreamTokenService(
      * Расшифровывает и валидирует срок жизни токена. Возвращает null при любой ошибке или истечении срока.
      */
     fun decryptAndValidate(tokenStr: String): TokenPayload? {
+        val minTokenBytes = IV_LENGTH_BYTES + (GCM_TAG_LENGTH_BITS / BITS_PER_BYTE)
         return try {
             val decoded = Base64.getUrlDecoder().decode(tokenStr)
-            if (decoded.size <= ivLengthBytes + (gcmTagLengthBits / 8)) return null
-
-            val iv = decoded.copyOfRange(0, ivLengthBytes)
-            val ciphertext = decoded.copyOfRange(ivLengthBytes, decoded.size)
-
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            val parameterSpec = GCMParameterSpec(gcmTagLengthBits, iv)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, parameterSpec)
-
-            val payload = cipher.doFinal(ciphertext)
-            val buffer = ByteBuffer.wrap(payload)
-
-            val version = buffer.get()
-            if (version != tokenVersion) return null
-
-            val expiresAt = buffer.long
-            if (Instant.now().epochSecond > expiresAt) {
-                logger.debug("Playback ticket expired: now={}, expiresAt={}", Instant.now().epochSecond, expiresAt)
-                return null
+            if (decoded.size <= minTokenBytes) {
+                null
+            } else {
+                val iv = decoded.copyOfRange(0, IV_LENGTH_BYTES)
+                val ciphertext = decoded.copyOfRange(IV_LENGTH_BYTES, decoded.size)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                decodePayloadBuffer(ByteBuffer.wrap(cipher.doFinal(ciphertext)))
             }
-
-            val mostSig = buffer.long
-            val leastSig = buffer.long
-            val userId = if (mostSig != 0L || leastSig != 0L) {
-                java.util.UUID(mostSig, leastSig).toKotlinUuid()
-            } else null
-
-            val flags = buffer.get()
-
-            val urlLen = buffer.short.toInt() and 0xFFFF
-            val urlBytes = ByteArray(urlLen)
-            buffer.get(urlBytes)
-            val targetUrl = String(urlBytes, Charsets.UTF_8)
-
-            val headersLen = buffer.short.toInt() and 0xFFFF
-            val headers = if (headersLen > 0) {
-                val headersBytes = ByteArray(headersLen)
-                buffer.get(headersBytes)
-                runCatching {
-                    json.decodeFromString<Map<String, String>>(String(headersBytes, Charsets.UTF_8))
-                }.getOrDefault(emptyMap())
-            } else emptyMap()
-
-            val authLen = buffer.short.toInt() and 0xFFFF
-            val authHeader = if (authLen > 0) {
-                val authBytes = ByteArray(authLen)
-                buffer.get(authBytes)
-                String(authBytes, Charsets.UTF_8)
-            } else null
-
-            TokenPayload(
-                targetUrl = targetUrl,
-                userId = userId,
-                flags = flags,
-                headers = headers,
-                authHeader = authHeader
-            )
         } catch (e: Exception) {
+            logger.debug("Playback ticket validation failed: {}", e.message)
             null
+        }
+    }
+
+    private fun decodePayloadBuffer(buffer: ByteBuffer): TokenPayload? {
+        val versionOk = buffer.get() == TOKEN_VERSION
+        val expiresAt = buffer.long
+        val now = Instant.now().epochSecond
+        if (!versionOk || now > expiresAt) {
+            if (versionOk) logger.debug("Playback ticket expired: now={}, expiresAt={}", now, expiresAt)
+            return null
+        }
+
+        val mostSig = buffer.long
+        val leastSig = buffer.long
+        val userId = if (mostSig != 0L || leastSig != 0L) UUID(mostSig, leastSig).toKotlinUuid() else null
+        val flags = buffer.get()
+        val targetUrl = String(readLengthPrefixedBytes(buffer), Charsets.UTF_8)
+        val headers = decodeHeadersSafe(readLengthPrefixedBytes(buffer))
+        val authBytes = readLengthPrefixedBytes(buffer)
+        val authHeader = if (authBytes.isNotEmpty()) String(authBytes, Charsets.UTF_8) else null
+
+        return TokenPayload(
+            targetUrl = targetUrl,
+            userId = userId,
+            flags = flags,
+            headers = headers,
+            authHeader = authHeader
+        )
+    }
+
+    private fun readLengthPrefixedBytes(buffer: ByteBuffer): ByteArray {
+        val len = buffer.short.toInt() and USHORT_MASK
+        return if (len > 0) ByteArray(len).also { buffer.get(it) } else ByteArray(0)
+    }
+
+    private fun decodeHeadersSafe(headersBytes: ByteArray): Map<String, String> {
+        if (headersBytes.isEmpty()) return emptyMap()
+        return try {
+            json.decodeFromString<Map<String, String>>(String(headersBytes, Charsets.UTF_8))
+        } catch (e: Exception) {
+            logger.debug("Failed to decode ticket headers: {}", e.message)
+            emptyMap()
         }
     }
 
@@ -207,7 +213,7 @@ class StreamTokenService(
         streamType: StreamType? = null,
         headers: Map<String, String> = emptyMap(),
         authHeader: String? = null,
-        ttlSeconds: Long = 86_400L
+        ttlSeconds: Long = DEFAULT_TOKEN_TTL_SECONDS
     ): String {
         val token = generateToken(
             targetUrl = targetUrl,
@@ -216,15 +222,24 @@ class StreamTokenService(
             authHeader = authHeader,
             ttlSeconds = ttlSeconds
         )
-        val name = filename ?: when {
-            streamType == StreamType.Hls -> "playlist.m3u8"
-            targetUrl.contains(".m3u8", ignoreCase = true) || targetUrl.contains("format=m3u8", ignoreCase = true) || targetUrl.contains("m3u8=", ignoreCase = true) || targetUrl.contains("/hls", ignoreCase = true) || targetUrl.contains("/balancer", ignoreCase = true) -> "playlist.m3u8"
-            targetUrl.contains(".mpd", ignoreCase = true) || targetUrl.contains("/dash", ignoreCase = true) -> "manifest.mpd"
-            targetUrl.contains(".ts", ignoreCase = true) || targetUrl.contains("format=ts", ignoreCase = true) -> "segment.ts"
+        val name = filename ?: resolveStreamFilename(targetUrl, streamType)
+        val gstSuffix = if (targetUrl.contains("/gst/")) "?gst=true" else ""
+        return "/api/stream-proxy/$token/$name$gstSuffix"
+    }
+
+    private fun resolveStreamFilename(targetUrl: String, streamType: StreamType?): String {
+        val isHls = streamType == StreamType.Hls ||
+            listOf(".m3u8", "format=m3u8", "m3u8=", "/hls", "/balancer").any {
+                targetUrl.contains(it, ignoreCase = true)
+            }
+        val isDash = targetUrl.contains(".mpd", ignoreCase = true) || targetUrl.contains("/dash", ignoreCase = true)
+        val isTs = targetUrl.contains(".ts", ignoreCase = true) || targetUrl.contains("format=ts", ignoreCase = true)
+
+        return when {
+            isHls -> "playlist.m3u8"
+            isDash -> "manifest.mpd"
+            isTs -> "segment.ts"
             else -> "video.mp4"
         }
-        val isGst = targetUrl.contains("/gst/")
-        val gstSuffix = if (isGst) "?gst=true" else ""
-        return "/api/stream-proxy/$token/$name$gstSuffix"
     }
 }

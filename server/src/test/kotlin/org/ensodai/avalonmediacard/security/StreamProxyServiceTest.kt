@@ -28,47 +28,46 @@ class StreamProxyServiceTest {
         return proxyService to tokenService
     }
 
+    private fun createSampleRawStream(): MediaStream = MediaStream(
+        id = "vk_12345",
+        title = "Test Movie",
+        url = "https://vk3-3.vkuser.net/video4k.mp4",
+        type = StreamType.DirectUrl,
+        quality = "2160p (4K)",
+        sourceName = "VK Video",
+        headers = mapOf("Referer" to "https://vkvideo.ru/", "Origin" to "https://vkvideo.ru"),
+        qualityVariants = listOf(
+            VideoQuality(label = "2160p (4K)", url = "https://vk3-3.vkuser.net/video4k.mp4"),
+            VideoQuality(label = "1080p", url = "https://vk3-3.vkuser.net/video1080.mp4"),
+            VideoQuality(label = "720p", url = "https://vk3-3.vkuser.net/video720.mp4")
+        ),
+        subtitleTracks = listOf(
+            SubtitleTrack(id = "ru", name = "Русский", url = "https://vk.com/subs_ru.vtt", language = "ru")
+        )
+    )
+
     @Test
     fun testSanitizeStreamWrapsPrimaryUrlAndAllQualitiesAndSubtitles() {
         val (proxyService, tokenService) = createService()
         val userId = Uuid.random()
-        val headers = mapOf("Referer" to "https://vkvideo.ru/", "Origin" to "https://vkvideo.ru")
-
-        val rawStream = MediaStream(
-            id = "vk_12345",
-            title = "Test Movie",
-            url = "https://vk3-3.vkuser.net/video4k.mp4",
-            type = StreamType.DirectUrl,
-            quality = "2160p (4K)",
-            sourceName = "VK Video",
-            headers = headers,
-            qualityVariants = listOf(
-                VideoQuality(label = "2160p (4K)", url = "https://vk3-3.vkuser.net/video4k.mp4"),
-                VideoQuality(label = "1080p", url = "https://vk3-3.vkuser.net/video1080.mp4"),
-                VideoQuality(label = "720p", url = "https://vk3-3.vkuser.net/video720.mp4")
-            ),
-            subtitleTracks = listOf(
-                SubtitleTrack(id = "ru", name = "Русский", url = "https://vk.com/subs_ru.vtt", language = "ru")
-            )
-        )
-
+        val rawStream = createSampleRawStream()
         val sanitized = proxyService.sanitizeStream(rawStream, userId)
 
         // 1. Проверяем основной URL
         assertTrue(sanitized.url.startsWith("/api/stream-proxy/"), "Основной URL должен идти через прокси")
         assertFalse(sanitized.url.contains("vkuser.net"), "Сырой CDN URL не должен светиться в открытом виде")
 
-        // 2. Проверяем все варианты качества
         assertEquals(3, sanitized.qualityVariants.size)
-        assertEquals(sanitized.url, sanitized.qualityVariants[0].url, "Вариант качества, совпадающий с основным URL, должен делить идентичный безопасный URL")
+        assertEquals(sanitized.url, sanitized.qualityVariants[0].url, "Primary quality shares identical proxy URL")
         for (variant in sanitized.qualityVariants) {
-            assertTrue(variant.url.startsWith("/api/stream-proxy/"), "Качество ${variant.label} должно идти через прокси")
-            assertFalse(variant.url.contains("vkuser.net"), "Сырой CDN URL качества не должен быть открытым")
+            assertTrue(variant.url.startsWith("/api/stream-proxy/"), "Quality ${variant.label} must be proxied")
+            assertFalse(variant.url.contains("vkuser.net"), "Raw CDN URL must not be exposed")
             assertTrue(variant.url.endsWith("/video.mp4"))
         }
 
-        // Проверяем расшифровку токена для 1080p
-        val token1080 = sanitized.qualityVariants[1].url.substringAfter("/api/stream-proxy/").substringBefore("/video.mp4")
+        val token1080 = sanitized.qualityVariants[1].url
+            .substringAfter("/api/stream-proxy/")
+            .substringBefore("/video.mp4")
         val payload1080 = tokenService.decryptAndValidate(token1080)
         assertNotNull(payload1080)
         assertEquals("https://vk3-3.vkuser.net/video1080.mp4", payload1080.targetUrl)
@@ -76,7 +75,14 @@ class StreamProxyServiceTest {
         assertEquals("https://vkvideo.ru/", payload1080.headers["Referer"])
         assertEquals("https://vkvideo.ru", payload1080.headers["Origin"])
 
-        // 3. Проверяем субтитры
+        verifySanitizedSubtitle(sanitized, tokenService, rawStream.headers)
+    }
+
+    private fun verifySanitizedSubtitle(
+        sanitized: MediaStream,
+        tokenService: StreamTokenService,
+        expectedHeaders: Map<String, String>
+    ) {
         assertEquals(1, sanitized.subtitleTracks.size)
         val sub = sanitized.subtitleTracks[0]
         assertNotNull(sub.url)
@@ -87,7 +93,7 @@ class StreamProxyServiceTest {
         val subPayload = tokenService.decryptAndValidate(subToken)
         assertNotNull(subPayload)
         assertEquals("https://vk.com/subs_ru.vtt", subPayload.targetUrl)
-        assertEquals(headers, subPayload.headers)
+        assertEquals(expectedHeaders, subPayload.headers)
     }
 
     @Test

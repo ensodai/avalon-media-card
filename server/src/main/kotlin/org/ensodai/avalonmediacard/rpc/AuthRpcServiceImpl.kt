@@ -20,6 +20,8 @@ import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
+private const val MIN_USERNAME_LENGTH = 3
+private const val MIN_PASSWORD_LENGTH = 4
 
 @Factory
 class AuthRpcServiceImpl(
@@ -28,28 +30,24 @@ class AuthRpcServiceImpl(
     private val userExternalAuthRepository: UserExternalAuthRepository,
     private val userSettingsRepository: UserSettingsRepository,
     private val oauthProviders: List<OAuthProvider>,
-    private val integrationProviders: List<IntegrationProvider>
+    @Suppress("UNUSED_PARAMETER") integrationProviders: List<IntegrationProvider>
 ) : AuthRpcService {
 
     override suspend fun login(request: LoginRequest): AuthResponse {
         val user = userRepository.findByUsername(request.username)
-            ?: return AuthResponse(success = false, error = "Пользователь не найден")
-
-        val storedHash = userRepository.getPasswordHashByUsername(request.username)
-            ?: return AuthResponse(success = false, error = "Ошибка проверки пароля")
-
-        if (!PasswordHasher.verify(request.password, storedHash)) {
-            return AuthResponse(success = false, error = "Неверный пароль")
+        val storedHash = if (user != null) userRepository.getPasswordHashByUsername(request.username) else null
+        val errorMessage = when {
+            user == null -> "Пользователь не найден"
+            storedHash == null -> "Ошибка проверки пароля"
+            !PasswordHasher.verify(request.password, storedHash) -> "Неверный пароль"
+            else -> null
+        }
+        if (errorMessage != null || user == null) {
+            return AuthResponse(success = false, error = errorMessage ?: "Ошибка авторизации")
         }
 
         val token = JwtProvider.generateToken(user.id.value, user.username, user.role)
-        session.updateState(
-            AuthState.Authorized(
-                userId = user.id,
-                username = user.username,
-                role = user.role
-            )
-        )
+        session.updateState(AuthState.Authorized(userId = user.id, username = user.username, role = user.role))
         return AuthResponse(
             success = true,
             token = token,
@@ -61,28 +59,24 @@ class AuthRpcServiceImpl(
 
     override suspend fun register(request: RegisterRequest): AuthResponse {
         val usernameTrimmed = request.username.trim()
-        if (usernameTrimmed.length < 3) {
-            return AuthResponse(success = false, error = "Имя пользователя должно быть не менее 3 символов")
+        val validationError = when {
+            usernameTrimmed.length < MIN_USERNAME_LENGTH ->
+                "Имя пользователя должно быть не менее $MIN_USERNAME_LENGTH символов"
+            request.password.length < MIN_PASSWORD_LENGTH ->
+                "Пароль должен быть не менее $MIN_PASSWORD_LENGTH символов"
+            userRepository.findByUsername(usernameTrimmed) != null ->
+                "Имя пользователя уже занято"
+            else -> null
         }
-        if (request.password.length < 4) {
-            return AuthResponse(success = false, error = "Пароль должен быть не менее 4 символов")
-        }
-
-        val existingUser = userRepository.findByUsername(usernameTrimmed)
-        if (existingUser != null) {
-            return AuthResponse(success = false, error = "Имя пользователя уже занято")
+        if (validationError != null) {
+            return AuthResponse(success = false, error = validationError)
         }
 
         val passwordHash = PasswordHasher.hash(request.password)
         val userId = userRepository.createUser(usernameTrimmed, passwordHash, UserRole.USER)
-
         val token = JwtProvider.generateToken(userId, usernameTrimmed, UserRole.USER)
         session.updateState(
-            AuthState.Authorized(
-                userId = UserId(userId),
-                username = usernameTrimmed,
-                role = UserRole.USER
-            )
+            AuthState.Authorized(userId = UserId(userId), username = usernameTrimmed, role = UserRole.USER)
         )
         return AuthResponse(
             success = true,
@@ -94,18 +88,10 @@ class AuthRpcServiceImpl(
     }
 
     override suspend fun authenticate(token: String): AuthResponse? {
-        val payload = JwtProvider.verifyToken(token) ?: return null
+        val payload = JwtProvider.verifyToken(token)
+        val user = payload?.let { userRepository.findById(it.userId) } ?: return null
 
-        // Проверяем, существует ли пользователь в БД
-        val user = userRepository.findById(payload.userId) ?: return null
-
-        session.updateState(
-            AuthState.Authorized(
-                userId = user.id,
-                username = user.username,
-                role = user.role
-            )
-        )
+        session.updateState(AuthState.Authorized(userId = user.id, username = user.username, role = user.role))
         return AuthResponse(
             success = true,
             token = token,
@@ -118,7 +104,7 @@ class AuthRpcServiceImpl(
     override suspend fun getOAuthUrl(service: String): String {
         val authState = session.state.value
         if (authState !is AuthState.Authorized) {
-            throw Exception("Пользователь не авторизован")
+            throw SecurityException("Пользователь не авторизован")
         }
         val provider = oauthProviders.find { it.serviceName.equals(service, ignoreCase = true) }
             ?: throw IllegalArgumentException("Неподдерживаемый сервис: $service")
@@ -128,10 +114,9 @@ class AuthRpcServiceImpl(
     override suspend fun exchangeOAuthCode(service: String, code: String): Boolean {
         val authState = session.state.value
         if (authState !is AuthState.Authorized) {
-            throw Exception("Пользователь не авторизован")
+            throw SecurityException("Пользователь не авторизован")
         }
         val userId = authState.userId.value
-
         val provider = oauthProviders.find { it.serviceName.equals(service, ignoreCase = true) }
             ?: throw IllegalArgumentException("Неподдерживаемый сервис: $service")
 
@@ -147,9 +132,7 @@ class AuthRpcServiceImpl(
 
     override suspend fun getIntegrationsStatus(): List<IntegrationStatus> {
         val authState = session.state.value
-        if (authState !is AuthState.Authorized) {
-            return emptyList()
-        }
+        if (authState !is AuthState.Authorized) return emptyList()
         val userId = authState.userId.value
 
         return oauthProviders.map { provider ->

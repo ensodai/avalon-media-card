@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
-import org.ensodai.avalonmediacard.contract.model.EntityType
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.AvalonPlugin
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
@@ -15,14 +15,29 @@ import org.ensodai.avalonmediacard.plugins.torrserver.data.network.TorrServerApi
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.SearchRepositoryImpl
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.SettingsRepositoryImpl
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.TorrServerRepositoryImpl
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.*
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.OpenTorrentInspectorCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.RemapTorrentFileCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ResetMappingCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveJackettSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveProwlarrSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveTorrServerSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SelectEpisodeCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestJackettConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestProwlarrConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestTorrServerConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrServerRepository
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleOpenTorrentInspectorCommandUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleRemapTorrentFileCommandUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleUploadCustomTorrentCommandUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.ResolveInspectorStreamUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.ResolveRemappedStreamUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.search.SearchTorrentsUseCase
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.*
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveJackettSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveProwlarrSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveTorrServerSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestJackettConnectionUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestProwlarrConnectionUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestTorrServerConnectionUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.GetMappedStreamsUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.InspectAndMapTorrentUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.PrepareStreamUseCase
@@ -73,25 +88,34 @@ class TorrServerPlugin : AvalonPlugin {
     override fun onInitialize(context: PluginContext) {
         logger = context.logger
 
-        // 1. Core Data & Domain
         val torrServerApi = TorrServerApiClient(context, context.httpClient, logger)
         val torrServerRepository = TorrServerRepositoryImpl(torrServerApi)
-        val searchRepository = SearchRepositoryImpl(context)
-        val settingsRepository = SettingsRepositoryImpl(context)
-        val validationStore = ValidationStateStoreImpl()
-
-        val searchUseCase = SearchTorrentsUseCase(context, searchRepository)
         val mappedStreamsUseCase = GetMappedStreamsUseCase(context, torrServerRepository)
         val inspectUseCase = InspectAndMapTorrentUseCase(context, torrServerRepository)
-        val remapUseCase = RemapTorrentUseCase(context)
+
+        registerStreamHandlers(context, torrServerRepository, mappedStreamsUseCase, inspectUseCase)
+        TorrServerScreenRegistry.register(
+            context = context,
+            pluginId = id,
+            playbackPresenter = PlaybackScreenPresenter(id, context),
+            settingsPresenter = IntegrationsScreenPresenter(id, context)
+        )
+        registerActions(context, torrServerRepository, mappedStreamsUseCase, inspectUseCase)
+
+        logger.info("Плагин TorrServer & Jackett успешно инициализирован! \uD83C\uDF45")
+    }
+
+    private fun registerStreamHandlers(
+        context: PluginContext,
+        torrServerRepository: TorrServerRepository,
+        mappedStreamsUseCase: GetMappedStreamsUseCase,
+        inspectUseCase: InspectAndMapTorrentUseCase
+    ) {
+        val searchUseCase = SearchTorrentsUseCase(context, SearchRepositoryImpl(context))
         val prepareStreamUseCase = PrepareStreamUseCase(context, torrServerRepository)
 
-        // 2. Streams Registration
         context.streams.onMedia { key, season, episode, userId ->
-            flow {
-                val streams = searchUseCase.execute(key, season, episode, userId)
-                streams.forEach { emit(it) }
-            }
+            flow { searchUseCase.execute(key, season, episode, userId).forEach { emit(it) } }
         }
         context.streams.onPrepare { stream, userId ->
             prepareStreamUseCase.execute(stream, userId)
@@ -99,33 +123,30 @@ class TorrServerPlugin : AvalonPlugin {
         context.streams.onPlaylist { key, sourceId, userId ->
             var hash = sourceId
             if (sourceId.startsWith("magnet:") || sourceId.startsWith("http")) {
-                val metadata = try { context.catalog.getMediaDetails(key) } catch (e: Exception) { null }
-                val title = metadata?.title ?: ""
-                inspectUseCase.execute(sourceId, title, key.id, key.type, userId)
+                val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }.getOrElse { e ->
+                    logger.warn("TorrServerPlugin: Failed to load metadata for ${key.id}: ${e.message}")
+                    null
+                }
+                inspectUseCase.execute(sourceId, metadata?.title.orEmpty(), key.id, key.type, userId)
                 val binding = if (userId != null) context.userMediaBindings.getActiveBinding(userId, key.id) else null
                 hash = binding?.sourceId ?: sourceId
             }
             mappedStreamsUseCase.execute(key, boundHash = hash, userId = userId)
         }
+    }
 
+    private fun registerActions(
+        context: PluginContext,
+        torrServerRepository: TorrServerRepository,
+        mappedStreamsUseCase: GetMappedStreamsUseCase,
+        inspectUseCase: InspectAndMapTorrentUseCase
+    ) {
+        val settingsRepository = SettingsRepositoryImpl(context)
+        val validationStore = ValidationStateStoreImpl()
+        val remapUseCase = RemapTorrentUseCase(context)
+        val resolveInspectorStream = ResolveInspectorStreamUseCase(context, mappedStreamsUseCase)
+        val resolveRemappedStream = ResolveRemappedStreamUseCase(context, mappedStreamsUseCase)
 
-        // 3. Presentation Layer: Presenters
-        val playbackPresenter = PlaybackScreenPresenter(id, context)
-        val settingsPresenter = IntegrationsScreenPresenter(id, context)
-
-        // 4. UI Declaration
-        TorrServerScreenRegistry.register(
-            context = context,
-            pluginId = id,
-            playbackPresenter = playbackPresenter,
-            settingsPresenter = settingsPresenter
-        )
-
-        // 5. Actions Layer: UseCases
-        val resolveInspectorStreamUseCase = ResolveInspectorStreamUseCase(context, mappedStreamsUseCase)
-        val resolveRemappedStreamUseCase = ResolveRemappedStreamUseCase(context, mappedStreamsUseCase)
-
-        // 6. Action Bindings Registration
         TorrServerActionRegistry.register(
             context = context,
             testProwlarr = TestProwlarrConnectionUseCase(context, context.httpClient, validationStore),
@@ -134,11 +155,12 @@ class TorrServerPlugin : AvalonPlugin {
             saveTorrServerSettings = SaveTorrServerSettingsUseCase(context, settingsRepository),
             saveProwlarrSettings = SaveProwlarrSettingsUseCase(context, settingsRepository),
             saveJackettSettings = SaveJackettSettingsUseCase(context, settingsRepository),
-            handleOpenTorrentInspector = HandleOpenTorrentInspectorCommandUseCase(inspectUseCase, resolveInspectorStreamUseCase),
-            handleRemapTorrentFile = HandleRemapTorrentFileCommandUseCase(remapUseCase, resolveRemappedStreamUseCase),
-            handleUploadCustomTorrent = HandleUploadCustomTorrentCommandUseCase(inspectUseCase, resolveInspectorStreamUseCase)
+            handleOpenTorrentInspector = HandleOpenTorrentInspectorCommandUseCase(
+                inspectUseCase,
+                resolveInspectorStream
+            ),
+            handleRemapTorrentFile = HandleRemapTorrentFileCommandUseCase(remapUseCase, resolveRemappedStream),
+            handleUploadCustomTorrent = HandleUploadCustomTorrentCommandUseCase(inspectUseCase, resolveInspectorStream)
         )
-
-        logger.info("Плагин TorrServer & Jackett успешно инициализирован! \uD83C\uDF45")
     }
 }

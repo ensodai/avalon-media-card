@@ -1,0 +1,175 @@
+package org.ensodai.avalonmediacard.core.player
+
+import com.sun.jna.Platform
+import com.sun.jna.Pointer
+import java.io.File
+import java.io.IOException
+import java.net.JarURLConnection
+
+internal object DesktopMpvResources {
+
+    private const val MPV_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+    fun applyDefaultOptions(mpv: MpvNative, handle: Pointer): File {
+        cacheAndDemuxerOptions(mpv, handle)
+        videoAudioAndSubtitleOptions(mpv, handle)
+        val mpvConfigDir = extractMpvResourcesIfNeeded()
+        if (mpvConfigDir.exists()) {
+            mpv.mpv_set_option_string(handle, "config-dir", mpvConfigDir.absolutePath)
+            val inputConfFile = File(mpvConfigDir, "input.conf")
+            if (inputConfFile.exists()) {
+                println("[MPV] Using input-conf: ${inputConfFile.absolutePath}")
+                mpv.mpv_set_option_string(handle, "input-conf", inputConfFile.absolutePath)
+            }
+            mpv.mpv_set_option_string(handle, "load-scripts", "yes")
+        }
+        return mpvConfigDir
+    }
+
+    private fun cacheAndDemuxerOptions(mpv: MpvNative, handle: Pointer) {
+        listOf(
+            "cache" to "yes",
+            "cache-secs" to "300.0",
+            "demuxer-max-bytes" to "536870912",
+            "demuxer-max-back-bytes" to "268435456",
+            "demuxer-seekable-cache" to "yes",
+            "demuxer-readahead-secs" to "30.0",
+            "stream-buffer-size" to "8388608",
+            "demuxer-mkv-subtitle-preroll" to "no",
+            "demuxer-mkv-subtitle-preroll-secs" to "0.0",
+            "demuxer-lavf-buffersize" to "4194304",
+            "demuxer-lavf-probesize" to "32768000",
+            "demuxer-lavf-analyzeduration" to "5.0",
+            "demuxer-lavf-linearize-timestamps" to "no",
+            "demuxer-mkv-probe-start-time" to "no",
+            "demuxer-lavf-o" to
+                "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
+                "reconnect_on_network_error=1,reconnect_on_http_error=4xx,5xx," +
+                "seekable=1,tcp_nodelay=1",
+            "vd-lavc-o" to "err_detect=ignore_err",
+            "ad-lavc-o" to "err_detect=ignore_err",
+            "hr-seek" to "no",
+            "hr-seek-framedrop" to "yes"
+        ).forEach { (k, v) -> mpv.mpv_set_option_string(handle, k, v) }
+    }
+
+    private fun videoAudioAndSubtitleOptions(mpv: MpvNative, handle: Pointer) {
+        listOf(
+            "hwdec" to "auto-copy-safe",
+            "hwdec-software-fallback" to "1",
+            "hwdec-extra-frames" to "8",
+            "vd-lavc-threads" to "0",
+            "vd-lavc-dr" to "yes",
+            "sws-scaler" to "fast-bilinear",
+            "sws-fast" to "yes",
+            "sws-allow-zimg" to "yes",
+            "vo" to "libmpv",
+            "video-sync" to "audio",
+            "framedrop" to "vo",
+            "autosync" to "30",
+            "audio-client-name" to "AvalonMediaCard",
+            "ao" to "pulse,pipewire,alsa,wasapi,auto",
+            "audio-stream-silence" to "yes",
+            "audio-buffer" to "0.5",
+            "audio-resample-async" to "1",
+            "audio-pitch-correction" to "yes",
+            "sub-font-provider" to "auto",
+            "embeddedfonts" to "yes",
+            "sub-ass-shaper" to "simple",
+            "sub-ass-scale-with-window" to "yes",
+            "user-agent" to MPV_USER_AGENT,
+            "network-timeout" to "30",
+            "keep-open" to "yes",
+            "idle" to "yes",
+            "ytdl" to "no",
+            "terminal" to "no"
+        ).forEach { (k, v) -> mpv.mpv_set_option_string(handle, k, v) }
+    }
+
+    private fun extractMpvResourcesIfNeeded(): File {
+        val userHome = System.getProperty("user.home")
+        val baseDir = if (Platform.isWindows()) {
+            val appData = System.getenv("APPDATA") ?: "$userHome/AppData/Roaming"
+            File(appData, "AvalonMediaCard/mpv")
+        } else {
+            File(userHome, ".config/avalon-media-card/mpv")
+        }
+
+        try {
+            if (!baseDir.exists()) baseDir.mkdirs()
+            copyResourceTree("mpv", baseDir)
+            patchInputConfPaths(baseDir)
+        } catch (e: IOException) {
+            println("[MPV] Error extracting mpv resources: ${e.message}")
+        }
+        return baseDir
+    }
+
+    private fun patchInputConfPaths(baseDir: File) {
+        val inputConfFile = File(baseDir, "input.conf")
+        val mvtoolsFile = File(baseDir, "vapoursynth/mvtools.vpy")
+        if (!inputConfFile.exists() || !mvtoolsFile.exists()) return
+        val absoluteMvtools = mvtoolsFile.absolutePath.replace('\\', '/')
+        val text = inputConfFile.readText()
+        if (text.contains("~~/vapoursynth/mvtools.vpy") ||
+            text.contains("~~config/vapoursynth/mvtools.vpy")
+        ) {
+            val patched = text
+                .replace("~~/vapoursynth/mvtools.vpy", absoluteMvtools)
+                .replace("~~config/vapoursynth/mvtools.vpy", absoluteMvtools)
+            inputConfFile.writeText(patched)
+            println("[MPV] Updated input.conf with absolute VapourSynth path: $absoluteMvtools")
+        }
+    }
+
+    private fun copyResourceTree(resourcePath: String, targetDir: File) {
+        val url = DesktopMpvPlaybackController::class.java.classLoader
+            .getResource(resourcePath) ?: return
+        when (url.protocol) {
+            "file" -> copyFileDirectory(url, targetDir)
+            "jar" -> copyJarEntries(url, resourcePath, targetDir)
+        }
+    }
+
+    private fun copyFileDirectory(url: java.net.URL, targetDir: File) {
+        try {
+            val srcDir = File(url.toURI())
+            if (srcDir.exists()) srcDir.copyRecursively(targetDir, overwrite = false)
+        } catch (e: Exception) {
+            println("[MPV] File copy failed: ${e.message}")
+        }
+    }
+
+    private fun copyJarEntries(url: java.net.URL, resourcePath: String, targetDir: File) {
+        try {
+            val jarConnection = url.openConnection() as? JarURLConnection ?: return
+            val jarFile = jarConnection.jarFile
+            val entries = jarFile.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.name.startsWith(resourcePath) && !entry.isDirectory) {
+                    extractJarEntry(jarFile, entry, resourcePath, targetDir)
+                }
+            }
+        } catch (e: IOException) {
+            println("[MPV] Jar copy failed: ${e.message}")
+        }
+    }
+
+    private fun extractJarEntry(
+        jarFile: java.util.jar.JarFile,
+        entry: java.util.jar.JarEntry,
+        resourcePath: String,
+        targetDir: File
+    ) {
+        val relativePath = entry.name.removePrefix(resourcePath).removePrefix("/")
+        val destFile = File(targetDir, relativePath)
+        if (destFile.exists()) return
+        destFile.parentFile?.mkdirs()
+        jarFile.getInputStream(entry).use { input ->
+            destFile.outputStream().use { output -> input.copyTo(output) }
+        }
+    }
+}

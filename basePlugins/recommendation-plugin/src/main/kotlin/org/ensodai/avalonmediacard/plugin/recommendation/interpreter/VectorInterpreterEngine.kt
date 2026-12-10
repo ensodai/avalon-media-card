@@ -2,67 +2,62 @@ package org.ensodai.avalonmediacard.plugin.recommendation.interpreter
 
 import org.ensodai.avalonmediacard.contract.model.SectionType
 
+private const val DEFAULT_MAX_SHELVES = 15
+
 class VectorInterpreterEngine(
     private val blueprints: List<InterpreterBlueprint>
 ) {
     /**
-     * Основной метод движка. 
-     * Принимает контекст юзера, прогоняет через все шаблоны, отбирает СТРОГО 1 лучший HERO-баннер 
+     * Принимает контекст юзера, прогоняет через все шаблоны, отбирает 1 лучший HERO-баннер
      * и Топ-N лучших уникальных каруселей.
      */
-    fun generateDashboard(context: InterpreterContext, maxShelves: Int = 15): List<SemanticSegment> {
-        val allSegments = mutableListOf<SemanticSegment>()
-
-        // 1. Прогоняем контекст через все шаблоны
-        for (blueprint in blueprints) {
-            val segment = blueprint.evaluate(context)
-            if (segment != null) {
-                allSegments.add(segment)
-            }
-        }
-
-        // 2. Сортируем по relevanceScore
-        allSegments.sortByDescending { it.relevanceScore }
+    fun generateDashboard(context: InterpreterContext, maxShelves: Int = DEFAULT_MAX_SHELVES): List<SemanticSegment> {
+        val sortedSegments = blueprints
+            .mapNotNull { it.evaluate(context) }
+            .sortedByDescending { it.relevanceScore }
 
         val orchestratedSegments = mutableListOf<SemanticSegment>()
+        sortedSegments.firstOrNull { it.visualLayout == SectionType.HERO }?.let { orchestratedSegments.add(it) }
 
-        // 3. СТРОГО 1 HERO-баннер (победитель с максимальным релевантным скором)
-        val bestHero = allSegments.firstOrNull { it.visualLayout == SectionType.HERO }
-        if (bestHero != null) {
-            orchestratedSegments.add(bestHero)
-        }
-
-        // 4. Оркестрация остальных (не-HERO) каруселей с дедупликацией фокуса
-        val nonHeroSegments = allSegments.filter { it.visualLayout != SectionType.HERO }
-        val usedGenres = mutableSetOf<String>()
-        val usedCast = mutableSetOf<String>()
-        val usedCrew = mutableSetOf<String>()
-
-        for (segment in nonHeroSegments) {
-            val genreParam = segment.queryParams["with_genres"]
-            val castParam = segment.queryParams["with_cast"]
-            val crewParam = segment.queryParams["with_crew"]
-
-            // Проверяем, не выводили ли мы уже полку с таким же главным фокусом
-            var isDuplicate = false
-            if (genreParam != null && usedGenres.contains(genreParam)) isDuplicate = true
-            if (castParam != null && usedCast.contains(castParam)) isDuplicate = true
-            if (crewParam != null && usedCrew.contains(crewParam)) isDuplicate = true
-
-            // Если релевантность абсолютная (>= 1.0), пропускаем без дубликат-фильтра
-            if (segment.relevanceScore >= 1.0) isDuplicate = false
-
-            if (!isDuplicate) {
-                orchestratedSegments.add(segment)
-                if (genreParam != null) usedGenres.add(genreParam)
-                if (castParam != null) usedCast.add(castParam)
-                if (crewParam != null) usedCrew.add(crewParam)
-            }
-
-            if (orchestratedSegments.size >= maxShelves) break
-        }
-
+        orchestrateNonHeroSegments(
+            nonHeroSegments = sortedSegments.filter { it.visualLayout != SectionType.HERO },
+            target = orchestratedSegments,
+            maxShelves = maxShelves
+        )
         return orchestratedSegments
     }
 }
 
+private fun orchestrateNonHeroSegments(
+    nonHeroSegments: List<SemanticSegment>,
+    target: MutableList<SemanticSegment>,
+    maxShelves: Int
+) {
+    val usedGenres = mutableSetOf<String>()
+    val usedCast = mutableSetOf<String>()
+    val usedCrew = mutableSetOf<String>()
+
+    for (segment in nonHeroSegments) {
+        if (target.size >= maxShelves) break
+        if (segment.relevanceScore >= 1.0 || !hasFocusConflict(segment, usedGenres, usedCast, usedCrew)) {
+            target.add(segment)
+            segment.queryParams["with_genres"]?.let(usedGenres::add)
+            segment.queryParams["with_cast"]?.let(usedCast::add)
+            segment.queryParams["with_crew"]?.let(usedCrew::add)
+        }
+    }
+}
+
+private fun hasFocusConflict(
+    segment: SemanticSegment,
+    usedGenres: Set<String>,
+    usedCast: Set<String>,
+    usedCrew: Set<String>
+): Boolean {
+    val genreParam = segment.queryParams["with_genres"]
+    val castParam = segment.queryParams["with_cast"]
+    val crewParam = segment.queryParams["with_crew"]
+    return (genreParam != null && genreParam in usedGenres) ||
+        (castParam != null && castParam in usedCast) ||
+        (crewParam != null && crewParam in usedCrew)
+}

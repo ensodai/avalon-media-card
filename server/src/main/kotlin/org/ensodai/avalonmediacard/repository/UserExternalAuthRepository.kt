@@ -12,7 +12,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-
+import org.slf4j.LoggerFactory
 
 data class UserExternalAuth(
     val id: Uuid,
@@ -29,6 +29,8 @@ data class UserExternalAuth(
 @Single
 class UserExternalAuthRepository {
 
+    private val logger = LoggerFactory.getLogger(UserExternalAuthRepository::class.java)
+
     suspend fun saveToken(
         userId: Uuid,
         service: IntegrationService,
@@ -37,14 +39,9 @@ class UserExternalAuthRepository {
         expiresIn: Long?
     ): Boolean = dbQuery {
         try {
-            val exists = UserExternalAuthTable.selectAll()
-                .where { (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service) }
-                .any()
-
-            if (exists) {
-                UserExternalAuthTable.update({
-                    (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
-                }) {
+            val condition = (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
+            if (UserExternalAuthTable.selectAll().where { condition }.any()) {
+                UserExternalAuthTable.update({ condition }) {
                     it[UserExternalAuthTable.accessToken] = accessToken
                     it[UserExternalAuthTable.refreshToken] = refreshToken
                     it[UserExternalAuthTable.expiresIn] = expiresIn
@@ -61,7 +58,7 @@ class UserExternalAuthRepository {
             }
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Failed to save external auth token for service={}: {}", service, e.message, e)
             false
         }
     }
@@ -87,12 +84,11 @@ class UserExternalAuthRepository {
 
     suspend fun deleteToken(userId: Uuid, service: IntegrationService): Boolean = dbQuery {
         try {
-            val deleted = UserExternalAuthTable.deleteWhere {
+            UserExternalAuthTable.deleteWhere {
                 (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
-            }
-            deleted > 0
+            } > 0
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Failed to delete external auth token for service={}: {}", service, e.message, e)
             false
         }
     }
@@ -124,7 +120,7 @@ class UserExternalAuthRepository {
             }
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Failed to update external auth settings for service={}: {}", service, e.message, e)
             false
         }
     }

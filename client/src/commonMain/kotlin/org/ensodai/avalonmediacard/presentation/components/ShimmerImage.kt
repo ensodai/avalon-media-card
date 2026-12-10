@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,12 +25,20 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import coil3.compose.SubcomposeAsyncImageScope
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.core.player.StreamUrlResolver
+import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.koin.compose.koinInject
 
+private const val IMAGE_TRANSITION_MS = 400
+private const val ERROR_ICON_SIZE_DP = 32
+
+@Suppress("LongParameterList")
 @Composable
 fun ShimmerImage(
     model: Any?,
@@ -46,9 +52,8 @@ fun ShimmerImage(
     errorIconTint: Color? = null,
     errorBackground: Color? = null
 ) {
-    val tokenStorage = org.koin.compose.koinInject<org.ensodai.avalonmediacard.data.TokenStorage>()
+    val tokenStorage = koinInject<TokenStorage>()
     val serverUrlState by tokenStorage.serverUrl.collectAsState()
-
     val actualErrorTint = errorIconTint ?: AvalonTheme.colors.textMuted
     val actualErrorBg = errorBackground ?: AvalonTheme.colors.bgElevated
 
@@ -59,62 +64,89 @@ fun ShimmerImage(
                 .clip(shape)
                 .shimmerPlaceholder(isLoading = true, shape = shape)
         )
+        return
+    }
+
+    val resolvedModel = remember(model, serverUrlState) {
+        resolveImageModel(model, serverUrlState)
+    }
+    ShimmerAsyncImageBody(
+        resolvedModel = resolvedModel,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = contentScale,
+        alignment = alignment,
+        shape = shape,
+        errorIcon = errorIcon,
+        errorIconTint = actualErrorTint,
+        errorBackground = actualErrorBg
+    )
+}
+
+private fun resolveImageModel(model: Any?, serverUrlState: String?): Any? =
+    if (model is String && model.startsWith("/")) {
+        val base = serverUrlState?.takeIf { it.isNotBlank() } ?: platformServerUrl
+        StreamUrlResolver.resolveAbsoluteUrl(model, base)
     } else {
-        val resolvedModel = remember(model, serverUrlState) {
-            if (model is String && model.startsWith("/")) {
-                val base = serverUrlState?.takeIf { it.isNotBlank() } ?: platformServerUrl
-                StreamUrlResolver.resolveAbsoluteUrl(model, base)
-            } else {
-                model
-            }
+        model
+    }
+
+@Suppress("LongParameterList")
+@Composable
+private fun ShimmerAsyncImageBody(
+    resolvedModel: Any?,
+    contentDescription: String?,
+    modifier: Modifier,
+    contentScale: ContentScale,
+    alignment: Alignment,
+    shape: Shape,
+    errorIcon: ImageVector,
+    errorIconTint: Color,
+    errorBackground: Color
+) {
+    SubcomposeAsyncImage(
+        model = resolvedModel,
+        contentDescription = contentDescription,
+        modifier = modifier.clip(shape),
+        contentScale = contentScale,
+        alignment = alignment
+    ) {
+        val state by painter.state.collectAsState()
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                fadeIn(tween(IMAGE_TRANSITION_MS)).togetherWith(fadeOut(tween(IMAGE_TRANSITION_MS)))
+            },
+            label = "ImageLoadTransition"
+        ) { targetState ->
+            ShimmerAsyncImageStateContent(targetState, shape, errorIcon, errorIconTint, errorBackground)
         }
-        SubcomposeAsyncImage(
-            model = resolvedModel,
-            contentDescription = contentDescription,
-            modifier = modifier.clip(shape),
-            contentScale = contentScale,
-            alignment = alignment
+    }
+}
+
+@Composable
+private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
+    targetState: AsyncImagePainter.State,
+    shape: Shape,
+    errorIcon: ImageVector,
+    errorIconTint: Color,
+    errorBackground: Color
+) {
+    when (targetState) {
+        is AsyncImagePainter.State.Loading -> Box(
+            modifier = Modifier.fillMaxSize().shimmerPlaceholder(isLoading = true, shape = shape)
+        )
+        is AsyncImagePainter.State.Error -> Box(
+            modifier = Modifier.fillMaxSize().background(errorBackground),
+            contentAlignment = Alignment.Center
         ) {
-            val state by painter.state.collectAsState()
-            AnimatedContent(
-                targetState = state,
-                transitionSpec = {
-                    fadeIn(tween(400)).togetherWith(
-                        fadeOut(tween(400))
-                    )
-                },
-                label = "ImageLoadTransition"
-            ) { targetState ->
-                when (targetState) {
-                    is AsyncImagePainter.State.Loading -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .shimmerPlaceholder(isLoading = true, shape = shape)
-                        )
-                    }
-
-                    is AsyncImagePainter.State.Error -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(actualErrorBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvalonIcon(
-                                imageVector = errorIcon,
-                                contentDescription = null,
-                                tint = actualErrorTint,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                    }
-
-                    else -> {
-                        SubcomposeAsyncImageContent()
-                    }
-                }
-            }
+            AvalonIcon(
+                imageVector = errorIcon,
+                contentDescription = null,
+                tint = errorIconTint,
+                modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp)
+            )
         }
+        else -> SubcomposeAsyncImageContent()
     }
 }

@@ -7,14 +7,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
@@ -22,15 +17,24 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
+import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserEpisodeNotificationRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserEpisodeRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
+import org.ensodai.avalonmediacard.feature.library.infrastructure.getOrCreateMediaId
+import org.ensodai.avalonmediacard.feature.library.infrastructure.saveMovieNotification
+import org.ensodai.avalonmediacard.feature.library.infrastructure.saveNotification
 import org.ensodai.avalonmediacard.repository.UserRepository
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
+private const val INITIAL_SYNC_DELAY_MS = 10_000L
+private const val SYNC_INTERVAL_HOURS = 3
+private const val LOOKBACK_DAYS = 30
+private const val PLANNED_CUTOFF_DAYS = 3
+private const val LATEST_SEASONS_TO_CHECK = 2
 
 @Single
 class EpisodeNotificationSyncWorker(
@@ -49,7 +53,7 @@ class EpisodeNotificationSyncWorker(
         if (job != null) return
         logger.info("Starting EpisodeNotificationSyncWorker loop...")
         job = supervisor.launchWorker("EpisodeNotificationSyncWorker", appDispatchers.pluginIo) {
-            delay(10_000.milliseconds)
+            delay(INITIAL_SYNC_DELAY_MS.milliseconds)
             while (isActive) {
                 try {
                     syncAllUsers()
@@ -58,7 +62,7 @@ class EpisodeNotificationSyncWorker(
                 } catch (e: Exception) {
                     logger.error("Error in EpisodeNotificationSyncWorker loop", e)
                 }
-                delay(3.hours)
+                delay(SYNC_INTERVAL_HOURS.hours)
             }
         }
     }
@@ -72,109 +76,134 @@ class EpisodeNotificationSyncWorker(
         try {
             val userMovies = userMovieRepository.getUserMovies(userId)
             val allShows = userMovies.filter {
-                (it.status == MediaStatus.WATCHING || it.status == MediaStatus.PLANNED) && it.mediaType == MediaType.TV
+                (it.status == MediaStatus.WATCHING || it.status == MediaStatus.PLANNED) &&
+                    it.mediaType == MediaType.TV
             }
             val plannedMovies = userMovies.filter {
                 it.status == MediaStatus.PLANNED && it.mediaType == MediaType.MOVIE
             }
-
             if (allShows.isEmpty() && plannedMovies.isEmpty()) return
 
             val now = Clock.System.now()
             val todayStr = now.toString().substringBefore("T")
-            val thirtyDaysAgo = now - 30.days
-            val thirtyDaysAgoStr = thirtyDaysAgo.toString().substringBefore("T")
+            val thirtyDaysAgoStr = (now - LOOKBACK_DAYS.days).toString().substringBefore("T")
 
-            // 1. Обработка сериалов (WATCHING и PLANNED)
-            for (movie in allShows) {
-                val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, movie.mediaId)
-                val catalogId = movie.catalogId.ifEmpty { "tmdb" }
-                val internalMediaId = notificationRepository.getOrCreateMediaId(catalogId, movie.mediaId, "tv")
-
-                val mediaDetails = suspendRunCatching {
-                    catalog.getMediaDetails(mediaKey, requireSeasons = true, requireVideos = false, language = "ru")
-                }.getOrNull() ?: continue
-
-                val userProgressList = userEpisodeRepository.getEpisodesProgress(userId, movie.mediaId, catalogId)
-                val watchedMap = userProgressList.associate { "${it.season}_${it.episode}" to it.isWatched }
-
-                // Для сериалов в статусе "В планах" (PLANNED) не спамим старыми сериями:
-                // Уведомляем только о сериях, выходящих не раньше момента добавления сериала в план
-                val addedAt = if (movie.createdAt != Instant.DISTANT_PAST) movie.createdAt else now
-                val cutoffDateStr = (addedAt - 3.days).toString().substringBefore("T")
-                val minDateStr = if (movie.status == MediaStatus.PLANNED) {
-                    maxOf(thirtyDaysAgoStr, cutoffDateStr)
-                } else {
-                    thirtyDaysAgoStr
-                }
-
-                val seasons = mediaDetails.seasons
-                val latestSeasons = seasons
-                    .filter { it.seasonNumber > 0 }
-                    .sortedByDescending { it.seasonNumber }
-                    .take(2)
-
-                for (seasonSummary in latestSeasons) {
-                    val seasonNumber = seasonSummary.seasonNumber
-                    val episodes = suspendRunCatching {
-                        catalog.getSeasonDetails(mediaKey, seasonNumber, language = "ru")
-                    }.getOrNull() ?: emptyList()
-
-                    for (ep in episodes) {
-                        val airDate = ep.airDate ?: continue
-                        if (airDate < minDateStr || airDate > todayStr) continue
-
-                        val isWatched = watchedMap["${seasonNumber}_${ep.episodeNumber}"] ?: false
-                        if (isWatched) continue
-
-                        notificationRepository.saveNotification(
-                            userId = userId,
-                            mediaId = internalMediaId,
-                            seasonNumber = seasonNumber,
-                            episodeNumber = ep.episodeNumber,
-                            airDate = ep.airDate
-                        )
-                    }
-                }
-            }
-
-            // 2. Обработка фильмов со статусом "В планах" (PLANNED)
-            for (movie in plannedMovies) {
-                val catalogId = movie.catalogId.ifEmpty { "tmdb" }
-                val internalMediaId = notificationRepository.getOrCreateMediaId(catalogId, movie.mediaId, "movie")
-
-                val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, movie.mediaId)
-                val mediaDetails = suspendRunCatching {
-                    catalog.getMediaDetails(mediaKey, requireSeasons = false, requireVideos = false, language = "ru")
-                }.getOrNull() ?: continue
-
-                val releaseDate = mediaDetails.releaseDate?.takeIf { it.isNotBlank() } ?: continue
-
-                // Фильм должен уже выйти к текущему моменту
-                if (releaseDate > todayStr) continue
-
-                // Фильм вышел после момента добавления в "Буду смотреть" (или за 3 дня до отметки)
-                val addedAt = if (movie.createdAt != Instant.DISTANT_PAST) movie.createdAt else now
-                val cutoffDateStr = (addedAt - 3.days).toString().substringBefore("T")
-                if (releaseDate < cutoffDateStr) {
-                    // Старый фильм, добавленный ретроспективно — не шлем уведомление
-                    continue
-                }
-
-                notificationRepository.saveMovieNotification(
-                    userId = userId,
-                    mediaId = internalMediaId,
-                    releaseDate = releaseDate
-                )
-            }
+            syncShowsForUser(userId, allShows, now, todayStr, thirtyDaysAgoStr)
+            syncPlannedMoviesForUser(userId, plannedMovies, now, todayStr)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.error("Failed to sync notifications for user $userId", e)
         }
     }
 
+    private suspend fun syncShowsForUser(
+        userId: Uuid,
+        shows: List<UserMovieItem>,
+        now: Instant,
+        todayStr: String,
+        thirtyDaysAgoStr: String
+    ) {
+        for (show in shows) {
+            val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, show.mediaId)
+            val catalogId = show.catalogId.ifEmpty { "tmdb" }
+            val internalMediaId = notificationRepository.getOrCreateMediaId(catalogId, show.mediaId, "tv")
+            val mediaDetails = suspendRunCatching {
+                catalog.getMediaDetails(mediaKey, requireSeasons = true, requireVideos = false, language = "ru")
+            }.getOrNull() ?: continue
+
+            val watchedMap = userEpisodeRepository.getEpisodesProgress(userId, show.mediaId, catalogId)
+                .associate { "${it.season}_${it.episode}" to it.isWatched }
+            val minDateStr = computeShowMinDate(show, now, thirtyDaysAgoStr)
+            val latestSeasons = mediaDetails.seasons
+                .filter { it.seasonNumber > 0 }
+                .sortedByDescending { it.seasonNumber }
+                .take(LATEST_SEASONS_TO_CHECK)
+
+            for (seasonSummary in latestSeasons) {
+                syncSeasonEpisodes(
+                    userId = userId,
+                    mediaKey = mediaKey,
+                    internalMediaId = internalMediaId,
+                    seasonNumber = seasonSummary.seasonNumber,
+                    minDateStr = minDateStr,
+                    todayStr = todayStr,
+                    watchedMap = watchedMap
+                )
+            }
+        }
+    }
+
+    private fun computeShowMinDate(show: UserMovieItem, now: Instant, thirtyDaysAgoStr: String): String {
+        val addedAt = if (show.createdAt != Instant.DISTANT_PAST) show.createdAt else now
+        val cutoffDateStr = (addedAt - PLANNED_CUTOFF_DAYS.days).toString().substringBefore("T")
+        return if (show.status == MediaStatus.PLANNED) maxOf(thirtyDaysAgoStr, cutoffDateStr) else thirtyDaysAgoStr
+    }
+
+    @Suppress("LongParameterList")
+    private suspend fun syncSeasonEpisodes(
+        userId: Uuid,
+        mediaKey: MediaKey,
+        internalMediaId: Uuid,
+        seasonNumber: Int,
+        minDateStr: String,
+        todayStr: String,
+        watchedMap: Map<String, Boolean>
+    ) {
+        val episodes = suspendRunCatching {
+            catalog.getSeasonDetails(mediaKey, seasonNumber, language = "ru")
+        }.getOrNull().orEmpty()
+
+        for (ep in episodes) {
+            val airDate = ep.airDate ?: continue
+            val isWatched = watchedMap["${seasonNumber}_${ep.episodeNumber}"] == true
+            val inWindow = airDate >= minDateStr && airDate <= todayStr
+            if (inWindow && !isWatched) {
+                notificationRepository.saveNotification(
+                    userId = userId,
+                    mediaId = internalMediaId,
+                    seasonNumber = seasonNumber,
+                    episodeNumber = ep.episodeNumber,
+                    airDate = airDate
+                )
+            }
+        }
+    }
+
+    private suspend fun syncPlannedMoviesForUser(
+        userId: Uuid,
+        plannedMovies: List<UserMovieItem>,
+        now: Instant,
+        todayStr: String
+    ) {
+        for (movie in plannedMovies) {
+            syncSinglePlannedMovie(userId, movie, now, todayStr)
+        }
+    }
+
+    private suspend fun syncSinglePlannedMovie(
+        userId: Uuid,
+        movie: UserMovieItem,
+        now: Instant,
+        todayStr: String
+    ) {
+        val catalogId = movie.catalogId.ifEmpty { "tmdb" }
+        val internalMediaId = notificationRepository.getOrCreateMediaId(catalogId, movie.mediaId, "movie")
+        val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, movie.mediaId)
+        val mediaDetails = suspendRunCatching {
+            catalog.getMediaDetails(mediaKey, requireSeasons = false, requireVideos = false, language = "ru")
+        }.getOrNull() ?: return
+
+        val releaseDate = mediaDetails.releaseDate?.takeIf { it.isNotBlank() } ?: return
+        val addedAt = if (movie.createdAt != Instant.DISTANT_PAST) movie.createdAt else now
+        val cutoffDateStr = (addedAt - PLANNED_CUTOFF_DAYS.days).toString().substringBefore("T")
+        if (releaseDate <= todayStr && releaseDate >= cutoffDateStr) {
+            notificationRepository.saveMovieNotification(userId, internalMediaId, releaseDate)
+        }
+    }
+
     private suspend fun syncAllUsers() {
-        val users = userRepository.getAllUsers()
-        for (user in users) {
+        for (user in userRepository.getAllUsers()) {
             syncUser(user.id.value)
         }
     }

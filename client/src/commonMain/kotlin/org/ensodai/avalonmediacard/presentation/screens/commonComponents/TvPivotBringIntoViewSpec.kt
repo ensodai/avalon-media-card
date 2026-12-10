@@ -9,12 +9,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+
+private const val DEFAULT_PIVOT_FRACTION = 0.35f
+private const val HORIZONTAL_PIVOT_FRACTION = 0.5f
+private const val SAFE_VIEWPORT_FRACTION = 0.75f
 
 @OptIn(ExperimentalFoundationApi::class)
 class TvPivotBringIntoViewSpec(
-    private val pivotFraction: Float = 0.35f
+    private val pivotFraction: Float = DEFAULT_PIVOT_FRACTION
 ) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
@@ -31,31 +41,17 @@ class TvPivotBringIntoViewSpec(
 @Composable
 fun TvFocusManagerProvider(
     isTv: Boolean = LocalDeviceTarget.current.isTv,
-    pivotFraction: Float = 0.35f,
+    pivotFraction: Float = DEFAULT_PIVOT_FRACTION,
     content: @Composable () -> Unit
 ) {
     val deviceTarget = LocalDeviceTarget.current
     val focusManager = LocalFocusManager.current
-
-    // Включаем трансляцию клавиш только для Web и Desktop (где нет нативного Android FocusFinder)
     val shouldDispatchWebKeys = deviceTarget != DeviceTarget.ANDROID_TV && !deviceTarget.isTouch
-
     val keyModifier = if (shouldDispatchWebKeys) {
-        Modifier.onKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown) {
-                val direction = when (event.key) {
-                    Key.DirectionDown -> FocusDirection.Down
-                    Key.DirectionUp -> FocusDirection.Up
-                    Key.DirectionRight -> FocusDirection.Right
-                    Key.DirectionLeft -> FocusDirection.Left
-                    else -> null
-                }
-                if (direction != null) {
-                    focusManager.moveFocus(direction)
-                } else false
-            } else false
-        }
-    } else Modifier
+        Modifier.onKeyEvent { event -> handleDirectionalFocusKey(event, focusManager) }
+    } else {
+        Modifier
+    }
 
     val wrappedContent = @Composable {
         Box(modifier = Modifier.fillMaxSize().then(keyModifier)) {
@@ -73,10 +69,22 @@ fun TvFocusManagerProvider(
     }
 }
 
+private fun handleDirectionalFocusKey(event: KeyEvent, focusManager: FocusManager): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val direction = when (event.key) {
+        Key.DirectionDown -> FocusDirection.Down
+        Key.DirectionUp -> FocusDirection.Up
+        Key.DirectionRight -> FocusDirection.Right
+        Key.DirectionLeft -> FocusDirection.Left
+        else -> null
+    }
+    return direction?.let { focusManager.moveFocus(it) } ?: false
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvHorizontalFocusProvider(
-    pivotFraction: Float = 0.5f,
+    pivotFraction: Float = HORIZONTAL_PIVOT_FRACTION,
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(
@@ -87,8 +95,8 @@ fun TvHorizontalFocusProvider(
 
 @OptIn(ExperimentalFoundationApi::class)
 class TvEdgeGatedBringIntoViewSpec(
-    private val pivotFraction: Float = 0.35f,
-    private val safeViewportFraction: Float = 0.75f
+    private val pivotFraction: Float = DEFAULT_PIVOT_FRACTION,
+    private val safeViewportFraction: Float = SAFE_VIEWPORT_FRACTION
 ) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
@@ -108,8 +116,8 @@ class TvEdgeGatedBringIntoViewSpec(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvEdgeGatedFocusProvider(
-    pivotFraction: Float = 0.35f,
-    safeViewportFraction: Float = 0.75f,
+    pivotFraction: Float = DEFAULT_PIVOT_FRACTION,
+    safeViewportFraction: Float = SAFE_VIEWPORT_FRACTION,
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(

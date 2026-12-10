@@ -1,302 +1,89 @@
 package org.ensodai.avalonmediacard.presentation
 
-
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonDesignSystemTheme
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.navigation3.runtime.NavKey
-import androidx.savedstate.serialization.SavedStateConfiguration
-import avalonmediacard.client.generated.resources.Res
-import avalonmediacard.client.generated.resources.nav_oauth_auth_error
-import avalonmediacard.client.generated.resources.nav_oauth_error
-import avalonmediacard.client.generated.resources.nav_oauth_success
-import kotlinx.coroutines.launch
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.modules.polymorphic
-import kotlinx.serialization.modules.subclass
-import org.ensodai.avalonmediacard.contract.auth.LoginRequest
-import org.ensodai.avalonmediacard.contract.auth.RegisterRequest
-import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
-import org.ensodai.avalonmediacard.contract.logging.AppLogging
-import org.ensodai.avalonmediacard.contract.model.SidebarItem
-import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
-import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
-import org.ensodai.avalonmediacard.contract.rpc.SduiRpcService
-import org.ensodai.avalonmediacard.contract.slot.RefreshIntegrationsCommand
-import org.ensodai.avalonmediacard.core.AppUpdateManager
-import org.ensodai.avalonmediacard.core.clearUrlQueryParameters
 import org.ensodai.avalonmediacard.core.getUrlQueryParameters
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.UiModeOverride
-import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
-import org.ensodai.avalonmediacard.data.rpc.RpcConnectionManager
-import org.ensodai.avalonmediacard.presentation.components.UpdateBannerOverlay
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonDesignSystemTheme
 import org.ensodai.avalonmediacard.presentation.locale.setAppLocale
-import org.ensodai.avalonmediacard.presentation.navigation.ScreenKey
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.DeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.ProvideAdaptiveTvDensity
-import org.ensodai.avalonmediacard.presentation.screens.login.LoginScreen
-import org.ensodai.avalonmediacard.presentation.telemetry.LocalTelemetryTracker
-import org.ensodai.avalonmediacard.presentation.telemetry.TelemetryTracker
-import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
-
-private val logger = AppLogging.logger("App")
 
 @Composable
 fun App() {
-    val sduiRpcService = koinInject<SduiRpcService>()
-    val actionRpcService = koinInject<ActionRpcService>()
     val tokenStorage = koinInject<TokenStorage>()
-    val authRpcService = koinInject<AuthRpcService>()
-    val connectionManager = koinInject<RpcConnectionManager>()
-    val dialogManager = koinInject<DialogManager>()
-    val telemetryTracker = koinInject<TelemetryTracker>()
     val appSettingsStorage = koinInject<AppSettingsStorage>()
-    val appUpdateManager = koinInject<AppUpdateManager>()
-
+    val isLoaded by tokenStorage.isLoaded.collectAsState()
     val tokenState by tokenStorage.token.collectAsState()
     val userRoleState by tokenStorage.userRole.collectAsState()
-    val isLoaded by tokenStorage.isLoaded.collectAsState()
     val currentLanguage by appSettingsStorage.language.collectAsState(initial = "auto")
-    val focusManager = LocalFocusManager.current
-
-    LaunchedEffect(Unit) {
-        val uiMode = getUrlQueryParameters()["ui"]
-        if (uiMode.equals("tv", ignoreCase = true) &&
-            appSettingsStorage.cachedUiModeOverride == UiModeOverride.AUTO
-        ) {
-            appSettingsStorage.saveUiModeOverride(UiModeOverride.TV)
-        }
-    }
-
-    LaunchedEffect(currentLanguage) {
-        setAppLocale(currentLanguage)
-    }
-
     val uiModeOverride by appSettingsStorage.uiModeOverride.collectAsState()
-    val baseTarget = LocalDeviceTarget.current
+    val finalTarget = resolveFinalTarget(uiModeOverride, LocalDeviceTarget.current)
 
-    val finalTarget = when (uiModeOverride) {
-        UiModeOverride.AUTO -> baseTarget
-        UiModeOverride.TV -> if (baseTarget == DeviceTarget.ANDROID_MOBILE || baseTarget == DeviceTarget.ANDROID_TV) DeviceTarget.ANDROID_TV else DeviceTarget.TV_WEB
-        UiModeOverride.PC -> DeviceTarget.DESKTOP_WEB
-    }
+    LaunchedEffect(Unit) { applyInitialTvMode(appSettingsStorage) }
+    LaunchedEffect(currentLanguage) { setAppLocale(currentLanguage) }
 
     key(currentLanguage) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    drawRect(
-                        color = Color.Transparent,
-                        size = this.size,
-                        blendMode = BlendMode.Clear
-                    )
-                }
-        ) {
-            AvalonDesignSystemTheme(isTv = finalTarget.isTv) {
-                val scope = rememberCoroutineScope()
-                var sidebarItems by remember { mutableStateOf<List<SidebarItem>>(emptyList()) }
-                var isSidebarLoaded by remember { mutableStateOf(false) }
-                var selectedItem by remember { mutableStateOf<SidebarItem?>(null) }
-                var previousItem by remember { mutableStateOf<SidebarItem?>(null) }
-                val tabBackStacks = remember { mutableStateMapOf<String, List<ScreenKey>>() }
-                var uploadStatus by remember { mutableStateOf("") }
-
-                if (!isLoaded) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonCircularProgressIndicator(color = Color.White)
-                    }
-                    return@AvalonDesignSystemTheme
-                }
-
-                if (tokenState == null) {
-                    LoginScreen(
-                        initialServerUrl = tokenStorage.cachedServerUrl
-                            ?: org.ensodai.avalonmediacard.data.platformServerUrl,
-                        onLoginSuccess = { authResponse ->
-                            val token = authResponse.token
-                            if (!token.isNullOrBlank()) {
-                                scope.launch {
-                                    tokenStorage.saveToken(
-                                        token = token,
-                                        role = authResponse.role,
-                                        userId = authResponse.userId,
-                                        username = authResponse.username
-                                    )
-                                }
-                            }
-                        },
-                        onLoginClick = { username, password, url ->
-                            suspendRunCatching {
-                                tokenStorage.saveServerUrl(url)
-                                connectionManager.clearConnection()
-                                val response = authRpcService.login(LoginRequest(username, password))
-                                if (response.success && !response.token.isNullOrBlank()) {
-                                    response
-                                } else {
-                                    throw IllegalStateException(response.error ?: "Login failed")
-                                }
-                            }
-                        },
-                        onRegisterClick = { username, password, url ->
-                            suspendRunCatching {
-                                tokenStorage.saveServerUrl(url)
-                                connectionManager.clearConnection()
-                                val response = authRpcService.register(RegisterRequest(username, password))
-                                if (response.success && !response.token.isNullOrBlank()) {
-                                    response
-                                } else {
-                                    throw IllegalStateException(response.error ?: "Registration failed")
-                                }
-                            }
-                        }
-                    )
-                    return@AvalonDesignSystemTheme
-                }
-
-                val manifestRepository = koinInject<GlobalManifestRepository>()
-                val isManifestLoaded by manifestRepository.isLoaded.collectAsState()
-
-                LaunchedEffect(tokenState) {
-                    connectionManager.clearConnection()
-                    if (tokenState != null) {
-                        launch {
-                            try {
-                                manifestRepository.refreshManifest()
-                            } catch (e: Exception) {
-                                if (e is kotlinx.coroutines.CancellationException) throw e
-                                e.printStackTrace()
-                            }
-                        }
-                        launch {
-                            try {
-                                sduiRpcService.streamSidebar().collect { components ->
-                                    logger.d { "[CLIENT_SIDEBAR_LOG] streamSidebar collected ${components.size} items: ${components.map { it.title ?: it.itemId }}" }
-                                    val items = components
-                                    sidebarItems = items
-                                    isSidebarLoaded = true
-                                    val currentSelected = selectedItem
-                                    if (currentSelected == null) {
-                                        selectedItem = items.firstOrNull()
-                                    } else {
-                                        val matching = items.firstOrNull { it.itemId == currentSelected.itemId }
-                                        if (matching != null) {
-                                            selectedItem = matching
-                                        } else {
-                                            selectedItem = items.firstOrNull()
-                                        }
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                if (e is kotlinx.coroutines.CancellationException) throw e
-                                e.printStackTrace()
-                            }
-                        }
-
-                        // Перехват OAuth параметров из URL
-                        launch {
-                            val params = getUrlQueryParameters()
-                            val code = params["code"]
-                            val state = params["state"]
-                            if (!code.isNullOrBlank() && !state.isNullOrBlank()) {
-                                try {
-                                    val success = authRpcService.exchangeOAuthCode(service = state, code = code)
-                                    if (success) {
-                                        uploadStatus = getString(
-                                            Res.string.nav_oauth_success,
-                                            state.replaceFirstChar { it.uppercase() })
-                                        try {
-                                            actionRpcService.handleAction(RefreshIntegrationsCommand(service = state))
-                                        } catch (e: Exception) {
-                                            if (e is kotlinx.coroutines.CancellationException) throw e
-                                            e.printStackTrace()
-                                        }
-                                    } else {
-                                        uploadStatus = getString(Res.string.nav_oauth_error, state)
-                                    }
-                                } catch (e: Exception) {
-                                    if (e is kotlinx.coroutines.CancellationException) throw e
-                                    uploadStatus = getString(Res.string.nav_oauth_auth_error, e.message ?: "")
-                                } finally {
-                                    clearUrlQueryParameters()
-                                }
-                            }
-                        }
-                    } else {
-                        sidebarItems = emptyList()
-                        selectedItem = null
-                        previousItem = null
-                        isSidebarLoaded = false
-                        tabBackStacks.clear()
-                        uploadStatus = ""
-                        manifestRepository.clear()
-                    }
-                }
-
-                if (!isManifestLoaded || !isSidebarLoaded) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonCircularProgressIndicator(color = Color.White)
-                    }
-                    return@AvalonDesignSystemTheme
-                }
-
-                val configuration = remember {
-                    SavedStateConfiguration {
-                        serializersModule = SerializersModule {
-                            polymorphic(NavKey::class) {
-                                subclass(ScreenKey::class)
-                            }
-                        }
-                    }
-                }
-
-                ProvideAdaptiveTvDensity(isTv = finalTarget.isTv) {
-                    CompositionLocalProvider(
-                        LocalTelemetryTracker provides telemetryTracker,
-                        LocalDeviceTarget provides finalTarget
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            MainAppContent(
-                                sidebarItems = sidebarItems,
-                                tokenStorage = tokenStorage,
-                                sduiRpcService = sduiRpcService,
-                                actionRpcService = actionRpcService,
-                                dialogManager = dialogManager,
-                                configuration = configuration,
-                                uploadStatus = uploadStatus,
-                                onUploadStatusChange = { uploadStatus = it },
-                                userRole = userRoleState,
-                                scope = scope
-                            )
-                            UpdateBannerOverlay(updateManager = appUpdateManager)
-                        }
-                    }
-                }
-            }
+        AppRootSurface(isTv = finalTarget.isTv) {
+            AppSessionContent(
+                isLoaded = isLoaded,
+                tokenState = tokenState,
+                userRoleState = userRoleState,
+                finalTarget = finalTarget,
+                tokenStorage = tokenStorage
+            )
         }
+    }
+}
+
+private suspend fun applyInitialTvMode(appSettingsStorage: AppSettingsStorage) {
+    val uiMode = getUrlQueryParameters()["ui"]
+    if (uiMode.equals("tv", ignoreCase = true) &&
+        appSettingsStorage.cachedUiModeOverride == UiModeOverride.AUTO
+    ) {
+        appSettingsStorage.saveUiModeOverride(UiModeOverride.TV)
+    }
+}
+
+private fun resolveFinalTarget(
+    uiModeOverride: UiModeOverride,
+    baseTarget: DeviceTarget
+): DeviceTarget = when (uiModeOverride) {
+    UiModeOverride.AUTO -> baseTarget
+    UiModeOverride.TV ->
+        if (baseTarget == DeviceTarget.ANDROID_MOBILE || baseTarget == DeviceTarget.ANDROID_TV) {
+            DeviceTarget.ANDROID_TV
+        } else {
+            DeviceTarget.TV_WEB
+        }
+    UiModeOverride.PC -> DeviceTarget.DESKTOP_WEB
+}
+
+@Composable
+private fun AppRootSurface(isTv: Boolean, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind {
+                drawRect(
+                    color = Color.Transparent,
+                    size = this.size,
+                    blendMode = BlendMode.Clear
+                )
+            }
+    ) {
+        AvalonDesignSystemTheme(isTv = isTv, content = content)
     }
 }

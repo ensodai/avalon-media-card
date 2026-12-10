@@ -33,22 +33,19 @@ object GenreTranslationLayer {
      * Например: "10765|10759" для MOVIE превратится в "878|28".
      */
     fun translateToTarget(genreStr: String, targetType: EntityType): String {
-        if (genreStr.isBlank()) return genreStr
-
         val delimiter = when {
             genreStr.contains("|") -> "|"
             genreStr.contains(",") -> ","
             else -> null
         }
-
-        if (delimiter == null) {
-            return translateSingle(genreStr.trim(), targetType)
+        return when {
+            genreStr.isBlank() -> genreStr
+            delimiter == null -> translateSingle(genreStr.trim(), targetType)
+            else -> genreStr.split(delimiter)
+                .map { translateSingle(it.trim(), targetType) }
+                .distinct()
+                .joinToString(delimiter)
         }
-
-        return genreStr.split(delimiter)
-            .map { translateSingle(it.trim(), targetType) }
-            .distinct()
-            .joinToString(delimiter)
     }
 
     fun translate(genreId: String, from: EntityType, to: EntityType): String {

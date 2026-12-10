@@ -1,9 +1,12 @@
 package org.ensodai.avalonmediacard.plugins.anilibria.data.network
 
-import io.ktor.client.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
 import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.anilibria.data.network.dto.AniLibriaReleaseDetailsDto

@@ -1,21 +1,55 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.*
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Eye
+import com.composables.icons.lucide.Folder
+import com.composables.icons.lucide.Heart
+import com.composables.icons.lucide.House
+import com.composables.icons.lucide.List
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+
+private const val ROW_PADDING_V_DP = 12
+private const val ROW_PADDING_H_DP = 16
+private const val ICON_SIZE_DP = 20
+private const val ICON_SPACING_DP = 12
+private const val TITLE_FONT_SP = 16
+
+private val sidebarViewIconMap: Map<String, ImageVector> = mapOf(
+    "home" to Lucide.House,
+    "folder" to Lucide.Folder,
+    "list" to Lucide.List,
+    "plus" to Lucide.Plus,
+    "arrow-left" to Lucide.ArrowLeft,
+    "settings" to Lucide.Settings,
+    "heart" to Lucide.Heart,
+    "eye" to Lucide.Eye,
+    "star" to Lucide.Star,
+    "user" to Lucide.User
+)
 
 @Composable
 fun SidebarItemView(
@@ -29,34 +63,22 @@ fun SidebarItemView(
             .clickable {
                 component.screen?.let { onAction(ActionNavigate(it)) }
             }
-            .padding(vertical = 12.dp, horizontal = 16.dp),
+            .padding(vertical = ROW_PADDING_V_DP.dp, horizontal = ROW_PADDING_H_DP.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val icon = when (component.iconName) {
-            "home" -> Lucide.House
-            "folder" -> Lucide.Folder
-            "list" -> Lucide.List
-            "plus" -> Lucide.Plus
-            "arrow-left" -> Lucide.ArrowLeft
-            "settings" -> Lucide.Settings
-            "heart" -> Lucide.Heart
-            "eye" -> Lucide.Eye
-            "star" -> Lucide.Star
-            "user" -> Lucide.User
-            else -> null
-        }
+        val icon = component.iconName?.let { sidebarViewIconMap[it] }
         if (icon != null) {
             AvalonIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(ICON_SIZE_DP.dp),
                 tint = AvalonTheme.colors.textSecondary
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(ICON_SPACING_DP.dp))
         }
         AvalonText(
             text = getLocalizedSidebarTitle(component),
-            fontSize = 16.sp,
+            fontSize = TITLE_FONT_SP.sp,
             fontWeight = FontWeight.Normal,
             color = AvalonTheme.colors.textSecondary
         )

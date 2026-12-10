@@ -6,7 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_sources_select
+import avalonmediacard.client.generated.resources.player_btn_select_other_source
+import avalonmediacard.client.generated.resources.watch_party_step_setup
+import avalonmediacard.client.generated.resources.watch_party_title
 import com.composables.icons.lucide.HardDrive
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
@@ -30,9 +34,7 @@ class MediaDetailsSettingsDrawerScreen(
 
     @Composable
     override fun Content(navigator: TvDrawerNavigator) {
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             if (onOpenWatchParty != null) {
                 item(key = "watch_party") {
                     AvalonTvDrawerItem(
@@ -46,7 +48,6 @@ class MediaDetailsSettingsDrawerScreen(
                     )
                 }
             }
-
             if (onRequestOtherSource != null) {
                 item(key = "other_source") {
                     AvalonTvDrawerItem(

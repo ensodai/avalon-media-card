@@ -22,11 +22,12 @@ class ResolveInspectorStreamUseCase(
         val key = MediaKey(MediaProvider.Tmdb, mediaType ?: EntityType.TV, mediaId)
         val boundHash = context.userMediaBindings.getBinding(userId, key.id, "torrserver")
         val mappedStreams = if (boundHash != null) mappedStreamsUseCase.execute(key, boundHash, userId) else emptyList()
-
-        if (mappedStreams.isEmpty()) return null
-
-        val targetPair = resolveTargetStream(mappedStreams) ?: (mappedStreams.firstOrNull() to null)
-        val targetStream = targetPair.first ?: return null
+        val targetPair = if (mappedStreams.isNotEmpty()) {
+            resolveTargetStream(mappedStreams) ?: (mappedStreams.firstOrNull() to null)
+        } else {
+            null
+        }
+        val targetStream = targetPair?.first ?: return null
         val preparedStream = context.streams.prepareStream(targetStream, userId) ?: targetStream
 
         return ActionResult.ExecuteAction(

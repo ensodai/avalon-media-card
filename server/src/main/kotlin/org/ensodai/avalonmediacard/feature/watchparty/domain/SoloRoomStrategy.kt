@@ -48,7 +48,12 @@ class SoloRoomStrategy : RoomBehaviorStrategy {
         userId: Uuid,
         command: RoomPlaybackCommand
     ): Boolean {
-        logger.debug("[SoloRoomStrategy] Received command {} from user {} in solo room {}", command, userId, session.roomId)
+        logger.debug(
+            "[SoloRoomStrategy] Received command {} from user {} in solo room {}",
+            command,
+            userId,
+            session.roomId
+        )
         return true
     }
 

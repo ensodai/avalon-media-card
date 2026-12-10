@@ -73,16 +73,28 @@ fun WebTvSeasonsSection(
     modifier: Modifier = Modifier
 ) {
     if (state == null) return
-    if (state.hasError && state.error != null) {
-        SlotErrorCard(message = state.error, retryAction = state.retryAction, onAction = onAction, modifier = modifier)
-        return
+    when {
+        state.hasError && state.error != null -> {
+            SlotErrorCard(
+                message = state.error,
+                retryAction = state.retryAction,
+                onAction = onAction,
+                modifier = modifier
+            )
+        }
+        else -> {
+            val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
+            val isLoading = state.isLoading || state.isInitialLoading
+            if (component.seasons.isNotEmpty() || isLoading) {
+                WebTvSeasonsSectionContent(
+                    component = component,
+                    isLoading = isLoading,
+                    onAction = onAction,
+                    modifier = modifier
+                )
+            }
+        }
     }
-
-    val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
-    val isLoading = state.isLoading || state.isInitialLoading
-    if (component.seasons.isEmpty() && !isLoading) return
-
-    WebTvSeasonsSectionContent(component = component, isLoading = isLoading, onAction = onAction, modifier = modifier)
 }
 
 @Composable

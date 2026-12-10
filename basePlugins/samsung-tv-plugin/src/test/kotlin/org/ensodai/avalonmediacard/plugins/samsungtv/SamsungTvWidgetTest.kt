@@ -1,6 +1,5 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv
 
-import org.ensodai.avalonmediacard.plugins.samsungtv.SamsungTvPaths
 import java.io.File
 import java.util.zip.ZipInputStream
 import kotlin.test.Test
@@ -8,6 +7,10 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SamsungPreviewBuilder
+import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SamsungPreviewItem
+import org.ensodai.avalonmediacard.plugins.samsungtv.domain.TizenWidgetManifest
+import org.ensodai.avalonmediacard.plugins.samsungtv.domain.TizenWidgetPackager
 
 class TizenWidgetManifestTest {
     @Test

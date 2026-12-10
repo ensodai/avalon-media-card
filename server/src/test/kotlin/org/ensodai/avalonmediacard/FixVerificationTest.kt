@@ -22,7 +22,8 @@ class FixVerificationTest {
 
     @Test
     fun fixA_base64_decoder_compatibility() {
-        val originalUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
+        val originalUrl = "http://127.0.0.1:8090/stream/video.mkv" +
+            "?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
 
         // Так кодирует buildStreamUrl
         val encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(originalUrl.toByteArray())

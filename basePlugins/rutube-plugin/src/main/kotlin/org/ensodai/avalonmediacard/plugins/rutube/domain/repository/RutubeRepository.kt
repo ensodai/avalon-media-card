@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.plugins.rutube.domain.repository
 
-import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeMappedEpisode
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamInfo
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem
 
@@ -19,7 +18,12 @@ interface RutubeRepository {
      * @param limit Maximum results limit (default 50).
      * @return List of matching [RutubeVideoItem] results.
      */
-    suspend fun searchVideos(query: String, duration: String? = null, limit: Int = 50, page: Int = 1): List<RutubeVideoItem>
+    suspend fun searchVideos(
+        query: String,
+        duration: String? = null,
+        limit: Int = 50,
+        page: Int = 1
+    ): List<RutubeVideoItem>
 
     /**
      * Fetches all video uploads from a specific author / channel (Person API).

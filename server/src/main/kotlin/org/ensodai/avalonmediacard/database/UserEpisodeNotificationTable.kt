@@ -7,7 +7,8 @@ import org.jetbrains.exposed.v1.core.ReferenceOption
 object UserEpisodeNotificationTable : BaseUuidTable("user_episode_notifications") {
     val userId = uuid("user_id").references(UserTable.id, onDelete = ReferenceOption.CASCADE)
     val mediaId = reference("media_id", MediaTable, onDelete = ReferenceOption.CASCADE)
-    val notificationType = enumerationByName("notification_type", 30, NotificationType::class).default(NotificationType.EPISODE_RELEASE)
+    val notificationType = enumerationByName("notification_type", 30, NotificationType::class)
+        .default(NotificationType.EPISODE_RELEASE)
     val targetKey = varchar("target_key", 50)
     val seasonNumber = integer("season_number").nullable()
     val episodeNumber = integer("episode_number").nullable()

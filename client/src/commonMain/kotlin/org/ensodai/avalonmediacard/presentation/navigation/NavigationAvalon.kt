@@ -4,7 +4,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.ui.navigation.Navigation
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 
-
+@Suppress("TooManyFunctions") // 1:1 implementation of external Navigation contract
 class NavigationAvalon(
     private val navController: AvalonNavController<ScreenKey>
 ) : Navigation {

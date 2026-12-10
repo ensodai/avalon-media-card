@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
@@ -64,20 +66,14 @@ class CustomListsSelectionScreen(
         val createTemplate = button.createListActionTemplate
         val createTitle = stringResource(Res.string.details_custom_list_creation)
 
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
-            items(
-                items = lists,
-                key = { it.id }
-            ) { list ->
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(items = lists, key = { it.id }) { list ->
                 AvalonTvDrawerItem(
                     title = list.name.ifBlank { "Список без названия" },
                     isSelected = list.isAdded,
                     onClick = { onAction(list.toggleAction) }
                 )
             }
-
             if (createTemplate != null) {
                 item(key = "create_new_list_button") {
                     AvalonTvDrawerItem(
@@ -117,7 +113,6 @@ class CreateCustomListDrawerScreen(
     override fun Content(navigator: TvDrawerNavigator) {
         var listNameTv by remember { mutableStateOf("") }
         val keyboardController = LocalSoftwareKeyboardController.current
-
         val submitNewListTv = {
             val trimmed = listNameTv.trim()
             if (trimmed.isNotBlank()) {
@@ -125,63 +120,89 @@ class CreateCustomListDrawerScreen(
                 navigator.pop()
             }
         }
+        LaunchedEffect(Unit) { keyboardController?.show() }
 
-        LaunchedEffect(Unit) {
-            keyboardController?.show()
+        CreateCustomListBody(
+            listName = listNameTv,
+            onListNameChange = { listNameTv = it },
+            focusRequester = initialFocusRequester,
+            keyboardController = keyboardController,
+            navigator = navigator,
+            onSubmit = submitNewListTv
+        )
+    }
+}
+
+@Composable
+private fun CreateCustomListBody(
+    listName: String,
+    onListNameChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    keyboardController: SoftwareKeyboardController?,
+    navigator: TvDrawerNavigator,
+    onSubmit: () -> Unit
+) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        item(key = "back_button") {
+            AvalonTvDrawerItem(
+                title = stringResource(Res.string.player_btn_back),
+                icon = Lucide.ArrowLeft,
+                onClick = { navigator.pop() }
+            )
         }
-
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
-            item(key = "back_button") {
+        item(key = "list_name_input") {
+            AvalonTextField(
+                value = listName,
+                onValueChange = onListNameChange,
+                focusRequester = focusRequester,
+                initialFocus = true,
+                placeholder = stringResource(Res.string.details_custom_list_name_placeholder),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .onPreviewKeyEvent { event ->
+                        handleCreateListKeyEvent(event, listName, keyboardController, navigator, onSubmit)
+                    }
+            )
+        }
+        if (listName.trim().isNotBlank()) {
+            item(key = "submit_button") {
                 AvalonTvDrawerItem(
-                    title = stringResource(Res.string.player_btn_back),
-                    icon = Lucide.ArrowLeft,
-                    onClick = { navigator.pop() }
+                    title = stringResource(Res.string.details_custom_list_create),
+                    icon = Lucide.Check,
+                    onClick = onSubmit
                 )
-            }
-
-            item(key = "list_name_input") {
-                AvalonTextField(
-                    value = listNameTv,
-                    onValueChange = { listNameTv = it },
-                    focusRequester = initialFocusRequester,
-                    initialFocus = true,
-                    placeholder = stringResource(Res.string.details_custom_list_name_placeholder),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submitNewListTv() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .onPreviewKeyEvent { event ->
-                            if ((event.key == Key.Escape || event.key == Key.Back) && event.type == KeyEventType.KeyDown) {
-                                navigator.pop()
-                                true
-                            } else if ((event.key == Key.DirectionCenter || event.key == Key.Enter) && event.type == KeyEventType.KeyDown) {
-                                if (listNameTv.trim().isNotBlank()) {
-                                    submitNewListTv()
-                                    true
-                                } else {
-                                    keyboardController?.show()
-                                    false
-                                }
-                            } else {
-                                false
-                            }
-                        }
-                )
-            }
-
-            if (listNameTv.trim().isNotBlank()) {
-                item(key = "submit_button") {
-                    AvalonTvDrawerItem(
-                        title = stringResource(Res.string.details_custom_list_create),
-                        icon = Lucide.Check,
-                        onClick = { submitNewListTv() }
-                    )
-                }
             }
         }
+    }
+}
+
+private fun handleCreateListKeyEvent(
+    event: KeyEvent,
+    listName: String,
+    keyboardController: SoftwareKeyboardController?,
+    navigator: TvDrawerNavigator,
+    onSubmit: () -> Unit
+): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val isBack = event.key == Key.Escape || event.key == Key.Back
+    val isConfirm = event.key == Key.DirectionCenter || event.key == Key.Enter
+    return when {
+        isBack -> {
+            navigator.pop()
+            true
+        }
+        isConfirm && listName.trim().isNotBlank() -> {
+            onSubmit()
+            true
+        }
+        isConfirm -> {
+            keyboardController?.show()
+            false
+        }
+        else -> false
     }
 }

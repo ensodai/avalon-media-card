@@ -11,6 +11,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -59,6 +61,16 @@ private const val CUSTOM_LIST_PREFIX = "custom_list_"
 private const val CUSTOM_LIST_GROUP = 2
 private const val EXPAND_ANIMATION_MS = 200
 private const val FADE_ANIMATION_MS = 150
+private const val EXPANDED_WIDTH_DP = 248
+private const val COLLAPSED_WIDTH_DP = 64
+private const val ITEM_SPACING_DP = 4
+private const val PROFILE_BOTTOM_SPACER_DP = 8
+private const val SIDEBAR_PADDING_H_DP = 8
+private const val SIDEBAR_PADDING_V_DP = 12
+private const val DIVIDER_PADDING_H_DP = 4
+private const val DIVIDER_PADDING_V_DP = 6
+private const val STATUS_FONT_SP = 12
+private const val STATUS_PADDING_H_DP = 12
 
 private data class PartitionedSidebarItems(
     val mainItems: List<SidebarItem>,
@@ -78,6 +90,7 @@ private fun partitionSidebarItems(sidebarItems: List<SidebarItem>): PartitionedS
     )
 }
 
+@Suppress("LongParameterList", "UnusedParameter")
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Sidebar(
@@ -96,28 +109,22 @@ fun Sidebar(
     userRole: UserRole? = null,
     onExpandedChange: (Boolean) -> Unit = {},
 ) {
-    var isProfileMenuExpanded by remember { mutableStateOf(false) }
-    var isListsExpanded by remember { mutableStateOf(false) }
-    val selectedItemFocusRequester = remember { FocusRequester() }
     val partitioned = remember(sidebarItems) { partitionSidebarItems(sidebarItems) }
-
-    LaunchedEffect(selectedItem?.itemId, partitioned.customLists) {
-        if (partitioned.customLists.any { it.itemId == selectedItem?.itemId }) isListsExpanded = true
-    }
-
     val isTv = LocalDeviceTarget.current.isTv
     var hasFocus by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
     val isExpanded = isHovered || (hasFocus && isSidebarFocusHighlightEnabled(isTv))
-    LaunchedEffect(isExpanded) { onExpandedChange(isExpanded) }
-
-    val width by animateDpAsState(targetValue = if (isExpanded) 248.dp else 64.dp, label = "sidebarWidth")
-    val contentAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "contentAlpha")
+    val width by animateDpAsState(
+        targetValue = if (isExpanded) EXPANDED_WIDTH_DP.dp else COLLAPSED_WIDTH_DP.dp,
+        label = "sidebarWidth"
+    )
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0f,
+        label = "contentAlpha"
+    )
     val focusManager = LocalFocusManager.current
-    val contentFocusRequester = LocalContentFocusRequester.current
 
-    AvalonBackHandler(enabled = isExpanded) {
-        if (!focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
+    SidebarExpansionEffects(isExpanded = isExpanded, onExpandedChange = onExpandedChange) {
         isHovered = false
     }
 
@@ -125,44 +132,76 @@ fun Sidebar(
         modifier = modifier.width(width),
         onFocusChange = { focused ->
             hasFocus = focused
-            val stateLabel = if (focused) "GOT FOCUS" else "LOST FOCUS"
-            logger.d { "[FOCUS_DEBUG] Sidebar $stateLabel!" }
+            logger.d { "[FOCUS_DEBUG] Sidebar ${if (focused) "GOT FOCUS" else "LOST FOCUS"}!" }
         },
         onHoverChange = { isHovered = it }
     ) {
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(selectedItemFocusRequester),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            item {
-                SidebarProfileSection(
-                    isExpanded = isExpanded,
-                    isFocusable = isExpanded || selectedItem == null,
-                    isMenuExpanded = isProfileMenuExpanded,
-                    onMenuExpandedChange = { isProfileMenuExpanded = it },
-                    userRole = userRole,
-                    focusManager = focusManager,
-                    onSettingsClick = onSettingsClick,
-                    onIntegrationsClick = onIntegrationsClick,
-                    onAdminClick = onAdminClick,
-                    onUploadFinished = onUploadFinished,
-                    onLogout = onLogout
-                )
-            }
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-            sidebarNavigationSections(
-                partitioned = partitioned,
-                selectedItem = selectedItem,
-                isExpanded = isExpanded,
-                isListsExpanded = isListsExpanded,
-                selectedItemFocusRequester = selectedItemFocusRequester,
-                onToggleLists = { isListsExpanded = !isListsExpanded },
-                onSelected = onSelected
+        SidebarBodyContent(
+            partitioned, selectedItem, isExpanded, uploadStatus, contentAlpha, userRole, focusManager,
+            onSelected, onSettingsClick, onIntegrationsClick, onAdminClick, onUploadFinished, onLogout
+        )
+    }
+}
+
+@Composable
+private fun SidebarExpansionEffects(
+    isExpanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onCollapseHover: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val contentFocusRequester = LocalContentFocusRequester.current
+    LaunchedEffect(isExpanded) { onExpandedChange(isExpanded) }
+    AvalonBackHandler(enabled = isExpanded) {
+        if (!focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
+        onCollapseHover()
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun ColumnScope.SidebarBodyContent(
+    partitioned: PartitionedSidebarItems,
+    selectedItem: SidebarItem?,
+    isExpanded: Boolean,
+    uploadStatus: String,
+    contentAlpha: Float,
+    userRole: UserRole?,
+    focusManager: FocusManager,
+    onSelected: (SidebarItem) -> Unit,
+    onSettingsClick: (() -> Unit)?,
+    onIntegrationsClick: (() -> Unit)?,
+    onAdminClick: (() -> Unit)?,
+    onUploadFinished: (success: Boolean, message: String) -> Unit,
+    onLogout: (() -> Unit)?
+) {
+    var isProfileMenuExpanded by remember { mutableStateOf(false) }
+    var isListsExpanded by remember { mutableStateOf(false) }
+    val selectedItemFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(selectedItem?.itemId, partitioned.customLists) {
+        if (partitioned.customLists.any { it.itemId == selectedItem?.itemId }) isListsExpanded = true
+    }
+
+    LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(selectedItemFocusRequester),
+        verticalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp)
+    ) {
+        item {
+            SidebarProfileSection(
+                isExpanded, isFocusable = isExpanded || selectedItem == null, isProfileMenuExpanded,
+                onMenuExpandedChange = { isProfileMenuExpanded = it }, userRole, focusManager,
+                onSettingsClick, onIntegrationsClick, onAdminClick, onUploadFinished, onLogout
             )
         }
-        if (uploadStatus.isNotEmpty()) {
-            SidebarUploadStatusBanner(uploadStatus = uploadStatus, contentAlpha = contentAlpha)
-        }
+        item { Spacer(modifier = Modifier.height(PROFILE_BOTTOM_SPACER_DP.dp)) }
+        sidebarNavigationSections(
+            partitioned, selectedItem, isExpanded, isListsExpanded, selectedItemFocusRequester,
+            onToggleLists = { isListsExpanded = !isListsExpanded }, onSelected = onSelected
+        )
+    }
+    if (uploadStatus.isNotEmpty()) {
+        SidebarUploadStatusBanner(uploadStatus = uploadStatus, contentAlpha = contentAlpha)
     }
 }
 
@@ -171,7 +210,7 @@ private fun SidebarSurfaceColumn(
     modifier: Modifier,
     onFocusChange: (Boolean) -> Unit,
     onHoverChange: (Boolean) -> Unit,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val outlineColor = AvalonTheme.colors.borderSubtle
     Column(
@@ -198,11 +237,12 @@ private fun SidebarSurfaceColumn(
                     strokeWidth = strokeWidth
                 )
             }
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = SIDEBAR_PADDING_H_DP.dp, vertical = SIDEBAR_PADDING_V_DP.dp),
         content = content
     )
 }
 
+@Suppress("LongParameterList")
 private fun LazyListScope.sidebarNavigationSections(
     partitioned: PartitionedSidebarItems,
     selectedItem: SidebarItem?,
@@ -213,44 +253,34 @@ private fun LazyListScope.sidebarNavigationSections(
     onSelected: (SidebarItem) -> Unit
 ) {
     sidebarItemsGroup(
-        itemsList = partitioned.mainItems,
-        selectedItem = selectedItem,
-        isMainGroup = true,
-        isExpanded = isExpanded,
-        selectedItemFocusRequester = selectedItemFocusRequester,
-        onSelected = onSelected
+        partitioned.mainItems, selectedItem, isMainGroup = true, isExpanded, selectedItemFocusRequester, onSelected
     )
-
     if (partitioned.primaryCollections.isNotEmpty() || partitioned.customLists.isNotEmpty()) {
-        item { AvalonDivider(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), AvalonTheme.colors.borderSubtle) }
+        item {
+            AvalonDivider(
+                Modifier.padding(horizontal = DIVIDER_PADDING_H_DP.dp, vertical = DIVIDER_PADDING_V_DP.dp),
+                AvalonTheme.colors.borderSubtle
+            )
+        }
     }
-
     sidebarItemsGroup(
-        partitioned.primaryCollections,
-        selectedItem,
-        isMainGroup = false,
-        isExpanded,
-        selectedItemFocusRequester,
-        onSelected
+        partitioned.primaryCollections, selectedItem, isMainGroup = false, isExpanded,
+        selectedItemFocusRequester, onSelected
     )
-
     if (partitioned.customLists.isNotEmpty()) {
         item {
             SidebarCustomListsToggle(isListsExpanded, partitioned.customLists.size, isExpanded, onClick = onToggleLists)
         }
         item {
             CustomListsDrawer(
-                visible = isListsExpanded,
-                customLists = partitioned.customLists,
-                selectedItem = selectedItem,
-                isExpanded = isExpanded,
-                selectedItemFocusRequester = selectedItemFocusRequester,
-                onSelected = onSelected
+                isListsExpanded, partitioned.customLists, selectedItem, isExpanded,
+                selectedItemFocusRequester, onSelected
             )
         }
     }
 }
 
+@Suppress("LongParameterList")
 private fun LazyListScope.sidebarItemsGroup(
     itemsList: List<SidebarItem>,
     selectedItem: SidebarItem?,
@@ -288,7 +318,7 @@ private fun CustomListsDrawer(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp)
         ) {
             customLists.forEach { item ->
                 val isSelected = selectedItem?.itemId == item.itemId
@@ -313,12 +343,12 @@ private fun SidebarUploadStatusBanner(
     val isError = uploadStatus.contains("Error", ignoreCase = true) ||
         uploadStatus.contains("Ошибка", ignoreCase = true)
     Column {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(PROFILE_BOTTOM_SPACER_DP.dp))
         AvalonText(
             text = uploadStatus,
-            fontSize = 12.sp,
+            fontSize = STATUS_FONT_SP.sp,
             color = if (isError) AvalonTheme.colors.statusDanger else AvalonTheme.colors.accentPrimary,
-            modifier = Modifier.padding(horizontal = 12.dp).alpha(contentAlpha),
+            modifier = Modifier.padding(horizontal = STATUS_PADDING_H_DP.dp).alpha(contentAlpha),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

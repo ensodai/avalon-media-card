@@ -2,9 +2,23 @@ package org.ensodai.avalonmediacard.plugins.torrserver.presentation
 
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.*
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.*
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.*
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.OpenTorrentInspectorCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.RemapTorrentFileCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveJackettSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveProwlarrSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveTorrServerSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestJackettConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestProwlarrConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestTorrServerConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleOpenTorrentInspectorCommandUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleRemapTorrentFileCommandUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleUploadCustomTorrentCommandUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveJackettSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveProwlarrSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.SaveTorrServerSettingsUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestJackettConnectionUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestProwlarrConnectionUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.settings.TestTorrServerConnectionUseCase
 
 object TorrServerActionRegistry {
     fun register(

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -31,7 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.stats_genres_count_fmt
+import avalonmediacard.client.generated.resources.stats_genres_total_fmt
+import avalonmediacard.client.generated.resources.stats_library_list_title_fmt
 import org.ensodai.avalonmediacard.contract.common.Iso3166CountryCode
 import org.ensodai.avalonmediacard.contract.model.CountryStatDto
 import org.ensodai.avalonmediacard.contract.model.UserMediaFilter
@@ -47,6 +51,27 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 private const val DEFAULT_VISIBLE_COUNTRIES = 6
+private const val MIN_BAR_FRACTION = 0.05f
+private const val DIMMED_BAR_ALPHA = 0.50f
+private const val CARD_TITLE = "География просмотров"
+
+private data class CountryRowVisualState(
+    val name: String,
+    val count: Int,
+    val percentage: Float,
+    val fraction: Float,
+    val isLeader: Boolean,
+    val isHovered: Boolean,
+    val isAnyHovered: Boolean
+)
+
+private data class CountryRowColors(
+    val name: Color,
+    val count: Color,
+    val percent: Color,
+    val track: Color,
+    val bar: Color
+)
 
 /**
  * Карточка географии просмотров (Tufte Monochrome интерактивный рейтинг стран с переходом к списку).
@@ -56,133 +81,153 @@ fun CountryGeographyCard(
     countries: List<CountryStatDto>,
     modifier: Modifier = Modifier
 ) {
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-    val navigation = LocalNavigation.current
-    val cardTitle = "География просмотров"
-
     var expanded by remember { mutableStateOf(false) }
     var hoveredCountryCode by remember { mutableStateOf<Iso3166CountryCode?>(null) }
-
     val hasMore = countries.size > DEFAULT_VISIBLE_COUNTRIES
     val visibleCountries = if (expanded) countries else countries.take(DEFAULT_VISIBLE_COUNTRIES)
-    val maxPercentage = countries.firstOrNull()?.percentage?.coerceAtLeast(1f) ?: 1f
     val totalHits = countries.sumOf { it.watchedCount }
 
-    AvalonBentoCard(
-        modifier = modifier,
-        contentPadding = 0.dp
-    ) {
+    AvalonBentoCard(modifier = modifier, contentPadding = 0.dp) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 24.dp)
                 .animateContentSize()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvalonText(
-                    text = cardTitle,
-                    style = AvalonTheme.typography.bentoTitle,
-                    color = colors.textSecondary
-                )
-
-                if (totalHits > 0) {
-                    AvalonText(
-                        text = stringResource(Res.string.stats_genres_total_fmt, totalHits),
-                        style = AvalonTheme.typography.labelSmall.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textSecondary
-                    )
-                }
-            }
-
+            CountryGeographyHeader(totalHits = totalHits)
             Spacer(modifier = Modifier.height(16.dp))
-
-            if (visibleCountries.isEmpty()) {
-                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
-                    AvalonText(
-                        text = "Нет данных о странах производства",
-                        style = AvalonTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    visibleCountries.forEachIndexed { index, country ->
-                        val isLeader = index == 0
-                        val isHovered = hoveredCountryCode == country.countryCode
-                        val isAnyHovered = hoveredCountryCode != null
-                        val countryName = rememberResolvedCountryName(country.countryCode.value)
-                        val screenTitle = stringResource(
-                            Res.string.stats_library_list_title_fmt,
-                            cardTitle,
-                            countryName
-                        )
-
-                        CountryRow(
-                            name = countryName,
-                            count = country.watchedCount,
-                            percentage = country.percentage,
-                            fraction = (country.percentage / maxPercentage).coerceIn(0.05f, 1f),
-                            isLeader = isLeader,
-                            isHovered = isHovered,
-                            isAnyHovered = isAnyHovered,
-                            countryCode = country.countryCode,
-                            hoveredCountryCode = hoveredCountryCode,
-                            onHoverChange = { code -> hoveredCountryCode = code },
-                            onClick = {
-                                navigation.navigateTo(
-                                    Screen.UserMediaList(
-                                        filter = UserMediaFilter.ByCountry(country.countryCode),
-                                        title = screenTitle
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-
-                if (hasMore) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    AvalonText(
-                        text = if (expanded) "Свернуть" else "Показать все (${countries.size})",
-                        style = AvalonTheme.typography.uiLabel,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .padding(horizontal = 24.dp)
-                            .clip(shapes.micro)
-                            .clickable { expanded = !expanded }
-                            .padding(vertical = 4.dp)
-                    )
-                }
-            }
+            CountryGeographyBody(
+                countries = countries,
+                visibleCountries = visibleCountries,
+                hasMore = hasMore,
+                expanded = expanded,
+                hoveredCountryCode = hoveredCountryCode,
+                onHoverChange = { hoveredCountryCode = it },
+                onToggleExpand = { expanded = !expanded }
+            )
         }
     }
 }
 
 @Composable
+private fun CountryGeographyHeader(totalHits: Int) {
+    val colors = AvalonTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonText(
+            text = CARD_TITLE,
+            style = AvalonTheme.typography.bentoTitle,
+            color = colors.textSecondary
+        )
+        if (totalHits > 0) {
+            AvalonText(
+                text = stringResource(Res.string.stats_genres_total_fmt, totalHits),
+                style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Medium,
+                color = colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CountryGeographyBody(
+    countries: List<CountryStatDto>,
+    visibleCountries: List<CountryStatDto>,
+    hasMore: Boolean,
+    expanded: Boolean,
+    hoveredCountryCode: Iso3166CountryCode?,
+    onHoverChange: (Iso3166CountryCode?) -> Unit,
+    onToggleExpand: () -> Unit
+) {
+    if (visibleCountries.isEmpty()) {
+        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+            AvalonText(
+                text = "Нет данных о странах производства",
+                style = AvalonTheme.typography.bodyMedium,
+                color = AvalonTheme.colors.textSecondary
+            )
+        }
+        return
+    }
+    val maxPercentage = countries.firstOrNull()?.percentage?.coerceAtLeast(1f) ?: 1f
+    CountryGeographyList(
+        visibleCountries = visibleCountries,
+        maxPercentage = maxPercentage,
+        hoveredCountryCode = hoveredCountryCode,
+        onHoverChange = onHoverChange
+    )
+    if (hasMore) {
+        CountryExpandToggle(expanded = expanded, totalCount = countries.size, onToggleExpand = onToggleExpand)
+    }
+}
+
+@Composable
+private fun CountryGeographyList(
+    visibleCountries: List<CountryStatDto>,
+    maxPercentage: Float,
+    hoveredCountryCode: Iso3166CountryCode?,
+    onHoverChange: (Iso3166CountryCode?) -> Unit
+) {
+    val navigation = LocalNavigation.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        visibleCountries.forEachIndexed { index, country ->
+            val countryName = rememberResolvedCountryName(country.countryCode.value)
+            val screenTitle = stringResource(Res.string.stats_library_list_title_fmt, CARD_TITLE, countryName)
+            val rowState = CountryRowVisualState(
+                name = countryName,
+                count = country.watchedCount,
+                percentage = country.percentage,
+                fraction = (country.percentage / maxPercentage).coerceIn(MIN_BAR_FRACTION, 1f),
+                isLeader = index == 0,
+                isHovered = hoveredCountryCode == country.countryCode,
+                isAnyHovered = hoveredCountryCode != null
+            )
+            CountryRow(
+                visualState = rowState,
+                countryCode = country.countryCode,
+                hoveredCountryCode = hoveredCountryCode,
+                onHoverChange = onHoverChange,
+                onClick = {
+                    val filter = UserMediaFilter.ByCountry(country.countryCode)
+                    navigation.navigateTo(Screen.UserMediaList(filter = filter, title = screenTitle))
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CountryExpandToggle(
+    expanded: Boolean,
+    totalCount: Int,
+    onToggleExpand: () -> Unit
+) {
+    Spacer(modifier = Modifier.height(8.dp))
+    AvalonText(
+        text = if (expanded) "Свернуть" else "Показать все ($totalCount)",
+        style = AvalonTheme.typography.uiLabel,
+        fontWeight = FontWeight.Medium,
+        color = AvalonTheme.colors.textSecondary,
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .clip(AvalonTheme.shapes.micro)
+            .clickable(onClick = onToggleExpand)
+            .padding(vertical = 4.dp)
+    )
+}
+
+@Composable
 private fun CountryRow(
-    name: String,
-    count: Int,
-    percentage: Float,
-    fraction: Float,
-    isLeader: Boolean,
-    isHovered: Boolean,
-    isAnyHovered: Boolean,
+    visualState: CountryRowVisualState,
     countryCode: Iso3166CountryCode,
     hoveredCountryCode: Iso3166CountryCode?,
     onHoverChange: (Iso3166CountryCode?) -> Unit,
@@ -192,39 +237,13 @@ private fun CountryRow(
     val shapes = AvalonTheme.shapes
     val currentHovered by rememberUpdatedState(hoveredCountryCode)
     val restingColor = remember(colors.bgElevated) { colors.bgElevated.copy(alpha = 0f) }
-
-    val animatedNameColor by animateColorAsState(
-        if (isHovered) colors.textPrimary
-        else if (isAnyHovered) colors.textMuted
-        else if (isLeader) colors.textPrimary
-        else colors.textSecondary
-    )
-    val animatedCountColor by animateColorAsState(
-        if (isHovered) colors.textPrimary
-        else if (isAnyHovered) colors.textMuted
-        else colors.textSecondary
-    )
-    val animatedPercentColor by animateColorAsState(
-        if (isHovered) colors.chartBarPeak
-        else if (isAnyHovered) colors.textMuted
-        else if (isLeader) colors.chartBarPeak
-        else colors.textSecondary
-    )
-    val animatedTrackColor by animateColorAsState(
-        if (isHovered) colors.borderStrong else colors.chartTrack
-    )
-    val animatedBarColor by animateColorAsState(
-        if (isHovered) colors.chartBarPeak
-        else if (isAnyHovered) colors.chartBarDefault.copy(alpha = 0.50f)
-        else if (isLeader) colors.chartBarPeak
-        else colors.chartBarDefault
-    )
+    val rowColors = rememberCountryRowColors(visualState)
 
     AvalonSurface(
         onClick = onClick,
         role = AvalonInteractiveRole.Row,
         shape = shapes.control,
-        color = if (isHovered) colors.bgElevated else restingColor,
+        color = if (visualState.isHovered) colors.bgElevated else restingColor,
         hoverColor = colors.bgElevated,
         pressedColor = colors.bgElevatedHover,
         border = null,
@@ -237,9 +256,7 @@ private fun CountryRow(
                         val event = awaitPointerEvent()
                         when (event.type) {
                             PointerEventType.Enter, PointerEventType.Move -> onHoverChange(countryCode)
-                            PointerEventType.Exit -> {
-                                if (currentHovered == countryCode) onHoverChange(null)
-                            }
+                            PointerEventType.Exit -> if (currentHovered == countryCode) onHoverChange(null)
                         }
                     }
                 }
@@ -250,64 +267,112 @@ private fun CountryRow(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvalonText(
-                    text = name,
-                    style = AvalonTheme.typography.bodyMedium,
-                    fontWeight = if (isHovered || isLeader) FontWeight.SemiBold else FontWeight.Medium,
-                    color = animatedNameColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvalonText(
-                        text = stringResource(Res.string.stats_genres_count_fmt, count),
-                        style = AvalonTheme.typography.labelSmall.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        textAlign = TextAlign.End,
-                        color = animatedCountColor,
-                        modifier = Modifier.width(28.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    AvalonText(
-                        text = "${percentage.roundToInt()}%",
-                        style = AvalonTheme.typography.labelMedium.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        textAlign = TextAlign.End,
-                        fontWeight = if (isHovered || isLeader) FontWeight.SemiBold else FontWeight.Medium,
-                        color = animatedPercentColor,
-                        modifier = Modifier.width(36.dp)
-                    )
-                }
-            }
-
+            CountryRowHeader(visualState = visualState, rowColors = rowColors)
             Spacer(modifier = Modifier.height(6.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(shapes.micro)
-                    .background(animatedTrackColor)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .clip(shapes.micro)
-                        .background(animatedBarColor)
-                )
-            }
+            CountryProgressBar(fraction = visualState.fraction, rowColors = rowColors)
         }
     }
+}
+
+@Composable
+private fun CountryRowHeader(
+    visualState: CountryRowVisualState,
+    rowColors: CountryRowColors
+) {
+    val weight = if (visualState.isHovered || visualState.isLeader) FontWeight.SemiBold else FontWeight.Medium
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonText(
+            text = visualState.name,
+            style = AvalonTheme.typography.bodyMedium,
+            fontWeight = weight,
+            color = rowColors.name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AvalonText(
+                text = stringResource(Res.string.stats_genres_count_fmt, visualState.count),
+                style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                textAlign = TextAlign.End,
+                color = rowColors.count,
+                modifier = Modifier.width(28.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            AvalonText(
+                text = "${visualState.percentage.roundToInt()}%",
+                style = AvalonTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                textAlign = TextAlign.End,
+                fontWeight = weight,
+                color = rowColors.percent,
+                modifier = Modifier.width(36.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CountryProgressBar(
+    fraction: Float,
+    rowColors: CountryRowColors
+) {
+    val shapes = AvalonTheme.shapes
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(5.dp)
+            .clip(shapes.micro)
+            .background(rowColors.track)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .fillMaxHeight()
+                .clip(shapes.micro)
+                .background(rowColors.bar)
+        )
+    }
+}
+
+@Composable
+private fun rememberCountryRowColors(state: CountryRowVisualState): CountryRowColors {
+    val colors = AvalonTheme.colors
+    val nameColor by animateColorAsState(
+        resolveHighlightColor(state, colors.textPrimary, colors.textMuted, colors.textPrimary, colors.textSecondary)
+    )
+    val countColor by animateColorAsState(
+        resolveHighlightColor(state, colors.textPrimary, colors.textMuted, colors.textSecondary, colors.textSecondary)
+    )
+    val percentColor by animateColorAsState(
+        resolveHighlightColor(state, colors.chartBarPeak, colors.textMuted, colors.chartBarPeak, colors.textSecondary)
+    )
+    val trackColor by animateColorAsState(if (state.isHovered) colors.borderStrong else colors.chartTrack)
+    val barColor by animateColorAsState(
+        resolveHighlightColor(
+            state = state,
+            hovered = colors.chartBarPeak,
+            dimmed = colors.chartBarDefault.copy(alpha = DIMMED_BAR_ALPHA),
+            leader = colors.chartBarPeak,
+            default = colors.chartBarDefault
+        )
+    )
+    return CountryRowColors(nameColor, countColor, percentColor, trackColor, barColor)
+}
+
+private fun resolveHighlightColor(
+    state: CountryRowVisualState,
+    hovered: Color,
+    dimmed: Color,
+    leader: Color,
+    default: Color
+): Color = when {
+    state.isHovered -> hovered
+    state.isAnyHovered -> dimmed
+    state.isLeader -> leader
+    else -> default
 }

@@ -13,15 +13,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_meta_movie
+import avalonmediacard.client.generated.resources.details_meta_series
+import avalonmediacard.client.generated.resources.details_meta_status_canceled
+import avalonmediacard.client.generated.resources.details_meta_status_completed
+import avalonmediacard.client.generated.resources.details_meta_status_ongoing
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.GenreItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonMetaLine
 import org.ensodai.avalonmediacard.designsystem.components.MetaSegment
 import org.ensodai.avalonmediacard.designsystem.components.StatusTone
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.utils.rememberResolvedCountryNames
+import org.jetbrains.compose.resources.stringResource
+
+private const val METADATA_CROSSFADE_MS = 300
+private const val RATING_ROUND_FACTOR = 10
+private const val RATING_ROUND_DIVISOR = 10.0
+private const val YEAR_LENGTH = 4
+private const val MAX_GENRES_DISPLAY = 4
 
 @Composable
 fun MetadataSlotContent(
@@ -32,116 +44,104 @@ fun MetadataSlotContent(
 ) {
     Crossfade(
         targetState = isLoading,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        animationSpec = tween(METADATA_CROSSFADE_MS, easing = FastOutSlowInEasing),
         modifier = modifier,
         label = "MetadataSlotCrossfade"
     ) { loading ->
         if (loading) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(48.dp)
-                        .height(18.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
-                )
-                Box(
-                    modifier = Modifier
-                        .width(36.dp)
-                        .height(18.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
-                )
-                Box(
-                    modifier = Modifier
-                        .width(58.dp)
-                        .height(18.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
-                )
-                Box(
-                    modifier = Modifier
-                        .width(140.dp)
-                        .height(18.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
-                )
-            }
+            MetadataLoadingShimmer()
         } else {
-            val rating = data.rating ?: data.ratings.firstOrNull()?.value?.replace(',', '.')?.toDoubleOrNull()
-            val release = data.releaseDate
-            val year = release?.split("-")?.firstOrNull() ?: release?.take(4)
-            val genres = data.genres
-            val mediaType = data.mediaType?.uppercase()
-            val countriesText = rememberResolvedCountryNames(data.productionCountries)
-
-            val segments = buildList {
-                // 1. Rating
-                if (rating != null && rating > 0.0) {
-                    val formattedRating = if (rating % 1.0 == 0.0) {
-                        rating.toInt().toString()
-                    } else {
-                        ((rating * 10).toInt() / 10.0).toString()
-                    }
-                    add(MetaSegment.Rating(formattedRating))
-                }
-
-                // 2. Year
-                if (!year.isNullOrBlank()) {
-                    add(MetaSegment.Fact(year))
-                }
-
-                // 2.5 Production Countries
-                if (!countriesText.isNullOrBlank()) {
-                    add(MetaSegment.Fact(countriesText))
-                }
-
-                // 3. Media Type (Фильм / Сериал)
-                if (mediaType == "MOVIE") {
-                    add(MetaSegment.Fact(stringResource(Res.string.details_meta_movie)))
-                } else if (mediaType == "TV") {
-                    add(MetaSegment.Fact(stringResource(Res.string.details_meta_series)))
-
-                    // 4. Ongoing status
-                    val status = data.status
-                    if (!status.isNullOrBlank()) {
-                        val isOngoing = when (status.lowercase()) {
-                            "идет", "ongoing", "returning series" -> true
-                            else -> false
-                        }
-                        val isCanceled = when (status.lowercase()) {
-                            "отменен", "canceled", "cancelled" -> true
-                            else -> false
-                        }
-                        val statusText = when (status.lowercase()) {
-                            "идет", "ongoing", "returning series" -> stringResource(Res.string.details_meta_status_ongoing)
-                            "завершен", "ended", "completed" -> stringResource(Res.string.details_meta_status_completed)
-                            "отменен", "canceled", "cancelled" -> stringResource(Res.string.details_meta_status_canceled)
-                            else -> status
-                        }
-                        val tone = when {
-                            isOngoing -> StatusTone.Live
-                            isCanceled -> StatusTone.Danger
-                            else -> StatusTone.Warn
-                        }
-                        add(MetaSegment.StatusDot(label = statusText, tone = tone))
-                    }
-                }
-
-                // 5. Genres
-                if (genres.isNotEmpty()) {
-                    val genresText = genres.take(4).mapIndexed { idx, g ->
-                        val name = g.name.trim()
-                        if (idx == 0) {
-                            name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                        } else {
-                            name.lowercase()
-                        }
-                    }.joinToString(", ")
-                    add(MetaSegment.Fact(genresText))
-                }
-            }
-
+            val segments = rememberMetadataSegments(data)
             AvalonMetaLine(segments = segments)
         }
     }
+}
+
+@Composable
+private fun MetadataLoadingShimmer() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf(48.dp, 36.dp, 58.dp, 140.dp).forEach { boxWidth ->
+            Box(
+                modifier = Modifier
+                    .width(boxWidth)
+                    .height(18.dp)
+                    .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberMetadataSegments(data: SlotData.Header): List<MetaSegment> {
+    val countriesText = rememberResolvedCountryNames(data.productionCountries)
+    val movieLabel = stringResource(Res.string.details_meta_movie)
+    val seriesLabel = stringResource(Res.string.details_meta_series)
+    val statusSegment = resolveTvStatusSegment(data.status)
+
+    return buildList {
+        resolveRatingSegment(data)?.let(::add)
+        resolveYear(data.releaseDate)?.let { add(MetaSegment.Fact(it)) }
+        if (!countriesText.isNullOrBlank()) {
+            add(MetaSegment.Fact(countriesText))
+        }
+        when (data.mediaType?.uppercase()) {
+            "MOVIE" -> add(MetaSegment.Fact(movieLabel))
+            "TV" -> {
+                add(MetaSegment.Fact(seriesLabel))
+                statusSegment?.let(::add)
+            }
+        }
+        resolveGenresText(data.genres)?.let { add(MetaSegment.Fact(it)) }
+    }
+}
+
+private fun resolveRatingSegment(data: SlotData.Header): MetaSegment.Rating? {
+    val rating = data.rating ?: data.ratings.firstOrNull()?.value?.replace(',', '.')?.toDoubleOrNull()
+    if (rating == null || rating <= 0.0) return null
+    val formatted = if (rating % 1.0 == 0.0) {
+        rating.toInt().toString()
+    } else {
+        ((rating * RATING_ROUND_FACTOR).toInt() / RATING_ROUND_DIVISOR).toString()
+    }
+    return MetaSegment.Rating(formatted)
+}
+
+private fun resolveYear(releaseDate: String?): String? =
+    (releaseDate?.split("-")?.firstOrNull() ?: releaseDate?.take(YEAR_LENGTH))
+        ?.takeIf { it.isNotBlank() }
+
+@Composable
+private fun resolveTvStatusSegment(status: String?): MetaSegment.StatusDot? {
+    if (status.isNullOrBlank()) return null
+    val normalized = status.lowercase()
+    return when (normalized) {
+        "идет", "ongoing", "returning series" -> MetaSegment.StatusDot(
+            label = stringResource(Res.string.details_meta_status_ongoing),
+            tone = StatusTone.Live
+        )
+        "завершен", "ended", "completed" -> MetaSegment.StatusDot(
+            label = stringResource(Res.string.details_meta_status_completed),
+            tone = StatusTone.Warn
+        )
+        "отменен", "canceled", "cancelled" -> MetaSegment.StatusDot(
+            label = stringResource(Res.string.details_meta_status_canceled),
+            tone = StatusTone.Danger
+        )
+        else -> MetaSegment.StatusDot(label = status, tone = StatusTone.Warn)
+    }
+}
+
+private fun resolveGenresText(genres: List<GenreItem>): String? {
+    if (genres.isEmpty()) return null
+    return genres.take(MAX_GENRES_DISPLAY).mapIndexed { idx, genre ->
+        val name = genre.name.trim()
+        if (idx == 0) {
+            name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        } else {
+            name.lowercase()
+        }
+    }.joinToString(", ")
 }

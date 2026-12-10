@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty
 
 import kotlinx.coroutines.Job
-import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
@@ -64,7 +63,9 @@ class WatchPartyViewModel(
     initialState = WatchPartyViewState()
 ) {
     var onCloseRequested: (() -> Unit)? = null
-    var onLaunchPlayerRequested: ((roomId: Uuid, season: Int?, episode: Int?, startPositionSeconds: Long) -> Unit)? = null
+    var onLaunchPlayerRequested: (
+        (roomId: Uuid, season: Int?, episode: Int?, startPositionSeconds: Long) -> Unit
+    )? = null
 
     internal var eventStreamJob: Job? = null
     internal var savedRoomsStreamJob: Job? = null

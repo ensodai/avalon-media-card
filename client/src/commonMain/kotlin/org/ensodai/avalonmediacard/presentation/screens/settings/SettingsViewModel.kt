@@ -1,8 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.settings
 
 import androidx.lifecycle.viewModelScope
-import avalonmediacard.client.generated.resources.*
-import kotlinx.coroutines.delay
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.admin_msg_settings_saved
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.TitleDisplayMode
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto

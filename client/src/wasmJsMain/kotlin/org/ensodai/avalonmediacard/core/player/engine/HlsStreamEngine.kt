@@ -32,147 +32,132 @@ class HlsStreamEngine(
         isInitialLoad = true
 
         hls.attachMedia(videoElement)
+        attachCoreHandlers(hls, url)
+        attachTrackHandlers(hls, audioTrackIndex)
+    }
 
+    private fun attachCoreHandlers(hls: Hls, url: String) {
         hls.on("hlsMediaAttached") {
             if (isInitialLoad) {
                 isInitialLoad = false
                 hls.loadSource(url)
             }
         }
-
         hls.on("hlsManifestParsed") {
             println("[HlsStreamEngine] hlsManifestParsed")
             networkErrorRetries = 0
-            if (pendingRestoreTime != null && pendingRestoreTime!! > 0) {
-                videoElement.currentTime = pendingRestoreTime!!
+            val restoreTime = pendingRestoreTime
+            if (restoreTime != null && restoreTime > 0) {
+                videoElement.currentTime = restoreTime
                 pendingRestoreTime = null
             }
             safePlayWasm(videoElement)
         }
-
         onHlsEventWasm(hls, "hlsFragLoaded") {
             fragmentErrorSkips = 0
             networkErrorRetries = 0
         }
-
         onHlsEventWasm(hls, "hlsError") { data ->
-            val fatal = isHlsErrorFatalWasm(data)
-            val errorType = getHlsErrorTypeWasm(data)
-            val details = getHlsErrorDetailsWasm(data)
-            val httpCode = getHlsHttpResponseCodeWasm(data)
-            val errorUrl = getHlsErrorUrlWasm(data)
-
-            consoleWarnWasm("[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, details=$details, httpCode=$httpCode, url=$errorUrl")
-
-            val isFragError = details.startsWith("frag", ignoreCase = true)
-            val isManifestError = details.startsWith("manifest", ignoreCase = true) || details.startsWith("level", ignoreCase = true)
-
-            if (fatal) {
-                when (errorType) {
-                    "networkError" -> {
-                        if (isFragError) {
-                            fragmentErrorSkips++
-                            consoleWarnWasm("[HlsStreamEngine] Fatal fragLoadError ($details, code $httpCode). Skip attempt $fragmentErrorSkips/5")
-                            if (fragmentErrorSkips <= 5) {
-                                val current = videoElement.currentTime
-                                val skipTo = current + 3.5
-                                consoleWarnWasm("[HlsStreamEngine] Skipping broken fragment: $current -> $skipTo")
-                                videoElement.currentTime = skipTo
-                                hlsStartLoadAtWasm(hls, skipTo)
-                                safePlayWasm(videoElement)
-                            } else {
-                                controller.state.playbackError =
-                                    "Не удалось загрузить видеопоток (ошибка фрагментов $httpCode). Пожалуйста, выберите другой источник."
-                                controller.state.isBuffering = false
-                                hlsStopLoadWasm(hls)
-                            }
-                        } else if (isManifestError && httpCode in 400..599) {
-                            controller.state.playbackError =
-                                "Источник недоступен (ошибка $httpCode). Пожалуйста, выберите другой источник."
-                            controller.state.isBuffering = false
-                            hlsStopLoadWasm(hls)
-                        } else {
-                            networkErrorRetries++
-                            if (networkErrorRetries > 3) {
-                                controller.state.playbackError =
-                                    "Failed to load video stream from server ($details). Format or torrent stream is not supported in web version."
-                                controller.state.isBuffering = false
-                                hlsStopLoadWasm(hls)
-                            } else {
-                                val currentTime = videoElement.currentTime
-                                val lastKnown = lastKnownTimeProvider()
-                                pendingRestoreTime = if (currentTime > 0) currentTime else lastKnown
-                                hlsLoadSourceWasm(hls, url)
-                                hlsStartLoadWasm(hls)
-                            }
-                        }
-                    }
-                    "mediaError" -> {
-                        hlsRecoverMediaErrorWasm(hls)
-                    }
-                    else -> {
-                        controller.state.playbackError =
-                            "Failed to load video stream ($details). Please choose another source or open in external player."
-                        controller.state.isBuffering = false
-                        hlsStopLoadWasm(hls)
-                    }
-                }
-            }
+            handleHlsError(hls, url, data)
         }
+    }
 
+    private fun attachTrackHandlers(hls: Hls, audioTrackIndex: Int?) {
         onHlsEventWasm(hls, "hlsAudioTracksUpdated") { data ->
-            val jsTracks = getHlsAudioTracksWasm(data)
-            val count = getArrayLengthWasm(jsTracks)
-            val ktTracks = mutableListOf<AudioTrack>()
-            for (i in 0 until count) {
-                val trackObj = getArrayElementWasm(jsTracks, i)
-                val id = getHlsTrackIdWasm(trackObj)
-                val language = getHlsTrackLanguageWasm(trackObj)
-                val trackName = getHlsTrackNameWasm(trackObj) ?: "Track ${i + 1}"
-                val channels = getHlsTrackChannelsWasm(trackObj)
-                val isDefault = getHlsTrackDefaultWasm(trackObj)
-                ktTracks.add(
-                    AudioTrack(
-                        id = id.toString(),
-                        name = trackName,
-                        language = language,
-                        channels = if (channels > 0) channels else null,
-                        isDefault = isDefault || (audioTrackIndex != null && id == audioTrackIndex)
-                    )
-                )
-            }
+            val ktTracks = parseAudioTracks(getHlsAudioTracksWasm(data), audioTrackIndex)
             if (ktTracks.isNotEmpty() && ktTracks.size >= controller.audioTracks.size) {
                 controller.setTracks(ktTracks, controller.subtitleTracks)
             }
         }
-
         onHlsEventWasm(hls, "hlsSubtitleTracksUpdated") { data ->
-            val jsTracks = getHlsSubtitleTracksWasm(data)
-            val count = getArrayLengthWasm(jsTracks)
-            val ktTracks = mutableListOf<SubtitleTrack>()
-            for (i in 0 until count) {
-                val trackObj = getArrayElementWasm(jsTracks, i)
-                val id = getHlsTrackIdWasm(trackObj)
-                val language = getHlsTrackLanguageWasm(trackObj)
-                val trackName = getHlsTrackNameWasm(trackObj) ?: "Subtitle ${i + 1}"
-                val hlsUrl = getHlsTrackUrlWasm(trackObj)
-                val existing = controller.subtitleTracks.find { it.id == id.toString() }
-                val resolvedUrl = existing?.url?.takeIf { it.isNotBlank() } ?: hlsUrl
-                val resolvedName = existing?.name?.takeIf { it.isNotBlank() } ?: trackName
-                ktTracks.add(
-                    SubtitleTrack(
-                        id = id.toString(),
-                        name = resolvedName,
-                        language = language ?: existing?.language,
-                        isExternal = false,
-                        url = resolvedUrl
-                    )
-                )
-            }
+            val ktTracks = parseSubtitleTracks(getHlsSubtitleTracksWasm(data), controller.subtitleTracks)
             if (ktTracks.isNotEmpty()) {
                 controller.setTracks(controller.audioTracks, ktTracks)
             }
         }
+    }
+
+    private fun handleHlsError(hls: Hls, url: String, data: JsAny) {
+        val fatal = isHlsErrorFatalWasm(data)
+        val errorType = getHlsErrorTypeWasm(data)
+        val details = getHlsErrorDetailsWasm(data)
+        val httpCode = getHlsHttpResponseCodeWasm(data)
+        val errorUrl = getHlsErrorUrlWasm(data)
+
+        consoleWarnWasm(
+            "[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, " +
+                "details=$details, httpCode=$httpCode, url=$errorUrl"
+        )
+        if (!fatal) return
+
+        when (errorType) {
+            "networkError" -> handleFatalNetworkError(hls, url, details, httpCode)
+            "mediaError" -> hlsRecoverMediaErrorWasm(hls)
+            else -> failHlsPlayback(
+                controller = controller,
+                hls = hls,
+                message = "Failed to load video stream ($details). " +
+                    "Please choose another source or open in external player."
+            )
+        }
+    }
+
+    private fun handleFatalNetworkError(hls: Hls, url: String, details: String, httpCode: Int) {
+        val isFragError = details.startsWith("frag", ignoreCase = true)
+        val isManifestError =
+            details.startsWith("manifest", ignoreCase = true) ||
+                details.startsWith("level", ignoreCase = true)
+
+        when {
+            isFragError -> handleFragmentError(hls, details, httpCode)
+            isManifestError && httpCode in HTTP_ERROR_MIN..HTTP_ERROR_MAX -> failHlsPlayback(
+                controller = controller,
+                hls = hls,
+                message = "Источник недоступен (ошибка $httpCode). " +
+                    "Пожалуйста, выберите другой источник."
+            )
+            else -> retryNetworkLoad(hls, url, details)
+        }
+    }
+
+    private fun handleFragmentError(hls: Hls, details: String, httpCode: Int) {
+        fragmentErrorSkips++
+        consoleWarnWasm(
+            "[HlsStreamEngine] Fatal fragLoadError ($details, code $httpCode). " +
+                "Skip attempt $fragmentErrorSkips/$MAX_FRAG_SKIP_ATTEMPTS"
+        )
+        if (fragmentErrorSkips <= MAX_FRAG_SKIP_ATTEMPTS) {
+            val current = videoElement.currentTime
+            val skipTo = current + FRAG_SKIP_OFFSET_SEC
+            consoleWarnWasm("[HlsStreamEngine] Skipping broken fragment: $current -> $skipTo")
+            videoElement.currentTime = skipTo
+            hlsStartLoadAtWasm(hls, skipTo)
+            safePlayWasm(videoElement)
+        } else {
+            failHlsPlayback(
+                controller = controller,
+                hls = hls,
+                message = "Не удалось загрузить видеопоток (ошибка фрагментов $httpCode). " +
+                    "Пожалуйста, выберите другой источник."
+            )
+        }
+    }
+
+    private fun retryNetworkLoad(hls: Hls, url: String, details: String) {
+        networkErrorRetries++
+        if (networkErrorRetries > MAX_NETWORK_RETRIES) {
+            failHlsPlayback(
+                controller = controller,
+                hls = hls,
+                message = "Failed to load video stream from server ($details). " +
+                    "Format or torrent stream is not supported in web version."
+            )
+            return
+        }
+        val currentTime = videoElement.currentTime
+        pendingRestoreTime = if (currentTime > 0) currentTime else lastKnownTimeProvider()
+        hlsLoadSourceWasm(hls, url)
+        hlsStartLoadWasm(hls)
     }
 
     override fun selectAudioTrack(trackId: Int) {
@@ -187,7 +172,7 @@ class HlsStreamEngine(
 
     override fun onVisibilityChanged(isVisible: Boolean) {
         val hls = hlsInstance ?: return
-        if (isVisible && !videoElement.paused && videoElement.readyState < 3) {
+        if (isVisible && !videoElement.paused && videoElement.readyState < READY_STATE_FUTURE_DATA) {
             hlsStartLoadWasm(hls)
             safePlayWasm(videoElement)
         }
@@ -197,76 +182,64 @@ class HlsStreamEngine(
         hlsInstance?.destroy()
         hlsInstance = null
     }
+
+    private companion object {
+        const val MAX_FRAG_SKIP_ATTEMPTS = 5
+        const val FRAG_SKIP_OFFSET_SEC = 3.5
+        const val HTTP_ERROR_MIN = 400
+        const val HTTP_ERROR_MAX = 599
+        const val MAX_NETWORK_RETRIES = 3
+        const val READY_STATE_FUTURE_DATA = 3
+    }
 }
 
-@JsFun("(hls, event, callback) => hls.on(event, (e, data) => callback(data))")
-private external fun onHlsEventWasm(hls: JsAny, event: String, callback: (JsAny) -> Unit)
+private fun failHlsPlayback(
+    controller: VideoElementPlaybackController,
+    hls: Hls,
+    message: String
+) {
+    controller.state.playbackError = message
+    controller.state.isBuffering = false
+    hlsStopLoadWasm(hls)
+}
 
-@JsFun("(data) => data.audioTracks || []")
-private external fun getHlsAudioTracksWasm(data: JsAny): JsAny
+private fun parseAudioTracks(jsTracks: JsAny, preferredTrackIndex: Int?): List<AudioTrack> {
+    val count = getArrayLengthWasm(jsTracks)
+    return List(count) { index ->
+        val trackObj = getArrayElementWasm(jsTracks, index)
+        val id = getHlsTrackIdWasm(trackObj)
+        val channels = getTrackChannelsWasm(trackObj)
+        AudioTrack(
+            id = id.toString(),
+            name = getTrackNameWasm(trackObj) ?: "Track ${index + 1}",
+            language = getTrackLanguageWasm(trackObj),
+            channels = if (channels > 0) channels else null,
+            isDefault = getHlsTrackDefaultWasm(trackObj) ||
+                (preferredTrackIndex != null && id == preferredTrackIndex)
+        )
+    }
+}
 
-@JsFun("(data) => data.subtitleTracks || []")
-private external fun getHlsSubtitleTracksWasm(data: JsAny): JsAny
-
-@JsFun("(obj) => obj.id !== undefined ? obj.id : -1")
-private external fun getHlsTrackIdWasm(obj: JsAny): Int
-
-@JsFun("(obj) => obj.name || null")
-private external fun getHlsTrackNameWasm(obj: JsAny): String?
-
-@JsFun("(obj) => obj.url || null")
-private external fun getHlsTrackUrlWasm(obj: JsAny): String?
-
-@JsFun("(obj) => obj.language || null")
-private external fun getHlsTrackLanguageWasm(obj: JsAny): String?
-
-@JsFun("(obj) => { if (obj.channels) { const c = parseInt(obj.channels); return isNaN(c) ? 0 : c; } return 0; }")
-private external fun getHlsTrackChannelsWasm(obj: JsAny): Int
-
-@JsFun("(obj) => !!obj.default")
-private external fun getHlsTrackDefaultWasm(obj: JsAny): Boolean
-
-@JsFun("(hls, trackId) => { hls.audioTrack = trackId; }")
-private external fun setHlsAudioTrackWasm(hls: JsAny, trackId: Int)
-
-@JsFun("(hls, trackId) => { hls.subtitleTrack = trackId; }")
-private external fun setHlsSubtitleTrackWasm(hls: JsAny, trackId: Int)
-
-@JsFun("(hls) => { if (hls && hls.startLoad) hls.startLoad(); }")
-private external fun hlsStartLoadWasm(hls: JsAny)
-
-@JsFun("(hls, pos) => { if (hls && hls.startLoad) hls.startLoad(pos); }")
-private external fun hlsStartLoadAtWasm(hls: JsAny, pos: Double)
-
-@JsFun("(hls) => { if (hls && hls.recoverMediaError) hls.recoverMediaError(); }")
-private external fun hlsRecoverMediaErrorWasm(hls: JsAny)
-
-@JsFun("(hls, url) => { if (hls && hls.loadSource) hls.loadSource(url); }")
-private external fun hlsLoadSourceWasm(hls: JsAny, url: String)
-
-@JsFun("(data) => !!(data && data.fatal)")
-private external fun isHlsErrorFatalWasm(data: JsAny): Boolean
-
-@JsFun("(data) => (data && data.type) ? String(data.type) : ''")
-private external fun getHlsErrorTypeWasm(data: JsAny): String
-
-@JsFun("(hls) => { if (hls && hls.stopLoad) hls.stopLoad(); }")
-private external fun hlsStopLoadWasm(hls: JsAny)
-
-@JsFun("(arr) => (arr && arr.length !== undefined) ? arr.length : 0")
-private external fun getArrayLengthWasm(arr: JsAny): Int
-
-@JsFun("(arr, index) => arr[index]")
-private external fun getArrayElementWasm(arr: JsAny, index: Int): JsAny
-
-@JsFun("(data) => (data && data.details) ? String(data.details) : ''")
-private external fun getHlsErrorDetailsWasm(data: JsAny): String
-
-@JsFun("(data) => (data && data.response && data.response.code) ? parseInt(data.response.code) : 0")
-private external fun getHlsHttpResponseCodeWasm(data: JsAny): Int
-
-@JsFun("(data) => (data && data.url) ? String(data.url) : ((data && data.context && data.context.url) ? String(data.context.url) : '')")
-private external fun getHlsErrorUrlWasm(data: JsAny): String
-
-@JsFun("(msg) => console.warn(msg)")
-private external fun consoleWarnWasm(msg: String)
+private fun parseSubtitleTracks(
+    jsTracks: JsAny,
+    existingTracks: List<SubtitleTrack>
+): List<SubtitleTrack> {
+    val count = getArrayLengthWasm(jsTracks)
+    return List(count) { index ->
+        val trackObj = getArrayElementWasm(jsTracks, index)
+        val id = getHlsTrackIdWasm(trackObj)
+        val existing = existingTracks.find { it.id == id.toString() }
+        val resolvedName = existing?.name?.takeIf { it.isNotBlank() }
+            ?: getTrackNameWasm(trackObj)
+            ?: "Subtitle ${index + 1}"
+        val resolvedUrl = existing?.url?.takeIf { it.isNotBlank() }
+            ?: getHlsTrackUrlWasm(trackObj)
+        SubtitleTrack(
+            id = id.toString(),
+            name = resolvedName,
+            language = getTrackLanguageWasm(trackObj) ?: existing?.language,
+            isExternal = false,
+            url = resolvedUrl
+        )
+    }
+}

@@ -37,9 +37,16 @@ sealed interface FeedItem {
 fun FeedItem.isReadyForInteraction(): Boolean = when (this) {
     is FeedItem.HeroBanner -> state.data != null
     is FeedItem.Banner -> state.data != null
-    is FeedItem.Carousel -> (state.data != null && state.data.items.isNotEmpty()) || (state.hasError && state.error != null)
-    is FeedItem.Backdrops -> (state.data != null && state.data.items.isNotEmpty()) || (state.hasError && state.error != null)
-    is FeedItem.Exploration -> (state.data != null && state.data.items.isNotEmpty()) || (state.hasError && state.error != null)
+    is FeedItem.Carousel -> state.hasItemsOrError { it.items.isNotEmpty() }
+    is FeedItem.Backdrops -> state.hasItemsOrError { it.items.isNotEmpty() }
+    is FeedItem.Exploration -> state.hasItemsOrError { it.items.isNotEmpty() }
+}
+
+private fun <T> SlotUiState<T>.hasItemsOrError(hasItems: (T) -> Boolean): Boolean {
+    val currentData = data
+    val hasValidData = currentData != null && hasItems(currentData)
+    val hasValidError = hasError && error != null
+    return hasValidData || hasValidError
 }
 
 data class DashboardViewState(

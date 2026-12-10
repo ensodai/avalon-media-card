@@ -4,6 +4,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaMetadata
 import org.ensodai.avalonmediacard.contract.model.TmdbMovieDto
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
+import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 
 interface MediaDetailsRepository {
     suspend fun getRecommendations(key: MediaKey, page: Int, language: String = "ru"): List<TmdbMovieDto>
@@ -19,7 +20,7 @@ interface MediaDetailsRepository {
         key: MediaKey,
         seasonNumber: Int,
         language: String = "ru"
-    ): List<org.ensodai.avalonmediacard.contract.slot.EpisodeItem>
+    ): List<EpisodeItem>
 }
 
 class MediaDetailsRepositoryImpl(
@@ -42,5 +43,5 @@ class MediaDetailsRepositoryImpl(
         key: MediaKey,
         seasonNumber: Int,
         language: String
-    ): List<org.ensodai.avalonmediacard.contract.slot.EpisodeItem> = context.catalog.getSeasonDetails(key, seasonNumber, language)
+    ): List<EpisodeItem> = context.catalog.getSeasonDetails(key, seasonNumber, language)
 }

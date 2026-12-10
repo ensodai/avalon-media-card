@@ -1,14 +1,22 @@
 package org.ensodai.avalonmediacard.presentation.telemetry
 
 import androidx.compose.runtime.compositionLocalOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
+import org.ensodai.avalonmediacard.contract.model.ClickstreamEventType
+import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
+import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
+import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
 import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
-import org.ensodai.avalonmediacard.contract.model.*
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
+
+private val logger = AppLogging.logger("TelemetryTracker")
 
 interface TelemetryTracker {
     fun logClick(
@@ -45,21 +53,14 @@ class TelemetryTrackerImpl(
 
     override fun logSearch(query: String) {
         if (query.isBlank()) return
-        scope.launch {
-            try {
-                telemetryRpcService.logEvent(
-                    TelemetryEvent(
-                        eventType = ClickstreamEventType.SEARCH,
-                        context = ClickstreamContext.SEARCH_PAGE,
-                        payload = ClickstreamPayload.SearchEvent(query),
-                        timestamp = Clock.System.now()
-                    )
-                )
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                e.printStackTrace()
-            }
-        }
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.SEARCH,
+                context = ClickstreamContext.SEARCH_PAGE,
+                payload = ClickstreamPayload.SearchEvent(query),
+                timestamp = Clock.System.now()
+            )
+        )
     }
 
     override fun logPlaybackStop(
@@ -67,23 +68,16 @@ class TelemetryTrackerImpl(
         targetId: String,
         completionPercentage: Double
     ) {
-        scope.launch {
-            try {
-                telemetryRpcService.logEvent(
-                    TelemetryEvent(
-                        eventType = ClickstreamEventType.PLAYBACK_STOP,
-                        targetType = targetType,
-                        targetId = targetId,
-                        context = ClickstreamContext.DETAILS_PAGE, // Player opens from Details
-                        payload = ClickstreamPayload.PlaybackStop(completionPercentage),
-                        timestamp = Clock.System.now()
-                    )
-                )
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                e.printStackTrace()
-            }
-        }
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.PLAYBACK_STOP,
+                targetType = targetType,
+                targetId = targetId,
+                context = ClickstreamContext.DETAILS_PAGE, // Player opens from Details
+                payload = ClickstreamPayload.PlaybackStop(completionPercentage),
+                timestamp = Clock.System.now()
+            )
+        )
     }
 
     override fun logClick(
@@ -92,15 +86,16 @@ class TelemetryTrackerImpl(
         context: ClickstreamContext,
         payload: ClickstreamPayload
     ) {
-        val event = TelemetryEvent(
-            eventType = ClickstreamEventType.CLICK,
-            targetType = targetType,
-            targetId = targetId,
-            context = context,
-            payload = payload,
-            timestamp = Clock.System.now()
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.CLICK,
+                targetType = targetType,
+                targetId = targetId,
+                context = context,
+                payload = payload,
+                timestamp = Clock.System.now()
+            )
         )
-        sendEvent(event)
     }
 
     override fun logPageView(
@@ -109,15 +104,16 @@ class TelemetryTrackerImpl(
         targetType: ClickstreamTargetType?,
         targetId: String?
     ) {
-        val event = TelemetryEvent(
-            eventType = ClickstreamEventType.PAGE_VIEW,
-            targetType = targetType,
-            targetId = targetId,
-            context = context,
-            dwellTimeMs = dwellTimeMs,
-            timestamp = Clock.System.now()
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.PAGE_VIEW,
+                targetType = targetType,
+                targetId = targetId,
+                context = context,
+                dwellTimeMs = dwellTimeMs,
+                timestamp = Clock.System.now()
+            )
         )
-        sendEvent(event)
     }
 
     override fun logImpressions(items: List<ClickstreamPayload.ImpressionItem>, context: ClickstreamContext) {
@@ -125,34 +121,35 @@ class TelemetryTrackerImpl(
         if (unseen.isEmpty()) return
 
         seenImpressions.addAll(unseen.map { it.id })
-
-        val event = TelemetryEvent(
-            eventType = ClickstreamEventType.IMPRESSION_BATCH,
-            context = context,
-            payload = ClickstreamPayload.ImpressionBatch(unseen),
-            timestamp = Clock.System.now()
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.IMPRESSION_BATCH,
+                context = context,
+                payload = ClickstreamPayload.ImpressionBatch(unseen),
+                timestamp = Clock.System.now()
+            )
         )
-        sendEvent(event)
     }
 
     override fun logScrollDepth(context: ClickstreamContext, maxDepth: Double) {
-        val event = TelemetryEvent(
-            eventType = ClickstreamEventType.SCROLL,
-            context = context,
-            payload = ClickstreamPayload.ScrollDepth(maxDepth),
-            timestamp = Clock.System.now()
+        sendEvent(
+            TelemetryEvent(
+                eventType = ClickstreamEventType.SCROLL,
+                context = context,
+                payload = ClickstreamPayload.ScrollDepth(maxDepth),
+                timestamp = Clock.System.now()
+            )
         )
-        sendEvent(event)
     }
 
     private fun sendEvent(event: TelemetryEvent) {
         scope.launch {
             try {
                 telemetryRpcService.logEvent(event)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                // Ignore telemetry errors
-                e.printStackTrace()
+                logger.w(e) { "Failed to send telemetry event: ${event.eventType}" }
             }
         }
     }

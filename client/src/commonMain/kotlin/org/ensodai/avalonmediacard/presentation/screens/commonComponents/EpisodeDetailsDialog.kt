@@ -1,18 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.commonComponents
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,35 +10,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import avalonmediacard.client.generated.resources.*
-import com.composables.icons.lucide.CheckCheck
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Play
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.X
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.episodes_dialog_episode_prefix
+import avalonmediacard.client.generated.resources.episodes_dialog_season_episode
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDialog
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.jetbrains.compose.resources.stringResource
 
+private const val DIALOG_SPACING_DP = 16
+
+@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     modifier: Modifier = Modifier,
@@ -68,17 +45,8 @@ fun EpisodeDetailsDialog(
     onDismiss: () -> Unit,
     callerFocusRequester: FocusRequester? = null
 ) {
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
     var isRatingPopupOpen by remember { mutableStateOf(false) }
-
-    val headerText = when {
-        seasonNumber != null && episodeNumber != null ->
-            stringResource(Res.string.episodes_dialog_season_episode, seasonNumber, episodeNumber)
-        episodeNumber != null ->
-            stringResource(Res.string.episodes_dialog_episode_prefix, episodeNumber)
-        else -> null
-    }
+    val headerText = resolveEpisodeHeaderText(seasonNumber, episodeNumber)
 
     AvalonDialog(
         isOpen = true,
@@ -86,229 +54,72 @@ fun EpisodeDetailsDialog(
         callerFocusRequester = callerFocusRequester,
         modifier = modifier
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header with Close Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (headerText != null) {
-                    AvalonText(
-                        text = headerText,
-                        style = AvalonTheme.typography.uiLabel,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textSecondary
-                    )
-                } else {
-                    Spacer(modifier = Modifier.width(1.dp))
-                }
-
-                AvalonIconButton(
-                    onClick = onDismiss,
-                    contentDescription = stringResource(Res.string.episodes_dialog_close),
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.X,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            // Large Still Image 16:9
-            if (!stillUrl.isNullOrEmpty() && stillUrl != "placeholder") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clip(shapes.media)
-                        .background(colors.bgSurface)
-                ) {
-                    ShimmerImage(
-                        model = stillUrl,
-                        contentDescription = title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-
-            // Title
-            AvalonText(
-                text = title,
-                style = AvalonTheme.typography.sectionTitle,
-                color = colors.textPrimary
-            )
-
-            // Meta: Date, Runtime, Rating
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (!airDate.isNullOrEmpty()) {
-                    AvalonText(
-                        text = formatHumanDate(airDate),
-                        style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                        color = colors.textSecondary
-                    )
-                }
-
-                if (durationMinutes != null && durationMinutes > 0) {
-                    if (!airDate.isNullOrEmpty()) {
-                        AvalonText(
-                            text = "·",
-                            style = AvalonTheme.typography.metadata,
-                            color = colors.textSecondary
-                        )
-                    }
-                    AvalonText(
-                        text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
-                        style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                        color = colors.textSecondary
-                    )
-                }
-
-                if (voteAverage != null && voteAverage > 0.0) {
-                    val formattedRating = ((voteAverage * 10).toInt() / 10.0).toString()
-                    if (!airDate.isNullOrEmpty() || (durationMinutes != null && durationMinutes > 0)) {
-                        AvalonText(
-                            text = "·",
-                            style = AvalonTheme.typography.metadata,
-                            color = colors.textSecondary
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Star,
-                            contentDescription = null,
-                            tint = colors.accentGold,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        AvalonText(
-                            text = formattedRating,
-                            style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                    }
-                }
-            }
-
-            // Full Synopsis
-            val cleanOverview = overview?.trim()
-            if (!cleanOverview.isNullOrEmpty()) {
-                AvalonText(
-                    text = cleanOverview,
-                    style = AvalonTheme.typography.bodySynopsis,
-                    color = colors.textBody
-                )
-            }
-
-            // Action Buttons (Play, Watch Toggle, Rating)
-            if (onPlay != null || onToggleWatch != null || onRate != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (onPlay != null) {
-                        AvalonButton(
-                            text = stringResource(Res.string.episodes_dialog_watch_episode),
-                            onClick = onPlay,
-                            variant = AvalonButtonVariant.Primary,
-                            size = AvalonButtonSize.Standard,
-                            leadingIcon = {
-                                AvalonIcon(
-                                    imageVector = Lucide.Play,
-                                    contentDescription = null,
-                                    tint = colors.onAccentPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    if (onToggleWatch != null) {
-                        val watchLabel = if (isWatched) {
-                            stringResource(Res.string.episodes_dialog_watched)
-                        } else {
-                            stringResource(Res.string.episodes_dialog_mark_watched)
-                        }
-
-                        AvalonButton(
-                            text = watchLabel,
-                            onClick = onToggleWatch,
-                            variant = AvalonButtonVariant.Secondary,
-                            size = AvalonButtonSize.Standard,
-                            leadingIcon = {
-                                AvalonIcon(
-                                    imageVector = if (isWatched) Lucide.CheckCheck else Lucide.Eye,
-                                    contentDescription = null,
-                                    tint = if (isWatched) colors.statusLive else colors.textPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    if (onRate != null) {
-                        val hasUserRating = userRating != null && userRating > 0
-                        val rateLabel = if (hasUserRating) {
-                            stringResource(Res.string.details_rating_my, userRating)
-                        } else {
-                            stringResource(Res.string.details_episodes_rate)
-                        }
-
-                        Box(modifier = Modifier.weight(1f)) {
-                            AvalonButton(
-                                text = rateLabel,
-                                onClick = { isRatingPopupOpen = true },
-                                variant = AvalonButtonVariant.Secondary,
-                                size = AvalonButtonSize.Standard,
-                                leadingIcon = {
-                                    AvalonIcon(
-                                        imageVector = Lucide.Star,
-                                        contentDescription = null,
-                                        tint = if (hasUserRating) colors.accentGold else colors.textSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            if (isRatingPopupOpen) {
-                                EpisodeRatingPopup(
-                                    currentRating = userRating,
-                                    alignment = Alignment.TopCenter,
-                                    offset = IntOffset(0, -60),
-                                    onDismiss = { isRatingPopupOpen = false },
-                                    onRate = { rating ->
-                                        isRatingPopupOpen = false
-                                        onRate(rating)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        EpisodeDetailsDialogContent(
+            headerText, title, stillUrl, airDate, durationMinutes, voteAverage, overview,
+            isWatched, userRating, isRatingPopupOpen,
+            onOpenRatingPopup = { isRatingPopupOpen = true },
+            onDismissRatingPopup = { isRatingPopupOpen = false },
+            onPlay = onPlay, onToggleWatch = onToggleWatch, onRate = onRate, onDismiss = onDismiss
+        )
     }
 }
 
+@Suppress("LongParameterList")
+@Composable
+private fun EpisodeDetailsDialogContent(
+    headerText: String?,
+    title: String,
+    stillUrl: String?,
+    airDate: String?,
+    durationMinutes: Int?,
+    voteAverage: Double?,
+    overview: String?,
+    isWatched: Boolean,
+    userRating: Int?,
+    isRatingPopupOpen: Boolean,
+    onOpenRatingPopup: () -> Unit,
+    onDismissRatingPopup: () -> Unit,
+    onPlay: (() -> Unit)?,
+    onToggleWatch: (() -> Unit)?,
+    onRate: ((Int) -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    val colors = AvalonTheme.colors
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(DIALOG_SPACING_DP.dp)
+    ) {
+        EpisodeDialogHeader(headerText = headerText, onDismiss = onDismiss)
+        EpisodeDialogStillImage(stillUrl = stillUrl, title = title)
+        AvalonText(text = title, style = AvalonTheme.typography.sectionTitle, color = colors.textPrimary)
+        EpisodeDialogMetaRow(airDate = airDate, durationMinutes = durationMinutes, voteAverage = voteAverage)
+        val cleanOverview = overview?.trim()
+        if (!cleanOverview.isNullOrEmpty()) {
+            AvalonText(text = cleanOverview, style = AvalonTheme.typography.bodySynopsis, color = colors.textBody)
+        }
+        EpisodeDialogActionsRow(
+            isWatched = isWatched,
+            userRating = userRating,
+            isRatingPopupOpen = isRatingPopupOpen,
+            onOpenRatingPopup = onOpenRatingPopup,
+            onDismissRatingPopup = onDismissRatingPopup,
+            onPlay = onPlay,
+            onToggleWatch = onToggleWatch,
+            onRate = onRate
+        )
+    }
+}
+
+@Composable
+private fun resolveEpisodeHeaderText(seasonNumber: Int?, episodeNumber: Int?): String? = when {
+    seasonNumber != null && episodeNumber != null ->
+        stringResource(Res.string.episodes_dialog_season_episode, seasonNumber, episodeNumber)
+    episodeNumber != null ->
+        stringResource(Res.string.episodes_dialog_episode_prefix, episodeNumber)
+    else -> null
+}
+
+@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     episode: EpisodeItem,
@@ -338,6 +149,7 @@ fun EpisodeDetailsDialog(
     modifier = modifier
 )
 
+@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     item: NewEpisodeCardItem,

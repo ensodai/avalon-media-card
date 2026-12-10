@@ -1,25 +1,55 @@
 package org.ensodai.avalonmediacard.plugin
 
-import io.ktor.client.*
+import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
-import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
-import org.ensodai.avalonmediacard.contract.plugins.*
-import org.ensodai.avalonmediacard.contract.slot.*
+import org.ensodai.avalonmediacard.contract.plugins.AffinityVectorStore
+import org.ensodai.avalonmediacard.contract.plugins.DefaultPluginLogger
+import org.ensodai.avalonmediacard.contract.plugins.GenreDictionaryProvider
+import org.ensodai.avalonmediacard.contract.plugins.PluginContext
+import org.ensodai.avalonmediacard.contract.plugins.PluginSettings
+import org.ensodai.avalonmediacard.contract.plugins.ScreenSlots
+import org.ensodai.avalonmediacard.contract.plugins.SlotUpdater
+import org.ensodai.avalonmediacard.contract.plugins.SourceMappingProvider
+import org.ensodai.avalonmediacard.contract.plugins.StreamRegistry
+import org.ensodai.avalonmediacard.contract.plugins.TelemetryProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserCustomListProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserGlobalSettingsProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserMediaBindingProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserMovieProvider
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenSources
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenUrl
+import org.ensodai.avalonmediacard.contract.slot.ActionPlayVideo
+import org.ensodai.avalonmediacard.contract.slot.ActionPreparePlayer
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.LayoutNode
+import org.ensodai.avalonmediacard.contract.slot.RefreshIntegrationsCommand
+import org.ensodai.avalonmediacard.contract.slot.SaveEpisodeProgressCommand
+import org.ensodai.avalonmediacard.contract.slot.SaveMovieProgressCommand
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.SearchQueryCommand
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.UpdateIntegrationSettingCommand
+import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
+import org.ensodai.avalonmediacard.contract.slot.UserAwareCommand
+import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.plugin.playback.CorePlaybackSlotFactory
@@ -30,7 +60,6 @@ import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.koin.core.annotation.Single
-
 
 @Single
 class CoreIntegrations(
@@ -54,7 +83,8 @@ class CoreIntegrations(
 
     @Serializable
     data class ValidateTmdbToken(
-        val tmdb_read_token: String
+        @SerialName("tmdb_read_token")
+        val tmdbReadToken: String
     ) : ServerAction, UserAwareCommand {
         override var userId: Uuid? = null
     }
@@ -89,7 +119,13 @@ class CoreIntegrations(
             userCustomLists = userCustomLists,
             settings = coreSettings,
             userSettings = UserPluginSettingsImpl("core", userIntegrationSettingsRepository),
-            integrationManager = IntegrationSettingsManagerImpl("core", systemSettingsRepository, userIntegrationSettingsRepository, userExternalAuthRepository, userSettingsRepository),
+            integrationManager = IntegrationSettingsManagerImpl(
+                "core",
+                systemSettingsRepository,
+                userIntegrationSettingsRepository,
+                userExternalAuthRepository,
+                userSettingsRepository
+            ),
             userMediaBindings = userMediaBindings,
             sourceMappings = sourceMappingProvider,
             updater = slotUpdater,
@@ -105,20 +141,16 @@ class CoreIntegrations(
             }
         )
         pluginContexts["core"] = coreContext
-
-        setupCoreSlotsAndCommands(coreContext, changeEvents)
+        setupPlayButtonSlots(coreContext)
+        setupValidateTmdbCommand(coreContext, changeEvents)
+        setupProgressCommands(coreContext)
     }
 
-    private fun setupCoreSlotsAndCommands(
-        coreContext: PluginContext,
-        changeEvents: MutableSharedFlow<String>
-    ) {
+    private fun setupPlayButtonSlots(coreContext: PluginContext) {
         val playbackSlotFactory = CorePlaybackSlotFactory("core", coreContext)
         val playButtonsLayout = listOf(LayoutNode("core", SlotId.PlayButtons))
 
-        coreContext.slots.declare<Screen.MovieDetails>(listOf(SlotId.PlayButtons)) {
-            playButtonsLayout
-        }
+        coreContext.slots.declare<Screen.MovieDetails>(listOf(SlotId.PlayButtons)) { playButtonsLayout }
         coreContext.slots.onScreen<Screen.MovieDetails> { screen, userId ->
             val locale = if (userId != null) userSettingsRepository.getUserLocale(userId) else "ru"
             ScreenSlots(
@@ -128,9 +160,7 @@ class CoreIntegrations(
             )
         }
 
-        coreContext.slots.declare<Screen.TvShowDetails>(listOf(SlotId.PlayButtons)) {
-            playButtonsLayout
-        }
+        coreContext.slots.declare<Screen.TvShowDetails>(listOf(SlotId.PlayButtons)) { playButtonsLayout }
         coreContext.slots.onScreen<Screen.TvShowDetails> { screen, userId ->
             val locale = if (userId != null) userSettingsRepository.getUserLocale(userId) else "ru"
             ScreenSlots(
@@ -139,7 +169,9 @@ class CoreIntegrations(
                     .map { ScreenStreamEvent.Update(it) }
             )
         }
+    }
 
+    private fun setupValidateTmdbCommand(coreContext: PluginContext, changeEvents: MutableSharedFlow<String>) {
         coreContext.actions.bind<ValidateTmdbToken> { cmd, userId ->
             val locale = if (userId != null) userSettingsRepository.getUserLocale(userId) else "ru"
             val isEn = locale.startsWith("en", ignoreCase = true)
@@ -149,11 +181,10 @@ class CoreIntegrations(
             isTmdbSaveEnabled = false
             changeEvents.emit("plugin:core:tmdb_read_token")
 
-            val isValid = tmdbApi.validateToken(cmd.tmdb_read_token)
+            val isValid = tmdbApi.validateToken(cmd.tmdbReadToken)
             if (isValid) {
-                systemSettingsRepository.saveSetting("tmdb_read_token", cmd.tmdb_read_token)
+                systemSettingsRepository.saveSetting("tmdb_read_token", cmd.tmdbReadToken)
                 tmdbApi.resetClient()
-
                 tmdbValidationStatus = ValidationStatus.Success
                 tmdbValidationMessage = if (isEn) "Token verified and saved!" else "Токен успешно проверен и сохранен!"
                 isTmdbSaveEnabled = true
@@ -165,7 +196,9 @@ class CoreIntegrations(
             changeEvents.emit("plugin:core:tmdb_read_token")
             ActionResult.NoOp
         }
+    }
 
+    private fun setupProgressCommands(coreContext: PluginContext) {
         coreContext.actions.bind<SaveEpisodeProgressCommand> { cmd, userId ->
             if (userId != null) {
                 coreContext.userEpisodes.saveEpisodeProgress(
@@ -184,158 +217,43 @@ class CoreIntegrations(
 
         coreContext.actions.bind<SaveMovieProgressCommand> { cmd, userId ->
             if (userId != null) {
-                val currentMovie = coreContext.userMovies.getUserMovies(userId).find { it.mediaId == cmd.mediaId }
-                val updated = if (currentMovie != null) {
-                    currentMovie.copy(
-                        progressSeconds = cmd.progressSeconds,
-                        durationSeconds = cmd.durationSeconds,
-                        status = if (cmd.isWatched) MediaStatus.COMPLETED else currentMovie.status,
-                        lastWatchedAt = kotlin.time.Clock.System.now()
-                    )
-                } else {
-                    UserMovieItem(
-                        id = Uuid.random(),
-                        userId = userId,
-                        catalogId = "tmdb",
-                        mediaId = cmd.mediaId,
-                        mediaType = MediaType.MOVIE,
-                        status = if (cmd.isWatched) MediaStatus.COMPLETED else MediaStatus.WATCHING,
-                        progressSeconds = cmd.progressSeconds,
-                        durationSeconds = cmd.durationSeconds,
-                        lastWatchedAt = Clock.System.now()
-                    )
-                }
+                val existing = coreContext.userMovies.getUserMovies(userId).find { it.mediaId == cmd.mediaId }
+                val updated = buildMovieProgressUpdate(existing, cmd, userId)
                 coreContext.userMovies.updateUserMovie(updated)
             }
             ActionResult.NoOp
         }
     }
 
+    private fun buildMovieProgressUpdate(
+        existing: UserMovieItem?,
+        cmd: SaveMovieProgressCommand,
+        userId: Uuid
+    ): UserMovieItem {
+        val now = Clock.System.now()
+        return existing?.copy(
+            progressSeconds = cmd.progressSeconds,
+            durationSeconds = cmd.durationSeconds,
+            status = if (cmd.isWatched) MediaStatus.COMPLETED else existing.status,
+            lastWatchedAt = now
+        ) ?: UserMovieItem(
+            id = Uuid.random(),
+            userId = userId,
+            catalogId = "tmdb",
+            mediaId = cmd.mediaId,
+            mediaType = MediaType.MOVIE,
+            status = if (cmd.isWatched) MediaStatus.COMPLETED else MediaStatus.WATCHING,
+            progressSeconds = cmd.progressSeconds,
+            durationSeconds = cmd.durationSeconds,
+            lastWatchedAt = now
+        )
+    }
+
     suspend fun searchSources(key: MediaKey, userId: Uuid, forceRefresh: Boolean = false) {
         if (forceRefresh) {
             userMediaBindings.deleteAllBindings(userId, key.id)
         }
-        fetchAndEmitSourcesForAllPlugins(key, userId)
-    }
-
-    private suspend fun fetchAndEmitSourcesForAllPlugins(
-        key: MediaKey,
-        userId: Uuid
-    ) {
-        coroutineScope {
-            for ((pluginId, context) in pluginContexts) {
-                val streamFlow = context.streams.getStreams(key, season = null, episode = null, userId = userId)
-                if (streamFlow != null) {
-                    launch {
-                        val providerTitle = context.pluginName.ifBlank {
-                            pluginId.replaceFirstChar { it.uppercase() }
-                        }
-                        context.updater.emitSlotUpdate(
-                            userId,
-                            key,
-                            SlotUpdate(SlotId.MediaSources, pluginId, SlotState.Loading())
-                        )
-                        val collectedStreams = mutableListOf<MediaStream>()
-                        try {
-                            streamFlow.collect { stream ->
-                                collectedStreams.add(stream)
-                            }
-                            val subFilters = buildSubFilters(collectedStreams, key)
-                            context.updater.emitSlotUpdate(
-                                userId,
-                                key,
-                                SlotUpdate(
-                                    slotId = SlotId.MediaSources,
-                                    nodeId = pluginId,
-                                    state = SlotState.Content(
-                                        SlotData.MediaSources(
-                                            sources = collectedStreams,
-                                            mediaKey = key,
-                                            providerId = pluginId,
-                                            providerTitle = providerTitle,
-                                            subFilters = subFilters
-                                        )
-                                    )
-                                )
-                            )
-                        } catch (e: Exception) {
-                            context.logger.error("Error fetching streams for plugin $pluginId", e)
-                            context.updater.emitSlotUpdate(
-                                userId,
-                                key,
-                                SlotUpdate(
-                                    slotId = SlotId.MediaSources,
-                                    nodeId = pluginId,
-                                    state = SlotState.Content(
-                                        SlotData.MediaSources(
-                                            sources = emptyList(),
-                                            mediaKey = key,
-                                            providerId = pluginId,
-                                            providerTitle = providerTitle,
-                                            subFilters = emptyList()
-                                        )
-                                    )
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun buildSubFilters(streams: List<MediaStream>, key: MediaKey): List<SlotData.SourceSubFilter> {
-        if (streams.isEmpty()) return emptyList()
-
-        // 1. Explicit subFilterId and subFilterLabel from streams
-        val explicitGroups = streams
-            .filter { !it.subFilterId.isNullOrBlank() }
-            .groupBy { it.subFilterId!! }
-
-        if (explicitGroups.isNotEmpty()) {
-            return explicitGroups.map { (id, list) ->
-                val label = list.firstOrNull()?.subFilterLabel ?: id
-                SlotData.SourceSubFilter(id = id, label = label, count = list.size)
-            }
-        }
-
-        // 2. TV show season grouping
-        if (key.type == EntityType.TV) {
-            val seasonGroups = streams
-                .filter { it.seasonNumber != null }
-                .groupBy { it.seasonNumber!! }
-                .toSortedMap()
-
-            if (seasonGroups.size > 1) {
-                return seasonGroups.map { (s, list) ->
-                    SlotData.SourceSubFilter(
-                        id = "season_$s",
-                        label = "Season $s",
-                        count = list.size
-                    )
-                }
-            }
-        }
-
-        // 3. Torrent / Trackers grouping
-        val hasTrackers = streams.any { it.type == StreamType.Torrent || it.type == StreamType.Magnet }
-        if (hasTrackers) {
-            val trackerGroups = streams
-                .filter { it.sourceName.isNotBlank() }
-                .groupBy { it.sourceName }
-
-            if (trackerGroups.size > 1) {
-                return trackerGroups.map { (tracker, list) ->
-                    SlotData.SourceSubFilter(
-                        id = "tracker_${tracker.lowercase()}",
-                        label = tracker,
-                        count = list.size
-                    )
-                }
-            }
-        }
-
-        return emptyList()
+        emitSourcesForAllPlugins(pluginContexts, key, userId)
     }
 
     fun provideSerializers(): SerializersModule {
@@ -346,7 +264,6 @@ class CoreIntegrations(
                 subclass(ActionPreparePlayer::class)
                 subclass(ActionOpenSources::class)
                 subclass(ActionOpenUrl::class)
-
                 subclass(SaveEpisodeProgressCommand::class)
                 subclass(SaveMovieProgressCommand::class)
                 subclass(SearchQueryCommand::class)

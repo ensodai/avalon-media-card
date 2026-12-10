@@ -48,10 +48,13 @@ object SamsungPreviewBuilder {
 
     fun toAbsoluteUrl(url: String?, publicBaseUrl: String): String? {
         val raw = url?.trim().orEmpty()
-        if (raw.isBlank()) return null
-        if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
         val base = publicBaseUrl.trim().trimEnd('/')
-        if (base.isBlank()) return raw
-        return if (raw.startsWith("/")) "$base$raw" else "$base/$raw"
+        return when {
+            raw.isBlank() -> null
+            raw.startsWith("http://") || raw.startsWith("https://") -> raw
+            base.isBlank() -> raw
+            raw.startsWith("/") -> "$base$raw"
+            else -> "$base/$raw"
+        }
     }
 }

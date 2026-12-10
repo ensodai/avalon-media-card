@@ -6,15 +6,6 @@ import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.GenreTransl
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
-enum class MoodKey(val value: String) {
-    DARK("dark"),
-    JOY("joy"),
-    LAUGH("laugh"),
-    TENSION("tension"),
-    INTELLECTUAL("intellectual"),
-    ADRENALINE("adrenaline")
-}
-
 /**
  * Шаблон "Обеденный перерыв" (TEMP_LUNCH_BREAK)
  *
@@ -97,7 +88,11 @@ val TempAfterWorkDecompressBlueprint = blueprint("TEMP_AFTER_WORK_DECOMPRESS") {
     score { calculateRelevance(baseScore, 1.5) }
 
     segment {
-        title = if (genreName.isNotBlank()) t("blueprint.temp_after_work_decompress.title", genreName) else t("blueprint.temp_after_work_decompress.title_fallback")
+        title = if (genreName.isNotBlank()) {
+            t("blueprint.temp_after_work_decompress.title", genreName)
+        } else {
+            t("blueprint.temp_after_work_decompress.title_fallback")
+        }
         subtitle = t("blueprint.temp_after_work_decompress.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.CAROUSEL_BACKDROPS
@@ -201,7 +196,10 @@ val ActorMoodSynergyBlueprint = blueprint("BLUEPRINT_ACTOR_MOOD_SYNERGY") {
  * Ищет фильмы, где пересекаются топ-1 режиссер (`with_crew`) и топ-1 студия (`with_companies`) пользователя.
  */
 val DirectorStudioSynergyBlueprint = blueprint("BLUEPRINT_DIRECTOR_STUDIO_SYNERGY") {
-    condition { context.affinityVector.directorWeights.isNotEmpty() && context.affinityVector.companyWeights.isNotEmpty() }
+    condition {
+        context.affinityVector.directorWeights.isNotEmpty() &&
+            context.affinityVector.companyWeights.isNotEmpty()
+    }
 
     val topDirector = context.affinityVector.directorWeights.maxByOrNull { it.value }?.key ?: reject()
     val topCompany = context.affinityVector.companyWeights.maxByOrNull { it.value }?.key ?: reject()

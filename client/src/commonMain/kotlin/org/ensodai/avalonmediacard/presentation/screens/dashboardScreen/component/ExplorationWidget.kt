@@ -10,37 +10,68 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
+import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
-import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
-import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
+
+private const val GRID_ROWS = 2
+private const val SKELETON_ITEMS_COUNT = 6
+private const val TARGET_VISIBLE_ITEMS = 5.5f
+private const val TV_PIVOT_FRACTION = 0.5f
+private const val SCRIM_MAX_ALPHA = 0.85f
+private const val HORIZONTAL_PADDING_DP = 32
+private const val DOUBLE_HORIZONTAL_PADDING_DP = 64
+private const val ITEM_SPACING_DP = 16
+private const val MIN_TILE_SIZE_DP = 110
+private const val CARD_TITLE_PADDING_DP = 12
 
 @Composable
 fun ExplorationWidget(
@@ -49,130 +80,172 @@ fun ExplorationWidget(
     modifier: Modifier = Modifier
 ) {
     if (state.isLoading && state.data == null) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 32.dp)
-                    .width(180.dp)
-                    .height(24.dp)
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
-                    .padding(bottom = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            LazyHorizontalGrid(
-                rows = GridCells.Fixed(2),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(horizontal = 32.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp)
-            ) {
-                items(6) {
-                    Box(
-                        modifier = Modifier
-                            .width(220.dp)
-                            .fillMaxHeight()
-                            .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(12.dp))
-                    )
-                }
-            }
-        }
+        ExplorationSkeleton(modifier = modifier)
         return
     }
-
     val data = state.data ?: return
+    ExplorationContent(
+        data = data,
+        onAction = onAction,
+        modifier = modifier
+    )
+}
 
+@Composable
+private fun ExplorationSkeleton(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        AvalonText(
-            text = data.title,
-            color = AvalonTheme.colors.textPrimary,
-            style = AvalonTheme.typography.sectionTitle,
-            modifier = Modifier.padding(horizontal = 32.dp).padding(bottom = 16.dp)
+        Box(
+            modifier = Modifier
+                .padding(horizontal = HORIZONTAL_PADDING_DP.dp)
+                .width(180.dp)
+                .height(24.dp)
+                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                .padding(bottom = ITEM_SPACING_DP.dp)
         )
-
-        val gridState = rememberLazyGridState()
-        val coroutineScope = rememberCoroutineScope()
-        val carouselInteractionSource = remember { MutableInteractionSource() }
-        val isCarouselHovered by carouselInteractionSource.collectIsHoveredAsState()
-
-        val canScrollBackward by remember { derivedStateOf { gridState.canScrollBackward } }
-        val canScrollForward by remember { derivedStateOf { gridState.canScrollForward } }
-
-        BoxWithConstraints(
+        Spacer(modifier = Modifier.height(ITEM_SPACING_DP.dp))
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(GRID_ROWS),
+            horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp),
+            contentPadding = PaddingValues(horizontal = HORIZONTAL_PADDING_DP.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .hoverable(carouselInteractionSource)
+                .height(260.dp)
         ) {
-            val targetVisibleItems = 5.5f
-            val horizontalPadding = 64.dp // 32.dp * 2
-            val spacingTotal = 16.dp * (targetVisibleItems.toInt())
-            val calculatedSize = (maxWidth - horizontalPadding - spacingTotal) / targetVisibleItems
-            val tileSize = calculatedSize.coerceAtLeast(110.dp)
-            val gridHeight = (tileSize * 2) + 16.dp
-
-            val deviceTarget = LocalDeviceTarget.current
-
-            val gridContent: @Composable () -> Unit = {
-                LazyHorizontalGrid(
-                    state = gridState,
-                    rows = GridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 4.dp),
+            items(SKELETON_ITEMS_COUNT) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gridHeight)
-                ) {
-                    itemsIndexed(data.items, key = { index, item -> "${item.key.id}_$index" }) { _, item ->
-                        ExplorationCard(
-                            item = item,
-                            tileSize = tileSize,
-                            onAction = onAction
-                        )
-                    }
-                }
-            }
-
-            if (deviceTarget.isTv) {
-                TvHorizontalFocusProvider(pivotFraction = 0.5f) {
-                    gridContent()
-                }
-            } else {
-                gridContent()
-            }
-
-            if (canScrollBackward && !deviceTarget.isTv) {
-                CarouselNavigationZone(isRight = false, isVisible = isCarouselHovered) {
-                    coroutineScope.launch {
-                        val visibleCols = (gridState.layoutInfo.visibleItemsInfo.size / 2).coerceAtLeast(1)
-                        val step = (visibleCols - 1).coerceAtLeast(1) * 2
-                        val targetIndex = (gridState.firstVisibleItemIndex - step).coerceAtLeast(0)
-                        gridState.animateScrollToItem(targetIndex)
-                    }
-                }
-            }
-
-            if (canScrollForward && !deviceTarget.isTv) {
-                CarouselNavigationZone(isRight = true, isVisible = isCarouselHovered) {
-                    coroutineScope.launch {
-                        val totalItems = gridState.layoutInfo.totalItemsCount
-                        if (totalItems == 0) return@launch
-                        val visibleCols = (gridState.layoutInfo.visibleItemsInfo.size / 2).coerceAtLeast(1)
-                        val step = (visibleCols - 1).coerceAtLeast(1) * 2
-                        val targetIndex = (gridState.firstVisibleItemIndex + step).coerceAtMost(totalItems - 1)
-                        gridState.animateScrollToItem(targetIndex)
-                    }
-                }
+                        .width(220.dp)
+                        .fillMaxHeight()
+                        .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(12.dp))
+                )
             }
         }
     }
 }
 
 @Composable
+private fun ExplorationContent(
+    data: SlotData.Exploration,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gridState = rememberLazyGridState()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        AvalonText(
+            text = data.title,
+            color = AvalonTheme.colors.textPrimary,
+            style = AvalonTheme.typography.sectionTitle,
+            modifier = Modifier
+                .padding(horizontal = HORIZONTAL_PADDING_DP.dp)
+                .padding(bottom = ITEM_SPACING_DP.dp)
+        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .hoverable(interactionSource)
+        ) {
+            val spacingTotal = ITEM_SPACING_DP.dp * TARGET_VISIBLE_ITEMS.toInt()
+            val rawSize = (maxWidth - DOUBLE_HORIZONTAL_PADDING_DP.dp - spacingTotal) / TARGET_VISIBLE_ITEMS
+            val tileSize = rawSize.coerceAtLeast(MIN_TILE_SIZE_DP.dp)
+            val gridHeight = (tileSize * GRID_ROWS) + ITEM_SPACING_DP.dp
+
+            ExplorationGridRow(
+                items = data.items,
+                gridState = gridState,
+                tileSize = tileSize,
+                gridHeight = gridHeight,
+                onAction = onAction
+            )
+            ExplorationNavigationOverlays(
+                gridState = gridState,
+                isHovered = isHovered
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExplorationGridRow(
+    items: List<MovieCarouselItem>,
+    gridState: LazyGridState,
+    tileSize: Dp,
+    gridHeight: Dp,
+    onAction: (Action) -> Unit
+) {
+    val isTv = LocalDeviceTarget.current.isTv
+    val gridContent: @Composable () -> Unit = {
+        LazyHorizontalGrid(
+            state = gridState,
+            rows = GridCells.Fixed(GRID_ROWS),
+            horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp),
+            contentPadding = PaddingValues(horizontal = HORIZONTAL_PADDING_DP.dp, vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(gridHeight)
+        ) {
+            itemsIndexed(items, key = { index, item -> "${item.key.id}_$index" }) { _, item ->
+                ExplorationCard(
+                    item = item,
+                    tileSize = tileSize,
+                    onAction = onAction
+                )
+            }
+        }
+    }
+
+    if (isTv) {
+        TvHorizontalFocusProvider(pivotFraction = TV_PIVOT_FRACTION) { gridContent() }
+    } else {
+        gridContent()
+    }
+}
+
+@Composable
+private fun BoxScope.ExplorationNavigationOverlays(
+    gridState: LazyGridState,
+    isHovered: Boolean
+) {
+    val isTv = LocalDeviceTarget.current.isTv
+    if (isTv) return
+
+    val coroutineScope = rememberCoroutineScope()
+    val canScrollBackward by remember { derivedStateOf { gridState.canScrollBackward } }
+    val canScrollForward by remember { derivedStateOf { gridState.canScrollForward } }
+
+    if (canScrollBackward) {
+        CarouselNavigationZone(isRight = false, isVisible = isHovered) {
+            coroutineScope.launch { scrollExplorationGrid(gridState, isForward = false) }
+        }
+    }
+    if (canScrollForward) {
+        CarouselNavigationZone(isRight = true, isVisible = isHovered) {
+            coroutineScope.launch { scrollExplorationGrid(gridState, isForward = true) }
+        }
+    }
+}
+
+private suspend fun scrollExplorationGrid(gridState: LazyGridState, isForward: Boolean) {
+    val totalItems = gridState.layoutInfo.totalItemsCount
+    if (totalItems == 0) return
+    val visibleCols = (gridState.layoutInfo.visibleItemsInfo.size / GRID_ROWS).coerceAtLeast(1)
+    val step = (visibleCols - 1).coerceAtLeast(1) * GRID_ROWS
+    val targetIndex = if (isForward) {
+        (gridState.firstVisibleItemIndex + step).coerceAtMost(totalItems - 1)
+    } else {
+        (gridState.firstVisibleItemIndex - step).coerceAtLeast(0)
+    }
+    gridState.animateScrollToItem(targetIndex)
+}
+
+@Composable
 private fun ExplorationCard(
     item: MovieCarouselItem,
-    tileSize: androidx.compose.ui.unit.Dp,
+    tileSize: Dp,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -187,9 +260,7 @@ private fun ExplorationCard(
                 role = AvalonInteractiveRole.MediaPoster,
                 shape = shapes.media,
                 onStateChange = { isActive = it },
-                onClick = {
-                    onAction(ActionNavigate(Screen.Details(item.key)))
-                }
+                onClick = { onAction(ActionNavigate(Screen.Details(item.key))) }
             )
     ) {
         ShimmerImage(
@@ -199,8 +270,6 @@ private fun ExplorationCard(
             shape = shapes.media,
             modifier = Modifier.fillMaxSize()
         )
-
-        // Внутренний волосковый контур
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -210,38 +279,50 @@ private fun ExplorationCard(
                     shape = shapes.media
                 )
         )
+        ExplorationTitleOverlay(
+            title = item.title,
+            isActive = isActive,
+            modifier = Modifier.align(Alignment.BottomStart)
+        )
+    }
+}
 
-        AnimatedVisibility(
-            visible = isActive,
-            enter = fadeIn(),
-            exit = fadeOut(),
+@Composable
+private fun ExplorationTitleOverlay(
+    title: String,
+    isActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
+    AnimatedVisibility(
+        visible = isActive,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(shapes.media)
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(shapes.media)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas, maxAlpha = 0.85f))
-            )
-        }
-
-        AnimatedVisibility(
-            visible = isActive,
-            enter = slideInVertically { it / 2 } + fadeIn(),
-            exit = slideOutVertically { it / 2 } + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(12.dp)
-        ) {
-            AvalonText(
-                text = item.title,
-                color = colors.textPrimary,
-                style = AvalonTheme.typography.cardTitle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+                .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas, maxAlpha = SCRIM_MAX_ALPHA))
+        )
+    }
+    AnimatedVisibility(
+        visible = isActive,
+        enter = slideInVertically { it / 2 } + fadeIn(),
+        exit = slideOutVertically { it / 2 } + fadeOut(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(CARD_TITLE_PADDING_DP.dp)
+    ) {
+        AvalonText(
+            text = title,
+            color = colors.textPrimary,
+            style = AvalonTheme.typography.cardTitle,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

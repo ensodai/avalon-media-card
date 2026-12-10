@@ -18,6 +18,8 @@ import org.ensodai.avalonmediacard.plugins.samsungtv.presentation.SamsungTvSetti
 import java.io.IOException
 import kotlin.uuid.Uuid
 
+private const val HTTP_INTERNAL_ERROR = 500
+
 /**
  * Drop-in plugin: registers a Tizen widget for Samsung Smart TV.
  * Publishes `.wgt`, URL Launcher files and Smart Hub preview into `WEB_DIR`
@@ -96,6 +98,6 @@ class SamsungTvPlugin : AvalonPlugin {
         ActionResult.ShowNotification(context.i18n.t("status.widget_registered"), "success")
     }.getOrElse { error ->
         context.logger.error(failureMessage, error)
-        ActionResult.Error(500, error.message ?: "Failed to register Samsung TV widget")
+        ActionResult.Error(HTTP_INTERNAL_ERROR, error.message ?: "Failed to register Samsung TV widget")
     }
 }

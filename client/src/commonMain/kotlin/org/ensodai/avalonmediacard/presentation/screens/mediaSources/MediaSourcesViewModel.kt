@@ -27,8 +27,25 @@ class MediaSourcesViewModel(
     initialState = MediaSourcesViewState()
 ) {
     var onPlayVideo: ((ActionPlayVideo) -> Unit)? = null
-    var onSelectSource: ((providerId: String, sourceId: String, seasonNumber: Int?, episodeNumber: Int?, onComplete: () -> Unit) -> Unit)? = null
-    var onSelectSourceItem: ((item: MediaSourceUiItem, providerId: String, sourceId: String, seasonNumber: Int?, episodeNumber: Int?, onComplete: () -> Unit) -> Unit)? = null
+    var onSelectSource: (
+        (
+            providerId: String,
+            sourceId: String,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            onComplete: () -> Unit
+        ) -> Unit
+    )? = null
+    var onSelectSourceItem: (
+        (
+            item: MediaSourceUiItem,
+            providerId: String,
+            sourceId: String,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            onComplete: () -> Unit
+        ) -> Unit
+    )? = null
     var onAction: ((Action) -> Unit)? = null
     var onRefreshSources: (() -> Unit)? = null
     var onCloseRequested: (() -> Unit)? = null

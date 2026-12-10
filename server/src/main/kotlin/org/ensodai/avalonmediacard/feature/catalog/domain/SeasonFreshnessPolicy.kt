@@ -96,7 +96,8 @@ class SeasonFreshnessPolicy {
     }
 
     /**
-     * Проверяет, находится ли сезон в «горячем окне» премьеры (есть серии с датой выхода в пределах [now - 2 дня, now + 2 дня]).
+     * Проверяет, находится ли сезон в «горячем окне» премьеры
+     * (есть серии с датой выхода в пределах [now - 2 дня, now + 2 дня]).
      */
     fun isInHotWindow(episodes: List<EpisodeItem>, now: Instant): Boolean {
         val hotWindowStart = (now - 2.days).toString().substringBefore("T")
@@ -142,41 +143,16 @@ class SeasonFreshnessPolicy {
         expectedEpisodeCount: Int? = null,
         now: Instant = Clock.System.now()
     ): FreshnessStatus {
-        if (episodes.isNullOrEmpty()) {
-            return FreshnessStatus.EXPIRED
+        if (episodes.isNullOrEmpty()) return FreshnessStatus.EXPIRED
+
+        val requiredInterval = when {
+            hasPlaceholders(episodes, now) -> PLACEHOLDER_RECHECK_INTERVAL
+            isInHotWindow(episodes, now) -> HOT_WINDOW_RECHECK_INTERVAL
+            isActiveOngoing(episodes, now, expectedEpisodeCount) -> ACTIVE_ONGOING_RECHECK_INTERVAL
+            else -> ARCHIVE_RECHECK_INTERVAL
         }
-
-        val elapsed = if (lastUpdatedAt != null) now - lastUpdatedAt else null
-
-        // 1. Проверка наличия заглушек (минимальный TTL для быстрого подтягивания появившихся переводов)
-        if (hasPlaceholders(episodes, now)) {
-            return if (elapsed == null || elapsed >= PLACEHOLDER_RECHECK_INTERVAL) {
-                FreshnessStatus.STALE_REVALIDATE
-            } else {
-                FreshnessStatus.FRESH
-            }
-        }
-
-        // 2. Горячее окно премьеры (серии выходят на днях)
-        if (isInHotWindow(episodes, now)) {
-            return if (elapsed == null || elapsed >= HOT_WINDOW_RECHECK_INTERVAL) {
-                FreshnessStatus.STALE_REVALIDATE
-            } else {
-                FreshnessStatus.FRESH
-            }
-        }
-
-        // 3. Активно транслируемый онгоинг
-        if (isActiveOngoing(episodes, now, expectedEpisodeCount)) {
-            return if (elapsed == null || elapsed >= ACTIVE_ONGOING_RECHECK_INTERVAL) {
-                FreshnessStatus.STALE_REVALIDATE
-            } else {
-                FreshnessStatus.FRESH
-            }
-        }
-
-        // 4. Архивный завершенный сезон
-        return if (elapsed == null || elapsed >= ARCHIVE_RECHECK_INTERVAL) {
+        val elapsed = lastUpdatedAt?.let { now - it }
+        return if (elapsed == null || elapsed >= requiredInterval) {
             FreshnessStatus.STALE_REVALIDATE
         } else {
             FreshnessStatus.FRESH

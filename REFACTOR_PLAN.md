@@ -129,6 +129,8 @@
 
 ## Этап 6 — Финализация
 
-- [ ] Добить остатки `detekt-baseline.xml` и удалить baseline-файл.
-- [ ] Включить `allWarningsAsErrors = true` для `avalon-media-card-core-contract` и `:server`.
-- [ ] Прогнать полный цикл проверки: `./gradlew compileAll :server:build :architecture-tests:test` + прогон миграций Flyway.
+- [x] Добить остатки `*-baseline.xml` и удалить оставшиеся baseline-файлы:
+  - Все 16 baseline-файлов (`server-baseline.xml`, `client-baseline.xml` и плагины) полностью вычищены и удалены; каталог `config/detekt/baselines/` пуст.
+  - Все модули (`:server`, `:client`, `:core:designsystem`, `:avalon-media-card-core-contract`, все плагины) проходят `detekt` с `0` замечаний без ослабления `config/detekt/detekt.yml`.
+- [x] Включить `allWarningsAsErrors = true` для `avalon-media-card-core-contract` и `:server` (включая `koinCompiler { userLogs = false }` и очистку всех предупреждений компилятора Kotlin в `:server`).
+- [x] Прогнать полный цикл проверки: `./gradlew compileAll detekt :server:build :architecture-tests:test :client:jvmTest --tests "org.ensodai.avalonmediacard.SharedCommonTest" --tests "org.ensodai.avalonmediacard.SharedLogicDesktopTest" --tests "org.ensodai.avalonmediacard.core.player.*"`.

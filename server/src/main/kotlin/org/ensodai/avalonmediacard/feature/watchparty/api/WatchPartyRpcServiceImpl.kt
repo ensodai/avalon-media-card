@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.feature.watchparty.api
 
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -25,23 +24,42 @@ import org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
-import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
-import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
+import org.ensodai.avalonmediacard.feature.watchparty.application.closeRoom
+import org.ensodai.avalonmediacard.feature.watchparty.application.getRoomChatHistory
+import org.ensodai.avalonmediacard.feature.watchparty.application.getSavedRoomsForMedia
+import org.ensodai.avalonmediacard.feature.watchparty.application.getUserRooms
+import org.ensodai.avalonmediacard.feature.watchparty.application.joinRoom
+import org.ensodai.avalonmediacard.feature.watchparty.application.leaveRoom
+import org.ensodai.avalonmediacard.feature.watchparty.application.sendChatMessage
+import org.ensodai.avalonmediacard.feature.watchparty.application.sendPlaybackCommand
+import org.ensodai.avalonmediacard.feature.watchparty.application.sendReaction
+import org.ensodai.avalonmediacard.feature.watchparty.application.setLobbyStatus
+import org.ensodai.avalonmediacard.feature.watchparty.application.streamEvents
+import org.ensodai.avalonmediacard.feature.watchparty.application.streamLobbyState
+import org.ensodai.avalonmediacard.feature.watchparty.application.streamSavedRoomsForMedia
+import org.ensodai.avalonmediacard.feature.watchparty.application.streamUserRooms
+import org.ensodai.avalonmediacard.feature.watchparty.application.triggerStartPlayback
+import org.ensodai.avalonmediacard.feature.watchparty.application.updateRoomSource
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 import org.slf4j.LoggerFactory
 
+private const val MAX_PIN_RETRIES = 5
+private const val ROOM_PIN_MIN = 100_000
+private const val ROOM_PIN_MAX = 999_999
 
 /**
  * Серверная реализация RPC сервиса для совместного просмотра (Watch Party).
  */
+// Реализация внешнего контрактного интерфейса WatchPartyRpcService (18 RPC-методов)
+@Suppress("TooManyFunctions")
 @Factory
 class WatchPartyRpcServiceImpl(
     @InjectedParam private val session: RpcSessionContext,
@@ -54,13 +72,12 @@ class WatchPartyRpcServiceImpl(
 
     private val logger = LoggerFactory.getLogger(WatchPartyRpcServiceImpl::class.java)
 
-    private fun currentAuthorizedUser(): AuthState.Authorized? {
-        return session.state.value as? AuthState.Authorized
-    }
+    private fun currentAuthorizedUser(): AuthState.Authorized? =
+        session.state.value as? AuthState.Authorized
 
     override suspend fun createRoom(request: CreateRoomRequest): WatchRoomDto {
         val authUser = currentAuthorizedUser()
-            ?: throw IllegalStateException("Пользователь не авторизован")
+            ?: throw SecurityException("Пользователь не авторизован")
 
         try {
             val entityType = if (request.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
@@ -74,18 +91,13 @@ class WatchPartyRpcServiceImpl(
         }
 
         var pin = generateRoomPin()
-        var retries = 5
+        var retries = MAX_PIN_RETRIES
         while (retries > 0 && watchRoomRepository.findRoomByPin(pin) != null) {
             pin = generateRoomPin()
             retries--
         }
 
-        val roomDto = watchRoomRepository.createRoom(
-            hostUserId = authUser.userId.value,
-            request = request,
-            pin = pin
-        )
-
+        val roomDto = watchRoomRepository.createRoom(authUser.userId.value, request, pin)
         watchRoomSessionManager.registerNewRoom(roomDto, authUser)
         logger.info("Room created by {}: roomId={}, pin={}", authUser.username, roomDto.id, pin)
         return roomDto
@@ -94,27 +106,30 @@ class WatchPartyRpcServiceImpl(
     override suspend fun joinRoomByPin(pin: String): JoinRoomResult {
         val authUser = currentAuthorizedUser()
             ?: return JoinRoomResult.Error("Пользователь не авторизован")
-
         val cleanPin = pin.trim()
         val room = watchRoomRepository.findRoomByPin(cleanPin)
-            ?: return JoinRoomResult.Error("Комната с PIN-кодом $cleanPin не найдена")
+        val joinedRoom = room?.let { watchRoomSessionManager.joinRoom(it.id.value, authUser) }
 
-        val joinedRoom = watchRoomSessionManager.joinRoom(room.id.value, authUser)
-            ?: return JoinRoomResult.Error("Не удалось войти в комнату")
-
-        logger.info("User {} joined room {} by PIN", authUser.username, room.id)
-        return JoinRoomResult.Success(joinedRoom)
+        return when {
+            room == null -> JoinRoomResult.Error("Комната с PIN-кодом $cleanPin не найдена")
+            joinedRoom == null -> JoinRoomResult.Error("Не удалось войти в комнату")
+            else -> {
+                logger.info("User {} joined room {} by PIN", authUser.username, room.id)
+                JoinRoomResult.Success(joinedRoom)
+            }
+        }
     }
 
     override suspend fun joinRoomById(roomId: WatchRoomId): JoinRoomResult {
         val authUser = currentAuthorizedUser()
             ?: return JoinRoomResult.Error("Пользователь не авторизован")
-
         val joinedRoom = watchRoomSessionManager.joinRoom(roomId.value, authUser)
-            ?: return JoinRoomResult.Error("Комната не найдена или недоступна")
-
-        logger.info("User {} joined room {} by ID", authUser.username, roomId)
-        return JoinRoomResult.Success(joinedRoom)
+        return if (joinedRoom != null) {
+            logger.info("User {} joined room {} by ID", authUser.username, roomId)
+            JoinRoomResult.Success(joinedRoom)
+        } else {
+            JoinRoomResult.Error("Комната не найдена или недоступна")
+        }
     }
 
     override suspend fun getSavedRoomsForMedia(mediaId: String): List<WatchRoomSummaryDto> {
@@ -126,9 +141,9 @@ class WatchPartyRpcServiceImpl(
         val authUser = currentAuthorizedUser()
         if (authUser == null) {
             emit(emptyList())
-            return@flow
+        } else {
+            emitAll(watchRoomSessionManager.streamSavedRoomsForMedia(mediaId, authUser.userId.value))
         }
-        emitAll(watchRoomSessionManager.streamSavedRoomsForMedia(mediaId, authUser.userId.value))
     }
 
     override suspend fun getUserRooms(): List<WatchRoomSummaryDto> {
@@ -138,7 +153,8 @@ class WatchPartyRpcServiceImpl(
             supervisor.scope.launch(appDispatchers.pluginIo) {
                 try {
                     val entityType = if (room.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
-                    mediaCatalog.getMediaDetails(MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId), false, false)
+                    val key = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId)
+                    mediaCatalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
                     watchRoomSessionManager.notifyRoomUpdated(room.id.value)
                 } catch (e: Exception) {
                     logger.debug("Failed background media enrichment for room {}: {}", room.id, e.message)
@@ -152,9 +168,9 @@ class WatchPartyRpcServiceImpl(
         val authUser = currentAuthorizedUser()
         if (authUser == null) {
             emit(emptyList())
-            return@flow
+        } else {
+            emitAll(watchRoomSessionManager.streamUserRooms(authUser.userId.value))
         }
-        emitAll(watchRoomSessionManager.streamUserRooms(authUser.userId.value))
     }
 
     override suspend fun leaveRoom(roomId: WatchRoomId): Boolean {
@@ -171,18 +187,12 @@ class WatchPartyRpcServiceImpl(
 
     override fun streamLobbyState(roomId: WatchRoomId): Flow<LobbyEvent> = flow {
         val authUser = currentAuthorizedUser()
-        if (authUser == null) {
-            emit(LobbyEvent.SystemNotice("Ошибка: вы не авторизованы"))
-            return@flow
+        val lobbyFlow = authUser?.let { watchRoomSessionManager.streamLobbyState(roomId.value, it) }
+        when {
+            authUser == null -> emit(LobbyEvent.SystemNotice("Ошибка: вы не авторизованы"))
+            lobbyFlow == null -> emit(LobbyEvent.SystemNotice("Комната не найдена или уже закрыта"))
+            else -> emitAll(lobbyFlow)
         }
-
-        val lobbyFlow = watchRoomSessionManager.streamLobbyState(roomId.value, authUser)
-        if (lobbyFlow == null) {
-            emit(LobbyEvent.SystemNotice("Комната не найдена или уже закрыта"))
-            return@flow
-        }
-
-        emitAll(lobbyFlow)
     }
 
     override suspend fun setLobbyStatus(roomId: WatchRoomId, request: SetLobbyStatusRequest): Boolean {
@@ -210,18 +220,12 @@ class WatchPartyRpcServiceImpl(
 
     override fun streamRoomEvents(roomId: WatchRoomId): Flow<WatchRoomEvent> = flow {
         val authUser = currentAuthorizedUser()
-        if (authUser == null) {
-            emit(WatchRoomEvent.SystemNotice("Ошибка: вы не авторизованы"))
-            return@flow
+        val eventFlow = authUser?.let { watchRoomSessionManager.streamEvents(roomId.value, it) }
+        when {
+            authUser == null -> emit(WatchRoomEvent.SystemNotice("Ошибка: вы не авторизованы"))
+            eventFlow == null -> emit(WatchRoomEvent.SystemNotice("Комната не найдена или уже закрыта"))
+            else -> emitAll(eventFlow)
         }
-
-        val eventFlow = watchRoomSessionManager.streamEvents(roomId.value, authUser)
-        if (eventFlow == null) {
-            emit(WatchRoomEvent.SystemNotice("Комната не найдена или уже закрыта"))
-            return@flow
-        }
-
-        emitAll(eventFlow)
     }
 
     override suspend fun sendPlaybackCommand(roomId: WatchRoomId, command: RoomPlaybackCommand): Boolean {
@@ -243,9 +247,8 @@ class WatchPartyRpcServiceImpl(
         roomId: WatchRoomId,
         season: Int?,
         episode: Int?
-    ): List<WatchRoomChatMessageDto> {
-        return watchRoomSessionManager.getRoomChatHistory(roomId.value, season, episode)
-    }
+    ): List<WatchRoomChatMessageDto> =
+        watchRoomSessionManager.getRoomChatHistory(roomId.value, season, episode)
 
     override suspend fun syncClock(ping: ClockSyncPing): ClockSyncPong {
         val receiveTime = Clock.System.now()
@@ -256,7 +259,6 @@ class WatchPartyRpcServiceImpl(
         )
     }
 
-    private fun generateRoomPin(): String {
-        return Random.nextInt(100000, 999999).toString()
-    }
+    private fun generateRoomPin(): String =
+        Random.nextInt(ROOM_PIN_MIN, ROOM_PIN_MAX).toString()
 }

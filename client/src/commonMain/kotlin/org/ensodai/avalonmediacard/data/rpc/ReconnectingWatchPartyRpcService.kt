@@ -17,6 +17,7 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 
+@Suppress("TooManyFunctions") // 1:1 delegating wrapper for external WatchPartyRpcService contract
 class ReconnectingWatchPartyRpcService(
     private val connectionManager: RpcConnectionManager,
     private val executor: RpcCallExecutor

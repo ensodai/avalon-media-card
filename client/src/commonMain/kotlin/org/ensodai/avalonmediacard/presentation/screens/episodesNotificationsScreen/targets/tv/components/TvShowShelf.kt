@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,19 +37,34 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
+private const val PLURAL_MOD_10 = 10
+private const val PLURAL_MOD_100 = 100
+private const val PLURAL_TEEN_START = 11
+private const val PLURAL_TEEN_END = 19
+private const val PLURAL_FEW_MAX = 4
+private const val NEW_BADGE_BG_ALPHA = 0.2f
+private const val NEW_BADGE_BORDER_ALPHA = 0.5f
+private const val BUTTON_HOVER_SCALE = 1.04f
+private const val BUTTON_BORDER_ALPHA = 0.3f
+private const val BUTTON_BG_ALPHA = 0.6f
+private const val TV_SHELF_PIVOT_FRACTION = 0.5f
+
 @Composable
 internal fun formatTvEpisodeCount(count: Int): String {
-    val mod10 = count % 10
-    val mod100 = count % 100
+    val mod10 = count % PLURAL_MOD_10
+    val mod100 = count % PLURAL_MOD_100
     val res = when {
-        mod100 in 11..19 -> Res.string.episodes_notifications_episodes_count_many
+        mod100 in PLURAL_TEEN_START..PLURAL_TEEN_END -> Res.string.episodes_notifications_episodes_count_many
         mod10 == 1 -> Res.string.episodes_notifications_episodes_count_1
-        mod10 in 2..4 -> Res.string.episodes_notifications_episodes_count_few
+        mod10 in 2..PLURAL_FEW_MAX -> Res.string.episodes_notifications_episodes_count_few
         else -> Res.string.episodes_notifications_episodes_count_many
     }
     return stringResource(res, count)
@@ -74,159 +85,185 @@ fun TvShowShelf(
     modifier: Modifier = Modifier
 ) {
     val openDetailsAction = episodes.firstOrNull { it.openDetailsAction != null }?.openDetailsAction
-    val seasons = episodes.mapNotNull { it.seasonNumber }.distinct().sorted()
-    val newCount = episodes.count { it.isNew }
 
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        // Шапка сериала (декоративный мини-постер без фокуса, название, бейджи и кнопка перехода)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(AvalonTheme.colors.surfaceVariant)
-                ) {
-                    ShimmerImage(
-                        model = showPosterUrl,
-                        contentDescription = showTitle,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    AvalonText(
-                        text = showTitle,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val seasonLabel = when {
-                            seasons.isEmpty() -> ""
-                            seasons.size == 1 -> stringResource(Res.string.episodes_notifications_season_prefix, seasons.first())
-                            else -> stringResource(Res.string.episodes_notifications_seasons_prefix, seasons.joinToString(", "))
-                        }
-                        val countText = "$seasonLabel${formatTvEpisodeCount(episodes.size)}"
-
-                        AvalonText(
-                            text = countText,
-                            fontSize = 12.sp,
-                            color = AvalonTheme.colors.onSurfaceVariant
-                        )
-
-                        if (newCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(AvalonTheme.colors.primary.copy(alpha = 0.2f))
-                                    .border(
-                                        1.dp,
-                                        AvalonTheme.colors.primary.copy(alpha = 0.5f),
-                                        RoundedCornerShape(4.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                            ) {
-                                AvalonText(
-                                    text = stringResource(Res.string.episodes_notifications_new_count, newCount),
-                                    color = AvalonTheme.colors.primary,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            if (openDetailsAction != null) {
-                Row(
-                    modifier = Modifier
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 1.5.dp,
-                            activeBorderColor = AvalonTheme.colors.primary,
-                            defaultBorderWidth = 1.dp,
-                            defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(8.dp),
-                            tiltEnabled = false,
-                            onClick = { onAction(openDetailsAction) }
-                        )
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonText(
-                        text = stringResource(Res.string.episodes_notifications_to_show),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    AvalonIcon(
-                        imageVector = Lucide.ChevronRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
+    Column(modifier = modifier.fillMaxWidth()) {
+        TvShowShelfHeader(
+            showTitle = showTitle,
+            showPosterUrl = showPosterUrl,
+            episodes = episodes,
+            onOpenDetails = openDetailsAction?.let { act -> { onAction(act) } }
+        )
         Spacer(modifier = Modifier.height(10.dp))
+        TvShowShelfEpisodesRow(
+            episodes = episodes,
+            onAction = onAction,
+            onEpisodeOptionsClick = onEpisodeOptionsClick
+        )
+    }
+}
 
-        // Горизонтальный список серий с поддержкой центрирования ТВ-фокуса (Open Rail)
-        TvHorizontalFocusProvider(pivotFraction = 0.5f) {
-            LazyRow(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(
-                    items = episodes,
-                    key = { it.id }
-                ) { episode ->
-                    TvNotificationEpisodeCard(
-                        item = episode,
-                        onClick = {
-                            val playAct = episode.playAction
-                            if (playAct != null) {
-                                onAction(playAct)
-                            } else {
-                                episode.openDetailsAction?.let(onAction)
-                            }
-                        },
-                        onOptionsClick = {
-                            onEpisodeOptionsClick?.invoke(episode)
-                        }
-                    )
-                }
+@Composable
+private fun TvShowShelfHeader(
+    showTitle: String,
+    showPosterUrl: String?,
+    episodes: List<NewEpisodeCardItem>,
+    onOpenDetails: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            TvShowShelfPoster(showPosterUrl = showPosterUrl, showTitle = showTitle)
+            Spacer(modifier = Modifier.width(12.dp))
+            TvShowShelfInfo(
+                showTitle = showTitle,
+                seasons = episodes.mapNotNull { it.seasonNumber }.distinct().sorted(),
+                episodeCount = episodes.size,
+                newCount = episodes.count { it.isNew },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        if (onOpenDetails != null) TvShowShelfDetailsButton(onClick = onOpenDetails)
+    }
+}
+
+@Composable
+private fun TvShowShelfPoster(showPosterUrl: String?, showTitle: String) {
+    Box(
+        modifier = Modifier
+            .width(34.dp)
+            .height(48.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(AvalonTheme.colors.surfaceVariant)
+    ) {
+        ShimmerImage(
+            model = showPosterUrl,
+            contentDescription = showTitle,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize()
+        )
+    }
+}
+
+@Composable
+private fun TvShowShelfInfo(
+    showTitle: String,
+    seasons: List<Int>,
+    episodeCount: Int,
+    newCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val seasonLabel = formatTvSeasonLabel(seasons)
+    Column(modifier = modifier) {
+        AvalonText(
+            text = showTitle,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = AvalonTheme.colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AvalonText(
+                text = "$seasonLabel${formatTvEpisodeCount(episodeCount)}",
+                fontSize = 12.sp,
+                color = AvalonTheme.colors.onSurfaceVariant
+            )
+            if (newCount > 0) TvShowShelfNewBadge(newCount = newCount)
+        }
+    }
+}
+
+@Composable
+private fun formatTvSeasonLabel(seasons: List<Int>): String = when {
+    seasons.isEmpty() -> ""
+    seasons.size == 1 -> stringResource(Res.string.episodes_notifications_season_prefix, seasons.first())
+    else -> stringResource(Res.string.episodes_notifications_seasons_prefix, seasons.joinToString(", "))
+}
+
+@Composable
+private fun TvShowShelfNewBadge(newCount: Int) {
+    val badgeShape = RoundedCornerShape(4.dp)
+    Box(
+        modifier = Modifier
+            .clip(badgeShape)
+            .background(AvalonTheme.colors.primary.copy(alpha = NEW_BADGE_BG_ALPHA))
+            .border(1.dp, AvalonTheme.colors.primary.copy(alpha = NEW_BADGE_BORDER_ALPHA), badgeShape)
+            .padding(horizontal = 6.dp, vertical = 1.5.dp)
+    ) {
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_new_count, newCount),
+            color = AvalonTheme.colors.primary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun TvShowShelfDetailsButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .tvAndWebHoverEffect(
+                scaleTarget = BUTTON_HOVER_SCALE,
+                activeBorderWidth = 1.5.dp,
+                activeBorderColor = AvalonTheme.colors.primary,
+                defaultBorderWidth = 1.dp,
+                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = BUTTON_BORDER_ALPHA),
+                shape = shape,
+                tiltEnabled = false,
+                onClick = onClick
+            )
+            .clip(shape)
+            .background(AvalonTheme.colors.surface.copy(alpha = BUTTON_BG_ALPHA))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_to_show),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = AvalonTheme.colors.onSurface
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        AvalonIcon(
+            imageVector = Lucide.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = AvalonTheme.colors.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun TvShowShelfEpisodesRow(
+    episodes: List<NewEpisodeCardItem>,
+    onAction: (Action) -> Unit,
+    onEpisodeOptionsClick: ((NewEpisodeCardItem) -> Unit)?
+) {
+    TvHorizontalFocusProvider(pivotFraction = TV_SHELF_PIVOT_FRACTION) {
+        LazyRow(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(
+                items = episodes,
+                key = { it.id }
+            ) { episode ->
+                TvNotificationEpisodeCard(
+                    item = episode,
+                    onClick = {
+                        val target = episode.playAction ?: episode.openDetailsAction
+                        target?.let(onAction)
+                    },
+                    onOptionsClick = { onEpisodeOptionsClick?.invoke(episode) }
+                )
             }
         }
     }

@@ -1,11 +1,17 @@
 package org.ensodai.avalonmediacard.feature.catalog.infrastructure
 
-import io.ktor.client.*
-import io.ktor.client.call.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbNetworkException
 import org.slf4j.Logger
 
+private const val HTTP_SUCCESS_MIN = 200
+private const val HTTP_SUCCESS_MAX = 299
 
 suspend inline fun <reified T> HttpClient.safeGet(
     url: String,
@@ -13,26 +19,27 @@ suspend inline fun <reified T> HttpClient.safeGet(
     crossinline block: HttpRequestBuilder.() -> Unit = {}
 ): T {
     return try {
-        val response = this.get(url) {
-            block()
-        }
-        val statusCode = response.status.value
-        if (statusCode in 200..299) {
-            response.body<T>()
-        } else {
-            val errorBody = try {
-                response.bodyAsText()
-            } catch (e: Exception) {
-                ""
-            }
-            val errorMsg = "HTTP error $statusCode for URL: $url. Response: $errorBody"
-            logger.error(errorMsg)
-            throw Exception(errorMsg)
-        }
+        val response = get(url) { block() }
+        verifySafeGetResponse(url, response, logger)
+        response.body<T>()
     } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
+        if (e is CancellationException || e is TmdbNetworkException) throw e
         val errorMsg = "Network request failed for URL: $url"
         logger.error(errorMsg, e)
-        throw Exception(errorMsg, e)
+        throw TmdbNetworkException(errorMsg, e)
     }
+}
+
+suspend fun verifySafeGetResponse(url: String, response: HttpResponse, logger: Logger) {
+    val statusCode = response.status.value
+    if (statusCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) return
+    val errorBody = try {
+        response.bodyAsText()
+    } catch (e: Exception) {
+        logger.debug("Failed to read error body for URL {}: {}", url, e.message)
+        ""
+    }
+    val errorMsg = "HTTP error $statusCode for URL: $url. Response: $errorBody"
+    logger.error(errorMsg)
+    throw TmdbNetworkException(errorMsg)
 }

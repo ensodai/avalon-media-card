@@ -7,6 +7,8 @@ import io.ktor.server.request.header
 import io.ktor.server.request.host
 import java.net.URI
 
+private const val HTTP_DEFAULT_PORT = 80
+private const val HTTPS_DEFAULT_PORT = 443
 
 /**
  * Resolves the client-facing origin of an incoming request so plugins can
@@ -14,8 +16,7 @@ import java.net.URI
  */
 object RequestOriginResolver {
     fun fromCall(call: ApplicationCall): String? {
-        val headerOrigin = normalizeHttpOrigin(call.request.header(HttpHeaders.Origin))
-        if (headerOrigin != null) return headerOrigin
+        normalizeHttpOrigin(call.request.header(HttpHeaders.Origin))?.let { return it }
 
         val forwardedProto = firstHeaderValue(call.request.header("X-Forwarded-Proto"))
         val forwardedHost = firstHeaderValue(call.request.header("X-Forwarded-Host"))
@@ -39,26 +40,32 @@ object RequestOriginResolver {
         hostHeader: String? = null,
         fallbackScheme: String = "http",
         fallbackPort: Int? = null
-    ): String? {
-        normalizeHttpOrigin(originHeader)?.let { return it }
+    ): String? = normalizeHttpOrigin(originHeader) ?: extractValidHostPort(forwardedHost, hostHeader)?.let { hostPort ->
+        val scheme = normalizeScheme(firstHeaderValue(forwardedProto))
+            ?: normalizeScheme(fallbackScheme)
+            ?: "http"
+        formatOrigin(scheme, hostPort.first, hostPort.second ?: fallbackPort)
+    }
 
+    private fun extractValidHostPort(forwardedHost: String?, hostHeader: String?): Pair<String, Int?>? {
         val hostRaw = firstHeaderValue(forwardedHost) ?: firstHeaderValue(hostHeader) ?: return null
-        val scheme = normalizeScheme(firstHeaderValue(forwardedProto)) ?: normalizeScheme(fallbackScheme) ?: "http"
-        val (host, portFromHost) = splitHostPort(hostRaw)
-        if (host.isBlank() || host.equals("unknown", ignoreCase = true)) return null
-        return formatOrigin(scheme, host, portFromHost ?: fallbackPort)
+        val hostPort = splitHostPort(hostRaw)
+        val host = hostPort.first
+        return if (host.isNotBlank() && !host.equals("unknown", ignoreCase = true)) hostPort else null
     }
 
     fun normalizeHttpOrigin(raw: String?): String? {
-        val value = raw?.trim()?.trimEnd('/') ?: return null
-        if (value.isBlank() || value.equals("null", ignoreCase = true) || value.equals("undefined", ignoreCase = true)) {
-            return null
-        }
+        val value = raw?.trim()?.trimEnd('/')
+        val isInvalid = value.isNullOrBlank() ||
+            value.equals("null", ignoreCase = true) ||
+            value.equals("undefined", ignoreCase = true)
+        if (isInvalid) return null
+
         return try {
             val uri = URI(value)
-            val scheme = normalizeScheme(uri.scheme) ?: return null
-            val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
-            formatOrigin(scheme, host, uri.port.takeIf { it > 0 })
+            val scheme = normalizeScheme(uri.scheme)
+            val host = uri.host?.takeIf { it.isNotBlank() }
+            if (scheme != null && host != null) formatOrigin(scheme, host, uri.port.takeIf { it > 0 }) else null
         } catch (_: Exception) {
             null
         }
@@ -66,27 +73,32 @@ object RequestOriginResolver {
 
     internal fun formatOrigin(scheme: String, host: String, port: Int?): String {
         val omitPort = port == null || port <= 0 ||
-            (scheme == "http" && port == 80) ||
-            (scheme == "https" && port == 443)
+            (scheme == "http" && port == HTTP_DEFAULT_PORT) ||
+            (scheme == "https" && port == HTTPS_DEFAULT_PORT)
         return if (omitPort) "$scheme://$host" else "$scheme://$host:$port"
     }
 
     internal fun splitHostPort(hostPort: String): Pair<String, Int?> {
         val value = hostPort.trim()
-        if (value.startsWith("[")) {
+        val bracketedResult = if (value.startsWith("[")) {
             val end = value.indexOf(']')
             if (end > 0) {
-                val host = value.substring(1, end)
-                val port = value.substring(end + 1).removePrefix(":").toIntOrNull()
-                return host to port
+                value.substring(1, end) to value.substring(end + 1).removePrefix(":").toIntOrNull()
+            } else {
+                null
             }
+        } else {
+            null
         }
+        if (bracketedResult != null) return bracketedResult
+
         val colon = value.lastIndexOf(':')
-        if (colon > 0 && value.indexOf(':') == colon) {
-            val port = value.substring(colon + 1).toIntOrNull()
-            if (port != null) return value.substring(0, colon) to port
+        val parsedHostPort = if (colon > 0 && value.indexOf(':') == colon) {
+            value.substring(colon + 1).toIntOrNull()?.let { value.substring(0, colon) to it }
+        } else {
+            null
         }
-        return value to null
+        return parsedHostPort ?: (value to null)
     }
 
     private fun normalizeScheme(raw: String?): String? {
@@ -94,7 +106,6 @@ object RequestOriginResolver {
         return if (scheme == "http" || scheme == "https") scheme else null
     }
 
-    private fun firstHeaderValue(raw: String?): String? {
-        return raw?.split(',')?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
-    }
+    private fun firstHeaderValue(raw: String?): String? =
+        raw?.split(',')?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
 }

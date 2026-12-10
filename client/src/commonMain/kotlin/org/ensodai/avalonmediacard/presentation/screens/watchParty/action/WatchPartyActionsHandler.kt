@@ -3,12 +3,10 @@ package org.ensodai.avalonmediacard.presentation.screens.watchParty.action
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaType
-import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyViewModel
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
+import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import kotlin.uuid.Uuid
-
-private const val PIN_MAX_LENGTH = 6
 
 fun WatchPartyViewModel.initialize(
     mediaKey: MediaKey?,
@@ -19,30 +17,42 @@ fun WatchPartyViewModel.initialize(
     val currentState = viewState.value
     val isDifferentMedia = mediaKey != null && mediaKey != currentState.mediaKey
 
-    if (initialStep == WatchPartyStep.ENTRY) {
-        initializeEntryStep(mediaKey, title, currentUid)
-        return
-    }
-
-    if (!isDifferentMedia && currentState.activeRoom != null && currentState.step == WatchPartyStep.LOBBY) {
-        if (initialStep == null || initialStep == WatchPartyStep.LOBBY) {
-            updateViewState {
-                it.copy(
-                    isStartingPlayback = false,
-                    isActionPending = false,
-                    mediaTitle = if (title != null && it.mediaTitle.isBlank()) title else it.mediaTitle
-                )
+    when {
+        initialStep == WatchPartyStep.ENTRY -> initializeEntryStep(mediaKey, title, currentUid)
+        shouldResumeExistingLobby(currentState, isDifferentMedia, initialStep) -> {
+            resumeLobbyState(title)
+        }
+        else -> {
+            if (isDifferentMedia || initialStep == WatchPartyStep.SETUP) {
+                eventStreamJob?.cancel()
+                eventStreamJob = null
             }
-            return
+            initializeSetupOrDefault(mediaKey, title, initialStep, isDifferentMedia, currentUid)
+            if (mediaKey != null) startMediaStreams(mediaKey)
         }
     }
+}
 
-    if (isDifferentMedia || initialStep == WatchPartyStep.SETUP) {
-        eventStreamJob?.cancel()
-        eventStreamJob = null
+private fun shouldResumeExistingLobby(
+    currentState: WatchPartyViewState,
+    isDifferentMedia: Boolean,
+    initialStep: WatchPartyStep?
+): Boolean {
+    val inActiveLobby = !isDifferentMedia &&
+        currentState.activeRoom != null &&
+        currentState.step == WatchPartyStep.LOBBY
+    val targetsLobby = initialStep == null || initialStep == WatchPartyStep.LOBBY
+    return inActiveLobby && targetsLobby
+}
+
+private fun WatchPartyViewModel.resumeLobbyState(title: String?) {
+    updateViewState {
+        it.copy(
+            isStartingPlayback = false,
+            isActionPending = false,
+            mediaTitle = if (title != null && it.mediaTitle.isBlank()) title else it.mediaTitle
+        )
     }
-    initializeSetupOrDefault(mediaKey, title, initialStep, isDifferentMedia, currentUid)
-    if (mediaKey != null) startMediaStreams(mediaKey)
 }
 
 private fun WatchPartyViewModel.initializeEntryStep(mediaKey: MediaKey?, title: String?, currentUid: Uuid?) {
@@ -114,9 +124,7 @@ private fun WatchPartyViewModel.initializeSetupOrDefault(
 private fun resolveSetupMediaTitle(mediaKey: MediaKey?, title: String?, existing: String): String =
     title ?: if (mediaKey == null) "" else existing
 
-private fun clearMediaSelectionFields(
-    state: org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
-) = state.copy(
+private fun clearMediaSelectionFields(state: WatchPartyViewState) = state.copy(
     selectedSourceType = null,
     selectedSourceId = null,
     selectedSourceName = null,
@@ -130,44 +138,8 @@ private fun WatchPartyViewModel.startMediaStreams(mediaKey: MediaKey) {
     subscribeToMediaSources(mediaKey)
 }
 
-fun WatchPartyViewModel.onSetStep(step: WatchPartyStep) {
-    updateViewState { it.copy(step = step, joinError = null, createError = null) }
-}
-
-fun WatchPartyViewModel.onPinChanged(pin: String) {
-    updateViewState { it.copy(pinInput = pin.take(PIN_MAX_LENGTH).uppercase(), joinError = null) }
-}
-
-fun WatchPartyViewModel.onRoomTitleChanged(title: String) {
-    updateViewState { it.copy(roomTitleInput = title) }
-}
-
-fun WatchPartyViewModel.onControlModeChanged(mode: WatchRoomControlMode) {
-    updateViewState { it.copy(controlMode = mode) }
-}
-
-fun WatchPartyViewModel.onSeasonEpisodeChanged(season: Int?, episode: Int?) {
-    updateViewState { it.copy(selectedSeason = season, selectedEpisode = episode) }
-}
-
-fun WatchPartyViewModel.onToggleSelectSource(isSelecting: Boolean) {
-    updateViewState { it.copy(isSelectingSource = isSelecting) }
-    if (isSelecting && viewState.value.mediaSourcesList.isEmpty()) onRefreshSources()
-}
-
-fun WatchPartyViewModel.onTestSource() {
-    updateViewState { it.copy(isTestingSource = true) }
-}
-
-fun WatchPartyViewModel.onTestSourceVerified(verified: Boolean) {
-    updateViewState { it.copy(isSourceVerified = verified, isTestingSource = false) }
-}
-
-fun WatchPartyViewModel.onTestSourceCancel() {
-    updateViewState { it.copy(isTestingSource = false) }
-}
-
 internal fun WatchPartyViewModel.isCurrentMediaMovie(): Boolean {
     val state = viewState.value
     return state.mediaKey?.type == EntityType.MOVIE || state.activeRoom?.mediaType == MediaType.MOVIE
 }
+

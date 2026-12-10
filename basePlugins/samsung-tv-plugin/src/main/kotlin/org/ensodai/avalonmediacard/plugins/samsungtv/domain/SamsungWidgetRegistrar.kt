@@ -63,7 +63,8 @@ class SamsungWidgetRegistrar(
         val previewJson = buildPreviewJson(publicBaseUrl, previewUserId)
         publishBundledResources(publicBaseUrl, previewJson)
         context.logger.info(
-            "Samsung TV widget registered at ${outputDir().absolutePath} (enabled=$enabled, publicUrl=${publicBaseUrl.ifBlank { "<unset>" }})"
+            "Samsung TV widget registered at ${outputDir().absolutePath} " +
+                "(enabled=$enabled, publicUrl=${publicBaseUrl.ifBlank { "<unset>" }})"
         )
     }
 
@@ -116,25 +117,32 @@ class SamsungWidgetRegistrar(
             )
         }.getOrDefault(emptyMap())
 
-        return keys.mapIndexedNotNull { index, key ->
-            val item = watching[index]
-            val meta = details[key] ?: return@mapIndexedNotNull null
-            val subtitle = if (item.durationSeconds > 0L && item.progressSeconds > 0L) {
-                val percent = ((item.progressSeconds * 100L) / item.durationSeconds).toInt().coerceIn(0, 99)
-                "$percent%"
-            } else {
-                null
-            }
-            val image = meta.backgroundUrl ?: meta.posterUrl
-            val openPath = "/?ui=tv"
-            SamsungPreviewItem(
-                title = meta.title,
-                subtitle = subtitle,
-                imageUrl = image,
-                actionData = SamsungPreviewBuilder.toAbsoluteUrl(openPath, publicBaseUrl) ?: openPath,
-                isPlayable = true
-            )
+        return mapContinueWatchingToPreviewItems(watching, keys, details, publicBaseUrl)
+    }
+
+    private fun mapContinueWatchingToPreviewItems(
+        watching: List<org.ensodai.avalonmediacard.contract.model.UserMovieItem>,
+        keys: List<MediaKey>,
+        details: Map<MediaKey, org.ensodai.avalonmediacard.contract.model.MediaMetadata>,
+        publicBaseUrl: String
+    ): List<SamsungPreviewItem> = keys.mapIndexedNotNull { index, key ->
+        val item = watching[index]
+        val meta = details[key] ?: return@mapIndexedNotNull null
+        val subtitle = if (item.durationSeconds > 0L && item.progressSeconds > 0L) {
+            val percent = ((item.progressSeconds * 100L) / item.durationSeconds).toInt().coerceIn(0, 99)
+            "$percent%"
+        } else {
+            null
         }
+        val image = meta.backgroundUrl ?: meta.posterUrl
+        val openPath = "/?ui=tv"
+        SamsungPreviewItem(
+            title = meta.title,
+            subtitle = subtitle,
+            imageUrl = image,
+            actionData = SamsungPreviewBuilder.toAbsoluteUrl(openPath, publicBaseUrl) ?: openPath,
+            isPlayable = true
+        )
     }
 
     private fun loadResource(path: String): String {

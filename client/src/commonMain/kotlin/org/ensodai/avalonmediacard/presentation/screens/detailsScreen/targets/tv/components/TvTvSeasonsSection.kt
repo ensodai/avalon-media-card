@@ -1,40 +1,42 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import avalonmediacard.client.generated.resources.*
-import com.composables.icons.lucide.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_seasons_not_available
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.contract.slot.SeasonItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
+
+private const val EPISODE_SKELETON_COUNT = 6
 
 @Composable
 fun TvTvSeasonsSection(
@@ -46,506 +48,320 @@ fun TvTvSeasonsSection(
     modifier: Modifier = Modifier
 ) {
     if (state == null) return
-
-    if (state.hasError && state.error != null) {
-        SlotErrorCard(
-            message = state.error,
+    val errorMsg = state.error
+    when {
+        state.hasError && errorMsg != null -> SlotErrorCard(
+            message = errorMsg,
             retryAction = state.retryAction,
             onAction = onAction,
             modifier = modifier
         )
-        return
+        else -> {
+            val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
+            val isLoading = state.isLoading || state.isInitialLoading
+            if (component.seasons.isNotEmpty() || isLoading) {
+                TvSeasonsContent(
+                    component = component,
+                    isLoading = isLoading,
+                    onAction = onAction,
+                    onHeaderFocus = onHeaderFocus,
+                    onBannerFocus = onBannerFocus,
+                    onEpisodesFocus = onEpisodesFocus,
+                    modifier = modifier
+                )
+            }
+        }
     }
+}
 
-    val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
-    val isLoading = state.isLoading || state.isInitialLoading
+private data class TvSeasonsViewData(
+    val selectedSeason: SeasonItem?,
+    val stats: TvSeasonsStats,
+    val isEpisodesLoading: Boolean,
+    val episodes: List<EpisodeItem>
+)
 
-    if (component.seasons.isEmpty() && !isLoading) return
+@Stable
+private class TvSeasonsUiState(
+    val seasonButtonFocusRequester: FocusRequester,
+    val bannerFocusRequester: FocusRequester,
+    val episodesRowState: LazyListState
+) {
+    var focusedEpisodeId by mutableStateOf<String?>(null)
+    var isSeasonDrawerOpen by mutableStateOf(false)
+    var isEpisodeDrawerOpen by mutableStateOf(false)
+    var drawerEpisodeId by mutableStateOf<String?>(null)
+    var episodeMenuTarget by mutableStateOf<EpisodeItem?>(null)
+}
 
-    val selectedSeason = component.seasons.find { it.seasonNumber == component.selectedSeasonNumber }
-        ?: component.seasons.firstOrNull()
-
-    val regularSeasons = remember(component.seasons) {
-        component.seasons.filter { it.seasonNumber > 0 }
-    }
-    val hasSpecials = remember(component.seasons) {
-        component.seasons.any { it.seasonNumber == 0 }
-    }
-    val totalRegularEpisodes = remember(regularSeasons) {
-        regularSeasons.sumOf { it.episodeCount }
-    }
-    val seasonsCount = if (regularSeasons.isNotEmpty()) regularSeasons.size else component.seasons.size
-    val totalEpisodes = if (regularSeasons.isNotEmpty()) totalRegularEpisodes else component.seasons.sumOf { it.episodeCount }
-
-    val activeSeasonContent = component.seasonContents[component.selectedSeasonNumber]
-    val isEpisodesLoading = isLoading || activeSeasonContent?.isLoading == true || (activeSeasonContent == null && component.seasons.isNotEmpty())
-    val episodes = activeSeasonContent?.episodes.orEmpty()
-
-    // Stable focused episode ID per season
-    var focusedEpisodeId by remember(component.selectedSeasonNumber) {
-        mutableStateOf<String?>(null)
-    }
-
-    // Modal drawer states and focus requesters for season selection & episode description
-    var isSeasonDrawerOpen by remember { mutableStateOf(false) }
-    var isEpisodeDescriptionDrawerOpen by remember { mutableStateOf(false) }
-    var drawerEpisodeId by remember { mutableStateOf<String?>(null) }
+@Composable
+private fun rememberTvSeasonsUiState(selectedSeasonNumber: Int): TvSeasonsUiState {
     val seasonButtonFocusRequester = remember { FocusRequester() }
     val bannerFocusRequester = remember { FocusRequester() }
-
-    // Modal dialog for episode options (play, toggle watch)
-    var episodeMenuTarget by remember { mutableStateOf<EpisodeItem?>(null) }
-
     val episodesRowState = rememberLazyListState()
+    return remember(selectedSeasonNumber) {
+        TvSeasonsUiState(seasonButtonFocusRequester, bannerFocusRequester, episodesRowState)
+    }
+}
 
-    // Auto-scroll carousel to first unwatched episode on initial season load
-    LaunchedEffect(component.selectedSeasonNumber, isEpisodesLoading) {
+@Composable
+private fun TvSeasonsContent(
+    component: SlotData.TvSeasons,
+    isLoading: Boolean,
+    onAction: (Action) -> Unit,
+    onHeaderFocus: (() -> Unit)?,
+    onBannerFocus: (() -> Unit)?,
+    onEpisodesFocus: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val viewData = resolveTvSeasonsViewData(component, isLoading)
+    val ui = rememberTvSeasonsUiState(component.selectedSeasonNumber)
+    TvSeasonsFocusSyncEffect(
+        selectedSeasonNumber = component.selectedSeasonNumber,
+        isEpisodesLoading = viewData.isEpisodesLoading,
+        episodes = viewData.episodes,
+        focusedEpisodeId = ui.focusedEpisodeId,
+        episodesRowState = ui.episodesRowState,
+        onAutoFocusEpisode = { ui.focusedEpisodeId = it }
+    )
+    val focusedEpisode = viewData.episodes.find { it.id == ui.focusedEpisodeId } ?: viewData.episodes.firstOrNull()
+    val drawerEpisode = ui.drawerEpisodeId?.let { id -> viewData.episodes.find { it.id == id } } ?: focusedEpisode
+
+    TvSeasonsBodyColumn(
+        viewData = viewData,
+        isLoading = isLoading,
+        focusedEpisode = focusedEpisode,
+        ui = ui,
+        callbacks = buildTvSeasonsCallbacks(
+            ui = ui,
+            focusedEpisode = focusedEpisode,
+            onHeaderFocus = onHeaderFocus,
+            onBannerFocus = onBannerFocus,
+            onEpisodesFocus = onEpisodesFocus,
+            onAction = onAction
+        ),
+        modifier = modifier
+    )
+    TvSeasonsSectionModals(
+        component = component,
+        ui = ui,
+        drawerEpisode = drawerEpisode,
+        onAction = onAction
+    )
+}
+
+private fun buildTvSeasonsCallbacks(
+    ui: TvSeasonsUiState,
+    focusedEpisode: EpisodeItem?,
+    onHeaderFocus: (() -> Unit)?,
+    onBannerFocus: (() -> Unit)?,
+    onEpisodesFocus: (() -> Unit)?,
+    onAction: (Action) -> Unit
+): TvSeasonsBodyCallbacks = TvSeasonsBodyCallbacks(
+    onHeaderFocus = onHeaderFocus,
+    onBannerFocus = onBannerFocus,
+    onEpisodesFocus = onEpisodesFocus,
+    onOpenSeasonDrawer = { ui.isSeasonDrawerOpen = true },
+    onOpenDescriptionDrawer = {
+        ui.drawerEpisodeId = focusedEpisode?.id
+        focusedEpisode?.id?.let { ui.focusedEpisodeId = it }
+        ui.isEpisodeDrawerOpen = true
+    },
+    onFocusEpisode = { ui.focusedEpisodeId = it },
+    onOpenEpisodeMenu = { ui.episodeMenuTarget = it },
+    onAction = onAction
+)
+
+private data class TvSeasonsBodyCallbacks(
+    val onHeaderFocus: (() -> Unit)?,
+    val onBannerFocus: (() -> Unit)?,
+    val onEpisodesFocus: (() -> Unit)?,
+    val onOpenSeasonDrawer: () -> Unit,
+    val onOpenDescriptionDrawer: () -> Unit,
+    val onFocusEpisode: (String) -> Unit,
+    val onOpenEpisodeMenu: (EpisodeItem) -> Unit,
+    val onAction: (Action) -> Unit
+)
+
+@Composable
+private fun TvSeasonsFocusSyncEffect(
+    selectedSeasonNumber: Int,
+    isEpisodesLoading: Boolean,
+    episodes: List<EpisodeItem>,
+    focusedEpisodeId: String?,
+    episodesRowState: LazyListState,
+    onAutoFocusEpisode: (String) -> Unit
+) {
+    LaunchedEffect(selectedSeasonNumber, isEpisodesLoading) {
         if (!isEpisodesLoading && episodes.isNotEmpty() && focusedEpisodeId == null) {
             val firstUnwatchedIdx = episodes.indexOfFirst { !it.isWatched }
             val targetIdx = if (firstUnwatchedIdx >= 0) firstUnwatchedIdx else 0
-            if (targetIdx < episodes.size) {
-                focusedEpisodeId = episodes[targetIdx].id
-                episodesRowState.animateScrollToItem(targetIdx)
-            }
+            onAutoFocusEpisode(episodes[targetIdx].id)
+            episodesRowState.animateScrollToItem(targetIdx)
         }
     }
+}
 
-    // Resolved focused episode
-    val focusedEpisode = remember(episodes, focusedEpisodeId) {
-        episodes.find { it.id == focusedEpisodeId } ?: episodes.firstOrNull()
-    }
-
-    val drawerEpisode = remember(episodes, drawerEpisodeId, focusedEpisode) {
-        drawerEpisodeId?.let { id -> episodes.find { it.id == id } } ?: focusedEpisode
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .focusGroup()
-    ) {
-        // === 1. TOP HEADER & SEASON SELECTOR BAR ===
+@Composable
+private fun TvSeasonsBodyColumn(
+    viewData: TvSeasonsViewData,
+    isLoading: Boolean,
+    focusedEpisode: EpisodeItem?,
+    ui: TvSeasonsUiState,
+    callbacks: TvSeasonsBodyCallbacks,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth().focusGroup()) {
         TvSeasonsHeader(
             isLoading = isLoading,
-            component = component,
-            seasonsCount = seasonsCount,
-            totalEpisodes = totalEpisodes,
-            hasSpecials = hasSpecials,
-            regularSeasons = regularSeasons,
-            selectedSeason = selectedSeason,
-            seasonButtonFocusRequester = seasonButtonFocusRequester,
-            onHeaderFocus = onHeaderFocus,
-            onOpenSeasonDrawer = { isSeasonDrawerOpen = true },
-            onAction = onAction
+            stats = viewData.stats,
+            selectedSeason = viewData.selectedSeason,
+            seasonButtonFocusRequester = ui.seasonButtonFocusRequester,
+            callbacks = TvSeasonsHeaderCallbacks(
+                onHeaderFocus = callbacks.onHeaderFocus,
+                onOpenSeasonDrawer = callbacks.onOpenSeasonDrawer,
+                onAction = callbacks.onAction
+            )
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
-        // === 2. DYNAMIC FOCUSED EPISODE INFO BANNER ===
         TvEpisodeInfoBanner(
             focusedEpisode = focusedEpisode,
-            isEpisodesLoading = isEpisodesLoading,
-            bannerFocusRequester = bannerFocusRequester,
-            onBannerFocus = onBannerFocus,
-            onOpenDescriptionDrawer = {
-                drawerEpisodeId = focusedEpisode?.id
-                focusedEpisode?.id?.let { focusedEpisodeId = it }
-                isEpisodeDescriptionDrawerOpen = true
-            }
+            isEpisodesLoading = viewData.isEpisodesLoading,
+            bannerFocusRequester = ui.bannerFocusRequester,
+            onBannerFocus = callbacks.onBannerFocus,
+            onOpenDescriptionDrawer = callbacks.onOpenDescriptionDrawer
         )
-
         Spacer(modifier = Modifier.height(18.dp))
-
-        // === 3. HORIZONTAL EPISODES CAROUSEL (LAZY ROW) ===
-        if (isEpisodesLoading) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(6) {
-                    TvEpisodeCardSkeleton()
-                }
-            }
-        } else if (episodes.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AvalonText(
-                    text = stringResource(Res.string.details_seasons_not_available),
-                    color = AvalonTheme.colors.textSecondary,
-                    style = AvalonTheme.typography.bodyMedium
-                )
-            }
-        } else {
-            LazyRow(
-                state = episodesRowState,
-                contentPadding = PaddingValues(horizontal = 32.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { if (it.hasFocus) onEpisodesFocus?.invoke() }
-            ) {
-                items(
-                    items = episodes,
-                    key = { it.id.ifBlank { "ep_${it.episodeNumber}" } }
-                ) { episode ->
-                    TvEpisodeCard(
-                        episode = episode,
-                        isCurrentFocused = focusedEpisode?.id == episode.id,
-                        onFocus = { focusedEpisodeId = episode.id },
-                        onPlay = { episode.playAction?.let(onAction) },
-                        onOptions = { episodeMenuTarget = episode }
-                    )
-                }
-            }
-        }
+        TvEpisodesCarouselRow(
+            episodes = viewData.episodes,
+            isEpisodesLoading = viewData.isEpisodesLoading,
+            focusedEpisodeId = focusedEpisode?.id,
+            episodesRowState = ui.episodesRowState,
+            callbacks = TvEpisodesRowCallbacks(
+                onEpisodesFocus = callbacks.onEpisodesFocus,
+                onFocusEpisode = callbacks.onFocusEpisode,
+                onAction = callbacks.onAction,
+                onOpenEpisodeMenu = callbacks.onOpenEpisodeMenu
+            )
+        )
     }
+}
 
-    // === 4. SEASON SELECTOR (TV RIGHT DRAWER) ===
-    TvSeasonPickerDrawer(
-        isOpen = isSeasonDrawerOpen,
-        seasons = component.seasons,
-        selectedSeasonNumber = component.selectedSeasonNumber,
-        callerFocusRequester = seasonButtonFocusRequester,
-        onDismiss = { isSeasonDrawerOpen = false },
-        onAction = onAction
-    )
-
-    // === 5. EPISODE ACTIONS MODAL (TV OPTIONS) ===
-    TvEpisodeActionsDialog(
-        targetEpisode = episodeMenuTarget,
-        onDismiss = { episodeMenuTarget = null },
-        onAction = onAction
-    )
-
-    // === 6. FULL EPISODE OVERVIEW (TV RIGHT DRAWER) ===
-    TvEpisodeDetailsDrawer(
-        isOpen = isEpisodeDescriptionDrawerOpen,
-        episode = drawerEpisode,
-        selectedSeasonNumber = component.selectedSeasonNumber,
-        callerFocusRequester = bannerFocusRequester,
-        onDismiss = {
-            isEpisodeDescriptionDrawerOpen = false
-            drawerEpisodeId = null
-        },
-        onAction = onAction
+private fun resolveTvSeasonsViewData(
+    component: SlotData.TvSeasons,
+    isLoading: Boolean
+): TvSeasonsViewData {
+    val selectedSeason = component.seasons.find { it.seasonNumber == component.selectedSeasonNumber }
+        ?: component.seasons.firstOrNull()
+    val activeSeasonContent = component.seasonContents[component.selectedSeasonNumber]
+    val isEpisodesLoading = isLoading ||
+        activeSeasonContent?.isLoading == true ||
+        (activeSeasonContent == null && component.seasons.isNotEmpty())
+    return TvSeasonsViewData(
+        selectedSeason = selectedSeason,
+        stats = buildSeasonStats(component),
+        isEpisodesLoading = isEpisodesLoading,
+        episodes = activeSeasonContent?.episodes.orEmpty()
     )
 }
 
-@Composable
-private fun TvSeasonsHeader(
-    isLoading: Boolean,
-    component: SlotData.TvSeasons,
-    seasonsCount: Int,
-    totalEpisodes: Int,
-    hasSpecials: Boolean,
-    regularSeasons: List<SeasonItem>,
-    selectedSeason: SeasonItem?,
-    seasonButtonFocusRequester: FocusRequester,
-    onHeaderFocus: (() -> Unit)?,
-    onOpenSeasonDrawer: () -> Unit,
-    onAction: (Action) -> Unit
-) {
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-    val typography = AvalonTheme.typography
+private data class TvEpisodesRowCallbacks(
+    val onEpisodesFocus: (() -> Unit)?,
+    val onFocusEpisode: (String) -> Unit,
+    val onAction: (Action) -> Unit,
+    val onOpenEpisodeMenu: (EpisodeItem) -> Unit
+)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onFocusChanged { if (it.hasFocus) onHeaderFocus?.invoke() }
-            .padding(horizontal = 32.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Left: Title + Count Badge
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+@Composable
+private fun TvEpisodesCarouselRow(
+    episodes: List<EpisodeItem>,
+    isEpisodesLoading: Boolean,
+    focusedEpisodeId: String?,
+    episodesRowState: LazyListState,
+    callbacks: TvEpisodesRowCallbacks
+) {
+    when {
+        isEpisodesLoading -> LazyRow(
+            contentPadding = PaddingValues(horizontal = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(EPISODE_SKELETON_COUNT) { TvEpisodeCardSkeleton() }
+        }
+        episodes.isEmpty() -> Box(
+            modifier = Modifier.fillMaxWidth().height(180.dp),
+            contentAlignment = Alignment.Center
         ) {
             AvalonText(
-                text = stringResource(Res.string.details_seasons_header),
-                style = typography.sectionTitle,
-                color = colors.textPrimary
+                text = stringResource(Res.string.details_seasons_not_available),
+                color = AvalonTheme.colors.textSecondary,
+                style = AvalonTheme.typography.bodyMedium
             )
-
-            if (!isLoading && component.seasons.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .clip(shapes.micro)
-                        .background(colors.bgElevated)
-                        .border(1.dp, colors.borderSubtle, shapes.micro)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    val seasonRes = getPluralSeasonRes(seasonsCount)
-                    val episodeRes = getPluralEpisodeRes(totalEpisodes)
-                    val seasonCountText = stringResource(seasonRes, seasonsCount)
-                    val episodesText = if (totalEpisodes > 0) " • " + stringResource(episodeRes, totalEpisodes) else ""
-                    val specialsText = if (hasSpecials && regularSeasons.isNotEmpty()) " • " + stringResource(Res.string.details_seasons_specials) else ""
-                    AvalonText(
-                        text = "$seasonCountText$episodesText$specialsText",
-                        style = typography.metadata,
-                        color = colors.textSecondary
-                    )
-                }
-            }
         }
-
-        // Right: Season Picker Button + Mark Season Button
-        if (!isLoading && selectedSeason != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Season Dropdown Button [ Season X ﹀ ]
-                Row(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .focusRequester(seasonButtonFocusRequester)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 2.dp,
-                            activeBorderColor = colors.accentPrimary,
-                            defaultBorderWidth = 1.dp,
-                            defaultBorderColor = colors.borderSubtle,
-                            shape = shapes.control,
-                            tiltEnabled = false,
-                            onClick = onOpenSeasonDrawer
-                        )
-                        .background(colors.bgElevated, shapes.control)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AvalonText(
-                        text = getSeasonDisplayName(selectedSeason),
-                        style = typography.uiLabel,
-                        color = colors.textPrimary
-                    )
-                    AvalonIcon(
-                        imageVector = Lucide.ChevronDown,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                // Mark Season Button
-                val isFullyWatched = selectedSeason.isFullyWatched
-                val markSeasonColor = if (isFullyWatched) colors.statusLive else colors.textPrimary
-                Row(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 2.dp,
-                            activeBorderColor = if (isFullyWatched) colors.statusLive else colors.borderStrong,
-                            defaultBorderWidth = 1.dp,
-                            defaultBorderColor = if (isFullyWatched) colors.statusLive.copy(alpha = 0.4f) else colors.borderSubtle,
-                            shape = shapes.control,
-                            tiltEnabled = false,
-                            onClick = { selectedSeason.markWatchedAction?.let(onAction) }
-                        )
-                        .background(
-                            if (isFullyWatched) colors.statusLive.copy(alpha = 0.15f) else colors.bgElevated,
-                            shapes.control
-                        )
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = if (isFullyWatched) Lucide.CheckCheck else Lucide.Eye,
-                        contentDescription = null,
-                        tint = markSeasonColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    AvalonText(
-                        text = if (isFullyWatched) stringResource(Res.string.details_seasons_unmark_btn) else stringResource(Res.string.details_seasons_mark_btn),
-                        style = typography.labelSmall,
-                        color = markSeasonColor
-                    )
-                }
+        else -> LazyRow(
+            state = episodesRowState,
+            contentPadding = PaddingValues(horizontal = 32.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { if (it.hasFocus) callbacks.onEpisodesFocus?.invoke() }
+        ) {
+            items(items = episodes, key = { it.id.ifBlank { "ep_${it.episodeNumber}" } }) { episode ->
+                TvEpisodeCard(
+                    episode = episode,
+                    isCurrentFocused = focusedEpisodeId == episode.id,
+                    onFocus = { callbacks.onFocusEpisode(episode.id) },
+                    onPlay = { episode.playAction?.let(callbacks.onAction) },
+                    onOptions = { callbacks.onOpenEpisodeMenu(episode) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TvEpisodeInfoBanner(
-    focusedEpisode: EpisodeItem?,
-    isEpisodesLoading: Boolean,
-    bannerFocusRequester: FocusRequester,
-    onBannerFocus: (() -> Unit)?,
-    onOpenDescriptionDrawer: () -> Unit
+private fun TvSeasonsSectionModals(
+    component: SlotData.TvSeasons,
+    ui: TvSeasonsUiState,
+    drawerEpisode: EpisodeItem?,
+    onAction: (Action) -> Unit
 ) {
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-    val typography = AvalonTheme.typography
+    TvSeasonPickerDrawer(
+        isOpen = ui.isSeasonDrawerOpen,
+        seasons = component.seasons,
+        selectedSeasonNumber = component.selectedSeasonNumber,
+        callerFocusRequester = ui.seasonButtonFocusRequester,
+        onDismiss = { ui.isSeasonDrawerOpen = false },
+        onAction = onAction
+    )
+    TvEpisodeActionsDialog(
+        targetEpisode = ui.episodeMenuTarget,
+        onDismiss = { ui.episodeMenuTarget = null },
+        onAction = onAction
+    )
+    TvEpisodeDetailsDrawer(
+        isOpen = ui.isEpisodeDrawerOpen,
+        episode = drawerEpisode,
+        selectedSeasonNumber = component.selectedSeasonNumber,
+        callerFocusRequester = ui.bannerFocusRequester,
+        onDismiss = { ui.isEpisodeDrawerOpen = false; ui.drawerEpisodeId = null },
+        onAction = onAction
+    )
+}
 
-    val canOpenDescription = !isEpisodesLoading && focusedEpisode != null && focusedEpisode.overview?.isNotBlank() == true
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp)
-            .height(144.dp)
-            .focusRequester(bannerFocusRequester)
-            .onFocusChanged { if (it.hasFocus) onBannerFocus?.invoke() }
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.01f,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = if (canOpenDescription) colors.accentPrimary else Color.Transparent,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = colors.borderSubtle,
-                shape = shapes.container,
-                tiltEnabled = false,
-                clickEnabled = canOpenDescription,
-                onClick = {
-                    if (canOpenDescription) {
-                        onOpenDescriptionDrawer()
-                    }
-                }
-            )
-            .background(colors.bgSurface, shapes.container)
-            .padding(18.dp)
-    ) {
-        if (isEpisodesLoading) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(modifier = Modifier.fillMaxWidth(0.4f).height(20.dp).shimmerPlaceholder(true, shapes.micro))
-                Box(modifier = Modifier.fillMaxWidth(0.25f).height(14.dp).shimmerPlaceholder(true, shapes.micro))
-                Box(modifier = Modifier.fillMaxWidth(0.85f).height(36.dp).shimmerPlaceholder(true, shapes.micro))
-            }
-        } else if (focusedEpisode != null) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                // Episode Title + Watched Indicator
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(28.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    AvalonText(
-                        text = "${focusedEpisode.episodeNumber}. ${focusedEpisode.name}",
-                        style = typography.cardTitle,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-
-                    if (focusedEpisode.isWatched) {
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Row(
-                            modifier = Modifier
-                                .clip(shapes.micro)
-                                .background(colors.statusLive.copy(alpha = 0.15f))
-                                .border(1.dp, colors.statusLive.copy(alpha = 0.35f), shapes.micro)
-                                .padding(horizontal = 8.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AvalonIcon(
-                                imageVector = Lucide.Check,
-                                contentDescription = null,
-                                tint = colors.statusLive,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            AvalonText(
-                                text = stringResource(Res.string.details_seasons_completed),
-                                style = typography.labelSmall,
-                                color = colors.statusLive
-                            )
-                        }
-                    }
-                }
-
-                // Metadata Row: Air Date • Duration • Rating
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (!focusedEpisode.airDate.isNullOrEmpty()) {
-                        AvalonText(
-                            text = focusedEpisode.airDate.orEmpty(),
-                            style = typography.metadata,
-                            color = colors.accentPrimary
-                        )
-                    }
-
-                    val runtime = focusedEpisode.runtime
-                    if (runtime != null && runtime > 0) {
-                        if (!focusedEpisode.airDate.isNullOrEmpty()) {
-                            AvalonText(text = "•", style = typography.metadata, color = colors.textMuted)
-                        }
-                        AvalonText(
-                            text = stringResource(Res.string.player_duration_mins_single_fmt, runtime),
-                            style = typography.metadata,
-                            color = colors.textSecondary
-                        )
-                    }
-
-                    val voteAvg = focusedEpisode.voteAverage
-                    if (voteAvg != null && voteAvg > 0.0) {
-                        val formattedRating = ((voteAvg * 10).toInt() / 10.0).toString()
-                        AvalonText(text = "•", style = typography.metadata, color = colors.textMuted)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            AvalonIcon(
-                                imageVector = Lucide.Star,
-                                contentDescription = null,
-                                tint = colors.accentGold,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            AvalonText(
-                                text = formattedRating,
-                                style = typography.metadata,
-                                color = colors.accentGold
-                            )
-                        }
-                    }
-                }
-
-                // Description text (3 lines max, large & readable from couch)
-                val descText = focusedEpisode.overview?.takeIf { it.isNotBlank() }
-                    ?: stringResource(Res.string.details_seasons_no_desc)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    AvalonText(
-                        text = descText,
-                        style = typography.bodyMedium,
-                        color = colors.textSecondary,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (canOpenDescription) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        AvalonIcon(
-                            imageVector = Lucide.Maximize2,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-            }
-        } else {
-            AvalonText(
-                text = stringResource(Res.string.details_seasons_not_available),
-                style = typography.bodyMedium,
-                color = colors.textSecondary
-            )
-        }
+private fun buildSeasonStats(component: SlotData.TvSeasons): TvSeasonsStats {
+    val regularSeasons = component.seasons.filter { it.seasonNumber > 0 }
+    val hasSpecials = component.seasons.any { it.seasonNumber == 0 }
+    val seasonsCount = if (regularSeasons.isNotEmpty()) regularSeasons.size else component.seasons.size
+    val totalEpisodes = if (regularSeasons.isNotEmpty()) {
+        regularSeasons.sumOf { it.episodeCount }
+    } else {
+        component.seasons.sumOf { it.episodeCount }
     }
+    return TvSeasonsStats(
+        hasSeasons = component.seasons.isNotEmpty(),
+        seasonsCount = seasonsCount,
+        totalEpisodes = totalEpisodes,
+        showSpecialsSuffix = hasSpecials && regularSeasons.isNotEmpty()
+    )
 }

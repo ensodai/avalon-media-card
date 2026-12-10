@@ -1,9 +1,12 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.continueWatchingSlot
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,11 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_continue_watching
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.jetbrains.compose.resources.stringResource
+
+private const val DEFAULT_PROGRESS_RATIO = 0.5f
+private const val PERCENT_SCALE = 100
 
 @Composable
 fun ContinueWatchingSlotContent(
@@ -46,7 +54,7 @@ fun ContinueWatchingSlotContent(
             val prog = data.progressPercent
             if (prog != null || isLoading) {
                 AvalonText(
-                    text = " - ${(prog ?: 0.5f * 100).toInt()}%",
+                    text = " - ${(prog ?: (DEFAULT_PROGRESS_RATIO * PERCENT_SCALE)).toInt()}%",
                     color = if (isLoading) Color.Transparent else Color.Gray,
                     modifier = Modifier.shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
                 )

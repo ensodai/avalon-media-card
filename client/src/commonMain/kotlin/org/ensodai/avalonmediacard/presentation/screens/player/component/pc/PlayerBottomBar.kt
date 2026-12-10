@@ -1,39 +1,47 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.pc
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenu
-import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenuItem
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.player_controls_next_episode
+import avalonmediacard.client.generated.resources.player_controls_prev_episode
+import avalonmediacard.client.generated.resources.player_fullscreen
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Maximize
+import com.composables.icons.lucide.Minimize
+import com.composables.icons.lucide.Pause
+import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.SkipBack
+import com.composables.icons.lucide.SkipForward
 import org.ensodai.avalonmediacard.core.PlaybackController
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
-import avalonmediacard.client.generated.resources.*
+import org.ensodai.avalonmediacard.core.PlaybackState
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
 import org.ensodai.avalonmediacard.presentation.screens.player.component.PremiumSeekBar
-import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import org.jetbrains.compose.resources.stringResource
 
+private const val SECONDS_PER_MINUTE = 60
+private const val EXPECTED_DURATION_RATIO = 1.5
+private const val MIN_ACTIVE_TIME_SEC = 5.0
+private const val DEFAULT_UNMUTE_VOLUME = 0.5
+
 fun formatTime(seconds: Double): String {
     if (seconds.isNaN() || seconds.isInfinite()) return "00:00"
-    val mins = (seconds / 60).toInt()
-    val secs = (seconds % 60).toInt()
+    val mins = (seconds / SECONDS_PER_MINUTE).toInt()
+    val secs = (seconds % SECONDS_PER_MINUTE).toInt()
     return "${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}"
 }
 
@@ -46,474 +54,222 @@ fun PlayerBottomBar(
 ) {
     val ctrlState = controller.state
     val currentTime = ctrlState.currentTime
-    val expectedDur = state.duration
-    val ctrlDur = ctrlState.duration
-    val duration = when {
-        ctrlDur > 0.0 && !ctrlDur.isInfinite() && !ctrlDur.isNaN() && ctrlDur > (currentTime + 1.0) -> {
-            if (expectedDur > 0.0 && expectedDur > ctrlDur * 1.5) expectedDur else ctrlDur
-        }
-        expectedDur > 0.0 -> expectedDur
-        ctrlDur > 0.0 && !ctrlDur.isInfinite() && !ctrlDur.isNaN() && !ctrlState.isBuffering && currentTime > 5.0 -> ctrlDur
-        else -> 0.0
-    }
-    val isPlaying = ctrlState.isPlaying
-    val isMuted = ctrlState.isMuted
-    val isFullscreen = state.isFullscreen
-
-    val playlist = state.playlist
-    val currentIdx = remember(playlist, state.currentStreamId, state.currentStreamUrl) {
-        playlist.indexOfFirst {
-            (state.currentStreamId.isNotBlank() && it.canonicalId == state.currentStreamId) ||
-            (!state.currentStreamUrl.isNullOrBlank() && it.url == state.currentStreamUrl)
-        }
-    }
-    val prevEpisode = remember(playlist, currentIdx) {
-        if (currentIdx > 0) playlist.getOrNull(currentIdx - 1) else null
-    }
-    val nextEpisode = remember(playlist, currentIdx) {
-        if (currentIdx in 0 until playlist.size - 1) playlist.getOrNull(currentIdx + 1) else null
-    }
-
-    val colors = AvalonTheme.colors
+    val duration = resolveEffectiveDuration(state.duration, ctrlState, currentTime)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 24.dp)
     ) {
-        // 1. Seek Bar (Slider) - Top Row
-        if (duration > 0.0) {
-            val safeDuration = if (duration > currentTime) duration.toFloat() else (currentTime.toFloat() + 1f)
-            val safeCurrentTime = currentTime.toFloat().coerceIn(0f, safeDuration)
-            PremiumSeekBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 12.dp, bottom = 8.dp),
-                currentTime = safeCurrentTime.toDouble(),
-                duration = safeDuration.toDouble(),
-                bufferTime = currentTime + ctrlState.bufferAheadSeconds,
-                onSeek = { actions.onSeek(it) }
-            )
-        } else {
-            AvalonText(
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 16.dp, bottom = 8.dp),
-                text = "Live / TS",
-                color = colors.textSecondary,
-                style = AvalonTheme.typography.metadata
-            )
-        }
-
-        // 2. Controls Row
+        BottomBarSeekSection(
+            currentTime = currentTime,
+            duration = duration,
+            bufferAheadSeconds = ctrlState.bufferAheadSeconds,
+            onSeek = { actions.onSeek(it) }
+        )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Group
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .background(colors.bgOverlay, CircleShape)
-                    .border(1.dp, colors.borderOverlay, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                // Previous Episode Button (for series)
-                if (state.hasEpisodesContext) {
-                    val isPrevEnabled = prevEpisode != null
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .tvAndWebHoverEffect(
-                                scaleTarget = if (isPrevEnabled) 1.15f else 1.0f,
-                                shape = CircleShape,
-                                activeBorderColor = Color.Transparent,
-                                onClick = {
-                                    actions.onPrevEpisodeClicked()
-                                }
-                            )
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.SkipBack,
-                            contentDescription = stringResource(Res.string.player_controls_prev_episode),
-                            tint = if (isPrevEnabled) colors.textPrimary else colors.textMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                // Play/Pause Button
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.15f,
-                            shape = CircleShape,
-                            activeBorderColor = Color.Transparent,
-                            onClick = { actions.onPlayPauseClicked() }
-                        )
-                        .clip(CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AvalonIcon(
-                        imageVector = if (isPlaying) Lucide.Pause else Lucide.Play,
-                        contentDescription = "Play/Pause",
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                // Next Episode Button (for series)
-                if (state.hasEpisodesContext) {
-                    val isNextEnabled = nextEpisode != null
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .tvAndWebHoverEffect(
-                                scaleTarget = if (isNextEnabled) 1.15f else 1.0f,
-                                shape = CircleShape,
-                                activeBorderColor = Color.Transparent,
-                                onClick = {
-                                    actions.onNextEpisodeClicked()
-                                }
-                            )
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.SkipForward,
-                            contentDescription = stringResource(Res.string.player_controls_next_episode),
-                            tint = if (isNextEnabled) colors.textPrimary else colors.textMuted,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                // Timers
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AvalonText(
-                        text = formatTime(currentTime),
-                        color = colors.textPrimary,
-                        style = AvalonTheme.typography.monoTech
-                    )
-                    if (duration > 0.0 && (duration > currentTime || !ctrlState.isBuffering)) {
-                        AvalonText(
-                            text = " / ${formatTime(duration)}",
-                            color = colors.textSecondary,
-                            style = AvalonTheme.typography.monoTech
-                        )
-                    }
-                }
-
-                // Volume Control (Icon + Slider)
-                VolumeControl(
-                    volume = ctrlState.volume,
-                    isMuted = isMuted,
-                    onVolumeChange = { newVol ->
-                        if (newVol > 0.0 && isMuted) {
-                            controller.setMuted(false)
-                        }
-                        controller.setVolume(newVol)
-                    },
-                    onToggleMute = {
-                        if (isMuted || ctrlState.volume == 0.0) {
-                            if (ctrlState.volume == 0.0) {
-                                controller.setVolume(0.5)
-                            }
-                            controller.setMuted(false)
-                        } else {
-                            controller.setMuted(true)
-                        }
-                    }
-                )
-            }
-
+            BottomBarLeftControls(
+                state = state,
+                actions = actions,
+                controller = controller,
+                duration = duration
+            )
             Spacer(modifier = Modifier.weight(1f))
+            BottomBarRightControls(
+                state = state,
+                actions = actions,
+                controller = controller
+            )
+        }
+    }
+}
 
-            // Right Group
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier
-                    .background(colors.bgOverlay, CircleShape)
-                    .border(1.dp, colors.borderOverlay, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                // Audio Tracks Selector
-                Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-                    var showAudioMenu by remember { mutableStateOf(false) }
-                    val audioTracks = if (controller.audioTracks.isNotEmpty()) controller.audioTracks else state.audioTracks
+internal fun resolveEffectiveDuration(
+    expectedDur: Double,
+    ctrlState: PlaybackState,
+    currentTime: Double = ctrlState.currentTime
+): Double {
+    val validCtrlDur = ctrlState.duration.takeIf { it > 0.0 && it.isFinite() }
+    val isFinishedBuffering = !ctrlState.isBuffering && currentTime > MIN_ACTIVE_TIME_SEC
+    return when {
+        validCtrlDur != null && validCtrlDur > currentTime + 1.0 -> pickPreferredDuration(validCtrlDur, expectedDur)
+        expectedDur > 0.0 -> expectedDur
+        validCtrlDur != null && isFinishedBuffering -> validCtrlDur
+        else -> 0.0
+    }
+}
 
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.15f,
-                                shape = CircleShape,
-                                activeBorderColor = Color.Transparent,
-                                onClick = { showAudioMenu = true }
-                            )
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Languages,
-                            contentDescription = stringResource(Res.string.player_audio_tracks),
-                            tint = if (controller.selectedAudioTrack != null) colors.statusLive else colors.textPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+private fun pickPreferredDuration(ctrlDur: Double, expectedDur: Double): Double =
+    if (expectedDur > 0.0 && expectedDur > ctrlDur * EXPECTED_DURATION_RATIO) expectedDur else ctrlDur
 
-                    if (showAudioMenu) {
-                        val density = LocalDensity.current
-                        val selectedTrack = controller.selectedAudioTrack
-                        AvalonDropdownMenu(
-                            expanded = showAudioMenu,
-                            alignment = Alignment.BottomEnd,
-                            offset = IntOffset(0, with(density) { -48.dp.roundToPx() }),
-                            onDismissRequest = { showAudioMenu = false }
-                        ) {
-                            if (audioTracks.isEmpty()) {
-                                AvalonDropdownMenuItem(
-                                    text = stringResource(Res.string.player_audio_loading),
-                                    icon = Lucide.Volume2,
-                                    onClick = { showAudioMenu = false }
-                                )
-                            } else {
-                                audioTracks.forEach { track ->
-                                    val isSelected = if (selectedTrack != null) {
-                                        track.id == selectedTrack.id
-                                    } else if (state.selectedAudioTrackIndex != null) {
-                                        track.id == state.selectedAudioTrackIndex.toString()
-                                    } else {
-                                        track.isDefault
-                                    }
-                                    AvalonDropdownMenuItem(
-                                        text = track.name + if (isSelected) "  ✓" else "",
-                                        icon = Lucide.Volume2,
-                                        onClick = {
-                                            showAudioMenu = false
-                                            if (!isSelected) {
-                                                controller.selectAudioTrack(track)
-                                                actions.onAudioTrackSelected(track)
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+@Composable
+private fun BottomBarSeekSection(
+    currentTime: Double,
+    duration: Double,
+    bufferAheadSeconds: Double,
+    onSeek: (Double) -> Unit
+) {
+    if (duration > 0.0) {
+        val safeDuration = if (duration > currentTime) duration.toFloat() else (currentTime.toFloat() + 1f)
+        val safeCurrentTime = currentTime.toFloat().coerceIn(0f, safeDuration)
+        PremiumSeekBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 8.dp),
+            currentTime = safeCurrentTime.toDouble(),
+            duration = safeDuration.toDouble(),
+            bufferTime = currentTime + bufferAheadSeconds,
+            onSeek = onSeek
+        )
+    } else {
+        AvalonText(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp, bottom = 8.dp),
+            text = "Live / TS",
+            color = AvalonTheme.colors.textSecondary,
+            style = AvalonTheme.typography.metadata
+        )
+    }
+}
 
-                // Subtitles Selector
-                Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-                    var showSubMenu by remember { mutableStateOf(false) }
-                    val subtitleTracks = if (controller.subtitleTracks.isNotEmpty()) controller.subtitleTracks else state.subtitleTracks
+@Composable
+private fun BottomBarLeftControls(
+    state: PlayerViewState,
+    actions: PlayerActions,
+    controller: PlaybackController,
+    duration: Double
+) {
+    val colors = AvalonTheme.colors
+    val ctrlState = controller.state
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .background(colors.bgOverlay, CircleShape)
+            .border(1.dp, colors.borderOverlay, CircleShape)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        BottomBarTransportButtons(state, actions, ctrlState.isPlaying)
+        BottomBarTimeDisplay(
+            currentTime = ctrlState.currentTime,
+            duration = duration,
+            isBuffering = ctrlState.isBuffering
+        )
+        BottomBarVolumeControl(controller = controller)
+    }
+}
 
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.15f,
-                                shape = CircleShape,
-                                activeBorderColor = Color.Transparent,
-                                onClick = { showSubMenu = true }
-                            )
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Captions,
-                            contentDescription = stringResource(Res.string.player_subtitles),
-                            tint = if (controller.selectedSubtitleTrack != null || state.selectedSubtitleTrack != null) colors.statusLive else colors.textPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+@Composable
+private fun BottomBarTransportButtons(
+    state: PlayerViewState,
+    actions: PlayerActions,
+    isPlaying: Boolean
+) {
+    val colors = AvalonTheme.colors
+    val isPrevEnabled = state.prevEpisode != null
+    val isNextEnabled = state.nextEpisode != null
+    if (state.hasEpisodesContext) {
+        BottomBarCircleIcon(
+            icon = Lucide.SkipBack,
+            contentDescription = stringResource(Res.string.player_controls_prev_episode),
+            tint = if (isPrevEnabled) colors.textPrimary else colors.textMuted,
+            scaleTarget = if (isPrevEnabled) 1.15f else 1.0f,
+            iconSize = 20.dp,
+            onClick = { actions.onPrevEpisodeClicked() }
+        )
+    }
+    BottomBarCircleIcon(
+        icon = if (isPlaying) Lucide.Pause else Lucide.Play,
+        contentDescription = "Play/Pause",
+        tint = colors.textPrimary,
+        iconSize = 24.dp,
+        onClick = { actions.onPlayPauseClicked() }
+    )
+    if (state.hasEpisodesContext) {
+        BottomBarCircleIcon(
+            icon = Lucide.SkipForward,
+            contentDescription = stringResource(Res.string.player_controls_next_episode),
+            tint = if (isNextEnabled) colors.textPrimary else colors.textMuted,
+            scaleTarget = if (isNextEnabled) 1.15f else 1.0f,
+            iconSize = 20.dp,
+            onClick = { actions.onNextEpisodeClicked() }
+        )
+    }
+}
 
-                    if (showSubMenu) {
-                        val density = LocalDensity.current
-                        val selectedSub = controller.selectedSubtitleTrack ?: state.selectedSubtitleTrack
-                        val subtitlesOff = stringResource(Res.string.player_subtitles_off)
-                        AvalonDropdownMenu(
-                            expanded = showSubMenu,
-                            alignment = Alignment.BottomEnd,
-                            offset = IntOffset(0, with(density) { -48.dp.roundToPx() }),
-                            onDismissRequest = { showSubMenu = false }
-                        ) {
-                            AvalonDropdownMenuItem(
-                                text = subtitlesOff + if (selectedSub == null) "  ✓" else "",
-                                icon = Lucide.VolumeX,
-                                onClick = {
-                                    showSubMenu = false
-                                    controller.selectSubtitleTrack(null)
-                                    actions.onSubtitleTrackSelected(null)
-                                }
-                            )
-                            if (subtitleTracks.isEmpty()) {
-                                AvalonDropdownMenuItem(
-                                    text = stringResource(Res.string.player_subtitles_searching),
-                                    icon = Lucide.Captions,
-                                    onClick = { showSubMenu = false }
-                                )
-                            } else {
-                                subtitleTracks.forEach { track ->
-                                    val isSelected = selectedSub?.id == track.id
-                                    AvalonDropdownMenuItem(
-                                        text = track.name + if (isSelected) "  ✓" else "",
-                                        icon = Lucide.Captions,
-                                        onClick = {
-                                            showSubMenu = false
-                                            controller.selectSubtitleTrack(track)
-                                            actions.onSubtitleTrackSelected(track)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+@Composable
+private fun BottomBarTimeDisplay(
+    currentTime: Double,
+    duration: Double,
+    isBuffering: Boolean
+) {
+    val colors = AvalonTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AvalonText(
+            text = formatTime(currentTime),
+            color = colors.textPrimary,
+            style = AvalonTheme.typography.monoTech
+        )
+        if (duration > 0.0 && (duration > currentTime || !isBuffering)) {
+            AvalonText(
+                text = " / ${formatTime(duration)}",
+                color = colors.textSecondary,
+                style = AvalonTheme.typography.monoTech
+            )
+        }
+    }
+}
 
-                // Quality Selector
-                if (state.qualityVariants.isNotEmpty()) {
-                    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-                        var showQualityMenu by remember { mutableStateOf(false) }
-                        val activeQuality = state.selectedQuality ?: state.currentQuality ?: state.qualityVariants.firstOrNull()?.label ?: "HD"
-
-                        Box(
-                            modifier = Modifier
-                                .height(36.dp)
-                                .padding(horizontal = 8.dp)
-                                .tvAndWebHoverEffect(
-                                    scaleTarget = 1.15f,
-                                    shape = CircleShape,
-                                    activeBorderColor = Color.Transparent,
-                                    onClick = { showQualityMenu = true }
-                                )
-                                .clip(CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvalonText(
-                                text = activeQuality,
-                                color = colors.statusLive,
-                                style = AvalonTheme.typography.labelSmall
-                            )
-                        }
-
-                        if (showQualityMenu) {
-                            val density = LocalDensity.current
-                            AvalonDropdownMenu(
-                                expanded = showQualityMenu,
-                                alignment = Alignment.BottomEnd,
-                                width = 160.dp,
-                                offset = IntOffset(0, with(density) { -48.dp.roundToPx() }),
-                                onDismissRequest = { showQualityMenu = false }
-                            ) {
-                                state.qualityVariants.forEach { variant ->
-                                    val isSelected = variant.label == activeQuality
-                                    AvalonDropdownMenuItem(
-                                        text = variant.label + if (isSelected) "  ✓" else "",
-                                        icon = null,
-                                        textColor = if (isSelected) colors.statusLive else colors.textPrimary,
-                                        onClick = {
-                                            showQualityMenu = false
-                                            if (!isSelected) {
-                                                actions.onQualitySelected(variant)
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Settings (Gear Icon) for Popups
-                val isWatchParty = state.mode == PlayerMode.WATCH_PARTY
-                val canShowSettings = !isWatchParty || state.isEffectiveHost
-
-                if (canShowSettings) {
-                    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-                        var showSettings by remember { mutableStateOf(false) }
-
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .tvAndWebHoverEffect(
-                                    scaleTarget = 1.15f,
-                                    shape = CircleShape,
-                                    activeBorderColor = Color.Transparent,
-                                    onClick = { showSettings = true }
-                                )
-                                .clip(CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvalonIcon(
-                                imageVector = Lucide.Settings,
-                                contentDescription = stringResource(Res.string.player_settings_title),
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        if (showSettings) {
-                            val density = LocalDensity.current
-                            AvalonDropdownMenu(
-                                expanded = showSettings,
-                                alignment = Alignment.BottomEnd,
-                                offset = IntOffset(0, with(density) { -48.dp.roundToPx() }),
-                                onDismissRequest = { showSettings = false }
-                            ) {
-                                if (isWatchParty) {
-                                    AvalonDropdownMenuItem(
-                                        text = stringResource(Res.string.watch_party_btn_return_to_lobby),
-                                        icon = Lucide.Users,
-                                        onClick = {
-                                            showSettings = false
-                                            actions.onReturnToLobby()
-                                        }
-                                    )
-                                } else {
-                                    AvalonDropdownMenuItem(
-                                        text = stringResource(Res.string.player_btn_select_other_source),
-                                        icon = Lucide.RefreshCcw,
-                                        onClick = {
-                                            showSettings = false
-                                            actions.onRequestOtherSource()
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Fullscreen Toggle
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.15f,
-                            shape = CircleShape,
-                            activeBorderColor = Color.Transparent,
-                            onClick = { actions.onToggleFullscreen() }
-                        )
-                        .clip(CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AvalonIcon(
-                        imageVector = if (isFullscreen) Lucide.Minimize else Lucide.Maximize,
-                        contentDescription = stringResource(Res.string.player_fullscreen),
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+@Composable
+private fun BottomBarVolumeControl(controller: PlaybackController) {
+    val ctrlState = controller.state
+    VolumeControl(
+        volume = ctrlState.volume,
+        isMuted = ctrlState.isMuted,
+        onVolumeChange = { newVol ->
+            if (newVol > 0.0 && ctrlState.isMuted) controller.setMuted(false)
+            controller.setVolume(newVol)
+        },
+        onToggleMute = {
+            if (ctrlState.isMuted || ctrlState.volume == 0.0) {
+                if (ctrlState.volume == 0.0) controller.setVolume(DEFAULT_UNMUTE_VOLUME)
+                controller.setMuted(false)
+            } else {
+                controller.setMuted(true)
             }
         }
+    )
+}
+
+@Composable
+private fun BottomBarRightControls(
+    state: PlayerViewState,
+    actions: PlayerActions,
+    controller: PlaybackController
+) {
+    val colors = AvalonTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .background(colors.bgOverlay, CircleShape)
+            .border(1.dp, colors.borderOverlay, CircleShape)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        AudioTrackSelectorButton(state = state, actions = actions, controller = controller)
+        SubtitleTrackSelectorButton(state = state, actions = actions, controller = controller)
+        QualitySelectorButton(state = state, actions = actions)
+        SettingsMenuButton(state = state, actions = actions)
+        BottomBarCircleIcon(
+            icon = if (state.isFullscreen) Lucide.Minimize else Lucide.Maximize,
+            contentDescription = stringResource(Res.string.player_fullscreen),
+            tint = colors.textPrimary,
+            onClick = { actions.onToggleFullscreen() }
+        )
     }
 }

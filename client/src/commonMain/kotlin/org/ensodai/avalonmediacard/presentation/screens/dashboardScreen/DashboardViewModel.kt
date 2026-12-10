@@ -1,11 +1,17 @@
 package org.ensodai.avalonmediacard.presentation.screens.dashboardScreen
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
-import org.ensodai.avalonmediacard.contract.slot.*
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.LayoutNode
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
@@ -34,20 +40,9 @@ class DashboardViewModel(
     init {
         val manifest = manifestRepository.getScreenManifest("Dashboard")
         val layout = manifest?.layout ?: emptyList()
+        val initialItems = layout.map(::createFeedItem)
 
-        val initialItems = layout.map { node ->
-            when (node.slotId) {
-                SlotId.HeroBanner -> FeedItem.HeroBanner(node.nodeId, SlotUiState(isLoading = true))
-                SlotId.CarouselBackdrops -> FeedItem.Backdrops(node.nodeId, SlotUiState(isLoading = true))
-                SlotId.Exploration -> FeedItem.Exploration(node.nodeId, SlotUiState(isLoading = true))
-                SlotId.Banner -> FeedItem.Banner(node.nodeId, SlotUiState(isLoading = true))
-                else -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true))
-            }
-        }
-
-        updateViewState {
-            it.copy(feedItems = initialItems)
-        }
+        updateViewState { it.copy(feedItems = initialItems) }
         loadSlots()
 
         viewModelScope.launch {
@@ -64,61 +59,53 @@ class DashboardViewModel(
         streamJob?.cancel()
         streamJob = viewModelScope.launch {
             try {
-                streamDashboardSlots(screen).collect { event ->
-                    when (event) {
-                        is ScreenStreamEvent.Layout -> {
-                            logger.d { "Layout received nodes: ${event.nodes.map { "${it.slotId}->${it.nodeId}" }}" }
-                            updateViewState { state ->
-                                val newItems = event.nodes.map { node ->
-                                    val existing = state.feedItems.find { it.nodeId == node.nodeId }
-                                    existing ?: when (node.slotId) {
-                                        SlotId.HeroBanner -> FeedItem.HeroBanner(
-                                            node.nodeId,
-                                            SlotUiState(isLoading = true)
-                                        )
-
-                                        SlotId.CarouselBackdrops -> FeedItem.Backdrops(
-                                            node.nodeId,
-                                            SlotUiState(isLoading = true)
-                                        )
-
-                                        SlotId.Exploration -> FeedItem.Exploration(
-                                            node.nodeId,
-                                            SlotUiState(isLoading = true)
-                                        )
-
-                                        SlotId.Banner -> FeedItem.Banner(
-                                            node.nodeId,
-                                            SlotUiState(isLoading = true)
-                                        )
-
-                                        else -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true))
-                                    }
-                                }
-                                state.copy(feedItems = newItems)
-                            }
-                        }
-
-                        is ScreenStreamEvent.Update -> {
-                            val update = event.update
-                            logger.d { "Update received for slot=${update.slotId}, node=${update.nodeId}, stateClass=${update.state::class.simpleName}" }
-                            updateViewState { state ->
-                                val newItems = state.feedItems.map { item ->
-                                    if (item.nodeId == update.nodeId) { // Пока используем pluginId в FeedItem, но мэтчим с nodeId
-                                        item.withUpdate(update.state)
-                                    } else {
-                                        item
-                                    }
-                                }
-                                state.copy(feedItems = newItems)
-                            }
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
+                streamDashboardSlots(screen).collect(::handleStreamEvent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 logger.e(e) { "streamDashboardSlots error: ${e.message}" }
             }
+        }
+    }
+
+    private fun handleStreamEvent(event: ScreenStreamEvent) {
+        when (event) {
+            is ScreenStreamEvent.Layout -> handleLayoutEvent(event)
+            is ScreenStreamEvent.Update -> handleUpdateEvent(event)
+        }
+    }
+
+    private fun handleLayoutEvent(event: ScreenStreamEvent.Layout) {
+        logger.d { "Layout received nodes: ${event.nodes.map { "${it.slotId}->${it.nodeId}" }}" }
+        updateViewState { state ->
+            val newItems = event.nodes.map { node ->
+                state.feedItems.find { it.nodeId == node.nodeId } ?: createFeedItem(node)
+            }
+            state.copy(feedItems = newItems)
+        }
+    }
+
+    private fun handleUpdateEvent(event: ScreenStreamEvent.Update) {
+        val update = event.update
+        logger.d {
+            val stateName = update.state::class.simpleName
+            "Update received for slot=${update.slotId}, node=${update.nodeId}, stateClass=$stateName"
+        }
+        updateViewState { state ->
+            val newItems = state.feedItems.map { item ->
+                if (item.nodeId == update.nodeId) item.withUpdate(update.state) else item
+            }
+            state.copy(feedItems = newItems)
+        }
+    }
+
+    private fun createFeedItem(node: LayoutNode): FeedItem {
+        return when (node.slotId) {
+            SlotId.HeroBanner -> FeedItem.HeroBanner(node.nodeId, SlotUiState(isLoading = true))
+            SlotId.CarouselBackdrops -> FeedItem.Backdrops(node.nodeId, SlotUiState(isLoading = true))
+            SlotId.Exploration -> FeedItem.Exploration(node.nodeId, SlotUiState(isLoading = true))
+            SlotId.Banner -> FeedItem.Banner(node.nodeId, SlotUiState(isLoading = true))
+            else -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true))
         }
     }
 

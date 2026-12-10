@@ -33,9 +33,14 @@ fun CollectionButtonsSlotContent(
                     if (!btn.customLists.isNullOrEmpty() || btn.createListActionTemplate != null) {
                         CustomListDropdownButton(button = btn, onAction = onAction)
                     } else {
+                        val tint = if (btn.icon == IconType.HEART_FILLED) {
+                            AvalonTheme.colors.statusDanger
+                        } else {
+                            AvalonTheme.colors.textPrimary
+                        }
                         SecondaryActionButton(
                             icon = IconManager.getIcon(btn.icon),
-                            tint = if (btn.icon == IconType.HEART_FILLED) AvalonTheme.colors.statusDanger else AvalonTheme.colors.textPrimary,
+                            tint = tint,
                             isLoading = false,
                             onClick = { btn.action?.let { onAction(it) } }
                         )

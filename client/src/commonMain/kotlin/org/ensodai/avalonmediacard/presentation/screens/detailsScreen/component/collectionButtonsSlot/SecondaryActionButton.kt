@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.collectionButtonsSlot
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,6 +21,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
+
+private const val ICON_SCALE_INITIAL = 0.5f
+private const val ICON_FADE_IN_MS = 150
+private const val ICON_FADE_OUT_MS = 100
 
 @Composable
 fun SecondaryActionButton(
@@ -46,12 +51,13 @@ fun SecondaryActionButton(
                 targetState = icon to tint,
                 transitionSpec = {
                     scaleIn(
-                        initialScale = 0.5f,
+                        initialScale = ICON_SCALE_INITIAL,
                         animationSpec = spring(
-                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                            stiffness = androidx.compose.animation.core.Spring.StiffnessLow
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessLow
                         )
-                    ) + fadeIn(animationSpec = tween(150)) togetherWith fadeOut(animationSpec = tween(100))
+                    ) + fadeIn(animationSpec = tween(ICON_FADE_IN_MS)) togetherWith
+                        fadeOut(animationSpec = tween(ICON_FADE_OUT_MS))
                 },
                 label = "icon_anim"
             ) { (targetIcon, targetTint) ->

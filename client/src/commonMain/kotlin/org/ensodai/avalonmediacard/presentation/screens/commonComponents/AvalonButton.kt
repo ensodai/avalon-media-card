@@ -1,12 +1,11 @@
 package org.ensodai.avalonmediacard.presentation.screens.commonComponents
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +17,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
+private const val DEFAULT_HEIGHT_DP = 56
+private const val DEFAULT_FONT_SP = 18
+private const val DEFAULT_CORNER_DP = 24
+private const val COMPACT_HEIGHT_THRESHOLD_DP = 50
+private const val COMPACT_PADDING_H_DP = 16
+private const val STANDARD_PADDING_H_DP = 24
+private const val COMPACT_LOADER_SIZE_DP = 18
+private const val STANDARD_LOADER_SIZE_DP = 24
+private const val DISABLED_ALPHA = 0.5f
+private const val BORDER_WIDTH_DP = 2
+
+@Suppress("LongParameterList")
 @Composable
 fun AvalonButton(
     text: String,
@@ -28,10 +42,11 @@ fun AvalonButton(
     enabled: Boolean = true,
     containerColor: Color = AvalonTheme.colors.primary,
     contentColor: Color = AvalonTheme.colors.onPrimary,
-    height: Dp = 56.dp,
-    fontSize: TextUnit = 18.sp,
-    shape: Shape = RoundedCornerShape(24.dp)
+    height: Dp = DEFAULT_HEIGHT_DP.dp,
+    fontSize: TextUnit = DEFAULT_FONT_SP.sp,
+    shape: Shape = RoundedCornerShape(DEFAULT_CORNER_DP.dp)
 ) {
+    val isCompact = height < COMPACT_HEIGHT_THRESHOLD_DP.dp
     Box(
         modifier = modifier
             .height(height)
@@ -40,23 +55,23 @@ fun AvalonButton(
                 clickEnabled = enabled && !isLoading,
                 onClick = onClick,
                 activeBorderColor = Color.White,
-                activeBorderWidth = 2.dp
+                activeBorderWidth = BORDER_WIDTH_DP.dp
             )
             .clip(shape)
-            .background(if (enabled) containerColor else containerColor.copy(alpha = 0.5f))
-            .padding(horizontal = if (height < 50.dp) 16.dp else 24.dp),
+            .background(if (enabled) containerColor else containerColor.copy(alpha = DISABLED_ALPHA))
+            .padding(horizontal = if (isCompact) COMPACT_PADDING_H_DP.dp else STANDARD_PADDING_H_DP.dp),
         contentAlignment = Alignment.Center
     ) {
         if (isLoading) {
             AvalonCircularProgressIndicator(
                 color = contentColor,
-                modifier = Modifier.size(if (height < 50.dp) 18.dp else 24.dp),
-                strokeWidth = 2.dp
+                modifier = Modifier.size(if (isCompact) COMPACT_LOADER_SIZE_DP.dp else STANDARD_LOADER_SIZE_DP.dp),
+                strokeWidth = BORDER_WIDTH_DP.dp
             )
         } else {
             AvalonText(
                 text = text,
-                color = if (enabled) contentColor else contentColor.copy(alpha = 0.5f),
+                color = if (enabled) contentColor else contentColor.copy(alpha = DISABLED_ALPHA),
                 fontSize = fontSize,
                 fontWeight = FontWeight.Bold
             )

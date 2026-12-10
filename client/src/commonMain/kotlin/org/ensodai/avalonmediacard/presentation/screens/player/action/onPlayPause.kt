@@ -7,6 +7,8 @@ import org.ensodai.avalonmediacard.core.togglePlatformFullscreen
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
 
+private const val SEEK_DEBOUNCE_MS = 250L
+
 fun PlayerViewModel.onPlayPauseClicked() {
     val sync = syncController
     if (sync != null) {
@@ -35,7 +37,7 @@ fun PlayerViewModel.onSeek(targetSeconds: Double) {
     if (sync != null) {
         seekDebounceJob?.cancel()
         seekDebounceJob = viewModelScope.launch {
-            delay(250)
+            delay(SEEK_DEBOUNCE_MS)
             sync.sendSeek(targetSeconds)
         }
     } else {

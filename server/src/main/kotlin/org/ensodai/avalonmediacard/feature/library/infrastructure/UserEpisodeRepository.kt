@@ -4,10 +4,16 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProvider
-import org.ensodai.avalonmediacard.database.*
+import org.ensodai.avalonmediacard.database.MediaEpisodeTable
+import org.ensodai.avalonmediacard.database.MediaSeasonTable
+import org.ensodai.avalonmediacard.database.MediaTable
+import org.ensodai.avalonmediacard.database.UserEpisodeTable
+import org.ensodai.avalonmediacard.database.dbQuery
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 
 
@@ -53,55 +59,17 @@ class UserEpisodeRepository : UserEpisodeProvider {
         isWatched: Boolean
     ) {
         dbQuery {
-            val internalMediaId = MediaTable.selectAll()
-                .where { MediaTable.externalId eq mediaId }
-                .limit(1)
-                .map { it[MediaTable.id].value }
-                .singleOrNull() ?: run {
-                    val newId = Uuid.random()
-                    MediaTable.insert {
-                        it[id] = newId
-                        it[this.catalogId] = catalogId.ifEmpty { "tmdb" }
-                        it[this.externalId] = mediaId
-                        it[this.mediaType] = "tv"
-                    }[MediaTable.id].value
-                }
-
-            val seasonId = MediaSeasonTable.selectAll()
-                .where { (MediaSeasonTable.mediaId eq internalMediaId) and (MediaSeasonTable.seasonNumber eq season) }
-                .limit(1)
-                .map { it[MediaSeasonTable.id].value }
-                .singleOrNull() ?: run {
-                    val newSeasonId = Uuid.random()
-                    MediaSeasonTable.insert {
-                        it[id] = newSeasonId
-                        it[this.mediaId] = internalMediaId
-                        it[seasonNumber] = season
-                    }[MediaSeasonTable.id].value
-                }
-
-            val episodeId = MediaEpisodeTable.selectAll()
-                .where { (MediaEpisodeTable.seasonId eq seasonId) and (MediaEpisodeTable.episodeNumber eq episode) }
-                .limit(1)
-                .map { it[MediaEpisodeTable.id].value }
-                .singleOrNull() ?: run {
-                    val newEpisodeId = Uuid.random()
-                    MediaEpisodeTable.insert {
-                        it[id] = newEpisodeId
-                        it[this.seasonId] = seasonId
-                        it[episodeNumber] = episode
-                    }[MediaEpisodeTable.id].value
-                }
+            val internalMediaId = resolveOrInsertTvMediaId(catalogId, mediaId)
+            val seasonId = resolveOrInsertSeasonId(internalMediaId, season)
+            val episodeId = resolveOrInsertEpisodeId(seasonId, episode)
 
             val existing = UserEpisodeTable.selectAll().where {
-                (UserEpisodeTable.userId eq userId) and
-                        (UserEpisodeTable.episodeId eq episodeId)
+                (UserEpisodeTable.userId eq userId) and (UserEpisodeTable.episodeId eq episodeId)
             }.singleOrNull()
 
             if (existing != null) {
                 UserEpisodeTable.update({
-                    (UserEpisodeTable.userId eq userId) and
-                            (UserEpisodeTable.episodeId eq episodeId)
+                    (UserEpisodeTable.userId eq userId) and (UserEpisodeTable.episodeId eq episodeId)
                 }) {
                     it[UserEpisodeTable.progressSeconds] = progressSeconds
                     it[UserEpisodeTable.durationSeconds] = durationSeconds
@@ -122,4 +90,38 @@ class UserEpisodeRepository : UserEpisodeProvider {
             }
         }
     }
+
+    private fun resolveOrInsertTvMediaId(catalogId: String, mediaId: String): Uuid =
+        MediaTable.selectAll()
+            .where { MediaTable.externalId eq mediaId }
+            .limit(1)
+            .map { it[MediaTable.id].value }
+            .singleOrNull() ?: MediaTable.insert {
+            it[id] = Uuid.random()
+            it[this.catalogId] = catalogId.ifEmpty { "tmdb" }
+            it[this.externalId] = mediaId
+            it[this.mediaType] = "tv"
+        }[MediaTable.id].value
+
+    private fun resolveOrInsertSeasonId(internalMediaId: Uuid, season: Int): Uuid =
+        MediaSeasonTable.selectAll()
+            .where { (MediaSeasonTable.mediaId eq internalMediaId) and (MediaSeasonTable.seasonNumber eq season) }
+            .limit(1)
+            .map { it[MediaSeasonTable.id].value }
+            .singleOrNull() ?: MediaSeasonTable.insert {
+            it[id] = Uuid.random()
+            it[this.mediaId] = internalMediaId
+            it[seasonNumber] = season
+        }[MediaSeasonTable.id].value
+
+    private fun resolveOrInsertEpisodeId(seasonId: Uuid, episode: Int): Uuid =
+        MediaEpisodeTable.selectAll()
+            .where { (MediaEpisodeTable.seasonId eq seasonId) and (MediaEpisodeTable.episodeNumber eq episode) }
+            .limit(1)
+            .map { it[MediaEpisodeTable.id].value }
+            .singleOrNull() ?: MediaEpisodeTable.insert {
+            it[id] = Uuid.random()
+            it[this.seasonId] = seasonId
+            it[episodeNumber] = episode
+        }[MediaEpisodeTable.id].value
 }

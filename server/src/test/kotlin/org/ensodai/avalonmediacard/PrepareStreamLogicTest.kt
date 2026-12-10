@@ -24,7 +24,8 @@ class PrepareStreamLogicTest {
     @Test
     fun test_Base64Default_fails_on_UrlSafe_encoded_string() {
         // Это реальный URL который buildStreamUrl генерирует для TorrServer
-        val torrServerUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
+        val torrServerUrl = "http://127.0.0.1:8090/stream/video.mkv" +
+            "?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
 
         // buildStreamUrl кодирует через java.util.Base64.getUrlEncoder()
         val encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(torrServerUrl.toByteArray())
@@ -32,7 +33,7 @@ class PrepareStreamLogicTest {
         // PrepareStreamUseCase декодирует через kotlin.io.encoding.Base64.Default
         val decodedResult = try {
             kotlin.io.encoding.Base64.Default.decode(encoded).decodeToString()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null // Если упало — значит декодирование несовместимо
         }
 
@@ -53,7 +54,8 @@ class PrepareStreamLogicTest {
 
     @Test
     fun test_Java_UrlDecoder_works_on_UrlSafe_encoded_string() {
-        val torrServerUrl = "http://127.0.0.1:8090/stream/video.mkv?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
+        val torrServerUrl = "http://127.0.0.1:8090/stream/video.mkv" +
+            "?link=caf36855457a3ca63267f83822e54f0d7de5192f&index=48&play"
         val encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(torrServerUrl.toByteArray())
 
         // Декодируем через java.util.Base64.getUrlDecoder() — тот же стандарт
@@ -75,7 +77,9 @@ class PrepareStreamLogicTest {
     fun test_existingHash_extraction_from_proxy_url() {
         // Это типичный stream.url который приходит в PrepareStreamUseCase
         // когда пользователь повторно нажимает "Смотреть онлайн"
-        val streamUrl = "http://localhost:8081/api/stream-proxy/video.mkv?url=aHR0cDovLzEyNy4wLjAuMTo4MDkwL3N0cmVhbS92aWRlby5ta3Y_bGluaz1jYWYzNjg1NTQ1N2EzY2E2MzI2N2Y4MzgyMmU1NGYwZDdkZTUxOTJmJmluZGV4PTQ4JnBsYXk&auth=QmFzaWMgZEdWemREcDBaWE4w&format=mkv"
+        val streamUrl = "http://localhost:8081/api/stream-proxy/video.mkv" +
+            "?url=aHR0cDovLzEyNy4wLjAuMTo4MDkwL3N0cmVhbS92aWRlby5ta3Y_bGluaz1jYWYzNjg1NTQ1N2EzY2E2" +
+            "MzI2N2Y4MzgyMmU1NGYwZDdkZTUxOTJmJmluZGV4PTQ4JnBsYXk&auth=QmFzaWMgZEdWemREcDBaWE4w&format=mkv"
 
         // Логика из PrepareStreamUseCase: пытаемся декодировать Base64
         val decodedUrl = try {

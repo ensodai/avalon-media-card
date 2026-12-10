@@ -5,13 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import java.awt.Desktop
+import java.awt.Frame
+import java.awt.GraphicsEnvironment
+import java.net.URI
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.core.player.DesktopMpvPlaybackController
 import org.ensodai.avalonmediacard.core.player.MpvVideoSurface
 import org.ensodai.avalonmediacard.core.player.StreamUrlResolver
@@ -21,28 +22,19 @@ import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActi
 import org.ensodai.avalonmediacard.presentation.screens.player.component.UnifiedVideoPlayer
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import org.koin.compose.koinInject
-import java.awt.Desktop
-import java.awt.Frame
-import java.awt.GraphicsEnvironment
-import java.awt.KeyboardFocusManager
-import java.awt.Window
-import java.net.URI
 
-class JVMPlatform : Platform {
+private val jvmPlatformLogger = AppLogging.logger("JVMPlatform")
+private val jvmPrefs = mutableMapOf<String, String>()
+
+actual fun getPlatform(): Platform = object : Platform {
     override val name: String = "Java ${System.getProperty("java.version")}"
 }
-
-actual fun getPlatform(): Platform = JVMPlatform()
-
-private val jvmPrefs = mutableMapOf<String, String>()
 
 actual fun saveSetting(key: String, value: String) {
     jvmPrefs[key] = value
 }
 
-actual fun loadSetting(key: String): String? {
-    return jvmPrefs[key]
-}
+actual fun loadSetting(key: String): String? = jvmPrefs[key]
 
 actual fun openUrl(url: String) {
     try {
@@ -50,7 +42,7 @@ actual fun openUrl(url: String) {
             Desktop.getDesktop().browse(URI(url))
         }
     } catch (e: Exception) {
-        e.printStackTrace()
+        jvmPlatformLogger.w(e) { "Failed to open URL: $url" }
     }
 }
 
@@ -60,9 +52,9 @@ actual fun openInExternalPlayer(streamUrl: String, title: String) {
     openUrl(streamUrl)
 }
 
-actual fun clearUrlQueryParameters() {}
+actual fun clearUrlQueryParameters() = Unit
 
-actual fun togglePlatformFullscreen() {}
+actual fun togglePlatformFullscreen() = Unit
 
 @Composable
 actual fun VideoPlayer(
@@ -72,14 +64,6 @@ actual fun VideoPlayer(
 ) {
     val tokenStorage = koinInject<TokenStorage>()
     val controller = remember { DesktopMpvPlaybackController() }
-
-    DisposableEffect(controller) {
-        actions.onAttachController(controller)
-        onDispose {
-            actions.onDetachController()
-        }
-    }
-
     val url = state.currentStreamUrl
     val audioTrackIndex = state.selectedAudioTrackIndex
     val resolvedUrl = remember(url, audioTrackIndex) {
@@ -91,50 +75,7 @@ actual fun VideoPlayer(
         )
     }
 
-    LaunchedEffect(state.audioTracks, state.subtitleTracks) {
-        if (state.audioTracks.isNotEmpty() && controller.audioTracks.isEmpty()) {
-            controller.setTracks(state.audioTracks, state.subtitleTracks)
-        }
-    }
-
-    LaunchedEffect(state.selectedAudioTrackIndex) {
-        val selectedIdx = state.selectedAudioTrackIndex
-        if (selectedIdx != null && !StreamUrlResolver.isGstStream(resolvedUrl)) {
-            val track = controller.audioTracks.find {
-                it.id == selectedIdx.toString()
-            }
-            if (track != null && controller.selectedAudioTrack?.id != track.id) {
-                controller.selectAudioTrack(track)
-            }
-        }
-    }
-
-    LaunchedEffect(state.selectedSubtitleTrack) {
-        if (!StreamUrlResolver.isGstStream(resolvedUrl)) {
-            controller.selectSubtitleTrack(state.selectedSubtitleTrack)
-        }
-    }
-
-    var lastLoadedUrl by remember { mutableStateOf<String?>(null) }
-
-    DisposableEffect(resolvedUrl) {
-        if (!resolvedUrl.isNullOrBlank() && lastLoadedUrl != resolvedUrl) {
-            lastLoadedUrl = resolvedUrl
-            val startPos = state.currentTime.coerceAtLeast(0.0)
-            controller.loadMedia(resolvedUrl, startPos)
-        } else if (resolvedUrl.isNullOrBlank()) {
-            lastLoadedUrl = null
-            controller.stop()
-        }
-        onDispose {}
-    }
-
-
-    DisposableEffect(Unit) {
-        onDispose {
-            controller.release()
-        }
-    }
+    DesktopPlayerSideEffects(controller, state, actions, resolvedUrl)
 
     UnifiedVideoPlayer(
         state = state,
@@ -157,37 +98,14 @@ actual fun SystemFullscreenHandler(
     isFullscreen: Boolean,
     onFullscreenChange: (Boolean) -> Unit
 ) {
-    val window = remember {
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
-            ?: Window.getWindows().firstOrNull { it.isShowing && it.isFocused }
-            ?: Window.getWindows().firstOrNull { it.isShowing }
-    }
+    val window = remember { findActiveDesktopWindow() }
 
     DisposableEffect(isFullscreen, window) {
         val frame = window as? Frame ?: return@DisposableEffect onDispose {}
         val graphicsDevice = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice
-
-        if (isFullscreen) {
-            if (graphicsDevice.isFullScreenSupported) {
-                try {
-                    graphicsDevice.fullScreenWindow = frame
-                } catch (_: Throwable) {
-                    frame.extendedState = Frame.MAXIMIZED_BOTH
-                }
-            } else {
-                frame.extendedState = Frame.MAXIMIZED_BOTH
-            }
-        } else {
-            if (graphicsDevice.fullScreenWindow == frame) {
-                graphicsDevice.fullScreenWindow = null
-            }
-            frame.extendedState = Frame.NORMAL
-        }
-
+        applyDesktopFullscreenState(frame, graphicsDevice, isFullscreen)
         onDispose {
-            if (graphicsDevice.fullScreenWindow == frame) {
-                graphicsDevice.fullScreenWindow = null
-            }
+            if (graphicsDevice.fullScreenWindow == frame) graphicsDevice.fullScreenWindow = null
             frame.extendedState = Frame.NORMAL
         }
     }

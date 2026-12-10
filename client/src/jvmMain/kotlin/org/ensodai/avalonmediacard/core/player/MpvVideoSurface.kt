@@ -36,8 +36,9 @@ fun MpvVideoSurface(
             val canvasHeight = size.height
             val videoWidth = pool.width.toFloat()
             val videoHeight = pool.height.toFloat()
+            val hasValidBounds = videoWidth > 0f && videoHeight > 0f && canvasWidth > 0f && canvasHeight > 0f
 
-            if (videoWidth > 0f && videoHeight > 0f && canvasWidth > 0f && canvasHeight > 0f) {
+            if (hasValidBounds) {
                 val scale = minOf(canvasWidth / videoWidth, canvasHeight / videoHeight)
                 val dstWidth = videoWidth * scale
                 val dstHeight = videoHeight * scale

@@ -15,22 +15,28 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerEngin
 
 private val logger = AppLogging.logger("PlayerEpisodeInteractions")
 
-private fun isStreamMatching(a: MediaStream, b: MediaStream): Boolean {
-    if (a.canonicalId.isNotBlank() && b.canonicalId.isNotBlank()) {
-        if (a.canonicalId == b.canonicalId) return true
+private fun hasSameCanonicalId(a: MediaStream, b: MediaStream): Boolean =
+    a.canonicalId.isNotBlank() && a.canonicalId == b.canonicalId
+
+private fun hasSameEpisodeNumber(a: MediaStream, b: MediaStream): Boolean =
+    if (a.seasonNumber == null || a.episodeNumber == null) {
+        false
+    } else {
+        a.seasonNumber == b.seasonNumber && a.episodeNumber == b.episodeNumber
     }
-    if (a.seasonNumber != null && b.seasonNumber != null && a.episodeNumber != null && b.episodeNumber != null) {
-        if (a.seasonNumber == b.seasonNumber && a.episodeNumber == b.episodeNumber) return true
-    }
-    return a.url == b.url
-}
+
+private fun isStreamMatching(a: MediaStream, b: MediaStream): Boolean =
+    hasSameCanonicalId(a, b) || hasSameEpisodeNumber(a, b) || a.url == b.url
 
 fun PlayerViewModel.onToggleEpisodeWatched(episode: MediaStream) {
     val mediaKey = viewState.value.mediaKey ?: return
     val isMovie = mediaKey.type == EntityType.MOVIE
     val newWatched = !episode.isWatched
 
-    logger.d { "onToggleEpisodeWatched: mediaKey=$mediaKey, isMovie=$isMovie, newWatched=$newWatched, epId=${episode.canonicalId}" }
+    logger.d {
+        "onToggleEpisodeWatched: mediaKey=$mediaKey, isMovie=$isMovie, " +
+            "newWatched=$newWatched, epId=${episode.canonicalId}"
+    }
 
     updateViewState { state ->
         val updatedList = if (state.playlist.isEmpty()) {

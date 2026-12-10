@@ -25,8 +25,14 @@ class TmdbMetadataMapperTest {
             name = "Клинок, рассекающий демонов",
             originalName = "Kimetsu no Yaiba",
             overview = "История Танджиро...",
-            genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 10759, name = "Action & Adventure")),
-            productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "ufotable"), TmdbCompanyResponse(id = 2, name = "Aniplex")),
+            genres = listOf(
+                TmdbGenreResponse(id = 16, name = "Animation"),
+                TmdbGenreResponse(id = 10759, name = "Action & Adventure")
+            ),
+            productionCompanies = listOf(
+                TmdbCompanyResponse(id = 1, name = "ufotable"),
+                TmdbCompanyResponse(id = 2, name = "Aniplex")
+            ),
             originalLanguage = "ja",
             originCountry = listOf("JP"),
             networks = listOf(TmdbNetworkResponse(id = 1, name = "Tokyo MX"))
@@ -69,8 +75,14 @@ class TmdbMetadataMapperTest {
             name = "Агент времени",
             originalName = "时光代理人",
             overview = "Фотоателье Время...",
-            genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 9648, name = "Mystery")),
-            productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "bilibili"), TmdbCompanyResponse(id = 2, name = "Haoliners Animation League")),
+            genres = listOf(
+                TmdbGenreResponse(id = 16, name = "Animation"),
+                TmdbGenreResponse(id = 9648, name = "Mystery")
+            ),
+            productionCompanies = listOf(
+                TmdbCompanyResponse(id = 1, name = "bilibili"),
+                TmdbCompanyResponse(id = 2, name = "Haoliners Animation League")
+            ),
             originalLanguage = "zh",
             originCountry = listOf("CN"),
             networks = listOf(TmdbNetworkResponse(id = 1, name = "bilibili"))
@@ -92,8 +104,14 @@ class TmdbMetadataMapperTest {
             name = "Аркейн",
             originalName = "Arcane",
             overview = "История сестёр...",
-            genres = listOf(TmdbGenreResponse(id = 16, name = "Animation"), TmdbGenreResponse(id = 10765, name = "Sci-Fi & Fantasy")),
-            productionCompanies = listOf(TmdbCompanyResponse(id = 1, name = "Fortiche Production"), TmdbCompanyResponse(id = 2, name = "Riot Games")),
+            genres = listOf(
+                TmdbGenreResponse(id = 16, name = "Animation"),
+                TmdbGenreResponse(id = 10765, name = "Sci-Fi & Fantasy")
+            ),
+            productionCompanies = listOf(
+                TmdbCompanyResponse(id = 1, name = "Fortiche Production"),
+                TmdbCompanyResponse(id = 2, name = "Riot Games")
+            ),
             originalLanguage = "en",
             originCountry = listOf("US"),
             networks = listOf(TmdbNetworkResponse(id = 1, name = "Netflix"))

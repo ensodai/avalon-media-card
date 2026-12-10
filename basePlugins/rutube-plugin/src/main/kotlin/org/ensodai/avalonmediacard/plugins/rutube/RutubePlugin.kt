@@ -40,46 +40,13 @@ class RutubePlugin : AvalonPlugin {
         logger = context.logger
         logger.info("Initializing Rutube Online Plugin [v$version]")
 
-        // 1. Data Layer: Network Client & Repository
         val apiClient = RutubeApiClient(context.httpClient, logger)
         val repository = RutubeRepositoryImpl(apiClient)
-
-        // 2. Domain Layer: Use Cases
         val searchUseCase = SearchRutubeStreamsUseCase(context, repository)
         val playlistUseCase = GetRutubePlaylistUseCase(context, repository)
 
-        // 3. Streams Registration: Search, Prepare & Playlist Resolution
-        context.streams.onMedia { key, season, episode, userId ->
-            flow {
-                val streams = searchUseCase.execute(key, season, episode, userId)
-                streams.forEach { emit(it) }
-            }
-        }
+        registerStreamHandlers(context, repository, searchUseCase, playlistUseCase)
 
-        context.streams.onPrepare { stream, _ ->
-            val resolvedStream = if (stream.url.contains("/play/embed/") || stream.url.isBlank() || stream.qualityVariants.isEmpty()) {
-                val videoId = stream.id.removePrefix("rutube_ep_").removePrefix("rutube_")
-                val streamInfo = repository.getStreamInfo(videoId)
-                if (streamInfo != null) {
-                    stream.copy(
-                        url = streamInfo.masterHlsUrl,
-                        qualityVariants = streamInfo.qualities,
-                        quality = streamInfo.qualities.firstOrNull()?.label ?: stream.quality
-                    )
-                } else {
-                    stream
-                }
-            } else {
-                stream
-            }
-            resolvedStream.copy(headers = STREAM_HEADERS)
-        }
-
-        context.streams.onPlaylist { key, sourceId, userId ->
-            playlistUseCase.execute(key, sourceId, userId)
-        }
-
-        // 4. Presentation Layer: Presenter & Screen Slot Declaration
         val playbackPresenter = RutubePlaybackScreenPresenter(id, context)
         RutubeScreenRegistry.register(
             context = context,
@@ -88,5 +55,49 @@ class RutubePlugin : AvalonPlugin {
         )
 
         logger.info("Rutube Online Plugin successfully registered and ready!")
+    }
+
+    private fun registerStreamHandlers(
+        context: PluginContext,
+        repository: RutubeRepositoryImpl,
+        searchUseCase: SearchRutubeStreamsUseCase,
+        playlistUseCase: GetRutubePlaylistUseCase
+    ) {
+        context.streams.onMedia { key, season, episode, userId ->
+            flow {
+                searchUseCase.execute(key, season, episode, userId).forEach { emit(it) }
+            }
+        }
+
+        context.streams.onPrepare { stream, _ ->
+            prepareStream(repository, stream)
+        }
+
+        context.streams.onPlaylist { key, sourceId, userId ->
+            playlistUseCase.execute(key, sourceId, userId)
+        }
+    }
+
+    private suspend fun prepareStream(
+        repository: RutubeRepositoryImpl,
+        stream: org.ensodai.avalonmediacard.contract.plugins.MediaStream
+    ): org.ensodai.avalonmediacard.contract.plugins.MediaStream {
+        val needsResolve = stream.url.contains("/play/embed/") ||
+            stream.url.isBlank() ||
+            stream.qualityVariants.isEmpty()
+        val resolvedStream = if (needsResolve) {
+            val videoId = stream.id.removePrefix("rutube_ep_").removePrefix("rutube_")
+            val streamInfo = repository.getStreamInfo(videoId)
+            streamInfo?.let {
+                stream.copy(
+                    url = it.masterHlsUrl,
+                    qualityVariants = it.qualities,
+                    quality = it.qualities.firstOrNull()?.label ?: stream.quality
+                )
+            } ?: stream
+        } else {
+            stream
+        }
+        return resolvedStream.copy(headers = STREAM_HEADERS)
     }
 }

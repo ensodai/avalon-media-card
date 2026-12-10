@@ -3,6 +3,10 @@ package org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent
 import org.ensodai.avalonmediacard.contract.parsers.GarbageCollector
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 
+private const val MIN_MATCH_TITLE_LENGTH = 3
+private const val MIN_PREFIX_MATCH_LENGTH = 4
+private const val MIN_CONTAINS_MATCH_LENGTH = 5
+
 data class AlignedEpisodeResult(
     val episodeNumber: Int,
     val matchedEpisode: EpisodeItem?
@@ -18,12 +22,14 @@ object EpisodeAligner {
     )
 
     private val TECH_TAGS_REGEX = Regex(
-        """\b(?:web-dl|webdl|bluray|bdrip|hevc|h264|x265|x264|dvdrip|rus|eng|subs?|dub|multi|casstudio|1080p|720p|2160p|4k|dd5\.1|ac3|aac|dts|remux|hdtv|hdtvrip)\b""",
+        """\b(?:web-dl|webdl|bluray|bdrip|hevc|h264|x265|x264|dvdrip|rus|eng|subs?|dub|""" +
+            """multi|casstudio|1080p|720p|2160p|4k|dd5\.1|ac3|aac|dts|remux|hdtv|hdtvrip)\b""",
         RegexOption.IGNORE_CASE
     )
 
     private val SEASON_EP_MARKER_REGEX = Regex(
-        """(?i)(?:[Ss]\d{1,2}[._\-\s]*[Ee]\d{1,3}(?:[._\-\s]*[Ee]\d{1,3})?|\b\d{1,2}[xXхХ]\d{1,3}\b|(?:сезон\s*\d+\s*)?(?:серия|эпизод|выпуск)\s*\d+)"""
+        """(?i)(?:[Ss]\d{1,2}[._\-\s]*[Ee]\d{1,3}(?:[._\-\s]*[Ee]\d{1,3})?|""" +
+            """\b\d{1,2}[xXхХ]\d{1,3}\b|(?:сезон\s*\d+\s*)?(?:серия|эпизод|выпуск)\s*\d+)"""
     )
 
     private val CLEAN_ALPHANUM_REGEX = Regex("""[^a-z0-9а-яё]""")
@@ -40,22 +46,28 @@ object EpisodeAligner {
         return name.trim(' ', '-', '.', '_')
     }
 
-    fun normalize(s: String): String {
-        return s.lowercase().replace(CLEAN_ALPHANUM_REGEX, "")
-    }
+    fun normalize(s: String): String = s.lowercase().replace(CLEAN_ALPHANUM_REGEX, "")
 
     private fun isTitleMatch(fileTitleNorm: String, tmdbTitleNorm: String): Boolean {
-        if (fileTitleNorm.isBlank() || tmdbTitleNorm.isBlank()) return false
-        if (fileTitleNorm.length < 3 || tmdbTitleNorm.length < 3) return false
-
-        if (fileTitleNorm == tmdbTitleNorm) return true
-        if (fileTitleNorm.startsWith(tmdbTitleNorm) && tmdbTitleNorm.length >= 4) return true
-        if (tmdbTitleNorm.startsWith(fileTitleNorm) && fileTitleNorm.length >= 4) return true
-        if (fileTitleNorm.contains(tmdbTitleNorm) && tmdbTitleNorm.length >= 5) return true
-        if (tmdbTitleNorm.contains(fileTitleNorm) && fileTitleNorm.length >= 5) return true
-
-        return false
+        val validLength = fileTitleNorm.length >= MIN_MATCH_TITLE_LENGTH &&
+            tmdbTitleNorm.length >= MIN_MATCH_TITLE_LENGTH
+        return validLength && (
+            fileTitleNorm == tmdbTitleNorm ||
+                matchesWithMinLength(fileTitleNorm, tmdbTitleNorm, MIN_PREFIX_MATCH_LENGTH) { x, y ->
+                    x.startsWith(y)
+                } ||
+                matchesWithMinLength(fileTitleNorm, tmdbTitleNorm, MIN_CONTAINS_MATCH_LENGTH) { x, y ->
+                    x.contains(y)
+                }
+            )
     }
+
+    private inline fun matchesWithMinLength(
+        a: String,
+        b: String,
+        minOtherLen: Int,
+        predicate: (String, String) -> Boolean
+    ): Boolean = (predicate(a, b) && b.length >= minOtherLen) || (predicate(b, a) && a.length >= minOtherLen)
 
     fun alignSeason(
         season: Int,
@@ -64,103 +76,124 @@ object EpisodeAligner {
         tmdbEpisodesEn: List<EpisodeItem> = emptyList()
     ): Map<String, AlignedEpisodeResult> {
         val seasonFiles = files.filter { it.parsedSeason == season }
-        if (seasonFiles.isEmpty()) return emptyMap()
-
-        if (tmdbEpisodesRu.isEmpty() && tmdbEpisodesEn.isEmpty()) {
-            return seasonFiles.associate { file ->
-                val epNum = file.parsedEpisodes.firstOrNull() ?: 1
-                file.filePath to AlignedEpisodeResult(epNum, null)
+        return when {
+            seasonFiles.isEmpty() -> emptyMap()
+            tmdbEpisodesRu.isEmpty() && tmdbEpisodesEn.isEmpty() -> seasonFiles.associate { file ->
+                file.filePath to AlignedEpisodeResult(file.parsedEpisodes.firstOrNull() ?: 1, null)
             }
+            else -> alignSeasonWithMetadata(seasonFiles, tmdbEpisodesRu, tmdbEpisodesEn)
         }
+    }
 
-        val allTmdbEpisodes = (tmdbEpisodesRu + tmdbEpisodesEn)
-            .distinctBy { it.episodeNumber }
-            .sortedBy { it.episodeNumber }
-
+    private fun alignSeasonWithMetadata(
+        seasonFiles: List<FileInput>,
+        tmdbEpisodesRu: List<EpisodeItem>,
+        tmdbEpisodesEn: List<EpisodeItem>
+    ): Map<String, AlignedEpisodeResult> {
+        val allTmdb = (tmdbEpisodesRu + tmdbEpisodesEn).distinctBy { it.episodeNumber }.sortedBy { it.episodeNumber }
         val enByNum = tmdbEpisodesEn.associateBy { it.episodeNumber }
         val ruByNum = tmdbEpisodesRu.associateBy { it.episodeNumber }
-
-        val sortedFiles = seasonFiles.sortedWith(
-            compareBy(
-                { it.parsedEpisodes.firstOrNull() ?: 0 },
-                { it.filePath }
-            )
-        )
-
+        val sortedFiles = seasonFiles.sortedWith(compareBy({ it.parsedEpisodes.firstOrNull() ?: 0 }, { it.filePath }))
         val result = mutableMapOf<String, AlignedEpisodeResult>()
-        val claimedEpisodeNumbers = mutableSetOf<Int>()
+        val claimed = mutableSetOf<Int>()
 
-        // 1. Preserve manual mappings
+        applyManualMappings(sortedFiles, ruByNum, enByNum, result, claimed)
+        applyTitleMatching(sortedFiles, allTmdb, ruByNum, enByNum, result, claimed)
+        applySequentialOrNumberFallback(sortedFiles, allTmdb, ruByNum, enByNum, result, claimed)
+        return result
+    }
+
+    private fun applyManualMappings(
+        sortedFiles: List<FileInput>,
+        ruByNum: Map<Int, EpisodeItem>,
+        enByNum: Map<Int, EpisodeItem>,
+        result: MutableMap<String, AlignedEpisodeResult>,
+        claimed: MutableSet<Int>
+    ) {
         for (file in sortedFiles) {
             if (file.isManual && file.parsedEpisodes.isNotEmpty()) {
                 val manualEpNum = file.parsedEpisodes.first()
-                val matchedEp = ruByNum[manualEpNum] ?: enByNum[manualEpNum]
-                result[file.filePath] = AlignedEpisodeResult(manualEpNum, matchedEp)
-                claimedEpisodeNumbers.add(manualEpNum)
+                result[file.filePath] = AlignedEpisodeResult(manualEpNum, ruByNum[manualEpNum] ?: enByNum[manualEpNum])
+                claimed.add(manualEpNum)
             }
         }
+    }
 
-        // 2. Title matching for remaining files
-        val remainingAfterManual = sortedFiles.filter { it.filePath !in result }
-        for (file in remainingAfterManual) {
-            val candidate = extractTitleCandidate(file.filePath)
-            val candidateNorm = normalize(candidate)
-            if (candidateNorm.length >= 3) {
-                val match = allTmdbEpisodes.firstOrNull { ep ->
-                    ep.episodeNumber !in claimedEpisodeNumbers && (
-                        isTitleMatch(candidateNorm, normalize(ep.name)) ||
-                        isTitleMatch(candidateNorm, normalize(enByNum[ep.episodeNumber]?.name ?: "")) ||
-                        isTitleMatch(candidateNorm, normalize(ruByNum[ep.episodeNumber]?.name ?: ""))
-                    )
-                }
-                if (match != null) {
+    private fun applyTitleMatching(
+        sortedFiles: List<FileInput>,
+        allTmdb: List<EpisodeItem>,
+        ruByNum: Map<Int, EpisodeItem>,
+        enByNum: Map<Int, EpisodeItem>,
+        result: MutableMap<String, AlignedEpisodeResult>,
+        claimed: MutableSet<Int>
+    ) {
+        for (file in sortedFiles.filter { it.filePath !in result }) {
+            val candidateNorm = normalize(extractTitleCandidate(file.filePath))
+            if (candidateNorm.length >= MIN_MATCH_TITLE_LENGTH) {
+                findMatchingEpisode(candidateNorm, allTmdb, claimed, enByNum, ruByNum)?.let { match ->
                     val primaryEp = ruByNum[match.episodeNumber] ?: match
                     result[file.filePath] = AlignedEpisodeResult(match.episodeNumber, primaryEp)
-                    claimedEpisodeNumbers.add(match.episodeNumber)
+                    claimed.add(match.episodeNumber)
                 }
             }
         }
+    }
 
-        // 3. Sequential index matching if count matches or direct numbers
-        val remainingAfterTitle = sortedFiles.filter { it.filePath !in result }
-        if (remainingAfterTitle.isNotEmpty()) {
-            val availableTmdb = allTmdbEpisodes.filter { it.episodeNumber !in claimedEpisodeNumbers }
+    private fun findMatchingEpisode(
+        candidateNorm: String,
+        allTmdb: List<EpisodeItem>,
+        claimed: Set<Int>,
+        enByNum: Map<Int, EpisodeItem>,
+        ruByNum: Map<Int, EpisodeItem>
+    ): EpisodeItem? = allTmdb.firstOrNull { ep ->
+        ep.episodeNumber !in claimed && (
+            isTitleMatch(candidateNorm, normalize(ep.name)) ||
+                isTitleMatch(candidateNorm, normalize(enByNum[ep.episodeNumber]?.name.orEmpty())) ||
+                isTitleMatch(candidateNorm, normalize(ruByNum[ep.episodeNumber]?.name.orEmpty()))
+            )
+    }
 
-            if (remainingAfterTitle.size == availableTmdb.size) {
-                // One-to-one sequence alignment (handles TMDB gaps like Star Trek Enterprise season 1)
-                for (i in remainingAfterTitle.indices) {
-                    val file = remainingAfterTitle[i]
-                    val ep = availableTmdb[i]
-                    val primaryEp = ruByNum[ep.episodeNumber] ?: ep
-                    result[file.filePath] = AlignedEpisodeResult(ep.episodeNumber, primaryEp)
-                    claimedEpisodeNumbers.add(ep.episodeNumber)
-                }
-            } else {
-                // Number-based alignment with gap fallback
-                for (file in remainingAfterTitle) {
-                    val parsedNum = file.parsedEpisodes.firstOrNull() ?: 1
-                    val directMatch = availableTmdb.firstOrNull { it.episodeNumber == parsedNum }
-                    if (directMatch != null) {
-                        val primaryEp = ruByNum[directMatch.episodeNumber] ?: directMatch
-                        result[file.filePath] = AlignedEpisodeResult(directMatch.episodeNumber, primaryEp)
-                        claimedEpisodeNumbers.add(directMatch.episodeNumber)
-                    } else {
-                        // Find first available TMDB episode >= parsedNum, or first available
-                        val fallbackEp = availableTmdb.firstOrNull { it.episodeNumber >= parsedNum && it.episodeNumber !in claimedEpisodeNumbers }
-                            ?: availableTmdb.firstOrNull { it.episodeNumber !in claimedEpisodeNumbers }
-
-                        if (fallbackEp != null) {
-                            val primaryEp = ruByNum[fallbackEp.episodeNumber] ?: fallbackEp
-                            result[file.filePath] = AlignedEpisodeResult(fallbackEp.episodeNumber, primaryEp)
-                            claimedEpisodeNumbers.add(fallbackEp.episodeNumber)
-                        } else {
-                            result[file.filePath] = AlignedEpisodeResult(parsedNum, ruByNum[parsedNum] ?: enByNum[parsedNum])
-                        }
-                    }
-                }
+    private fun applySequentialOrNumberFallback(
+        sortedFiles: List<FileInput>,
+        allTmdb: List<EpisodeItem>,
+        ruByNum: Map<Int, EpisodeItem>,
+        enByNum: Map<Int, EpisodeItem>,
+        result: MutableMap<String, AlignedEpisodeResult>,
+        claimed: MutableSet<Int>
+    ) {
+        val remaining = sortedFiles.filter { it.filePath !in result }
+        if (remaining.isEmpty()) return
+        val availableTmdb = allTmdb.filter { it.episodeNumber !in claimed }
+        if (remaining.size == availableTmdb.size) {
+            for (i in remaining.indices) {
+                val ep = availableTmdb[i]
+                result[remaining[i].filePath] = AlignedEpisodeResult(ep.episodeNumber, ruByNum[ep.episodeNumber] ?: ep)
+                claimed.add(ep.episodeNumber)
+            }
+        } else {
+            for (file in remaining) {
+                mapRemainingFileByNumber(file, availableTmdb, claimed, ruByNum, enByNum, result)
             }
         }
+    }
 
-        return result
+    private fun mapRemainingFileByNumber(
+        file: FileInput,
+        availableTmdb: List<EpisodeItem>,
+        claimed: MutableSet<Int>,
+        ruByNum: Map<Int, EpisodeItem>,
+        enByNum: Map<Int, EpisodeItem>,
+        result: MutableMap<String, AlignedEpisodeResult>
+    ) {
+        val parsedNum = file.parsedEpisodes.firstOrNull() ?: 1
+        val chosen = availableTmdb.firstOrNull { it.episodeNumber == parsedNum && it.episodeNumber !in claimed }
+            ?: availableTmdb.firstOrNull { it.episodeNumber >= parsedNum && it.episodeNumber !in claimed }
+            ?: availableTmdb.firstOrNull { it.episodeNumber !in claimed }
+        if (chosen != null) {
+            result[file.filePath] = AlignedEpisodeResult(chosen.episodeNumber, ruByNum[chosen.episodeNumber] ?: chosen)
+            claimed.add(chosen.episodeNumber)
+        } else {
+            result[file.filePath] = AlignedEpisodeResult(parsedNum, ruByNum[parsedNum] ?: enByNum[parsedNum])
+        }
     }
 }

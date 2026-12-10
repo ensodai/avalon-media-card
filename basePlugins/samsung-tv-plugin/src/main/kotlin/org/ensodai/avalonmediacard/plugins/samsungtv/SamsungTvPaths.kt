@@ -35,17 +35,11 @@ object SamsungTvPaths {
             add(File(workingDir, "web"))
         }
         val existingRoot = candidates.firstOrNull { it.isDirectory }
-        if (existingRoot != null) {
-            return File(existingRoot, PUBLIC_DIR)
-        }
-        val envRoot = webDirEnv?.takeIf { it.isNotBlank() }?.let { File(it) }
-        if (envRoot != null) {
-            envRoot.mkdirs()
-            if (envRoot.isDirectory) {
-                return File(envRoot, PUBLIC_DIR)
-            }
-        }
-        return File(pluginDir, PUBLIC_DIR)
+        val resolvedRoot = existingRoot ?: webDirEnv
+            ?.takeIf { it.isNotBlank() }
+            ?.let { File(it).apply { mkdirs() } }
+            ?.takeIf { it.isDirectory }
+        return if (resolvedRoot != null) File(resolvedRoot, PUBLIC_DIR) else File(pluginDir, PUBLIC_DIR)
     }
 
     fun normalizeBaseUrl(raw: String?): String {

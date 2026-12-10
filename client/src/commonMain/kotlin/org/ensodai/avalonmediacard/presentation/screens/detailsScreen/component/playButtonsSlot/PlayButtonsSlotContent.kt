@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_btn_trailer
+import avalonmediacard.client.generated.resources.details_btn_watch_online
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import org.ensodai.avalonmediacard.contract.slot.Action

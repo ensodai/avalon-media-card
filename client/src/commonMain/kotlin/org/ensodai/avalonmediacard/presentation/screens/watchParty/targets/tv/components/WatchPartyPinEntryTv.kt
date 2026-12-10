@@ -1,14 +1,11 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,10 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -31,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -44,14 +38,41 @@ import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.watch_party_btn_join
 import avalonmediacard.client.generated.resources.watch_party_enter_pin_hint
 import avalonmediacard.client.generated.resources.watch_rooms_btn_connect
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Delete
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
+
+private const val PIN_LENGTH = 6
+private val PinErrorColor = Color(0xFFFF5252)
+
+private val KeyToDigitMap: Map<Key, String> = mapOf(
+    Key.Zero to "0", Key.NumPad0 to "0",
+    Key.One to "1", Key.NumPad1 to "1",
+    Key.Two to "2", Key.NumPad2 to "2",
+    Key.Three to "3", Key.NumPad3 to "3",
+    Key.Four to "4", Key.NumPad4 to "4",
+    Key.Five to "5", Key.NumPad5 to "5",
+    Key.Six to "6", Key.NumPad6 to "6",
+    Key.Seven to "7", Key.NumPad7 to "7",
+    Key.Eight to "8", Key.NumPad8 to "8",
+    Key.Nine to "9", Key.NumPad9 to "9"
+)
+
+private val NumpadRows = listOf(
+    listOf("1", "2", "3"),
+    listOf("4", "5", "6"),
+    listOf("7", "8", "9"),
+    listOf("C", "0", "DEL")
+)
 
 @Composable
 fun WatchPartyPinEntryTv(
@@ -60,25 +81,13 @@ fun WatchPartyPinEntryTv(
     modifier: Modifier = Modifier
 ) {
     val firstButtonFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        firstButtonFocusRequester.safeRequestFocus()
-    }
+    LaunchedEffect(Unit) { firstButtonFocusRequester.safeRequestFocus() }
 
     val onAppendDigit: (String) -> Unit = { digit ->
-        if (state.pinInput.length < 6) {
-            actions.onPinChanged(state.pinInput + digit)
-        }
+        if (state.pinInput.length < PIN_LENGTH) actions.onPinChanged(state.pinInput + digit)
     }
-
     val onDeleteDigit: () -> Unit = {
-        if (state.pinInput.isNotEmpty()) {
-            actions.onPinChanged(state.pinInput.dropLast(1))
-        }
-    }
-
-    val onClearPin: () -> Unit = {
-        actions.onPinChanged("")
+        if (state.pinInput.isNotEmpty()) actions.onPinChanged(state.pinInput.dropLast(1))
     }
 
     Box(
@@ -86,258 +95,286 @@ fun WatchPartyPinEntryTv(
             .fillMaxSize()
             .background(AvalonTheme.colors.bgCanvas)
             .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
-                    val digit = when (event.key) {
-                        Key.Zero, Key.NumPad0 -> "0"
-                        Key.One, Key.NumPad1 -> "1"
-                        Key.Two, Key.NumPad2 -> "2"
-                        Key.Three, Key.NumPad3 -> "3"
-                        Key.Four, Key.NumPad4 -> "4"
-                        Key.Five, Key.NumPad5 -> "5"
-                        Key.Six, Key.NumPad6 -> "6"
-                        Key.Seven, Key.NumPad7 -> "7"
-                        Key.Eight, Key.NumPad8 -> "8"
-                        Key.Nine, Key.NumPad9 -> "9"
-                        else -> null
-                    }
-                    when {
-                        digit != null -> {
-                            onAppendDigit(digit)
-                            true
-                        }
-                        event.key == Key.Backspace || event.key == Key.Delete -> {
-                            onDeleteDigit()
-                            true
-                        }
-                        event.key == Key.Enter || event.key == Key.NumPadEnter -> {
-                            if (state.pinInput.length == 6 && !state.isJoining) {
-                                actions.onJoinByPin()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        else -> false
-                    }
-                } else {
-                    false
-                }
+                handlePinKeyEvent(event, state, actions, onAppendDigit, onDeleteDigit)
             }
     ) {
-        // Кнопка закрытия / назад в левом верхнем углу
-        Box(
-            modifier = Modifier
-                .padding(start = 32.dp, top = 28.dp)
-                .size(46.dp)
-                .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = actions.onClose)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonIcon(
-                imageVector = Lucide.X,
-                contentDescription = stringResource(Res.string.common_close),
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(22.dp)
+        PinEntryCloseButton(onClose = actions.onClose)
+        PinEntryCard(
+            state = state,
+            firstButtonFocusRequester = firstButtonFocusRequester,
+            onKeySymbolClick = { symbol ->
+                when (symbol) {
+                    "C" -> actions.onPinChanged("")
+                    "DEL" -> onDeleteDigit()
+                    else -> onAppendDigit(symbol)
+                }
+            },
+            onJoinClick = actions.onJoinByPin,
+            modifier = Modifier.align(Alignment.Center)
+        )
+    }
+}
+
+private fun handlePinKeyEvent(
+    event: KeyEvent,
+    state: WatchPartyViewState,
+    actions: WatchPartyActions,
+    onAppendDigit: (String) -> Unit,
+    onDeleteDigit: () -> Unit
+): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    val digit = KeyToDigitMap[event.key]
+    return when {
+        digit != null -> {
+            onAppendDigit(digit)
+            true
+        }
+        event.key == Key.Backspace || event.key == Key.Delete -> {
+            onDeleteDigit()
+            true
+        }
+        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+            state.pinInput.length == PIN_LENGTH && !state.isJoining -> {
+            actions.onJoinByPin()
+            true
+        }
+        else -> false
+    }
+}
+
+@Composable
+private fun PinEntryCloseButton(onClose: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(start = 32.dp, top = 28.dp)
+            .size(46.dp)
+            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = onClose)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.08f)),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.X,
+            contentDescription = stringResource(Res.string.common_close),
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+@Composable
+private fun PinEntryCard(
+    state: WatchPartyViewState,
+    firstButtonFocusRequester: FocusRequester,
+    onKeySymbolClick: (String) -> Unit,
+    onJoinClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .width(480.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White.copy(alpha = 0.04f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 32.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        PinEntryHeader()
+        PinDigitsRow(pinInput = state.pinInput)
+        state.joinError?.let { error ->
+            AvalonText(
+                text = error,
+                fontSize = 13.sp,
+                color = PinErrorColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
         }
+        PinNumpadGrid(firstButtonFocusRequester = firstButtonFocusRequester, onKeySymbolClick = onKeySymbolClick)
+        PinJoinButton(
+            isJoinEnabled = state.pinInput.length == PIN_LENGTH && !state.isJoining,
+            isJoining = state.isJoining,
+            onClick = onJoinClick
+        )
+    }
+}
 
-        // Центрированная ТВ-карточка ввода PIN
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .width(480.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.White.copy(alpha = 0.04f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
-                .padding(horizontal = 32.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            // Заголовок
-            AvalonText(
-                text = stringResource(Res.string.watch_rooms_btn_connect),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                textAlign = TextAlign.Center
+@Composable
+private fun PinEntryHeader() {
+    AvalonText(
+        text = stringResource(Res.string.watch_rooms_btn_connect),
+        fontSize = 24.sp,
+        fontWeight = FontWeight.Bold,
+        color = Color.White,
+        textAlign = TextAlign.Center
+    )
+    AvalonText(
+        text = stringResource(Res.string.watch_party_enter_pin_hint),
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+        color = Color.White.copy(alpha = 0.65f),
+        textAlign = TextAlign.Center
+    )
+}
+
+@Composable
+private fun PinDigitsRow(pinInput: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        for (i in 0 until PIN_LENGTH) {
+            PinDigitCell(
+                digitChar = pinInput.getOrNull(i),
+                isActiveCell = (i == pinInput.length) && pinInput.length < PIN_LENGTH
             )
+        }
+    }
+}
 
-            AvalonText(
-                text = stringResource(Res.string.watch_party_enter_pin_hint),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.65f),
-                textAlign = TextAlign.Center
-            )
+@Composable
+private fun PinDigitCell(digitChar: Char?, isActiveCell: Boolean) {
+    val cellShape = AvalonTheme.shapes.control
+    val borderColor = when {
+        isActiveCell -> AvalonTheme.colors.accentPrimary
+        digitChar != null -> Color.White.copy(alpha = 0.4f)
+        else -> Color.White.copy(alpha = 0.12f)
+    }
+    val borderWidth = if (isActiveCell) {
+        AvalonTheme.elevation.focusBorderWidth
+    } else {
+        AvalonTheme.elevation.borderWidth
+    }
+    Box(
+        modifier = Modifier
+            .size(54.dp, 62.dp)
+            .clip(cellShape)
+            .background(Color.Black.copy(alpha = 0.45f))
+            .border(borderWidth, borderColor, cellShape),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonText(
+            text = digitChar?.toString() ?: "•",
+            fontSize = if (digitChar != null) 28.sp else 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (digitChar != null) Color.White else Color.White.copy(alpha = 0.25f)
+        )
+    }
+}
 
-            // 6 сегментов PIN-кода
+@Composable
+private fun PinNumpadGrid(
+    firstButtonFocusRequester: FocusRequester,
+    onKeySymbolClick: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.width(320.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        NumpadRows.forEachIndexed { rowIndex, row ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val primaryColor = AvalonTheme.colors.accentPrimary
-                val cellShape = AvalonTheme.shapes.control
-
-                for (i in 0 until 6) {
-                    val digitChar = state.pinInput.getOrNull(i)
-                    val isActiveCell = (i == state.pinInput.length) && state.pinInput.length < 6
-                    val isFilled = digitChar != null
-
-                    val borderColor = when {
-                        isActiveCell -> primaryColor
-                        isFilled -> Color.White.copy(alpha = 0.4f)
-                        else -> Color.White.copy(alpha = 0.12f)
+                row.forEachIndexed { colIndex, keySymbol ->
+                    val focusMod = if (rowIndex == 0 && colIndex == 0) {
+                        Modifier.focusRequester(firstButtonFocusRequester)
+                    } else {
+                        Modifier
                     }
-                    val borderWidth = if (isActiveCell) AvalonTheme.elevation.focusBorderWidth else AvalonTheme.elevation.borderWidth
-
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp, 62.dp)
-                            .clip(cellShape)
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .border(borderWidth, borderColor, cellShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isFilled) {
-                            AvalonText(
-                                text = digitChar.toString(),
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        } else {
-                            AvalonText(
-                                text = "•",
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.25f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Ошибка валидации или подключения
-            if (state.joinError != null) {
-                AvalonText(
-                    text = state.joinError,
-                    fontSize = 13.sp,
-                    color = Color(0xFFFF5252),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-
-            // Экранный цифровой блок 3x4 под D-pad
-            val numpadShape = RoundedCornerShape(14.dp)
-            val buttons = listOf(
-                listOf("1", "2", "3"),
-                listOf("4", "5", "6"),
-                listOf("7", "8", "9"),
-                listOf("C", "0", "DEL")
-            )
-
-            Column(
-                modifier = Modifier.width(320.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                buttons.forEachIndexed { rowIndex, row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        row.forEachIndexed { colIndex, keySymbol ->
-                            val isFirstButton = rowIndex == 0 && colIndex == 0
-                            val isActionKey = keySymbol == "C" || keySymbol == "DEL"
-
-                            val onClick = {
-                                when (keySymbol) {
-                                    "C" -> onClearPin()
-                                    "DEL" -> onDeleteDigit()
-                                    else -> onAppendDigit(keySymbol)
-                                }
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .then(if (isFirstButton) Modifier.focusRequester(firstButtonFocusRequester) else Modifier)
-                                    .tvAndWebHoverEffect(
-                                        scaleTarget = 1.08f,
-                                        shape = numpadShape,
-                                        activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                                        activeBorderColor = AvalonTheme.colors.borderFocus,
-                                        defaultBorderWidth = AvalonTheme.elevation.borderWidth,
-                                        defaultBorderColor = AvalonTheme.colors.borderSubtle,
-                                        onClick = onClick
-                                    )
-                                    .background(
-                                        if (isActionKey) Color.White.copy(alpha = 0.05f)
-                                        else Color.White.copy(alpha = 0.09f),
-                                        numpadShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (keySymbol == "DEL") {
-                                    AvalonIcon(
-                                        imageVector = Lucide.Delete,
-                                        contentDescription = "Удалить",
-                                        tint = Color.White.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                } else {
-                                    AvalonText(
-                                        text = keySymbol,
-                                        fontSize = if (isActionKey) 15.sp else 20.sp,
-                                        fontWeight = if (isActionKey) FontWeight.SemiBold else FontWeight.Bold,
-                                        color = if (isActionKey) Color.White.copy(alpha = 0.7f) else Color.White
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Главная кнопка "Присоединиться"
-            val isJoinEnabled = state.pinInput.length == 6 && !state.isJoining
-            val joinShape = AvalonTheme.shapes.control
-
-            Box(
-                modifier = Modifier
-                    .width(320.dp)
-                    .height(52.dp)
-                    .tvAndWebHoverEffect(
-                        scaleTarget = 1.04f,
-                        shape = joinShape,
-                        activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                        activeBorderColor = AvalonTheme.colors.borderFocus,
-                        clickEnabled = isJoinEnabled,
-                        onClick = actions.onJoinByPin
-                    )
-                    .background(
-                        if (isJoinEnabled) AvalonTheme.colors.textPrimary else AvalonTheme.colors.bgElevated,
-                        joinShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                if (state.isJoining) {
-                    AvalonCircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        strokeWidth = 2.5.dp,
-                        color = Color.Black
-                    )
-                } else {
-                    AvalonText(
-                        text = stringResource(Res.string.watch_party_btn_join),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isJoinEnabled) Color.Black else Color.White.copy(alpha = 0.35f)
+                    PinNumpadButton(
+                        keySymbol = keySymbol,
+                        onClick = { onKeySymbolClick(keySymbol) },
+                        modifier = focusMod.weight(1f)
                     )
                 }
             }
         }
     }
 }
+
+@Composable
+private fun PinNumpadButton(
+    keySymbol: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val numpadShape = RoundedCornerShape(14.dp)
+    val isActionKey = keySymbol == "C" || keySymbol == "DEL"
+    val bgAlpha = if (isActionKey) 0.05f else 0.09f
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.08f,
+                shape = numpadShape,
+                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+                activeBorderColor = AvalonTheme.colors.borderFocus,
+                defaultBorderWidth = AvalonTheme.elevation.borderWidth,
+                defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                onClick = onClick
+            )
+            .background(Color.White.copy(alpha = bgAlpha), numpadShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (keySymbol == "DEL") {
+            AvalonIcon(
+                imageVector = Lucide.Delete,
+                contentDescription = "Удалить",
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp)
+            )
+        } else {
+            AvalonText(
+                text = keySymbol,
+                fontSize = if (isActionKey) 15.sp else 20.sp,
+                fontWeight = if (isActionKey) FontWeight.SemiBold else FontWeight.Bold,
+                color = if (isActionKey) Color.White.copy(alpha = 0.7f) else Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun PinJoinButton(
+    isJoinEnabled: Boolean,
+    isJoining: Boolean,
+    onClick: () -> Unit
+) {
+    val joinShape = AvalonTheme.shapes.control
+    Box(
+        modifier = Modifier
+            .width(320.dp)
+            .height(52.dp)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.04f,
+                shape = joinShape,
+                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+                activeBorderColor = AvalonTheme.colors.borderFocus,
+                clickEnabled = isJoinEnabled,
+                onClick = onClick
+            )
+            .background(
+                if (isJoinEnabled) AvalonTheme.colors.textPrimary else AvalonTheme.colors.bgElevated,
+                joinShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isJoining) {
+            AvalonCircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.5.dp,
+                color = Color.Black
+            )
+        } else {
+            AvalonText(
+                text = stringResource(Res.string.watch_party_btn_join),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isJoinEnabled) Color.Black else Color.White.copy(alpha = 0.35f)
+            )
+        }
+    }
+}
+

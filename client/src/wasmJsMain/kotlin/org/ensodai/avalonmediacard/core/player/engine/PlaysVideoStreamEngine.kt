@@ -24,59 +24,17 @@ class PlaysVideoStreamEngine(
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
         currentUrl = url
         currentAudioTrackIndex = audioTrackIndex
-        pendingRestoreTime = if (startPosition > 0) startPosition else null
+        pendingRestoreTime = if (startPosition > 0.0) startPosition else null
 
         val engine = PlaysVideoEngine(videoElement)
         playsVideoEngine = engine
 
         engine.addEventListener("error") {
-            controller.state.playbackError =
-                "This video format is not supported in the browser. Please open in external player or Android app."
+            controller.state.playbackError = UNSUPPORTED_FORMAT_ERROR
         }
 
         engine.addEventListener("ready") { event ->
-            val jsTracks = extractAudioTracksFromEventWasm(event)
-            val count = getArrayLengthWasm(jsTracks)
-            val ktTracks = mutableListOf<AudioTrack>()
-            for (i in 0 until count) {
-                val trackObj = getArrayElementWasm(jsTracks, i)
-                val codec = getTrackCodecWasm(trackObj)
-                val language = getTrackLanguageWasm(trackObj)
-                val trackName = getTrackNameWasm(trackObj) ?: "Track ${i + 1}"
-                val finalName = if (codec != null) "$trackName [$codec]" else trackName
-                val channels = getTrackChannelsWasm(trackObj)
-
-                ktTracks.add(
-                    AudioTrack(
-                        id = i.toString(),
-                        name = finalName,
-                        language = language,
-                        channels = channels,
-                        isDefault = (currentAudioTrackIndex ?: 0) == i
-                    )
-                )
-            }
-            if (ktTracks.isNotEmpty()) {
-                controller.setTracks(ktTracks, controller.subtitleTracks)
-                val activeTrack = ktTracks.find { it.id == (currentAudioTrackIndex ?: 0).toString() } ?: ktTracks.firstOrNull()
-                if (activeTrack != null) {
-                    controller.selectAudioTrack(activeTrack)
-                }
-            }
-            val isAudioUnsupported = getAudioUnsupportedWasm(event)
-            controller.state.audioUnsupported = isAudioUnsupported
-
-            val durationSec = extractDurationFromEventWasm(event)
-            if (durationSec > 0.0) {
-                controller.state.duration = durationSec
-            }
-
-            val targetTime = pendingRestoreTime ?: if (videoElement.currentTime > 0) videoElement.currentTime else null
-            if (targetTime != null && targetTime > 0) {
-                videoElement.currentTime = targetTime
-                pendingRestoreTime = null
-            }
-            safePlayWasm(videoElement)
+            handleReadyEvent(event)
         }
 
         val options = createEmptyLoadOptionsWasm() as EngineLoadOptions
@@ -86,13 +44,59 @@ class PlaysVideoStreamEngine(
         engine.loadUrl(url, options)
     }
 
-    override fun selectAudioTrack(trackId: Int) {
-        val engine = playsVideoEngine ?: return
-        val url = currentUrl ?: return
-        if (currentAudioTrackIndex == trackId) return
+    private fun handleReadyEvent(event: JsAny) {
+        val ktTracks = buildAudioTracks(event)
+        if (ktTracks.isNotEmpty()) {
+            controller.setTracks(ktTracks, controller.subtitleTracks)
+            val targetId = (currentAudioTrackIndex ?: 0).toString()
+            val activeTrack = ktTracks.find { it.id == targetId } ?: ktTracks.firstOrNull()
+            if (activeTrack != null) {
+                controller.selectAudioTrack(activeTrack)
+            }
+        }
+        controller.state.audioUnsupported = getAudioUnsupportedWasm(event)
+
+        val durationSec = extractDurationFromEventWasm(event)
+        if (durationSec > 0.0) {
+            controller.state.duration = durationSec
+        }
 
         val currentTime = videoElement.currentTime
-        pendingRestoreTime = if (currentTime > 0) currentTime else null
+        val targetTime = pendingRestoreTime ?: if (currentTime > 0.0) currentTime else null
+        if (targetTime != null && targetTime > 0.0) {
+            videoElement.currentTime = targetTime
+            pendingRestoreTime = null
+        }
+        safePlayWasm(videoElement)
+    }
+
+    private fun buildAudioTracks(event: JsAny): List<AudioTrack> {
+        val jsTracks = extractAudioTracksFromEventWasm(event)
+        val count = getArrayLengthWasm(jsTracks)
+        return List(count) { index ->
+            val trackObj = getArrayElementWasm(jsTracks, index)
+            val codec = getTrackCodecWasm(trackObj)
+            val language = getTrackLanguageWasm(trackObj)
+            val trackName = getTrackNameWasm(trackObj) ?: "Track ${index + 1}"
+            val finalName = if (codec != null) "$trackName [$codec]" else trackName
+            val channels = getTrackChannelsWasm(trackObj).takeIf { it > 0 }
+            AudioTrack(
+                id = index.toString(),
+                name = finalName,
+                language = language,
+                channels = channels,
+                isDefault = (currentAudioTrackIndex ?: 0) == index
+            )
+        }
+    }
+
+    override fun selectAudioTrack(trackId: Int) {
+        val engine = playsVideoEngine
+        val url = currentUrl
+        if (engine == null || url == null || currentAudioTrackIndex == trackId) return
+
+        val currentTime = videoElement.currentTime
+        pendingRestoreTime = if (currentTime > 0.0) currentTime else null
         currentAudioTrackIndex = trackId
 
         val options = createEmptyLoadOptionsWasm() as EngineLoadOptions
@@ -113,33 +117,30 @@ class PlaysVideoStreamEngine(
         playsVideoEngine?.destroy()
         playsVideoEngine = null
     }
+
+    private companion object {
+        const val UNSUPPORTED_FORMAT_ERROR =
+            "This video format is not supported in the browser. " +
+                "Please open in external player or Android app."
+    }
 }
 
-@JsFun("(arr) => (arr && arr.length !== undefined) ? arr.length : 0")
-private external fun getArrayLengthWasm(arr: JsAny): Int
-
-@JsFun("(arr, index) => arr[index]")
-private external fun getArrayElementWasm(arr: JsAny, index: Int): JsAny
-
-@JsFun("(event) => { return (event && event.detail && event.detail.audioTracks) ? event.detail.audioTracks : []; }")
+@JsFun(
+    "(event) => (event && event.detail && event.detail.audioTracks) " +
+        "? event.detail.audioTracks : []"
+)
 private external fun extractAudioTracksFromEventWasm(event: JsAny): JsAny
 
 @JsFun("(obj) => obj.codec || null")
 private external fun getTrackCodecWasm(obj: JsAny): String?
 
-@JsFun("(obj) => obj.language || null")
-private external fun getTrackLanguageWasm(obj: JsAny): String?
-
-@JsFun("(obj) => obj.name || null")
-private external fun getTrackNameWasm(obj: JsAny): String?
-
-@JsFun("(obj) => { if (obj.channels) { const c = parseInt(obj.channels); return isNaN(c) ? null : c; } return null; }")
-private external fun getTrackChannelsWasm(obj: JsAny): Int?
-
 @JsFun("(event) => { return event && event.detail && event.detail.audioUnsupported === true; }")
 private external fun getAudioUnsupportedWasm(event: JsAny): Boolean
 
-@JsFun("(event) => { return (event && event.detail && typeof event.detail.durationSec === 'number' && !isNaN(event.detail.durationSec) && isFinite(event.detail.durationSec)) ? event.detail.durationSec : 0.0; }")
+@JsFun(
+    "(event) => { const d = event?.detail?.durationSec; " +
+        "return (typeof d === 'number' && !isNaN(d) && isFinite(d)) ? d : 0.0; }"
+)
 private external fun extractDurationFromEventWasm(event: JsAny): Double
 
 @JsFun("() => { return {}; }")

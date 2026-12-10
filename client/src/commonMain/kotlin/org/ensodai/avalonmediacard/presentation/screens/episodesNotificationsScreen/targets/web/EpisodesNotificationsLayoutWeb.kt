@@ -13,15 +13,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_missed_title
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.EpisodesSection
+import org.ensodai.avalonmediacard.contract.slot.MissedShowRollupItem
+import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.EpisodesNotificationsEmptyState
@@ -36,6 +41,15 @@ import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScr
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.viewState.EpisodesNotificationsViewState
 import org.jetbrains.compose.resources.stringResource
 
+private const val DEFAULT_SKELETON_COUNT = 3
+private const val SECTION_TODAY = "today"
+private const val SECTION_THIS_WEEK = "this_week"
+private const val BREAKPOINT_4_COL_DP = 1440
+private const val BREAKPOINT_3_COL_DP = 1080
+private const val BREAKPOINT_2_COL_DP = 720
+private const val COLUMNS_4 = 4
+private const val COLUMNS_3 = 3
+
 @Composable
 fun EpisodesNotificationsLayoutWeb(
     state: EpisodesNotificationsViewState,
@@ -47,172 +61,211 @@ fun EpisodesNotificationsLayoutWeb(
     val slotData = state.feedSlot?.state?.data
     val isLoading = state.feedSlot?.state?.isLoading == true
 
-    val countAll = slotData?.totalUnreadCount ?: 0
-    val countRecent = slotData?.recentUnreadCount ?: 0
-    val countUnwatched = slotData?.unwatchedCount ?: 0
-
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AvalonTheme.colors.bgCanvas),
+        modifier = modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(max = 1240.dp)
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-                .padding(top = 20.dp)
+            modifier = Modifier.widthIn(max = 1240.dp).fillMaxSize().padding(horizontal = 24.dp).padding(top = 20.dp)
         ) {
-            // Верхняя панель и фильтры
             EpisodesNotificationsHeader(
                 totalUnreadCount = slotData?.totalUnreadCount ?: 0,
                 selectedFilter = state.selectedFilter,
-                countAll = countAll,
-                countRecent = countRecent,
-                countUnwatched = countUnwatched,
+                countAll = slotData?.totalUnreadCount ?: 0,
+                countRecent = slotData?.recentUnreadCount ?: 0,
+                countUnwatched = slotData?.unwatchedCount ?: 0,
                 onFilterSelected = onFilterSelected,
-                onMarkAllReadClicked = {
-                    slotData?.markAllReadAction?.let(onAction)
-                }
+                onMarkAllReadClicked = { slotData?.markAllReadAction?.let(onAction) }
             )
-
             Spacer(modifier = Modifier.height(20.dp))
+            WebFeedBody(
+                slotData = slotData,
+                isLoading = isLoading,
+                selectedFilter = state.selectedFilter,
+                expectedItemsCount = expectedItemsCount,
+                onAction = onAction,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
 
-            when {
-                isLoading && slotData == null -> {
-                    val count = (expectedItemsCount ?: 3).coerceAtLeast(1)
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(count) {
-                            ShowGroupCardSkeleton()
-                        }
-                    }
-                }
+@Composable
+private fun WebFeedBody(
+    slotData: SlotData.EpisodesFeed?,
+    isLoading: Boolean,
+    selectedFilter: EpisodeFilter,
+    expectedItemsCount: Int?,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isFeedEmpty = slotData == null || (slotData.sections.isEmpty() && slotData.rollups.isEmpty())
+    when {
+        isLoading && slotData == null -> {
+            WebLoadingSkeleton(expectedItemsCount = expectedItemsCount, modifier = modifier)
+        }
+        isFeedEmpty -> {
+            EpisodesNotificationsEmptyState(onAction = onAction, modifier = modifier)
+        }
+        else -> {
+            val filteredSections = remember(slotData.sections, selectedFilter) {
+                filterWebSections(slotData.sections, selectedFilter)
+            }
+            if (filteredSections.isEmpty() && slotData.rollups.isEmpty()) {
+                EpisodesNotificationsEmptyState(onAction = onAction, modifier = modifier)
+            } else {
+                WebFeedList(
+                    filteredSections = filteredSections,
+                    rollups = slotData.rollups,
+                    showRollups = selectedFilter == EpisodeFilter.ALL,
+                    onAction = onAction,
+                    modifier = modifier
+                )
+            }
+        }
+    }
+}
 
-                slotData == null || (slotData.sections.isEmpty() && slotData.rollups.isEmpty()) -> {
-                    EpisodesNotificationsEmptyState(
-                        onAction = onAction,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+@Composable
+private fun WebLoadingSkeleton(
+    expectedItemsCount: Int?,
+    modifier: Modifier = Modifier
+) {
+    val count = (expectedItemsCount ?: DEFAULT_SKELETON_COUNT).coerceAtLeast(1)
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        items(count) {
+            ShowGroupCardSkeleton()
+        }
+    }
+}
 
-                else -> {
-                    val filteredSections = remember(slotData.sections, state.selectedFilter) {
-                        when (state.selectedFilter) {
-                            EpisodeFilter.ALL -> slotData.sections
-                            EpisodeFilter.RECENT_7_DAYS -> slotData.sections.filter { it.sectionId == "today" || it.sectionId == "this_week" }
-                            EpisodeFilter.UNWATCHED -> slotData.sections.map { sec ->
-                                sec.copy(episodes = sec.episodes.filter { !it.isWatched })
-                            }.filter { it.episodes.isNotEmpty() }
-                        }
-                    }
+@Composable
+private fun WebFeedList(
+    filteredSections: List<EpisodesSection>,
+    rollups: List<MissedShowRollupItem>,
+    showRollups: Boolean,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        filteredSections.forEach { section ->
+            webSectionItems(section = section, onAction = onAction)
+        }
+        if (rollups.isNotEmpty() && showRollups) {
+            webRollupSectionItems(rollups = rollups, onAction = onAction)
+        }
+        item(key = "bottom_spacer") {
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
 
-                    if (filteredSections.isEmpty() && slotData.rollups.isEmpty()) {
-                        EpisodesNotificationsEmptyState(
+private fun LazyListScope.webSectionItems(
+    section: EpisodesSection,
+    onAction: (Action) -> Unit
+) {
+    item(key = "header_${section.sectionId}") {
+        AvalonText(
+            text = section.title,
+            style = AvalonTheme.typography.sectionTitle,
+            color = AvalonTheme.colors.textPrimary,
+            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+        )
+    }
+    val groupedItems = groupEpisodesByShow(section.episodes)
+    items(
+        items = groupedItems,
+        key = { item ->
+            when (item) {
+                is SectionGroupItem.Show -> "show_${section.sectionId}_${item.mediaKey}"
+                is SectionGroupItem.Movie -> "movie_${section.sectionId}_${item.item.id}"
+            }
+        }
+    ) { groupItem ->
+        when (groupItem) {
+            is SectionGroupItem.Show -> ShowGroupCard(
+                showTitle = groupItem.title,
+                showPosterUrl = groupItem.posterUrl,
+                episodes = groupItem.episodes,
+                onAction = onAction
+            )
+            is SectionGroupItem.Movie -> MovieNotificationCard(
+                item = groupItem.item,
+                onAction = onAction
+            )
+        }
+    }
+}
+
+private fun LazyListScope.webRollupSectionItems(
+    rollups: List<MissedShowRollupItem>,
+    onAction: (Action) -> Unit
+) {
+    item(key = "header_missed_rollups") {
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_missed_title),
+            style = AvalonTheme.typography.sectionTitle,
+            color = AvalonTheme.colors.textPrimary,
+            modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
+        )
+    }
+    item(key = "missed_rollups_grid") {
+        WebRollupsGrid(rollups = rollups, onAction = onAction)
+    }
+}
+
+@Composable
+private fun WebRollupsGrid(
+    rollups: List<MissedShowRollupItem>,
+    onAction: (Action) -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val columns = calculateRollupColumns(maxWidth)
+        val rows = rollups.chunked(columns)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            rows.forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    rowItems.forEach { rollup ->
+                        MissedShowRollupCard(
+                            rollup = rollup,
                             onAction = onAction,
                             modifier = Modifier.weight(1f)
                         )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(20.dp)
-                        ) {
-                            // Секции хронологического таймлайна
-                            filteredSections.forEach { section ->
-                                item(key = "header_${section.sectionId}") {
-                                    AvalonText(
-                                        text = section.title,
-                                        style = AvalonTheme.typography.sectionTitle,
-                                        color = AvalonTheme.colors.textPrimary,
-                                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-                                    )
-                                }
-
-                                val groupedItems = groupEpisodesByShow(section.episodes)
-
-                                items(
-                                    items = groupedItems,
-                                    key = { item ->
-                                        when (item) {
-                                            is SectionGroupItem.Show -> "show_${section.sectionId}_${item.mediaKey}"
-                                            is SectionGroupItem.Movie -> "movie_${section.sectionId}_${item.item.id}"
-                                        }
-                                    }
-                                ) { groupItem ->
-                                    when (groupItem) {
-                                        is SectionGroupItem.Show -> {
-                                            ShowGroupCard(
-                                                showTitle = groupItem.title,
-                                                showPosterUrl = groupItem.posterUrl,
-                                                episodes = groupItem.episodes,
-                                                onAction = onAction
-                                            )
-                                        }
-                                        is SectionGroupItem.Movie -> {
-                                            MovieNotificationCard(
-                                                item = groupItem.item,
-                                                onAction = onAction
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Секция пачек пропущенных серий (адаптивная сетка кубиков)
-                            if (slotData.rollups.isNotEmpty() && state.selectedFilter == EpisodeFilter.ALL) {
-                                item(key = "header_missed_rollups") {
-                                    AvalonText(
-                                        text = stringResource(Res.string.episodes_notifications_missed_title),
-                                        style = AvalonTheme.typography.sectionTitle,
-                                        color = AvalonTheme.colors.textPrimary,
-                                        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp)
-                                    )
-                                }
-
-                                item(key = "missed_rollups_grid") {
-                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                        val columns = when {
-                                            maxWidth >= 1440.dp -> 4
-                                            maxWidth >= 1080.dp -> 3
-                                            maxWidth >= 720.dp -> 2
-                                            else -> 1
-                                        }
-                                        val rows = slotData.rollups.chunked(columns)
-                                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                            rows.forEach { rowItems ->
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                                ) {
-                                                    rowItems.forEach { rollup ->
-                                                        MissedShowRollupCard(
-                                                            rollup = rollup,
-                                                            onAction = onAction,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-                                                    }
-                                                    repeat(columns - rowItems.size) {
-                                                        Spacer(modifier = Modifier.weight(1f))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            item(key = "bottom_spacer") {
-                                Spacer(modifier = Modifier.height(32.dp))
-                            }
-                        }
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
         }
     }
+}
+
+private fun filterWebSections(
+    sections: List<EpisodesSection>,
+    filter: EpisodeFilter
+): List<EpisodesSection> = when (filter) {
+    EpisodeFilter.ALL -> sections
+    EpisodeFilter.RECENT_7_DAYS -> sections.filter {
+        it.sectionId == SECTION_TODAY || it.sectionId == SECTION_THIS_WEEK
+    }
+    EpisodeFilter.UNWATCHED -> sections.map { sec ->
+        sec.copy(episodes = sec.episodes.filter { !it.isWatched })
+    }.filter { it.episodes.isNotEmpty() }
+}
+
+private fun calculateRollupColumns(maxWidth: Dp): Int = when {
+    maxWidth >= BREAKPOINT_4_COL_DP.dp -> COLUMNS_4
+    maxWidth >= BREAKPOINT_3_COL_DP.dp -> COLUMNS_3
+    maxWidth >= BREAKPOINT_2_COL_DP.dp -> 2
+    else -> 1
 }

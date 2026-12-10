@@ -6,57 +6,61 @@ import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.i18n.EmptyPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.MapPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
-
+import org.slf4j.LoggerFactory
 
 object PluginI18nLoader {
 
+    private val logger = LoggerFactory.getLogger(PluginI18nLoader::class.java)
     private val json = ExternalApiJson
-
     private val commonLocaleCodes = listOf("en", "ru", "de", "es", "fr", "it", "zh", "ja", "uk", "pl", "pt", "tr")
 
     fun loadI18n(classLoader: ClassLoader, jarFile: File? = null): PluginI18n {
         val translations = mutableMapOf<String, MutableMap<String, String>>()
-
-        // 1. If jarFile exists, inspect all entries in i18n/ folder
         if (jarFile != null && jarFile.exists() && jarFile.isFile) {
-            try {
-                JarFile(jarFile).use { jar ->
-                    val entries = jar.entries()
-                    while (entries.hasMoreElements()) {
-                        val entry = entries.nextElement()
-                        val name = entry.name
-                        if (name.startsWith("i18n/") && name.endsWith(".json")) {
-                            val locale = name.removePrefix("i18n/").removeSuffix(".json").lowercase()
-                            jar.getInputStream(entry).use { stream ->
-                                val text = stream.bufferedReader().readText()
-                                parseAndMerge(translations, locale, text)
-                            }
+            loadFromJarFile(jarFile, translations)
+        }
+        loadFromClassLoader(classLoader, translations)
+
+        return if (translations.isEmpty()) {
+            EmptyPluginI18n
+        } else {
+            MapPluginI18n(translations, defaultLocale = "en")
+        }
+    }
+
+    private fun loadFromJarFile(
+        jarFile: File,
+        translations: MutableMap<String, MutableMap<String, String>>
+    ) {
+        try {
+            JarFile(jarFile).use { jar ->
+                jar.entries().asSequence()
+                    .filter { it.name.startsWith("i18n/") && it.name.endsWith(".json") }
+                    .forEach { entry ->
+                        val locale = entry.name.removePrefix("i18n/").removeSuffix(".json").lowercase()
+                        jar.getInputStream(entry).use { stream ->
+                            parseAndMerge(translations, locale, stream.bufferedReader().readText())
                         }
                     }
-                }
-            } catch (e: Exception) {
-                System.err.println("Failed to read i18n from jar: ${jarFile.name} (${e.message})")
             }
+        } catch (e: Exception) {
+            logger.warn("Failed to read i18n from jar: {} ({})", jarFile.name, e.message)
         }
+    }
 
-        // 2. ClassLoader resource lookup (for tests, embedded plugins, or fallback)
+    private fun loadFromClassLoader(
+        classLoader: ClassLoader,
+        translations: MutableMap<String, MutableMap<String, String>>
+    ) {
         for (lang in commonLocaleCodes) {
-            val resourcePath = "i18n/$lang.json"
             try {
-                classLoader.getResourceAsStream(resourcePath)?.use { stream ->
-                    val text = stream.bufferedReader().readText()
-                    parseAndMerge(translations, lang, text)
+                classLoader.getResourceAsStream("i18n/$lang.json")?.use { stream ->
+                    parseAndMerge(translations, lang, stream.bufferedReader().readText())
                 }
             } catch (e: Exception) {
-                // Ignore missing locale resources
+                logger.debug("Optional i18n resource 'i18n/{}.json' not loaded: {}", lang, e.message)
             }
         }
-
-        if (translations.isEmpty()) {
-            return EmptyPluginI18n
-        }
-
-        return MapPluginI18n(translations, defaultLocale = "en")
     }
 
     private fun parseAndMerge(
@@ -66,10 +70,9 @@ object PluginI18nLoader {
     ) {
         try {
             val map = json.decodeFromString<Map<String, String>>(jsonContent)
-            val localeMap = target.getOrPut(locale) { mutableMapOf() }
-            localeMap.putAll(map)
+            target.getOrPut(locale) { mutableMapOf() }.putAll(map)
         } catch (e: Exception) {
-            System.err.println("Failed to parse i18n JSON for locale '$locale': ${e.message}")
+            logger.warn("Failed to parse i18n JSON for locale '{}': {}", locale, e.message)
         }
     }
 }

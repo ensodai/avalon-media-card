@@ -15,10 +15,11 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-
+import org.slf4j.LoggerFactory
 
 @Single(binds = [UserFeedCacheProvider::class, UserFeedCacheRepository::class])
 class UserFeedCacheRepository : UserFeedCacheProvider {
+    private val logger = LoggerFactory.getLogger(UserFeedCacheRepository::class.java)
     private val json = ContractJson
 
     override suspend fun getSections(
@@ -37,6 +38,7 @@ class UserFeedCacheRepository : UserFeedCacheProvider {
         try {
             json.decodeFromString<List<DynamicSection>>(row[UserFeedSectionCacheTable.sectionsJson])
         } catch (e: Exception) {
+            logger.debug("Failed to decode cached feed sections: {}", e.message)
             null
         }
     }

@@ -1,11 +1,18 @@
 package org.ensodai.avalonmediacard.presentation.screens.myCollectionScreen
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.contract.slot.*
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
@@ -23,6 +30,7 @@ class MyCollectionViewModel(
     private val appSettingsStorage: AppSettingsStorage
 ) : SduiViewModel<MyCollectionViewState>(MyCollectionViewState()) {
 
+    private val logger = AppLogging.logger("MyCollectionViewModel")
     private var streamJob: Job? = null
 
     init {
@@ -57,26 +65,30 @@ class MyCollectionViewModel(
 
                 streamScreenSlots(Screen.MyCollection).collect { event ->
                     when (event) {
-                        is ScreenStreamEvent.Layout -> {}
+                        is ScreenStreamEvent.Layout -> Unit
                         is ScreenStreamEvent.Update -> {
                             val update = event.update
                             val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
                             slotMap[update.nodeId] = update
 
                             updateViewState {
-                                it.copy(
-                                    grids = if (currentSlotsMap[SlotId.MediaGrid] == null) it.grids else currentSlotsMap.extractSlots<SlotData.Grid>(
+                                val nextGrids = if (currentSlotsMap[SlotId.MediaGrid] == null) {
+                                    it.grids
+                                } else {
+                                    currentSlotsMap.extractSlots<SlotData.Grid>(
                                         SlotId.MediaGrid,
                                         oldSlots = it.grids
                                     )
-                                )
+                                }
+                                it.copy(grids = nextGrids)
                             }
                         }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                e.printStackTrace()
+                logger.w(e) { "Failed to stream collection slots" }
             }
         }
     }

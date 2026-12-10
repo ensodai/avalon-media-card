@@ -147,18 +147,30 @@ class SeasonFreshnessPolicyTest {
             FreshnessStatus.STALE_REVALIDATE,
             policy.evaluate(hotWindowEpisodes, lastUpdatedAt = fixedNow - 35.minutes, now = fixedNow)
         )
+    }
 
-        // 4. Archive season (>30 days ago, full count)
+    @Test
+    fun testEvaluateArchiveFreshnessStatuses() {
         val archiveEpisodes = listOf(
             createEpisode(1, "Архивная классика", airDate = "2020-01-01")
         )
         assertEquals(
             FreshnessStatus.FRESH,
-            policy.evaluate(archiveEpisodes, lastUpdatedAt = fixedNow - 10.days, expectedEpisodeCount = 1, now = fixedNow)
+            policy.evaluate(
+                archiveEpisodes,
+                lastUpdatedAt = fixedNow - 10.days,
+                expectedEpisodeCount = 1,
+                now = fixedNow
+            )
         )
         assertEquals(
             FreshnessStatus.STALE_REVALIDATE,
-            policy.evaluate(archiveEpisodes, lastUpdatedAt = fixedNow - 35.days, expectedEpisodeCount = 1, now = fixedNow)
+            policy.evaluate(
+                archiveEpisodes,
+                lastUpdatedAt = fixedNow - 35.days,
+                expectedEpisodeCount = 1,
+                now = fixedNow
+            )
         )
     }
 }

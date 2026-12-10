@@ -1,7 +1,7 @@
 package org.ensodai.avalonmediacard.plugins.anilibria
 
-import io.ktor.client.*
-import io.ktor.client.engine.cio.*
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.runBlocking
 import org.ensodai.avalonmediacard.contract.plugins.DefaultPluginLogger
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger

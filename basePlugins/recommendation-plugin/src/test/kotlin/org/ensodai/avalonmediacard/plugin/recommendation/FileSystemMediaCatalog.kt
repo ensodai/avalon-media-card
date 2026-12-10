@@ -68,7 +68,7 @@ class FileSystemMediaCatalog(
         for (key in keys) {
             try {
                 result[key] = getMediaDetails(key, requireSeasons, requireVideos, language)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Ignore missing or failed items
             }
         }
@@ -79,11 +79,13 @@ class FileSystemMediaCatalog(
     override suspend fun getTrendingShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
     override suspend fun getPopularShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
     override suspend fun getTopRatedShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-    override suspend fun getRecommendations(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getRecommendations(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> =
+        emptyList()
     override suspend fun getSimilar(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> = emptyList()
     override suspend fun searchMedia(query: String, page: Int, language: String): List<TmdbMultiSearchDto> = emptyList()
     override suspend fun getPersonDetails(key: MediaKey, language: String): PersonMetadata = throw NotImplementedError()
-    override suspend fun getSeasonDetails(key: MediaKey, seasonNumber: Int, language: String): List<EpisodeItem> = emptyList()
+    override suspend fun getSeasonDetails(key: MediaKey, seasonNumber: Int, language: String): List<EpisodeItem> =
+        emptyList()
     override suspend fun discoverMedia(
         genres: List<Int>,
         keywords: List<Int>,

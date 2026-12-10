@@ -2,9 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.admin
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import org.ensodai.avalonmediacard.contract.admin.CreateUserRequest
-import org.ensodai.avalonmediacard.contract.model.UserRole
-import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
@@ -83,7 +80,6 @@ import org.ensodai.avalonmediacard.presentation.screens.admin.action.onEditProxy
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.onEditProxyPasswordChanged
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.testPluginProxy
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.savePluginProxy
-import org.ensodai.avalonmediacard.presentation.screens.admin.model.AdminTab
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
 import org.koin.core.annotation.Factory
 
@@ -146,9 +142,13 @@ class AdminViewModel(
         onCreateUserClicked = { onCreateUserClicked(addUserUseCase) },
         clearMessages = ::clearMessages,
         loadUsers = { loadUsers(getUsersUseCase) },
-        onUserStatusChange = { userId, status -> onUserStatusChange(userId, status, updateUserStatusUseCase, getUsersUseCase) },
+        onUserStatusChange = { userId, status ->
+            onUserStatusChange(userId, status, updateUserStatusUseCase, getUsersUseCase)
+        },
         onUserRoleChange = { userId, role -> onUserRoleChange(userId, role, updateUserRoleUseCase, getUsersUseCase) },
-        onResetUserPassword = { userId, newPassword -> onResetUserPassword(userId, newPassword, resetUserPasswordUseCase) },
+        onResetUserPassword = { userId, newPassword ->
+            onResetUserPassword(userId, newPassword, resetUserPasswordUseCase)
+        },
         onDeleteUser = { userId -> onDeleteUser(userId, deleteUserUseCase, getUsersUseCase) },
         onTmdbTokenChanged = ::onTmdbTokenChanged,
         onTmdbShareChanged = ::onTmdbShareChanged,
@@ -172,7 +172,9 @@ class AdminViewModel(
         onSaveProwlarrSettings = { saveProwlarrSettings(updateProwlarrSettingsUseCase, appSettingsStorage) },
         onSaveJackettSettings = { saveJackettSettings(updateJackettSettingsUseCase, appSettingsStorage) },
         loadGlobalIntegrations = { loadGlobalIntegrations(getGlobalIntegrationSettingsUseCase) },
-        saveGlobalIntegrations = { saveGlobalIntegrations(updateGlobalIntegrationSettingsUseCase, manifestRepository, appSettingsStorage) },
+        saveGlobalIntegrations = {
+            saveGlobalIntegrations(updateGlobalIntegrationSettingsUseCase, manifestRepository, appSettingsStorage)
+        },
         loadSystemInfo = { loadSystemInfo(getSystemInfoUseCase) },
         onClearDiscoverCache = { clearDiscoverCache(clearDiscoverCacheUseCase, getSystemInfoUseCase) },
         onClearFeedCache = { clearFeedCache(clearFeedCacheUseCase, getSystemInfoUseCase) },

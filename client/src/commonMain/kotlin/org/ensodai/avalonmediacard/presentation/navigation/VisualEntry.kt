@@ -1,9 +1,16 @@
 package org.ensodai.avalonmediacard.presentation.navigation
 
-
 import androidx.compose.animation.core.Animatable
-import androidx.compose.runtime.*
-import androidx.lifecycle.*
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 
 @Stable

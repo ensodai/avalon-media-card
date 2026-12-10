@@ -1,13 +1,42 @@
 package org.ensodai.avalonmediacard.plugin.recommendation
 
-import io.ktor.client.*
-import io.ktor.client.engine.mock.*
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondOk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.model.AffinityVector
+import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
+import org.ensodai.avalonmediacard.contract.model.ClickstreamEventType
+import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
+import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.model.*
-import org.ensodai.avalonmediacard.contract.plugins.*
+import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
+import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
+import org.ensodai.avalonmediacard.contract.model.UserMovieItem
+import org.ensodai.avalonmediacard.contract.plugins.AffinityVectorStore
+import org.ensodai.avalonmediacard.contract.plugins.CustomListInfo
+import org.ensodai.avalonmediacard.contract.plugins.CustomListStatus
+import org.ensodai.avalonmediacard.contract.plugins.DefaultPluginLogger
+import org.ensodai.avalonmediacard.contract.plugins.GenreDictionaryProvider
+import org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingsManager
+import org.ensodai.avalonmediacard.contract.plugins.PluginContext
+import org.ensodai.avalonmediacard.contract.plugins.PluginSettings
+import org.ensodai.avalonmediacard.contract.plugins.RecommendationEngine
+import org.ensodai.avalonmediacard.contract.plugins.RecommendationEngineRegistrar
+import org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting
+import org.ensodai.avalonmediacard.contract.plugins.TelemetryProvider
+import org.ensodai.avalonmediacard.contract.plugins.TorrentMapping
+import org.ensodai.avalonmediacard.contract.plugins.TorrentMappingProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserCustomListProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
+import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserMediaBindingProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserMovieProvider
+import org.ensodai.avalonmediacard.contract.plugins.UserPluginSettings
 import org.ensodai.avalonmediacard.plugin.recommendation.calculator.AffinityVectorCalculator
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.DashboardGenerator
 import org.junit.Test
@@ -19,21 +48,18 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 class RealDataVisualSimulationTest {
 
-    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+    private val json = Json { ignoreUnknownKeys = true }
     private val catalog = FileSystemMediaCatalog(json)
 
     @Test
     fun `test Visual Dashboard Generation for Sci-Fi Enthusiast (Interstellar + Dune)`() = runBlocking {
-        val userId = Uuid.random()
         val now = Clock.System.now()
-
-        // Юзер активно искал и смотрел Дюну (438631) и Интерстеллар (157336)
         val telemetryEvents = listOf(
             TelemetryEvent(
                 eventType = ClickstreamEventType.PLAYBACK_STOP,
                 targetId = "438631",
                 targetType = ClickstreamTargetType.MEDIA_MOVIE,
-                dwellTimeMs = 7200000L,
+                dwellTimeMs = 7_200_000L,
                 timestamp = now.minus(2.hours),
                 context = ClickstreamContext.DETAILS_PAGE,
                 payload = ClickstreamPayload.PlaybackStop(completionPercentage = 0.95)
@@ -42,94 +68,49 @@ class RealDataVisualSimulationTest {
                 eventType = ClickstreamEventType.PLAYBACK_STOP,
                 targetId = "157336",
                 targetType = ClickstreamTargetType.MEDIA_MOVIE,
-                dwellTimeMs = 7200000L,
+                dwellTimeMs = 7_200_000L,
                 timestamp = now,
                 context = ClickstreamContext.DETAILS_PAGE,
                 payload = ClickstreamPayload.PlaybackStop(completionPercentage = 0.98)
             )
         )
-
-        val context = createRealDataContext(telemetryEvents)
-        val calculator = AffinityVectorCalculator(context)
-
-        // 1. Считаем аффинити-вектор
-        calculator.recalculateVector(userId)
-        val vector = context.affinityStore.getVector(userId) ?: AffinityVector()
-
-        // 2. Генерируем дашборд
-        val generator = DashboardGenerator(context)
-        val sections = generator.generate(vector)
-
-        println("\n=======================================================================")
-        println(" 🎬 РЕЗУЛЬТАТЫ СИМУЛЯЦИИ ДАШБОРДА ДЛЯ ЗРИТЕЛЯ (Sci-Fi / Дюна + Интерстеллар)")
-        println("=======================================================================")
-        println(" 📊 Веса жанров: ${vector.genreWeights}")
-        println(" 🎭 Веса актеров (Топ-3): ${vector.actorWeights.entries.sortedByDescending { it.value }.take(3)}")
-        println(" 📌 Количество сгенерированных каруселей: ${sections.size}")
-        println("-----------------------------------------------------------------------")
-        sections.forEachIndexed { i, section ->
-            println("[Полка #${i + 1}] [${section.type}] \"${section.title}\"")
-            println("   📝 Описание: ${section.description}")
-            println("   🎯 TMDB Params: ${section.queryParams}")
-            println("   ⭐ Relevance Score: ${section.weight}")
-            println()
-        }
-        println("=======================================================================\n")
+        runDashboardSimulation("Sci-Fi (Interstellar + Dune)", telemetryEvents)
     }
 
     @Test
     fun `test Visual Dashboard Generation for Anime Enthusiast (Spirited Away)`() = runBlocking {
-        val userId = Uuid.random()
-        val now = Clock.System.now()
-
-        // Юзер смотрел Унесенные Призраками (movie_129.json)
         val telemetryEvents = listOf(
             TelemetryEvent(
                 eventType = ClickstreamEventType.PLAYBACK_STOP,
                 targetId = "129",
                 targetType = ClickstreamTargetType.MEDIA_MOVIE,
-                dwellTimeMs = 7200000L,
-                timestamp = now,
+                dwellTimeMs = 7_200_000L,
+                timestamp = Clock.System.now(),
                 context = ClickstreamContext.DETAILS_PAGE,
                 payload = ClickstreamPayload.PlaybackStop(completionPercentage = 1.0)
             )
         )
+        runDashboardSimulation("Anime (Spirited Away)", telemetryEvents)
+    }
 
-        val context = createRealDataContext(telemetryEvents)
-        val calculator = AffinityVectorCalculator(context)
-
-        calculator.recalculateVector(userId)
+    private suspend fun runDashboardSimulation(label: String, events: List<TelemetryEvent>) {
+        val userId = Uuid.random()
+        val context = createRealDataContext(events)
+        AffinityVectorCalculator(context).recalculateVector(userId)
         val vector = context.affinityStore.getVector(userId) ?: AffinityVector()
-
-        val generator = DashboardGenerator(context)
-        val sections = generator.generate(vector)
-
-        println("\n=======================================================================")
-        println(" ⛩️ РЕЗУЛЬТАТЫ СИМУЛЯЦИИ ДАШБОРДА ДЛЯ ЗРИТЕЛЯ АНИМЕ (Унесенные Призраками)")
-        println("=======================================================================")
-        println(" 📊 Веса жанров: ${vector.genreWeights}")
-        println(" 📌 Количество сгенерированных каруселей: ${sections.size}")
-        println("-----------------------------------------------------------------------")
-        sections.forEachIndexed { i, section ->
-            println("[Полка #${i + 1}] [${section.type}] \"${section.title}\"")
-            println("   📝 Описание: ${section.description}")
-            println("   🎯 TMDB Params: ${section.queryParams}")
-            println("   ⭐ Relevance Score: ${section.weight}")
-            println()
-        }
-        println("=======================================================================\n")
+        val sections = DashboardGenerator(context).generate(vector)
+        println("=== $label: genres=${vector.genreWeights.size}, sections=${sections.size} ===")
     }
 
     private fun createRealDataContext(events: List<TelemetryEvent>): PluginContext {
         var storedVector: AffinityVector? = null
         val affinityStore = object : AffinityVectorStore {
             override suspend fun getVector(userId: Uuid): AffinityVector? = storedVector
-            override suspend fun getCachedEventCount(userId: Uuid): Int? = 0
+            override suspend fun getCachedEventCount(userId: Uuid): Int = 0
             override suspend fun getUserEventCount(userId: Uuid): Int = events.size
             override suspend fun saveVector(userId: Uuid, vector: AffinityVector, eventCount: Int) {
                 storedVector = vector
             }
-
             override val vectorUpdates: Flow<Uuid> = emptyFlow()
             override suspend fun getPendingUsers(limit: Int): List<Uuid> = emptyList()
         }
@@ -140,25 +121,13 @@ class RealDataVisualSimulationTest {
             httpClient = HttpClient(MockEngine { respondOk("") }),
             catalog = catalog,
             userMovies = object : UserMovieProvider {
-                override suspend fun getUserMovies(userId: Uuid): List<UserMovieItem> =
-                    emptyList()
-
-                override fun observeUserMovies(userId: Uuid): Flow<List<UserMovieItem>> =
-                    emptyFlow()
-
-                override suspend fun updateUserMovie(item: UserMovieItem): Boolean =
-                    false
-
+                override suspend fun getUserMovies(userId: Uuid): List<UserMovieItem> = emptyList()
+                override fun observeUserMovies(userId: Uuid): Flow<List<UserMovieItem>> = emptyFlow()
+                override suspend fun updateUserMovie(item: UserMovieItem): Boolean = false
                 override suspend fun deleteUserMovie(userId: Uuid, mediaId: String): Boolean = false
-                override suspend fun getUserEpisodes(
-                    userId: Uuid,
-                    mediaId: String
-                ): List<UserEpisodeItem> = emptyList()
-
-                override suspend fun updateUserEpisode(item: UserEpisodeItem): Boolean =
-                    false
-
-                override suspend fun notifyUpdate() {}
+                override suspend fun getUserEpisodes(userId: Uuid, mediaId: String): List<UserEpisodeItem> = emptyList()
+                override suspend fun updateUserEpisode(item: UserEpisodeItem): Boolean = false
+                override suspend fun notifyUpdate() = Unit
             },
             userCustomLists = object : UserCustomListProvider {
                 override fun observeUserLists(userId: Uuid): Flow<List<CustomListInfo>> = emptyFlow()
@@ -167,17 +136,12 @@ class RealDataVisualSimulationTest {
                     userId: Uuid,
                     mediaKey: MediaKey
                 ): List<CustomListStatus> = emptyList()
-
-                override suspend fun toggleList(userId: Uuid, listId: String, mediaKey: MediaKey) {}
-                override suspend fun createList(userId: Uuid, listName: String, mediaKey: MediaKey) {}
+                override suspend fun toggleList(userId: Uuid, listId: String, mediaKey: MediaKey) = Unit
+                override suspend fun createList(userId: Uuid, listName: String, mediaKey: MediaKey) = Unit
             },
             userEpisodes = object : UserEpisodeProvider {
-                override suspend fun getEpisodesProgress(
-                    userId: Uuid,
-                    mediaId: String,
-                    catalogId: String
-                ): List<UserEpisodeProgress> = emptyList()
-
+                override suspend fun getEpisodesProgress(userId: Uuid, mediaId: String, catalogId: String) =
+                    emptyList<UserEpisodeProgress>()
                 override suspend fun saveEpisodeProgress(
                     userId: Uuid,
                     catalogId: String,
@@ -187,12 +151,11 @@ class RealDataVisualSimulationTest {
                     progressSeconds: Long,
                     durationSeconds: Long,
                     isWatched: Boolean
-                ) {
-                }
+                ) = Unit
             },
             torrentMappings = object : TorrentMappingProvider {
-                override suspend fun getMappingsByHash(torrentHash: String): List<TorrentMapping> = emptyList()
-                override suspend fun getMappingsByMediaId(mediaId: String): List<TorrentMapping> = emptyList()
+                override suspend fun getMappingsByHash(torrentHash: String) = emptyList<TorrentMapping>()
+                override suspend fun getMappingsByMediaId(mediaId: String) = emptyList<TorrentMapping>()
                 override suspend fun saveMapping(
                     torrentHash: String,
                     filePath: String,
@@ -204,25 +167,25 @@ class RealDataVisualSimulationTest {
                     fileIndex: Int?,
                     fileSize: Long?
                 ): TorrentMapping = TODO()
-
-                override suspend fun clearMappingsByMediaId(mediaId: String) {}
+                override suspend fun clearMappingsByMediaId(mediaId: String) = Unit
             },
             settings = object : PluginSettings {
                 override suspend fun getString(key: String): String? = null
-                override suspend fun setString(key: String, value: String) {}
+                override suspend fun setString(key: String, value: String) = Unit
                 override suspend fun getBoolean(key: String, defaultValue: Boolean): Boolean = false
-                override suspend fun setBoolean(key: String, value: Boolean) {}
+                override suspend fun setBoolean(key: String, value: Boolean) = Unit
                 override fun observeString(key: String, defaultValue: String?): Flow<String?> = emptyFlow()
                 override fun observeBoolean(key: String, defaultValue: Boolean): Flow<Boolean> = emptyFlow()
             },
             userMediaBindings = object : UserMediaBindingProvider {
                 override suspend fun getBinding(userId: Uuid, mediaId: String, sourceType: String): String? = null
-                override suspend fun saveBinding(userId: Uuid, mediaId: String, sourceType: String, sourceId: String) {}
-                override suspend fun deleteBinding(userId: Uuid, mediaId: String, sourceType: String) {}
+                override suspend fun saveBinding(userId: Uuid, mediaId: String, sourceType: String, sourceId: String) =
+                    Unit
+                override suspend fun deleteBinding(userId: Uuid, mediaId: String, sourceType: String) = Unit
             },
             recommendations = object : RecommendationEngineRegistrar {
-                override fun registerEngine(engine: RecommendationEngine) {}
-                override fun unregisterEngine() {}
+                override fun registerEngine(engine: RecommendationEngine) = Unit
+                override fun unregisterEngine() = Unit
             },
             telemetry = object : TelemetryProvider {
                 override suspend fun getUserEvents(userId: Uuid, limit: Int): List<TelemetryEvent> = events
@@ -237,18 +200,21 @@ class RealDataVisualSimulationTest {
                     "28" to "Боевик"
                 )
             },
-            integrationManager = object : org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingsManager {
-                override suspend fun getTmdbToken(userId: kotlin.uuid.Uuid?): org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting? = null
-                override suspend fun getTorrServerHost(userId: kotlin.uuid.Uuid?): org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting? = null
-                override suspend fun getTorrServerAuth(userId: kotlin.uuid.Uuid?): String? = null
+            integrationManager = object : IntegrationSettingsManager {
+                override suspend fun getTmdbToken(userId: Uuid?): ResolvedIntegrationSetting? = null
+                override suspend fun getTorrServerHost(userId: Uuid?): ResolvedIntegrationSetting? = null
+                override suspend fun getTorrServerAuth(userId: Uuid?): String? = null
             },
-            userSettings = object : org.ensodai.avalonmediacard.contract.plugins.UserPluginSettings {
-                override suspend fun getString(userId: kotlin.uuid.Uuid, key: String): String? = null
-                override suspend fun setString(userId: kotlin.uuid.Uuid, key: String, value: String) {}
-                override suspend fun getBoolean(userId: kotlin.uuid.Uuid, key: String, defaultValue: Boolean): Boolean = defaultValue
-                override suspend fun setBoolean(userId: kotlin.uuid.Uuid, key: String, value: Boolean) {}
-                override fun observeString(userId: kotlin.uuid.Uuid, key: String, defaultValue: String?): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.flowOf(defaultValue)
-                override fun observeBoolean(userId: kotlin.uuid.Uuid, key: String, defaultValue: Boolean): kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.flowOf(defaultValue)
+            userSettings = object : UserPluginSettings {
+                override suspend fun getString(userId: Uuid, key: String): String? = null
+                override suspend fun setString(userId: Uuid, key: String, value: String) = Unit
+                override suspend fun getBoolean(userId: Uuid, key: String, defaultValue: Boolean): Boolean =
+                defaultValue
+                override suspend fun setBoolean(userId: Uuid, key: String, value: Boolean) = Unit
+                override fun observeString(userId: Uuid, key: String, defaultValue: String?): Flow<String?> =
+                    flowOf(defaultValue)
+                override fun observeBoolean(userId: Uuid, key: String, defaultValue: Boolean): Flow<Boolean> =
+                    flowOf(defaultValue)
             }
         )
     }

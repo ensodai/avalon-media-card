@@ -4,11 +4,13 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.domain.useCases.watchparty.GetUserWatchRoomsUseCase
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseViewModel
-import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
-import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.*
+import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.WatchRoomsActions
+import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.onCloseModal
+import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.onOpenConnectModal
+import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.onOpenCreateModal
+import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.onOpenRoom
 import org.ensodai.avalonmediacard.presentation.screens.watchRooms.viewState.WatchRoomsViewState
 import org.koin.core.annotation.Factory
-import kotlin.uuid.Uuid
 
 @Factory
 class WatchRoomsViewModel(
@@ -45,3 +47,4 @@ class WatchRoomsViewModel(
         }
     }
 }
+

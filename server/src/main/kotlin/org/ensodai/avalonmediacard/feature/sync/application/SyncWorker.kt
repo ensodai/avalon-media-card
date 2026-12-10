@@ -1,9 +1,14 @@
+@file:Suppress("DEPRECATION")
+
 package org.ensodai.avalonmediacard.feature.sync.application
 
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import org.ensodai.avalonmediacard.auth.ExternalDataSyncProvider
 import org.ensodai.avalonmediacard.auth.OAuthProvider
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
@@ -12,9 +17,14 @@ import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
+import org.ensodai.avalonmediacard.feature.library.infrastructure.getPendingSyncItems
+import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncItemStatus
+import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.slf4j.LoggerFactory
 
+
+private const val MAX_SYNC_ATTEMPTS = 5
 
 @Deprecated("Unused Trakt background sync worker; disabled and excluded from Koin DI.")
 class SyncWorker(
@@ -56,96 +66,76 @@ class SyncWorker(
         if (pendingItems.isEmpty()) return
 
         logger.info("Found ${pendingItems.size} pending items in sync queue.")
-
         for (item in pendingItems) {
-            try {
-                val success = processSyncItem(item)
+            processQueueEntry(item)
+        }
+    }
 
-                val now = Clock.System.now()
-                if (success) {
-                    logger.info("Successfully synced queue item ${item.id}")
-                    userMovieRepository.updateSyncItemStatus(
-                        id = item.id,
-                        status = SyncStatus.SUCCESS,
-                        attempts = item.attempts + 1,
-                        lastAttemptAt = now
-                    )
-                    userMovieRepository.updateSyncStatus(
-                        userId = item.userId,
-                        mediaId = item.mediaId,
-                        mediaType = item.mediaType,
-                        service = item.service,
-                        status = SyncStatus.SUCCESS,
-                        lastSyncedAt = now
-                    )
-                } else {
-                    val nextAttempts = item.attempts + 1
-                    val nextStatus = if (nextAttempts >= 5) {
-                        logger.warn("Sync queue item ${item.id} exceeded maximum attempts (5). Setting to FAILED permanently.")
-                        SyncStatus.FAILED
-                    } else {
-                        SyncStatus.FAILED
-                    }
-                    userMovieRepository.updateSyncItemStatus(
-                        id = item.id,
-                        status = nextStatus,
-                        attempts = nextAttempts,
-                        lastAttemptAt = now
-                    )
-                    userMovieRepository.updateSyncStatus(
-                        userId = item.userId,
-                        mediaId = item.mediaId,
-                        mediaType = item.mediaType,
-                        service = item.service,
-                        status = nextStatus,
-                        lastSyncedAt = now,
-                        errorMessage = "Failed after $nextAttempts attempts."
+    private suspend fun processQueueEntry(item: UserMediaSyncQueueItem) {
+        try {
+            val success = processSyncItem(item)
+            val now = Clock.System.now()
+            if (success) {
+                recordQueueSuccess(item, now)
+            } else {
+                val nextAttempts = item.attempts + 1
+                if (nextAttempts >= MAX_SYNC_ATTEMPTS) {
+                    logger.warn(
+                        "Sync queue item ${item.id} exceeded maximum attempts ($MAX_SYNC_ATTEMPTS). Setting to FAILED."
                     )
                 }
-            } catch (e: Exception) {
-                logger.error("Exception processing sync queue item ${item.id}", e)
-                val now = Clock.System.now()
-                userMovieRepository.updateSyncItemStatus(
-                    id = item.id,
-                    status = SyncStatus.FAILED,
-                    attempts = item.attempts + 1,
-                    lastAttemptAt = now
-                )
-                userMovieRepository.updateSyncStatus(
-                    userId = item.userId,
-                    mediaId = item.mediaId,
-                    mediaType = item.mediaType,
-                    service = item.service,
-                    status = SyncStatus.FAILED,
-                    lastSyncedAt = now,
-                    errorMessage = e.message ?: "Unknown error"
-                )
+                recordQueueFailure(item, nextAttempts, now, "Failed after $nextAttempts attempts.")
             }
+        } catch (e: Exception) {
+            logger.error("Exception processing sync queue item ${item.id}", e)
+            recordQueueFailure(item, item.attempts + 1, Clock.System.now(), e.message ?: "Unknown error")
         }
+    }
+
+    private suspend fun recordQueueSuccess(item: UserMediaSyncQueueItem, now: kotlin.time.Instant) {
+        logger.info("Successfully synced queue item ${item.id}")
+        userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.SUCCESS, item.attempts + 1, now)
+        userMovieRepository.updateSyncStatus(
+            userId = item.userId,
+            mediaId = item.mediaId,
+            mediaType = item.mediaType,
+            service = item.service,
+            status = SyncStatus.SUCCESS,
+            lastSyncedAt = now
+        )
+    }
+
+    private suspend fun recordQueueFailure(
+        item: UserMediaSyncQueueItem,
+        attempts: Int,
+        now: kotlin.time.Instant,
+        errorMessage: String
+    ) {
+        userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.FAILED, attempts, now)
+        userMovieRepository.updateSyncStatus(
+            userId = item.userId,
+            mediaId = item.mediaId,
+            mediaType = item.mediaType,
+            service = item.service,
+            status = SyncStatus.FAILED,
+            lastSyncedAt = now,
+            errorMessage = errorMessage
+        )
     }
 
     private suspend fun processSyncItem(item: UserMediaSyncQueueItem): Boolean {
         val oauthProvider = oauthProviders.find { it.serviceName.equals(item.service, ignoreCase = true) }
         val syncProvider = syncProviders.find { it.serviceName.equals(item.service, ignoreCase = true) }
-        if (oauthProvider == null || syncProvider == null) {
-            logger.error("Unsupported sync service: ${item.service} for item ${item.id}")
-            return false
+        val service = oauthProvider?.let { IntegrationService.fromId(it.serviceName) ?: IntegrationService.TRAKT }
+        val auth = service?.let { userExternalAuthRepository.getToken(item.userId, it) }
+        val accessToken = if (oauthProvider != null && syncProvider != null && auth != null) {
+            getOrRefreshAccessToken(oauthProvider, auth)
+        } else {
+            logger.warn("Missing provider or credentials for service ${item.service} and user ${item.userId}")
+            null
         }
+        if (accessToken == null || syncProvider == null) return false
 
-        // 1. Получаем токен авторизации
-        val auth = userExternalAuthRepository.getToken(
-            item.userId,
-            IntegrationService.fromId(oauthProvider.serviceName) ?: IntegrationService.TRAKT
-        )
-        if (auth == null) {
-            logger.warn("Credentials not found for service ${oauthProvider.serviceName} and user ${item.userId}")
-            return false
-        }
-
-        // 2. Проверяем срок действия токена и обновляем при необходимости
-        val accessToken = getOrRefreshAccessToken(oauthProvider, auth) ?: return false
-
-        // 3. Вызываем метод синхронизации у провайдера
         return syncProvider.syncMediaItem(
             accessToken = accessToken,
             action = item.action,
@@ -170,7 +160,9 @@ class SyncWorker(
         // Если токен истекает менее чем через 1 день (86400 секунд), то обновляем его
         val threshold = now.plus(86400.seconds)
         if (expiryTime < threshold && auth.refreshToken != null) {
-            logger.info("Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing...")
+            logger.info(
+                "Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing..."
+            )
             return try {
                 val tokenResponse = provider.refreshToken(auth.refreshToken)
                 userExternalAuthRepository.saveToken(

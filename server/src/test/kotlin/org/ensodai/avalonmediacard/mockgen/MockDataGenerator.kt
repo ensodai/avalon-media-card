@@ -1,6 +1,6 @@
 package org.ensodai.avalonmediacard.mockgen
 
-import io.ktor.server.testing.*
+import io.ktor.server.testing.testApplication
 import java.io.File
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.model.EntityType
@@ -12,69 +12,49 @@ import org.junit.Ignore
 import org.junit.Test
 import org.koin.ktor.ext.getKoin
 
-
 /**
  * Утилита для выгрузки реальных метаданных из TMDB в JSON-моки для тестов рекомендаций.
  */
 class MockDataGenerator {
+
+    private suspend fun fetchAndSaveBatch(
+        catalog: MediaCatalog,
+        json: Json,
+        outputDir: File,
+        entityType: EntityType,
+        filePrefix: String,
+        ids: Set<String>
+    ) {
+        for (id in ids) {
+            try {
+                val key = MediaKey(MediaProvider.Tmdb, entityType, id)
+                val metadata = catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
+                File(outputDir, "${filePrefix}_$id.json").writeText(json.encodeToString(metadata))
+            } catch (e: Exception) {
+                println("Failed to fetch $entityType $id: ${e.message}")
+            }
+        }
+    }
+
     @Test
     @Ignore("Live network data generator")
     fun generateMocks() = testApplication {
         application {
-            // Мы запускаем Ktor приложение в тестовом режиме, чтобы отработал Koin и инициализировалась БД.
             module()
-
             val catalog = getKoin().get<MediaCatalog>()
-
-            println("Discovering popular and top-rated media from TMDB...")
-            val moviesToFetch = mutableSetOf<String>()
-            // Top 40 movies
-            moviesToFetch.addAll(catalog.getTopRated(1).map { it.id.toString() })
-            moviesToFetch.addAll(catalog.getTopRated(2).map { it.id.toString() })
-            // Trending 20 movies
-            moviesToFetch.addAll(catalog.getTrending(1).map { it.id.toString() })
-            // Popular 20 TV Shows
-            val showsToFetch = mutableSetOf<String>()
-            showsToFetch.addAll(catalog.getPopularShows(1).map { it.id.toString() })
-
-            println("Found ${moviesToFetch.size} movies and ${showsToFetch.size} shows to fetch metadata for.")
+            val moviesToFetch = mutableSetOf<String>().apply {
+                addAll(catalog.getTopRated(1).map { it.id.toString() })
+                addAll(catalog.getTopRated(2).map { it.id.toString() })
+                addAll(catalog.getTrending(1).map { it.id.toString() })
+            }
+            val showsToFetch = catalog.getPopularShows(1).map { it.id.toString() }.toSet()
 
             val json = Json { prettyPrint = true }
-            val outputDir = File("движок рекомендаций мок данные/metadata")
-            if (!outputDir.exists()) outputDir.mkdirs()
-
-            run {
-                var count = 1
-                val total = moviesToFetch.size + showsToFetch.size
-                for (id in moviesToFetch) {
-                    try {
-                        val key = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, id)
-                        println("[$count/$total] Fetching MOVIE $id...")
-                        val metadata = catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
-                        val jsonStr = json.encodeToString(metadata)
-                        val file = File(outputDir, "movie_$id.json")
-                        file.writeText(jsonStr)
-                        count++
-                    } catch (e: Exception) {
-                        println("Failed to fetch MOVIE $id: ${e.message}")
-                    }
-                }
-                for (id in showsToFetch) {
-                    try {
-                        val key = MediaKey(MediaProvider.Tmdb, EntityType.TV, id)
-                        println("[$count/$total] Fetching TV SHOW $id...")
-                        val metadata = catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
-                        val jsonStr = json.encodeToString(metadata)
-                        val file = File(outputDir, "tv_$id.json")
-                        file.writeText(jsonStr)
-                        count++
-                    } catch (e: Exception) {
-                        println("Failed to fetch TV SHOW $id: ${e.message}")
-                    }
-                }
+            val outputDir = File("движок рекомендаций мок данные/metadata").apply {
+                if (!exists()) mkdirs()
             }
-
-            println("Done generating mocks!")
+            fetchAndSaveBatch(catalog, json, outputDir, EntityType.MOVIE, "movie", moviesToFetch)
+            fetchAndSaveBatch(catalog, json, outputDir, EntityType.TV, "tv", showsToFetch)
         }
     }
 }

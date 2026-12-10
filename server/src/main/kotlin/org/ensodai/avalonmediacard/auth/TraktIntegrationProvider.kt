@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.ensodai.avalonmediacard.auth
 
 import kotlin.uuid.Uuid

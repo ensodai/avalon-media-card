@@ -12,14 +12,21 @@ import org.ensodai.avalonmediacard.database.UserMediaBindingTable
 import org.ensodai.avalonmediacard.database.dbQuery
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-
 
 @Single(binds = [UserMediaBindingProvider::class])
 class UserMediaBindingRepositoryImpl : UserMediaBindingProvider {
 
-    private val updates = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val updates = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
     override fun observeActiveBinding(userId: Uuid, mediaId: String): Flow<UserMediaBinding?> = flow {
         emit(getActiveBinding(userId, mediaId))

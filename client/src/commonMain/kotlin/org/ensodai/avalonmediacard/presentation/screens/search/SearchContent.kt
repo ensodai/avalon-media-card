@@ -1,12 +1,26 @@
 package org.ensodai.avalonmediacard.presentation.screens.search
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.search_btn
+import avalonmediacard.client.generated.resources.search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import org.ensodai.avalonmediacard.contract.slot.Action
@@ -31,32 +45,13 @@ fun SearchContent(
             .fillMaxSize()
             .background(AvalonTheme.colors.bgCanvas)
     ) {
-        // Search Input Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AvalonTextField(
-                value = query,
-                onValueChange = {
-                    query = it
-                    onSearchQueryChanged(it)
-                },
-                initialFocus = true,
-                placeholder = stringResource(Res.string.search_placeholder),
-                leadingIcon = {
-                    AvalonIcon(
-                        Lucide.Search,
-                        contentDescription = stringResource(Res.string.search_btn),
-                        tint = AvalonTheme.colors.textSecondary,
-                        modifier = Modifier.size(28.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        SearchHeader(
+            query = query,
+            onQueryChange = {
+                query = it
+                onSearchQueryChanged(it)
+            }
+        )
 
         Spacer(
             modifier = Modifier
@@ -65,8 +60,7 @@ fun SearchContent(
                 .background(AvalonTheme.colors.borderSubtle)
         )
 
-        val gridUpdate = state.resultsGrid
-        if (gridUpdate != null) {
+        state.resultsGrid?.let { gridUpdate ->
             Box(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 MediaGridSlot(
                     state = gridUpdate.state,
@@ -78,3 +72,33 @@ fun SearchContent(
         }
     }
 }
+
+@Composable
+private fun SearchHeader(
+    query: String,
+    onQueryChange: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 32.dp, end = 32.dp, top = 32.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            initialFocus = true,
+            placeholder = stringResource(Res.string.search_placeholder),
+            leadingIcon = {
+                AvalonIcon(
+                    Lucide.Search,
+                    contentDescription = stringResource(Res.string.search_btn),
+                    tint = AvalonTheme.colors.textSecondary,
+                    modifier = Modifier.size(28.dp)
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+

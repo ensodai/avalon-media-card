@@ -6,12 +6,21 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
@@ -22,6 +31,13 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.c
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 
+private const val SOURCES_COLUMN_WEIGHT = 1.25f
+private val ExpandedMaxWidth = 1240.dp
+private val LobbyMaxWidth = 880.dp
+private val DefaultMaxWidth = 760.dp
+private val SetupDividerHeight = 420.dp
+private val LobbyDividerHeight = 460.dp
+
 @Composable
 fun WatchPartyLayoutWeb(
     state: WatchPartyViewState,
@@ -31,11 +47,10 @@ fun WatchPartyLayoutWeb(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
-
-    val isExpandedMode = (state.step == WatchPartyStep.SETUP || state.step == WatchPartyStep.LOBBY) && state.isSelectingSource && sourcesContent != null
+    val isSourceStep = state.step == WatchPartyStep.SETUP || state.step == WatchPartyStep.LOBBY
+    val isExpandedMode = isSourceStep && state.isSelectingSource && sourcesContent != null
     val targetMaxWidth by animateDpAsState(
-        targetValue = if (isExpandedMode) 1240.dp else if (state.step == WatchPartyStep.LOBBY) 880.dp else 760.dp,
+        targetValue = resolveWebTargetMaxWidth(state.step, isExpandedMode),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
     )
 
@@ -45,14 +60,11 @@ fun WatchPartyLayoutWeb(
             .fillMaxWidth()
             .clip(shapes.container)
             .background(colors.bgSurface)
-            .border(elevation.borderWidth, colors.borderSubtle, shapes.container)
+            .border(AvalonTheme.elevation.borderWidth, colors.borderSubtle, shapes.container)
             .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .padding(28.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             val roomTitle = state.activeRoom?.title?.takeIf { it.isNotBlank() } ?: state.mediaTitle
             WatchPartyHeader(
                 mediaTitle = state.mediaTitle,
@@ -63,58 +75,69 @@ fun WatchPartyLayoutWeb(
                 isHost = state.isHost,
                 joinPin = state.activeRoom?.joinPin
             )
+            WatchPartyWebStepContent(state = state, actions = actions, sourcesContent = sourcesContent)
+        }
+    }
+}
 
-            when (state.step) {
-                WatchPartyStep.ENTRY -> WatchPartyEntryStep(state = state, actions = actions)
-                WatchPartyStep.SETUP -> {
-                    if (isExpandedMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                WatchPartySetupStep(state = state, actions = actions)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .width(elevation.borderWidth)
-                                    .height(420.dp)
-                                    .background(colors.borderSubtle)
-                            )
-                            Box(modifier = Modifier.weight(1.25f)) {
-                                sourcesContent()
-                            }
-                        }
-                    } else {
-                        WatchPartySetupStep(state = state, actions = actions)
-                    }
-                }
-                WatchPartyStep.LOBBY -> {
-                    if (isExpandedMode) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                WatchPartyLobbyStep(state = state, actions = actions)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .width(elevation.borderWidth)
-                                    .height(460.dp)
-                                    .background(colors.borderSubtle)
-                            )
-                            Box(modifier = Modifier.weight(1.25f)) {
-                                sourcesContent()
-                            }
-                        }
-                    } else {
-                        WatchPartyLobbyStep(state = state, actions = actions)
-                    }
-                }
+private fun resolveWebTargetMaxWidth(step: WatchPartyStep, isExpandedMode: Boolean): Dp = when {
+    isExpandedMode -> ExpandedMaxWidth
+    step == WatchPartyStep.LOBBY -> LobbyMaxWidth
+    else -> DefaultMaxWidth
+}
+
+@Composable
+private fun WatchPartyWebStepContent(
+    state: WatchPartyViewState,
+    actions: WatchPartyActions,
+    sourcesContent: (@Composable () -> Unit)?
+) {
+    when (state.step) {
+        WatchPartyStep.ENTRY -> WatchPartyEntryStep(state = state, actions = actions)
+        WatchPartyStep.SETUP -> {
+            if (state.isSelectingSource && sourcesContent != null) {
+                WatchPartyWebSplitPane(
+                    dividerHeight = SetupDividerHeight,
+                    primaryContent = { WatchPartySetupStep(state = state, actions = actions) },
+                    sourcesContent = sourcesContent
+                )
+            } else {
+                WatchPartySetupStep(state = state, actions = actions)
+            }
+        }
+        WatchPartyStep.LOBBY -> {
+            if (state.isSelectingSource && sourcesContent != null) {
+                WatchPartyWebSplitPane(
+                    dividerHeight = LobbyDividerHeight,
+                    primaryContent = { WatchPartyLobbyStep(state = state, actions = actions) },
+                    sourcesContent = sourcesContent
+                )
+            } else {
+                WatchPartyLobbyStep(state = state, actions = actions)
             }
         }
     }
 }
+
+@Composable
+private fun WatchPartyWebSplitPane(
+    dividerHeight: Dp,
+    primaryContent: @Composable () -> Unit,
+    sourcesContent: @Composable () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(modifier = Modifier.weight(1f)) { primaryContent() }
+        Box(
+            modifier = Modifier
+                .width(AvalonTheme.elevation.borderWidth)
+                .height(dividerHeight)
+                .background(AvalonTheme.colors.borderSubtle)
+        )
+        Box(modifier = Modifier.weight(SOURCES_COLUMN_WEIGHT)) { sourcesContent() }
+    }
+}
+

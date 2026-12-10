@@ -1,30 +1,19 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,32 +22,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_about_movie
-import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie
-import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie_new
 import avalonmediacard.client.generated.resources.episodes_notifications_mark_watched
 import avalonmediacard.client.generated.resources.episodes_notifications_movie_premiere
 import avalonmediacard.client.generated.resources.episodes_notifications_watch_episode
-import avalonmediacard.client.generated.resources.player_duration_mins_single_fmt
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
-import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.formatReleaseDate
 import org.jetbrains.compose.resources.stringResource
+
+private const val CARD_BG_ALPHA = 0.2f
+private const val CARD_BORDER_ALPHA = 0.3f
+private const val TV_HOVER_SCALE = 1.04f
+private const val SECONDARY_BG_ALPHA = 0.6f
+private const val OVERVIEW_MAX_LINES = 3
 
 /**
  * ТВ-карточка премьеры фильма: широкий 16:9 баннер с D-Pad фокусом и кнопками действий.
@@ -70,328 +62,217 @@ fun TvMovieNotificationCard(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val playAction = item.playAction
-    val markWatchedAction = item.markWatchedAction
-    val openDetailsAction = item.openDetailsAction
     val formattedDate = formatReleaseDate(item.airDate)
-    val durationMinutes = item.durationMinutes
-
     var isPosterFocused by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(16.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f))
-            .border(
-                width = 1.dp,
-                color = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(16.dp)
-            )
+            .clip(cardShape)
+            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = CARD_BG_ALPHA))
+            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = CARD_BORDER_ALPHA), cardShape)
             .padding(14.dp)
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 1. Превью постера 16:9 с оверлеем фокуса
-        Box(
-            modifier = Modifier
-                .width(270.dp)
-                .aspectRatio(16f / 9f)
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.04f,
-                    activeBorderWidth = 2.dp,
-                    activeBorderColor = Color.White,
-                    defaultBorderWidth = 1.dp,
-                    defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.25f),
-                    shape = RoundedCornerShape(12.dp),
-                    tiltEnabled = false,
-                    onStateChange = { isPosterFocused = it },
-                    onClick = {
-                        if (playAction != null) onAction(playAction)
-                        else openDetailsAction?.let(onAction)
-                    }
-                )
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0D0D10))
-        ) {
-            val still = item.stillUrl ?: item.showPosterUrl
-            if (!still.isNullOrEmpty() && still != "placeholder") {
-                ShimmerImage(
-                    model = still,
-                    contentDescription = item.showTitle,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                AvalonIcon(
-                    imageVector = Lucide.Film,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.2f),
-                    modifier = Modifier.size(36.dp).align(Alignment.Center)
-                )
-            }
-
-            // Бейдж ПРЕМЬЕРА (top-start)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(AvalonTheme.colors.primary)
-                    .padding(horizontal = 7.dp, vertical = 3.dp)
-            ) {
-                AvalonText(
-                    text = if (item.isNew) stringResource(Res.string.episodes_notifications_badge_movie_new)
-                    else stringResource(Res.string.episodes_notifications_badge_movie),
-                    color = AvalonTheme.colors.onPrimary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Длительность (bottom-start)
-            if (durationMinutes != null && durationMinutes > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color.Black.copy(alpha = 0.85f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    AvalonText(
-                        text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            // Просмотрено (top-end)
-            if (item.isWatched) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF4CAF50).copy(alpha = 0.95f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-
-            // Оверлей Play при фокусе
-            androidx.compose.animation.AnimatedVisibility(
-                visible = isPosterFocused,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .shadow(8.dp, CircleShape)
-                            .background(Color.White, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Play,
-                            contentDescription = null,
-                            tint = Color.Black,
-                            modifier = Modifier.size(22.dp).offset(x = 1.5.dp)
-                        )
-                    }
-                }
-            }
-        }
-
+        TvMoviePreviewBox(item, isPosterFocused, { isPosterFocused = it }, onAction)
         Spacer(modifier = Modifier.width(18.dp))
+        TvMovieDetailsColumn(item, formattedDate, onAction, Modifier.weight(1f).fillMaxWidth())
+    }
+}
 
-        // 2. Описание фильма и кнопки действий
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonText(
-                        text = item.showTitle,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(enabled = openDetailsAction != null) {
-                            openDetailsAction?.let(onAction)
-                        }
-                    )
+@Composable
+private fun TvMovieDetailsColumn(
+    item: NewEpisodeCardItem,
+    formattedDate: String?,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val openDetailsAction = item.openDetailsAction
+    val premiereFallback = stringResource(Res.string.episodes_notifications_movie_premiere)
+    val tagText = item.episodeTitle?.ifBlank { null } ?: premiereFallback
 
-                    if (formattedDate != null) {
-                        AvalonText(
-                            text = formattedDate,
-                            fontSize = 12.sp,
-                            color = AvalonTheme.colors.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                val premiereFallback = stringResource(Res.string.episodes_notifications_movie_premiere)
-                val tagText = item.episodeTitle?.ifBlank { null } ?: premiereFallback
-                Spacer(modifier = Modifier.height(2.dp))
-                AvalonText(
-                    text = tagText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AvalonTheme.colors.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                val overview = item.overview
-                if (!overview.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    AvalonText(
-                        text = overview,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+    Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
+        Column {
+            TvMovieTitleRow(item.showTitle, formattedDate, openDetailsAction != null) {
+                openDetailsAction?.let(onAction)
             }
+            Spacer(modifier = Modifier.height(2.dp))
+            AvalonText(
+                text = tagText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AvalonTheme.colors.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            item.overview?.takeIf { it.isNotBlank() }?.let { TvMovieOverviewText(it) }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        TvMovieActionRow(item = item, onAction = onAction)
+    }
+}
 
-            Spacer(modifier = Modifier.height(14.dp))
+@Composable
+private fun TvMovieOverviewText(overview: String) {
+    Spacer(modifier = Modifier.height(6.dp))
+    AvalonText(
+        text = overview,
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        color = AvalonTheme.colors.onSurfaceVariant,
+        maxLines = OVERVIEW_MAX_LINES,
+        overflow = TextOverflow.Ellipsis
+    )
+}
 
-            // Кнопки действий под ТВ-пульт
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (playAction != null) {
-                    Row(
-                        modifier = Modifier
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.04f,
-                                activeBorderWidth = 2.dp,
-                                activeBorderColor = Color.White,
-                                defaultBorderWidth = 0.dp,
-                                shape = RoundedCornerShape(8.dp),
-                                tiltEnabled = false,
-                                onClick = { onAction(playAction) }
-                            )
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AvalonTheme.colors.primary)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Play,
-                            contentDescription = null,
-                            tint = AvalonTheme.colors.onPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = stringResource(Res.string.episodes_notifications_watch_episode),
-                            color = AvalonTheme.colors.onPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                if (markWatchedAction != null) {
-                    Row(
-                        modifier = Modifier
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.04f,
-                                activeBorderWidth = 1.5.dp,
-                                activeBorderColor = AvalonTheme.colors.primary,
-                                defaultBorderWidth = 1.dp,
-                                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(8.dp),
-                                tiltEnabled = false,
-                                onClick = { onAction(markWatchedAction) }
-                            )
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AvalonIcon(
-                            imageVector = Lucide.Check,
-                            contentDescription = null,
-                            tint = AvalonTheme.colors.onSurface,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        AvalonText(
-                            text = stringResource(Res.string.episodes_notifications_mark_watched),
-                            color = AvalonTheme.colors.onSurface,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                if (openDetailsAction != null) {
-                    Row(
-                        modifier = Modifier
-                            .tvAndWebHoverEffect(
-                                scaleTarget = 1.04f,
-                                activeBorderWidth = 1.5.dp,
-                                activeBorderColor = AvalonTheme.colors.primary,
-                                defaultBorderWidth = 1.dp,
-                                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(8.dp),
-                                tiltEnabled = false,
-                                onClick = { onAction(openDetailsAction) }
-                            )
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AvalonText(
-                            text = stringResource(Res.string.episodes_notifications_about_movie),
-                            color = AvalonTheme.colors.onSurface,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        AvalonIcon(
-                            imageVector = Lucide.ChevronRight,
-                            contentDescription = null,
-                            tint = AvalonTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-            }
+@Composable
+private fun TvMovieTitleRow(
+    title: String,
+    formattedDate: String?,
+    canOpenDetails: Boolean,
+    onOpenDetails: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonText(
+            text = title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = AvalonTheme.colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clickable(enabled = canOpenDetails, onClick = onOpenDetails)
+        )
+        if (formattedDate != null) {
+            AvalonText(
+                text = formattedDate,
+                fontSize = 12.sp,
+                color = AvalonTheme.colors.onSurfaceVariant,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
+}
+
+@Composable
+private fun TvMovieActionRow(
+    item: NewEpisodeCardItem,
+    onAction: (Action) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item.playAction?.let { TvMoviePrimaryButton { onAction(it) } }
+        item.markWatchedAction?.let {
+            TvMovieSecondaryButton(
+                label = stringResource(Res.string.episodes_notifications_mark_watched),
+                leadingIcon = Lucide.Check,
+                trailingIcon = null,
+                onClick = { onAction(it) }
+            )
+        }
+        item.openDetailsAction?.let {
+            TvMovieSecondaryButton(
+                label = stringResource(Res.string.episodes_notifications_about_movie),
+                leadingIcon = null,
+                trailingIcon = Lucide.ChevronRight,
+                onClick = { onAction(it) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvMoviePrimaryButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .tvAndWebHoverEffect(
+                scaleTarget = TV_HOVER_SCALE,
+                activeBorderWidth = 2.dp,
+                activeBorderColor = Color.White,
+                defaultBorderWidth = 0.dp,
+                shape = shape,
+                tiltEnabled = false,
+                onClick = onClick
+            )
+            .clip(shape)
+            .background(AvalonTheme.colors.primary)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.Play,
+            contentDescription = null,
+            tint = AvalonTheme.colors.onPrimary,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_watch_episode),
+            color = AvalonTheme.colors.onPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun TvMovieSecondaryButton(
+    label: String,
+    leadingIcon: ImageVector?,
+    trailingIcon: ImageVector?,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.tvMovieSecondaryStyle(onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (leadingIcon != null) {
+            AvalonIcon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = AvalonTheme.colors.onSurface,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        AvalonText(label, color = AvalonTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(5.dp))
+            AvalonIcon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = AvalonTheme.colors.onSurfaceVariant,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun Modifier.tvMovieSecondaryStyle(onClick: () -> Unit): Modifier {
+    val shape = RoundedCornerShape(8.dp)
+    return this
+        .tvAndWebHoverEffect(
+            scaleTarget = TV_HOVER_SCALE,
+            activeBorderWidth = 1.5.dp,
+            activeBorderColor = AvalonTheme.colors.primary,
+            defaultBorderWidth = 1.dp,
+            defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = CARD_BORDER_ALPHA),
+            shape = shape,
+            tiltEnabled = false,
+            onClick = onClick
+        )
+        .clip(shape)
+        .background(AvalonTheme.colors.surface.copy(alpha = SECONDARY_BG_ALPHA))
+        .padding(horizontal = 12.dp, vertical = 8.dp)
 }

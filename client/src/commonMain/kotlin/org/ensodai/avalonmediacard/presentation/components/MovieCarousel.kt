@@ -1,76 +1,84 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
-import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
-import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
-import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
-import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
-import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.*
-import org.ensodai.avalonmediacard.presentation.telemetry.LocalTelemetryTracker
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
 import org.ensodai.avalonmediacard.presentation.telemetry.TrackCarouselImpressions
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+
+private const val DEFAULT_HORIZONTAL_PADDING_DP = 32
+private const val ERROR_PADDING_H_DP = 16
+private const val ERROR_PADDING_V_DP = 8
+private const val CAROUSEL_VERTICAL_PADDING_DP = 24
+private const val HEADER_SPACING_DP = 16
+private const val CARD_SPACING_DP = 16
+private const val TARGET_VISIBLE_ITEMS = 6.25f
+private const val VISIBLE_GAP_COUNT = 6
+private const val MIN_CARD_WIDTH_DP = 90
+private const val SKELETON_COUNT = 10
+private const val TV_PIVOT_FRACTION = 0.5f
+private const val NAV_OVERLAY_WIDTH_DP = 72
+private const val LOAD_MORE_PREFETCH_THRESHOLD = 15
 
 @Composable
 fun MovieCarousel(
     state: SlotUiState<SlotData.Carousel>,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 32.dp
+    horizontalPadding: Dp = DEFAULT_HORIZONTAL_PADDING_DP.dp
 ) {
     if (state.hasError && state.error != null) {
         SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,
-            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = ERROR_PADDING_H_DP.dp, vertical = ERROR_PADDING_V_DP.dp)
         )
         return
     }
-    
+
     val component = state.data ?: SlotData.Carousel(id = "skeleton", title = "", items = emptyList())
     MovieCarouselInternal(
         component = component,
@@ -87,42 +95,15 @@ private fun MovieCarouselInternal(
     isLoading: Boolean,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 32.dp
+    horizontalPadding: Dp = DEFAULT_HORIZONTAL_PADDING_DP.dp
 ) {
     val scrollState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
-    val density = LocalDensity.current
-
-    val canScrollForward by remember { derivedStateOf { scrollState.canScrollForward } }
-    val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
     val loadMore = if (isLoading) null else component.loadMoreAction
     val triggeredActions = remember { mutableSetOf<Action>() }
-
-    // Автоматическая подгрузка следующей страницы
-    if (loadMore != null) {
-        LaunchedEffect(scrollState, loadMore) {
-            snapshotFlow { scrollState.layoutInfo }
-                .collect { layoutInfo ->
-                    val totalItems = layoutInfo.totalItemsCount
-                    val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    if (totalItems > 0 && lastVisibleItemIndex >= totalItems - 15) {
-                        if (triggeredActions.add(loadMore)) {
-                            onAction(loadMore)
-                        }
-                    }
-                }
-        }
-    }
-
-    // Трекинг показов карточек
     val context = component.telemetryContext ?: ClickstreamContext.CAROUSEL_DISCOVER
+
+    CarouselLoadMoreEffect(scrollState, loadMore, triggeredActions, onAction)
     TrackCarouselImpressions(scrollState, context)
-
-    // Кнопка вперед показывается ТОЛЬКО если лента физически может прокручиваться
-    val showForwardButton = canScrollForward && !isLoading
-
-    val carouselInteractionSource = remember { MutableInteractionSource() }
-    val isCarouselHovered by carouselInteractionSource.collectIsHoveredAsState()
 
     Column(
         modifier = modifier
@@ -130,9 +111,8 @@ private fun MovieCarouselInternal(
             .focusRestorer()
             .focusGroup()
             .logFocus("MovieCarousel_${component.title}")
-            .padding(vertical = 24.dp)
+            .padding(vertical = CAROUSEL_VERTICAL_PADDING_DP.dp)
     ) {
-        // === ЗАГОЛОВОК КАРУСЕЛИ ===
         CarouselHeader(
             title = component.title,
             titleAction = component.titleAction,
@@ -140,280 +120,204 @@ private fun MovieCarouselInternal(
             onAction = onAction,
             modifier = Modifier.padding(horizontal = horizontalPadding)
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // === САМА КАРУСЕЛЬ И ЗОНЫ СКРОЛЛА ===
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .hoverable(carouselInteractionSource),
-            contentAlignment = Alignment.Center
-        ) {
-            val targetVisibleItems = 6.25f
-            val horizontalPaddingTotal = horizontalPadding * 2
-            val spacingTotal = 16.dp * 6
-            val calculatedWidth = (maxWidth - horizontalPaddingTotal - spacingTotal) / targetVisibleItems
-            val cardWidth = calculatedWidth.coerceAtLeast(90.dp)
-
-            val deviceTarget = LocalDeviceTarget.current
-
-            val lazyRowContent: @Composable () -> Unit = {
-                LazyRow(
-                    state = scrollState,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = horizontalPadding),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (isLoading) {
-                        items(10) { MovieSkeletonCard(cardWidth = cardWidth) }
-                    } else {
-                        itemsIndexed(
-                            items = component.items,
-                            key = { index, item -> "${item.key.type.name.lowercase()}:${item.key.id}_$index" }
-                        ) { index, item ->
-                            MovieCard(
-                                item = item,
-                                carouselContext = context,
-                                positionIndex = index,
-                                cardWidth = cardWidth,
-                                onAction = onAction
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (deviceTarget.isTv) {
-                TvHorizontalFocusProvider(pivotFraction = 0.5f) {
-                    lazyRowContent()
-                }
-            } else {
-                lazyRowContent()
-            }
-
-            // Кнопка НАЗАД (плавно проявляется при hover)
-            if (canScrollBackward && !isLoading) {
-                CarouselNavigationZone(isRight = false, isVisible = isCarouselHovered) {
-                    coroutineScope.launch {
-                        val layoutInfo = scrollState.layoutInfo
-                        val rightOverlayWidthPx = with(density) { 72.dp.toPx() }
-                        val visibleRightEdge = layoutInfo.viewportEndOffset - rightOverlayWidthPx
-                        val visibleItemsCount = layoutInfo.visibleItemsInfo.count { it.offset < visibleRightEdge }
-
-                        val itemsToScroll = (visibleItemsCount - 1).coerceAtLeast(1)
-                        val targetIndex = (scrollState.firstVisibleItemIndex - itemsToScroll).coerceAtLeast(0)
-                        scrollState.animateScrollToItem(targetIndex)
-                    }
-                }
-            }
-
-            // Кнопка ВПЕРЕД (плавно проявляется при hover)
-            if (showForwardButton) {
-                CarouselNavigationZone(isRight = true, isVisible = isCarouselHovered) {
-                    coroutineScope.launch {
-                        val layoutInfo = scrollState.layoutInfo
-                        val totalItems = layoutInfo.totalItemsCount
-                        if (totalItems == 0) return@launch
-
-                        val rightOverlayWidthPx = with(density) { 72.dp.toPx() }
-                        val visibleRightEdge = layoutInfo.viewportEndOffset - rightOverlayWidthPx
-
-                        val targetItem = layoutInfo.visibleItemsInfo.lastOrNull { it.offset < visibleRightEdge }
-                        val calculatedIndex = targetItem?.index ?: (scrollState.firstVisibleItemIndex + 1)
-                        val targetIndex =
-                            maxOf(scrollState.firstVisibleItemIndex + 1, calculatedIndex).coerceAtMost(totalItems - 1)
-
-                        if (loadMore != null && targetIndex >= totalItems - 15) {
-                            if (triggeredActions.add(loadMore)) {
-                                onAction(loadMore)
-                            }
-                        }
-                        scrollState.animateScrollToItem(targetIndex)
-                    }
-                }
-            }
-        }
-    }
-}
-
-// === ВЫНЕСЕННЫЙ ЗАГОЛОВОК ===
-@Composable
-private fun CarouselHeader(
-    title: String,
-    titleAction: Action?,
-    isLoading: Boolean,
-    onAction: (Action) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (titleAction != null && !isLoading) {
-        var isHeaderActive by remember { mutableStateOf(false) }
-        val headerColor by animateColorAsState(
-            targetValue = if (isHeaderActive) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textPrimary.copy(alpha = 0.85f),
-            label = "header_color"
-        )
-        val arrowOffset by animateDpAsState(
-            targetValue = if (isHeaderActive) 4.dp else 0.dp,
-            label = "arrow_offset"
-        )
-
-        Row(
-            modifier = modifier
-                .wrapContentSize()
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.0f,
-                    activeBorderColor = Color.Transparent,
-                    shape = AvalonTheme.shapes.control,
-                    onStateChange = { isHeaderActive = it },
-                    onClick = { onAction(titleAction) }
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AvalonText(
-                text = title,
-                style = AvalonTheme.typography.sectionTitle,
-                color = headerColor
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            AvalonIcon(
-                imageVector = Lucide.ChevronRight,
-                contentDescription = null,
-                tint = AvalonTheme.colors.textSecondary,
-                modifier = Modifier.size(18.dp).offset(x = arrowOffset)
-            )
-        }
-    } else {
-        AvalonText(
-            text = title,
-            style = AvalonTheme.typography.sectionTitle,
-            color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
-            modifier = modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
+        Spacer(modifier = Modifier.height(HEADER_SPACING_DP.dp))
+        CarouselRowContainer(
+            component, isLoading, context, scrollState,
+            horizontalPadding, loadMore, triggeredActions, onAction
         )
     }
 }
 
-// === ВЫНЕСЕННАЯ КАРТОЧКА ФИЛЬМА ===
 @Composable
-private fun MovieCard(
-    item: MovieCarouselItem,
-    carouselContext: ClickstreamContext,
-    positionIndex: Int,
-    cardWidth: androidx.compose.ui.unit.Dp,
+private fun CarouselLoadMoreEffect(
+    scrollState: LazyListState,
+    loadMore: Action?,
+    triggeredActions: MutableSet<Action>,
     onAction: (Action) -> Unit
 ) {
-    val telemetry = LocalTelemetryTracker.current
-    var isHoveredOrFocused by remember { mutableStateOf(false) }
-    val veilAlpha by animateFloatAsState(
-        targetValue = if (isHoveredOrFocused) 0.0f else 0.06f,
-        label = "veil_alpha"
-    )
-
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-
-    Box(
-        modifier = Modifier
-            .width(cardWidth)
-            .aspectRatio(2f / 3f)
-            .avalonInteractive(
-                role = AvalonInteractiveRole.MediaPoster,
-                shape = shapes.media,
-                onStateChange = { isHoveredOrFocused = it },
-                onClick = {
-                    telemetry.logClick(
-                        targetType = when (item.key.type) {
-                            EntityType.PERSON -> ClickstreamTargetType.PERSON
-                            EntityType.TV -> ClickstreamTargetType.MEDIA_TV
-                            else -> ClickstreamTargetType.MEDIA_MOVIE
-                        },
-                        targetId = item.key.id,
-                        context = carouselContext,
-                        payload = ClickstreamPayload.CarouselInteraction(positionIndex)
-                    )
-
-                    val action = if (item.key.type == EntityType.PERSON) {
-                        ActionNavigate(Screen.Person(key = item.key, personName = item.title))
-                    } else {
-                        ActionNavigate(Screen.Details(key = item.key))
+    if (loadMore == null) return
+    LaunchedEffect(scrollState, loadMore) {
+        snapshotFlow { scrollState.layoutInfo }
+            .collect { layoutInfo ->
+                val totalItems = layoutInfo.totalItemsCount
+                val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                if (totalItems > 0 && lastVisibleItemIndex >= totalItems - LOAD_MORE_PREFETCH_THRESHOLD) {
+                    if (triggeredActions.add(loadMore)) {
+                        onAction(loadMore)
                     }
-                    onAction(action)
                 }
-            ),
+            }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun CarouselRowContainer(
+    component: SlotData.Carousel,
+    isLoading: Boolean,
+    context: ClickstreamContext,
+    scrollState: LazyListState,
+    horizontalPadding: Dp,
+    loadMore: Action?,
+    triggeredActions: MutableSet<Action>,
+    onAction: (Action) -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val canScrollForward by remember { derivedStateOf { scrollState.canScrollForward } }
+    val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
+
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().hoverable(interactionSource),
         contentAlignment = Alignment.Center
     ) {
-        ShimmerImage(
-            model = item.posterUrl.takeIf { !it.isNullOrEmpty() && it != "placeholder" },
-            contentDescription = item.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-            shape = shapes.media
+        val cardWidth = calculateCardWidth(horizontalPadding)
+        CarouselLazyRowContent(
+            component, isLoading, context, scrollState, horizontalPadding, cardWidth, onAction
         )
-
-        // 6% затемняющая вуаль в покое для выравнивания контраста (снимается при hover/focus)
-        if (veilAlpha > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shapes.media)
-                    .background(colors.mediaRestingVeil.copy(alpha = veilAlpha))
-            )
-        }
-
-        // Внутренний волосковый контур (Закон 5 Design Craft)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(
-                    width = AvalonTheme.elevation.borderWidth,
-                    color = colors.mediaHairline,
-                    shape = shapes.media
-                )
+        CarouselScrollButtons(
+            canScrollBackward = canScrollBackward && !isLoading,
+            canScrollForward = canScrollForward && !isLoading,
+            isHovered = isHovered,
+            scrollState = scrollState,
+            loadMore = loadMore,
+            triggeredActions = triggeredActions,
+            onAction = onAction
         )
+    }
+}
 
-        // Мягкий hover/focus оверлей с названием (без вылета за пределы постера)
-        AnimatedVisibility(
-            visible = isHoveredOrFocused,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shapes.media)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(AvalonGradients.larsenVerticalScrim(colors.bgCanvas, maxAlpha = 0.88f))
-            )
+@Suppress("LongParameterList")
+@Composable
+private fun BoxScope.CarouselScrollButtons(
+    canScrollBackward: Boolean,
+    canScrollForward: Boolean,
+    isHovered: Boolean,
+    scrollState: LazyListState,
+    loadMore: Action?,
+    triggeredActions: MutableSet<Action>,
+    onAction: (Action) -> Unit
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    if (canScrollBackward) {
+        CarouselNavigationZone(isRight = false, isVisible = isHovered) {
+            scrollCarouselBackward(coroutineScope, scrollState, density)
         }
-
-        AnimatedVisibility(
-            visible = isHoveredOrFocused,
-            enter = slideInVertically { it / 2 } + fadeIn(),
-            exit = slideOutVertically { it / 2 } + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .padding(10.dp)
-        ) {
-            AvalonText(
-                text = item.title,
-                color = colors.textPrimary,
-                style = AvalonTheme.typography.cardTitle,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+    }
+    if (canScrollForward) {
+        CarouselNavigationZone(isRight = true, isVisible = isHovered) {
+            scrollCarouselForward(
+                coroutineScope, scrollState, density, loadMore, triggeredActions, onAction
             )
         }
     }
 }
 
+private fun BoxWithConstraintsScope.calculateCardWidth(horizontalPadding: Dp): Dp {
+    val horizontalPaddingTotal = horizontalPadding * 2
+    val spacingTotal = CARD_SPACING_DP.dp * VISIBLE_GAP_COUNT
+    val calculatedWidth = (maxWidth - horizontalPaddingTotal - spacingTotal) / TARGET_VISIBLE_ITEMS
+    return calculatedWidth.coerceAtLeast(MIN_CARD_WIDTH_DP.dp)
+}
+
+@Suppress("LongParameterList")
 @Composable
-private fun MovieSkeletonCard(
-    cardWidth: androidx.compose.ui.unit.Dp
+private fun CarouselLazyRowContent(
+    component: SlotData.Carousel,
+    isLoading: Boolean,
+    context: ClickstreamContext,
+    scrollState: LazyListState,
+    horizontalPadding: Dp,
+    cardWidth: Dp,
+    onAction: (Action) -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .width(cardWidth)
-            .aspectRatio(2f / 3f)
-            .shimmerPlaceholder(true, AvalonTheme.shapes.media)
-    )
+    val row: @Composable () -> Unit = {
+        LazyRow(
+            state = scrollState,
+            horizontalArrangement = Arrangement.spacedBy(CARD_SPACING_DP.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPadding),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            renderCarouselItems(component, isLoading, context, cardWidth, onAction)
+        }
+    }
+
+    if (LocalDeviceTarget.current.isTv) {
+        TvHorizontalFocusProvider(pivotFraction = TV_PIVOT_FRACTION) { row() }
+    } else {
+        row()
+    }
+}
+
+private fun LazyListScope.renderCarouselItems(
+    component: SlotData.Carousel,
+    isLoading: Boolean,
+    context: ClickstreamContext,
+    cardWidth: Dp,
+    onAction: (Action) -> Unit
+) {
+    if (isLoading) {
+        items(SKELETON_COUNT) { MovieSkeletonCard(cardWidth = cardWidth) }
+    } else {
+        itemsIndexed(
+            items = component.items,
+            key = { index, item ->
+                "${item.key.type.name.lowercase()}:${item.key.id}_$index"
+            }
+        ) { index, item ->
+            MovieCard(
+                item = item,
+                carouselContext = context,
+                positionIndex = index,
+                cardWidth = cardWidth,
+                onAction = onAction
+            )
+        }
+    }
+}
+
+private fun scrollCarouselBackward(
+    coroutineScope: CoroutineScope,
+    scrollState: LazyListState,
+    density: Density
+) {
+    coroutineScope.launch {
+        val layoutInfo = scrollState.layoutInfo
+        val rightOverlayWidthPx = with(density) { NAV_OVERLAY_WIDTH_DP.dp.toPx() }
+        val visibleRightEdge = layoutInfo.viewportEndOffset - rightOverlayWidthPx
+        val visibleItemsCount = layoutInfo.visibleItemsInfo.count { it.offset < visibleRightEdge }
+        val itemsToScroll = (visibleItemsCount - 1).coerceAtLeast(1)
+        val targetIndex = (scrollState.firstVisibleItemIndex - itemsToScroll).coerceAtLeast(0)
+        scrollState.animateScrollToItem(targetIndex)
+    }
+}
+
+private fun scrollCarouselForward(
+    coroutineScope: CoroutineScope,
+    scrollState: LazyListState,
+    density: Density,
+    loadMore: Action?,
+    triggeredActions: MutableSet<Action>,
+    onAction: (Action) -> Unit
+) {
+    coroutineScope.launch {
+        val layoutInfo = scrollState.layoutInfo
+        val totalItems = layoutInfo.totalItemsCount
+        if (totalItems == 0) return@launch
+
+        val rightOverlayWidthPx = with(density) { NAV_OVERLAY_WIDTH_DP.dp.toPx() }
+        val visibleRightEdge = layoutInfo.viewportEndOffset - rightOverlayWidthPx
+        val targetItem = layoutInfo.visibleItemsInfo.lastOrNull { it.offset < visibleRightEdge }
+        val calculatedIndex = targetItem?.index ?: (scrollState.firstVisibleItemIndex + 1)
+        val targetIndex = maxOf(scrollState.firstVisibleItemIndex + 1, calculatedIndex)
+            .coerceAtMost(totalItems - 1)
+
+        if (loadMore != null && targetIndex >= totalItems - LOAD_MORE_PREFETCH_THRESHOLD) {
+            if (triggeredActions.add(loadMore)) {
+                onAction(loadMore)
+            }
+        }
+        scrollState.animateScrollToItem(targetIndex)
+    }
 }

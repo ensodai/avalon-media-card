@@ -1,6 +1,13 @@
 package org.ensodai.avalonmediacard.repository
 
-import kotlin.test.*
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -14,6 +21,11 @@ import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
 import org.ensodai.avalonmediacard.database.AllDatabaseTables
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
+import org.ensodai.avalonmediacard.feature.library.infrastructure.addToSyncQueue
+import org.ensodai.avalonmediacard.feature.library.infrastructure.getCachedShowWatchedProgress
+import org.ensodai.avalonmediacard.feature.library.infrastructure.getPendingSyncItems
+import org.ensodai.avalonmediacard.feature.library.infrastructure.saveCachedShowWatchedProgress
+import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncItemStatus
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -102,8 +114,7 @@ class UserMovieRepositoryTest {
         assertEquals(0, movies.size)
     }
 
-    @Test
-    fun testUpdateAndGetUserEpisodes() = runBlocking {
+    private fun insertTestShowHierarchy(showExternalId: String, seasonNum: Int, episodeNum: Int) {
         transaction {
             val showId = Uuid.random()
             val seasonId = Uuid.random()
@@ -111,20 +122,25 @@ class UserMovieRepositoryTest {
             org.ensodai.avalonmediacard.database.MediaTable.insert {
                 it[id] = showId
                 it[catalogId] = "tmdb"
-                it[externalId] = "456"
+                it[externalId] = showExternalId
                 it[mediaType] = "TV"
             }
             org.ensodai.avalonmediacard.database.MediaSeasonTable.insert {
                 it[id] = seasonId
                 it[mediaId] = showId
-                it[seasonNumber] = 1
+                it[seasonNumber] = seasonNum
             }
             org.ensodai.avalonmediacard.database.MediaEpisodeTable.insert {
                 it[id] = episodeId
                 it[this.seasonId] = seasonId
-                it[episodeNumber] = 2
+                it[episodeNumber] = episodeNum
             }
         }
+    }
+
+    @Test
+    fun testUpdateAndGetUserEpisodes() = runBlocking {
+        insertTestShowHierarchy(showExternalId = "456", seasonNum = 1, episodeNum = 2)
 
         val episode = UserEpisodeItem(
             id = Uuid.random(),

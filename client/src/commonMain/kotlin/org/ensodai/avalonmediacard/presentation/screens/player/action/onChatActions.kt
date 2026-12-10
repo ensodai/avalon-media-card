@@ -1,12 +1,21 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerChatUiMessage
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+
+private val logger = AppLogging.logger("PlayerChatActions")
+private const val MILLIS_PER_SECOND = 1000.0
+private const val MILLIS_PER_SECOND_LONG = 1000L
+private const val SECONDS_PER_HOUR = 3600L
+private const val SECONDS_PER_MINUTE = 60L
+private const val TWO_DIGIT_THRESHOLD = 10L
 
 /**
  * Создание связки действий чата с методами PlayerViewModel.
@@ -53,32 +62,13 @@ fun PlayerViewModel.onChatInputFocusChanged(isFocused: Boolean) {
 }
 
 fun PlayerViewModel.onSendChatMessage() {
-    val currentChatState = viewState.value.chatState
-    val text = currentChatState.inputText.trim()
-    if (text.isBlank()) return
+    val text = viewState.value.chatState.inputText.trim()
+    val roomId = viewState.value.watchRoomId
+    if (text.isBlank() || roomId == null) return
 
-    val roomId = viewState.value.watchRoomId ?: return
-    val currentUid = viewState.value.currentUserId ?: ""
-    val myUserUuid = Uuid.parseOrNull(currentUid) ?: Uuid.NIL
-    val myUsername = viewState.value.watchRoomParticipants.find { it.userId.toString() == currentUid }?.username ?: ""
-
-    val posMs = ((activeController?.state?.currentTime ?: viewState.value.currentTime) * 1000.0).toLong().coerceAtLeast(0L)
-    val formattedPos = formatChatTimecode(posMs)
-
+    val posMs = resolveCurrentChatPositionMs()
     val tempId = Uuid.random()
-    val optimisticMessage = PlayerChatUiMessage(
-        id = tempId,
-        senderUserId = myUserUuid,
-        senderUsername = myUsername,
-        senderAvatarUrl = null,
-        text = text,
-        formattedPosition = formattedPos,
-        rawPositionMs = posMs,
-        isFromMe = true,
-        isHost = viewState.value.isEffectiveHost,
-        isSending = true,
-        createdAt = Clock.System.now()
-    )
+    val optimisticMessage = buildOptimisticChatMessage(tempId = tempId, text = text, posMs = posMs)
 
     updateViewState { state ->
         state.copy(
@@ -97,46 +87,70 @@ fun PlayerViewModel.onSendChatMessage() {
                 playbackPositionMs = posMs
             )
             if (!success) {
-                // Если сервер вернул false, помечаем неуспешной
-                updateViewState { state ->
-                    state.copy(
-                        chatState = state.chatState.copy(
-                            messages = state.chatState.messages.filter { it.id != tempId }
-                        )
-                    )
-                }
+                removePendingChatMessage(tempId)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            updateViewState { state ->
-                state.copy(
-                    chatState = state.chatState.copy(
-                        messages = state.chatState.messages.filter { it.id != tempId }
-                    )
-                )
-            }
+            logger.w(e) { "Failed to send watch party chat message" }
+            removePendingChatMessage(tempId)
         }
     }
 }
 
+private fun PlayerViewModel.resolveCurrentChatPositionMs(): Long {
+    val rawSeconds = activeController?.state?.currentTime ?: viewState.value.currentTime
+    return (rawSeconds * MILLIS_PER_SECOND).toLong().coerceAtLeast(0L)
+}
+
+private fun PlayerViewModel.buildOptimisticChatMessage(
+    tempId: Uuid,
+    text: String,
+    posMs: Long
+): PlayerChatUiMessage {
+    val state = viewState.value
+    val currentUid = state.currentUserId ?: ""
+    val myUserUuid = Uuid.parseOrNull(currentUid) ?: Uuid.NIL
+    val myUsername = state.watchRoomParticipants
+        .find { it.userId.toString() == currentUid }
+        ?.username
+        ?: ""
+    return PlayerChatUiMessage(
+        id = tempId,
+        senderUserId = myUserUuid,
+        senderUsername = myUsername,
+        senderAvatarUrl = null,
+        text = text,
+        formattedPosition = formatChatTimecode(posMs),
+        rawPositionMs = posMs,
+        isFromMe = true,
+        isHost = state.isEffectiveHost,
+        isSending = true,
+        createdAt = Clock.System.now()
+    )
+}
+
+private fun PlayerViewModel.removePendingChatMessage(tempId: Uuid) {
+    updateViewState { state ->
+        state.copy(
+            chatState = state.chatState.copy(
+                messages = state.chatState.messages.filter { it.id != tempId }
+            )
+        )
+    }
+}
+
 fun PlayerViewModel.onChatTimecodeClicked(rawPositionMs: Long) {
-    val targetSeconds = (rawPositionMs / 1000.0).coerceAtLeast(0.0)
+    val targetSeconds = (rawPositionMs / MILLIS_PER_SECOND).coerceAtLeast(0.0)
     onSeek(targetSeconds)
 }
 
 fun formatChatTimecode(positionMs: Long): String {
-    val totalSeconds = (positionMs / 1000L).coerceAtLeast(0L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-
-    return if (hours > 0) {
-        val hStr = hours.toString()
-        val mStr = if (minutes < 10) "0$minutes" else minutes.toString()
-        val sStr = if (seconds < 10) "0$seconds" else seconds.toString()
-        "$hStr:$mStr:$sStr"
-    } else {
-        val mStr = if (minutes < 10) "0$minutes" else minutes.toString()
-        val sStr = if (seconds < 10) "0$seconds" else seconds.toString()
-        "$mStr:$sStr"
-    }
+    val totalSeconds = (positionMs / MILLIS_PER_SECOND_LONG).coerceAtLeast(0L)
+    val hours = totalSeconds / SECONDS_PER_HOUR
+    val minutes = (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    val seconds = totalSeconds % SECONDS_PER_MINUTE
+    val mStr = if (minutes < TWO_DIGIT_THRESHOLD) "0$minutes" else minutes.toString()
+    val sStr = if (seconds < TWO_DIGIT_THRESHOLD) "0$seconds" else seconds.toString()
+    return if (hours > 0) "$hours:$mStr:$sStr" else "$mStr:$sStr"
 }

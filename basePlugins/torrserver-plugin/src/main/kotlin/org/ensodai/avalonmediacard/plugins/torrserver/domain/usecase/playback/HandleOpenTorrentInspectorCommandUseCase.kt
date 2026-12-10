@@ -11,16 +11,16 @@ class HandleOpenTorrentInspectorCommandUseCase(
     private val resolveInspectorStreamUseCase: ResolveInspectorStreamUseCase
 ) {
     suspend fun execute(cmd: OpenTorrentInspectorCommand, userId: Uuid?): ActionResult {
-        if (userId == null) return ActionResult.NoOp
-        val result = inspectUseCase.execute(cmd.url, cmd.title, cmd.mediaId, cmd.mediaType, userId)
-
-        if (result is SourceSelectionResult.Ready && cmd.mediaId != null) {
-            val action = resolveInspectorStreamUseCase.execute(cmd.mediaId, cmd.mediaType, userId)
-            if (action != null) {
-                return action
-            }
+        val result = if (userId != null) {
+            inspectUseCase.execute(cmd.url, cmd.title, cmd.mediaId, cmd.mediaType, userId)
+        } else {
+            null
         }
-        return ActionResult.NoOp
+        return if (userId != null && result is SourceSelectionResult.Ready && cmd.mediaId != null) {
+            resolveInspectorStreamUseCase.execute(cmd.mediaId, cmd.mediaType, userId) ?: ActionResult.NoOp
+        } else {
+            ActionResult.NoOp
+        }
     }
 }
 

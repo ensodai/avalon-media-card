@@ -11,6 +11,11 @@ import org.ensodai.avalonmediacard.contract.slot.MediaRatingItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
+private const val RATING_ROUND_FACTOR = 10
+private const val RATING_SCALE_DIVISOR = 10.0
+private const val HIGH_RATING_THRESHOLD = 7.0
+private const val MEDIUM_RATING_THRESHOLD = 5.0
+
 @Composable
 fun CriticsRatingsSlotContent(
     data: SlotData.Header,
@@ -18,13 +23,13 @@ fun CriticsRatingsSlotContent(
     modifier: Modifier = Modifier
 ) {
     val ratingVal = data.rating
-    val ratingsList = if (data.ratings.isNotEmpty()) {
-        data.ratings
-    } else if (ratingVal != null && ratingVal > 0.0) {
-        val ratingText = ((ratingVal * 10).toInt() / 10.0).toString()
-        listOf(MediaRatingItem(source = "TMDB", value = ratingText))
-    } else {
-        emptyList()
+    val ratingsList = when {
+        data.ratings.isNotEmpty() -> data.ratings
+        ratingVal != null && ratingVal > 0.0 -> {
+            val ratingText = ((ratingVal * RATING_ROUND_FACTOR).toInt() / RATING_SCALE_DIVISOR).toString()
+            listOf(MediaRatingItem(source = "TMDB", value = ratingText))
+        }
+        else -> emptyList()
     }
 
     if (ratingsList.isNotEmpty() || isLoading) {
@@ -37,9 +42,9 @@ fun CriticsRatingsSlotContent(
                 RatingPill(source = "IMDb", value = "8.5", tint = Color.Transparent, isLoading = true)
                 RatingPill(source = "KP", value = "8.0", tint = Color.Transparent, isLoading = true)
             } else {
-                ratingsList.forEach { r ->
-                    val ratingColor = getRatingColor(r.source, r.value)
-                    RatingPill(source = r.source, value = r.value, tint = ratingColor, isLoading = false)
+                ratingsList.forEach { rating ->
+                    val ratingColor = getRatingColor(rating.source, rating.value)
+                    RatingPill(source = rating.source, value = rating.value, tint = ratingColor, isLoading = false)
                 }
             }
         }
@@ -52,14 +57,14 @@ fun getRatingColor(source: String, value: String): Color {
     val num = cleanValue.toDoubleOrNull() ?: return AvalonTheme.colors.accentGold
 
     val is100Scale = value.contains("%") ||
-            source.equals("Rotten Tomatoes", ignoreCase = true) ||
-            source.equals("Metacritic", ignoreCase = true)
+        source.equals("Rotten Tomatoes", ignoreCase = true) ||
+        source.equals("Metacritic", ignoreCase = true)
 
-    val normalized = if (is100Scale) num / 10.0 else num
+    val normalized = if (is100Scale) num / RATING_SCALE_DIVISOR else num
 
     return when {
-        normalized >= 7.0 -> AvalonTheme.colors.statusLive
-        normalized >= 5.0 -> AvalonTheme.colors.accentGold
+        normalized >= HIGH_RATING_THRESHOLD -> AvalonTheme.colors.statusLive
+        normalized >= MEDIUM_RATING_THRESHOLD -> AvalonTheme.colors.accentGold
         else -> AvalonTheme.colors.statusDanger
     }
 }

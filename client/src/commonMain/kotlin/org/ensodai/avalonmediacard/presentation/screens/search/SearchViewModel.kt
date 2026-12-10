@@ -1,22 +1,34 @@
 package org.ensodai.avalonmediacard.presentation.screens.search
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.SearchQueryCommand
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.contract.slot.*
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
+import org.ensodai.avalonmediacard.presentation.core.SduiSlot
 import org.ensodai.avalonmediacard.presentation.core.SduiViewModel
+import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.core.extractSlot
 import org.ensodai.avalonmediacard.presentation.screens.search.viewState.SearchViewState
 import org.ensodai.avalonmediacard.presentation.telemetry.TelemetryTracker
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 import kotlin.time.Duration.Companion.milliseconds
+
+private const val SEARCH_DEBOUNCE_MS = 500L
 
 @KoinViewModel
 class SearchViewModel(
@@ -26,6 +38,8 @@ class SearchViewModel(
     private val telemetryTracker: TelemetryTracker
 ) : SduiViewModel<SearchViewState>(SearchViewState()) {
 
+    private val logger = AppLogging.logger("SearchViewModel")
+
     private val searchQueries = MutableSharedFlow<String>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
@@ -34,9 +48,9 @@ class SearchViewModel(
     init {
         updateViewState {
             it.copy(
-                resultsGrid = org.ensodai.avalonmediacard.presentation.core.SduiSlot(
+                resultsGrid = SduiSlot(
                     "mirage",
-                    org.ensodai.avalonmediacard.presentation.core.SlotUiState(isLoading = true)
+                    SlotUiState(isLoading = true)
                 )
             )
         }
@@ -48,10 +62,10 @@ class SearchViewModel(
     private fun setupSearchDebounce() {
         viewModelScope.launch {
             searchQueries
-                .debounce(500.milliseconds)
+                .debounce(SEARCH_DEBOUNCE_MS.milliseconds)
                 .collect { query ->
                     telemetryTracker.logSearch(query)
-                    executeServerAction(org.ensodai.avalonmediacard.contract.slot.SearchQueryCommand(query))
+                    executeServerAction(SearchQueryCommand(query))
                 }
         }
     }
@@ -67,27 +81,35 @@ class SearchViewModel(
 
                 streamScreenSlots(screen).collect { event ->
                     when (event) {
-                        is org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent.Layout -> {}
-                        is org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent.Update -> {
-                            val update = event.update
-                            val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
-                            slotMap[update.nodeId] = update
-
-                            updateViewState {
-                                it.copy(
-                                    resultsGrid = if (currentSlotsMap[SlotId.SearchResults] == null) it.resultsGrid else currentSlotsMap.extractSlot<SlotData.Grid>(
-                                        SlotId.SearchResults,
-                                        oldSlot = it.resultsGrid
-                                    )
-                                )
-                            }
-                        }
+                        is ScreenStreamEvent.Layout -> Unit
+                        is ScreenStreamEvent.Update -> handleSlotUpdate(event.update, currentSlotsMap)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                e.printStackTrace()
+                logger.w(e) { "Failed to load search slots" }
             }
+        }
+    }
+
+    private fun handleSlotUpdate(
+        update: SlotUpdate,
+        currentSlotsMap: MutableMap<SlotId, MutableMap<String, SlotUpdate>>
+    ) {
+        val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
+        slotMap[update.nodeId] = update
+
+        updateViewState { state ->
+            val updatedGrid = if (currentSlotsMap[SlotId.SearchResults] == null) {
+                state.resultsGrid
+            } else {
+                currentSlotsMap.extractSlot<SlotData.Grid>(
+                    SlotId.SearchResults,
+                    oldSlot = state.resultsGrid
+                )
+            }
+            state.copy(resultsGrid = updatedGrid)
         }
     }
 
@@ -100,3 +122,4 @@ class SearchViewModel(
         }
     }
 }
+

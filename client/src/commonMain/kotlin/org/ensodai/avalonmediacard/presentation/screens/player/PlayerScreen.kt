@@ -24,7 +24,36 @@ fun PlayerScreen(
     onRequestOtherSource: (() -> Unit)? = null,
     onConfirmSource: (() -> Unit)? = null,
     onReturnToLobby: ((roomId: Uuid) -> Unit)? = null,
-    viewModel: PlayerViewModel = koinViewModel(key = "${params.mediaKey}_${params.targetSeason}_${params.targetEpisode}_${params.streamId}_${params.sourceType}_${params.sourceId}_${params.streamUrl?.hashCode()}_${params.mode}_${params.watchRoomId}") { parametersOf(params) }
+    viewModel: PlayerViewModel = koinViewModel(
+        key = "${params.mediaKey}_${params.targetSeason}_${params.targetEpisode}_" +
+            "${params.streamId}_${params.sourceType}_${params.sourceId}_" +
+            "${params.streamUrl?.hashCode()}_${params.mode}_${params.watchRoomId}"
+    ) { parametersOf(params) }
+) {
+    PlayerCallbackBindingEffect(viewModel, onClose, onRequestOtherSource, onConfirmSource, onReturnToLobby)
+    PlayerStreamSyncEffect(params, viewModel)
+    val viewState by viewModel.viewState.collectAsState()
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        VideoPlayer(
+            state = viewState,
+            actions = viewModel.actions,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+private fun PlayerCallbackBindingEffect(
+    viewModel: PlayerViewModel,
+    onClose: () -> Unit,
+    onRequestOtherSource: (() -> Unit)?,
+    onConfirmSource: (() -> Unit)?,
+    onReturnToLobby: ((roomId: Uuid) -> Unit)?
 ) {
     DisposableEffect(onClose, onRequestOtherSource, onConfirmSource, onReturnToLobby) {
         viewModel.onCloseCallback = onClose
@@ -38,28 +67,28 @@ fun PlayerScreen(
             viewModel.onReturnToLobbyCallback = null
         }
     }
-    val viewState by viewModel.viewState.collectAsState()
+}
 
-    LaunchedEffect(params.streamUrl, params.streamId, params.sourceType, params.sourceId, params.targetSeason, params.targetEpisode, params.playlist, params.watchRoomId) {
+@Composable
+private fun PlayerStreamSyncEffect(
+    params: PlayerInitParams,
+    viewModel: PlayerViewModel
+) {
+    LaunchedEffect(
+        params.streamUrl,
+        params.streamId,
+        params.sourceType,
+        params.sourceId,
+        params.targetSeason,
+        params.targetEpisode,
+        params.playlist,
+        params.watchRoomId
+    ) {
         viewModel.updateStream(params)
     }
-
-
     DisposableEffect(viewModel) {
         onDispose {
             viewModel.stopPlaybackAndDispose()
         }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black)
-    ) {
-        VideoPlayer(
-            state = viewState,
-            actions = viewModel.actions,
-            modifier = Modifier.fillMaxSize()
-        )
     }
 }

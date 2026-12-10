@@ -12,10 +12,12 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.koin.core.annotation.Single
-
+import org.slf4j.LoggerFactory
 
 @Single(binds = [org.ensodai.avalonmediacard.repository.UserClickstreamRepository::class, TelemetryProvider::class])
 class UserClickstreamRepository : TelemetryProvider {
+
+    private val logger = LoggerFactory.getLogger(UserClickstreamRepository::class.java)
 
     suspend fun logEvent(userId: Uuid, event: TelemetryEvent) = dbQuery {
         UserClickstreamTable.insert {
@@ -42,6 +44,7 @@ class UserClickstreamRepository : TelemetryProvider {
                     try {
                         Json.decodeFromString<ClickstreamPayload>(payloadString)
                     } catch (e: Exception) {
+                        logger.debug("Failed to decode clickstream payload: {}", e.message)
                         ClickstreamPayload.Empty
                     }
                 } else {

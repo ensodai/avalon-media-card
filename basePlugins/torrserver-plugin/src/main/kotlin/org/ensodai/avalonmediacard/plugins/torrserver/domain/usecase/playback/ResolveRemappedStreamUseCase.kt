@@ -24,13 +24,15 @@ class ResolveRemappedStreamUseCase(
         val key = MediaKey(MediaProvider.Tmdb, EntityType.TV, cmd.mediaId)
         val boundHash = context.userMediaBindings.getBinding(userId, key.id, "torrserver")
         val mappedStreams = if (boundHash != null) mappedStreamsUseCase.execute(key, boundHash, userId) else emptyList()
-
-        if (mappedStreams.isNotEmpty()) {
-            val targetPair = resolveTargetStream(mappedStreams) ?: (mappedStreams.firstOrNull() to null)
-            val targetStream = targetPair.first ?: return ActionResult.NoOp
+        val targetPair = if (mappedStreams.isNotEmpty()) {
+            resolveTargetStream(mappedStreams) ?: (mappedStreams.firstOrNull() to null)
+        } else {
+            null
+        }
+        val targetStream = targetPair?.first
+        return if (targetStream != null) {
             val preparedStream = context.streams.prepareStream(targetStream, userId) ?: targetStream
-
-            return ActionResult.ExecuteAction(
+            ActionResult.ExecuteAction(
                 ActionPlayVideo(
                     url = preparedStream.url,
                     title = preparedStream.episodeName ?: preparedStream.title,
@@ -43,7 +45,8 @@ class ResolveRemappedStreamUseCase(
                     subtitleTracks = preparedStream.subtitleTracks
                 )
             )
+        } else {
+            ActionResult.NoOp
         }
-        return ActionResult.NoOp
     }
 }

@@ -63,16 +63,7 @@ class UserStatsService(
 
         val rawCountries = statsMetadataRepository.getMediaCountries(watchedMediaIds)
         val countryBreakdown = StatsBreakdownCalculator.calculateCountryBreakdown(rawCountries)
-
-        val elapsedMs = (clock.now() - startedAt).inWholeMilliseconds
-        logger.info(
-            "[UserStatsService] Stats for user {} calculated in {}ms (watched={}, movies={}, episodes={})",
-            userId,
-            elapsedMs,
-            watchedMediaIds.size,
-            movieSnapshots.size,
-            episodeSnapshots.size
-        )
+        logStatsTiming(userId, startedAt, watchedMediaIds.size, movieSnapshots.size, episodeSnapshots.size)
 
         return UserStatsDto(
             timeOverview = timeOverview,
@@ -84,6 +75,24 @@ class UserStatsService(
             decadesBreakdown = decadesBreakdown,
             activityHeatmap = activityHeatmap,
             countryBreakdown = countryBreakdown
+        )
+    }
+
+    private fun logStatsTiming(
+        userId: Uuid,
+        startedAt: kotlin.time.Instant,
+        watchedCount: Int,
+        moviesCount: Int,
+        episodesCount: Int
+    ) {
+        val elapsedMs = (clock.now() - startedAt).inWholeMilliseconds
+        logger.info(
+            "[UserStatsService] Stats for user {} calculated in {}ms (watched={}, movies={}, episodes={})",
+            userId,
+            elapsedMs,
+            watchedCount,
+            moviesCount,
+            episodesCount
         )
     }
 

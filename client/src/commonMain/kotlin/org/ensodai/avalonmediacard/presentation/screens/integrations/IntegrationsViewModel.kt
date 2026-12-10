@@ -1,9 +1,16 @@
 package org.ensodai.avalonmediacard.presentation.screens.integrations
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.contract.slot.*
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
 import org.ensodai.avalonmediacard.presentation.core.SduiSlot
@@ -18,6 +25,8 @@ class IntegrationsViewModel(
     private val streamScreenSlots: StreamScreenSlotsUseCase,
     private val executeServerAction: ExecuteServerActionUseCase
 ) : SduiViewModel<IntegrationsViewState>(IntegrationsViewState()) {
+
+    private val logger = AppLogging.logger("IntegrationsViewModel")
 
     init {
         updateViewState {
@@ -34,30 +43,30 @@ class IntegrationsViewModel(
         viewModelScope.launch {
             try {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
-
                 streamScreenSlots(Screen.Integrations).collect { event ->
-                    when (event) {
-                        is ScreenStreamEvent.Layout -> {}
-                        is ScreenStreamEvent.Update -> {
-                            val update = event.update
-                            val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
-                            slotMap[update.nodeId] = update
-
-                            updateViewState {
-                                it.copy(
-                                    settingsGroups = if (currentSlotsMap[SlotId.Integrations] == null) it.settingsGroups else currentSlotsMap.extractSlots<SlotData.SettingsGroup>(
-                                        SlotId.Integrations,
-                                        oldSlots = it.settingsGroups
-                                    )
-                                )
-                            }
-                        }
+                    if (event is ScreenStreamEvent.Update) {
+                        val update = event.update
+                        val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
+                        slotMap[update.nodeId] = update
+                        applySlotUpdates(currentSlotsMap)
                     }
                 }
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                e.printStackTrace()
+                if (e is CancellationException) throw e
+                logger.w(e) { "Failed to load integration slots" }
             }
+        }
+    }
+
+    private fun applySlotUpdates(currentSlotsMap: Map<SlotId, Map<String, SlotUpdate>>) {
+        if (currentSlotsMap[SlotId.Integrations] == null) return
+        updateViewState {
+            it.copy(
+                settingsGroups = currentSlotsMap.extractSlots<SlotData.SettingsGroup>(
+                    SlotId.Integrations,
+                    oldSlots = it.settingsGroups
+                )
+            )
         }
     }
 

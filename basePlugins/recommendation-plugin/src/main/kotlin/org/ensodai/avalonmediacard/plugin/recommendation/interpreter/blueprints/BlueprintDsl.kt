@@ -8,6 +8,8 @@ import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.Interpreter
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.InterpreterContext
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.SemanticSegment
 
+private const val RELEVANCE_HALF_SATURATION = 0.5
+
 @DslMarker
 annotation class BlueprintDslMarker
 
@@ -24,7 +26,7 @@ class BlueprintBuilder(val context: InterpreterContext, val id: String) {
         saturationPenalty: Double = 1.0
     ): Double {
         val raw = baseAffinity * temporalMultiplier * serendipityMultiplier * saturationPenalty
-        return (raw / (raw + 0.5)).coerceIn(0.0, 1.0)
+        return (raw / (raw + RELEVANCE_HALF_SATURATION)).coerceIn(0.0, 1.0)
     }
 
     fun reject(): Nothing {
@@ -89,10 +91,10 @@ fun blueprint(id: String, block: BlueprintBuilder.() -> SemanticSegment): Interp
             val builder = BlueprintBuilder(context, id)
             return try {
                 builder.block()
-            } catch (e: RejectBlueprintException) {
+            } catch (_: RejectBlueprintException) {
                 null
-            } catch (e: Exception) {
-                // Логируем непредвиденную ошибку, но не роняем весь генератор
+            } catch (_: Exception) {
+                // Unexpected blueprint failure should not break the whole generator
                 null
             }
         }

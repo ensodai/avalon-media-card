@@ -17,7 +17,15 @@ fun MediaSourcesSlot(
     torrentInspectorState: SlotUiState<SlotData.TorrentInspector>? = null,
     callerFocusRequester: FocusRequester? = null,
     onClose: () -> Unit,
-    onSelectSource: ((providerId: String, sourceId: String, seasonNumber: Int?, episodeNumber: Int?, onComplete: () -> Unit) -> Unit)? = null,
+    onSelectSource: (
+        (
+            providerId: String,
+            sourceId: String,
+            seasonNumber: Int?,
+            episodeNumber: Int?,
+            onComplete: () -> Unit
+        ) -> Unit
+    )? = null,
     onRefreshSources: (() -> Unit)? = null,
     onPlayVideo: ((ActionPlayVideo) -> Unit)? = null,
     onAction: (Action) -> Unit = {},

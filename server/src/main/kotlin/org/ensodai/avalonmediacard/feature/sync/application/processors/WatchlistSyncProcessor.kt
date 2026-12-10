@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.ensodai.avalonmediacard.feature.sync.application.processors
 
 import kotlin.time.Clock
@@ -15,6 +17,28 @@ class WatchlistSyncProcessor(
 ) {
     private val logger = LoggerFactory.getLogger(WatchlistSyncProcessor::class.java)
 
+    private suspend fun pushLocalPlannedMovies(
+        localMovies: List<UserMovieItem>,
+        externalWatchlist: List<ExternalWatchlistItem>,
+        watchlistToPush: MutableList<ExternalWatchlistItem>
+    ) {
+        localMovies.filter { it.status == MediaStatus.PLANNED }.forEach { localMovie ->
+            val extWatchlist = externalWatchlist.find {
+                it.tmdbId == localMovie.mediaId.toIntOrNull() && it.mediaType == localMovie.mediaType
+            }
+            if (extWatchlist == null) {
+                logger.info("Media ${localMovie.mediaId} is PLANNED locally. Pushing to external watchlist.")
+                watchlistToPush.add(
+                    ExternalWatchlistItem(
+                        tmdbId = localMovie.mediaId.toIntOrNull() ?: 0,
+                        mediaType = localMovie.mediaType,
+                        addedAt = localMovie.lastWatchedAt
+                    )
+                )
+            }
+        }
+    }
+
     suspend fun sync(
         context: SyncContext,
         localMovies: List<UserMovieItem>,
@@ -24,25 +48,7 @@ class WatchlistSyncProcessor(
 
         val watchlistToPush = mutableListOf<ExternalWatchlistItem>()
         val userId = context.userId
-
-        localMovies.forEach { localMovie ->
-            if (localMovie.status == MediaStatus.PLANNED) {
-                val extWatchlist = externalWatchlist.find {
-                    it.tmdbId == localMovie.mediaId.toIntOrNull() &&
-                            it.mediaType == localMovie.mediaType
-                }
-                if (extWatchlist == null) {
-                    logger.info("Media ${localMovie.mediaId} is PLANNED locally. Pushing to external watchlist.")
-                    watchlistToPush.add(
-                        ExternalWatchlistItem(
-                            tmdbId = localMovie.mediaId.toIntOrNull() ?: 0,
-                            mediaType = localMovie.mediaType,
-                            addedAt = localMovie.lastWatchedAt
-                        )
-                    )
-                }
-            }
-        }
+        pushLocalPlannedMovies(localMovies, externalWatchlist, watchlistToPush)
 
         externalWatchlist.forEach { extWatchlist ->
             val localMovie = localMovies.find {

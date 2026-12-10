@@ -1,36 +1,59 @@
 package org.ensodai.avalonmediacard.presentation.screens.integrations
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.ButtonDefaults
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonColors
-import org.ensodai.avalonmediacard.designsystem.components.AvalonSwitch
-
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.ensodai.avalonmediacard.contract.slot.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.common_loading
+import avalonmediacard.client.generated.resources.common_save
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenUrl
+import org.ensodai.avalonmediacard.contract.slot.SettingField
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
+import org.ensodai.avalonmediacard.contract.slot.withParameter
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.ButtonDefaults
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.core.LocalExecutingAction
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.SolidColor
-import avalonmediacard.client.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+
+private const val BORDER_DEFAULT_ALPHA = 0.3f
+private const val BORDER_ACTIVE_ALPHA = 0.8f
+private const val CARD_BG_ALPHA = 0.2f
+private const val HOVER_DESC_ALPHA = 0.9f
+private const val HOVER_SCALE_TARGET = 1.01f
 
 @Composable
 fun IntegrationCard(
@@ -39,7 +62,7 @@ fun IntegrationCard(
     modifier: Modifier = Modifier
 ) {
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,
@@ -53,11 +76,7 @@ fun IntegrationCard(
         connectionStatus = ValidationStatus.None,
         fields = emptyList()
     )
-    IntegrationCardInternal(
-        component = data,
-        onAction = onAction,
-        modifier = modifier
-    )
+    IntegrationCardInternal(component = data, onAction = onAction, modifier = modifier)
 }
 
 @Composable
@@ -70,34 +89,9 @@ private fun IntegrationCardInternal(
     var isHovered by remember { mutableStateOf(false) }
     val textStates = remember { mutableStateMapOf<String, String>() }
     val toggleStates = remember { mutableStateMapOf<String, Boolean>() }
-
-    val defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f)
-    val activeBorderColor = Color.White.copy(alpha = 0.8f)
-    val backgroundColor = AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f)
-
-    val titleTextColor by animateColorAsState(
-        targetValue = if (isHovered) Color.White else AvalonTheme.colors.onSurface
-    )
-    val descTextColor by animateColorAsState(
-        targetValue = if (isHovered) Color.White.copy(alpha = 0.9f) else AvalonTheme.colors.onSurfaceVariant
-    )
-
-    val hoverModifier = if (isExpanded) {
-        Modifier.border(1.dp, defaultBorderColor, RoundedCornerShape(12.dp))
-    } else {
-        Modifier.tvAndWebHoverEffect(
-            scaleTarget = 1.01f,
-            activeBorderWidth = 1.dp,
-            activeBorderColor = activeBorderColor,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = defaultBorderColor,
-            shape = RoundedCornerShape(12.dp),
-            clickEnabled = false,
-            focusEnabled = true,
-            tiltEnabled = true,
-            onStateChange = { isHovered = it }
-        )
-    }
+    val backgroundColor = AvalonTheme.colors.surfaceVariant.copy(alpha = CARD_BG_ALPHA)
+    val hoverModifier = rememberCardHoverModifier(isExpanded = isExpanded, onHoverChange = { isHovered = it })
+    val hasExpandableContent = component.fields.isNotEmpty() || component.saveAction != null
 
     Column(
         modifier = modifier
@@ -105,342 +99,182 @@ private fun IntegrationCardInternal(
             .animateContentSize()
             .background(backgroundColor, RoundedCornerShape(12.dp))
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { isExpanded = !isExpanded }
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                AvalonText(
-                    text = component.title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleTextColor
-                )
-                component.description?.let { desc ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    AvalonText(
-                        text = desc,
-                        fontSize = 14.sp,
-                        color = descTextColor
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            StatusBadge(status = component.connectionStatus)
-        }
-
-        if (isExpanded && (component.fields.isNotEmpty() || component.saveAction != null)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                component.fields.forEach { field ->
-                    when (field) {
-                        is SettingField.Toggle -> {
-                            val currentValue = toggleStates[field.key] ?: field.value
-                            ToggleFieldRow(
-                                field = field,
-                                value = currentValue,
-                                onValueChange = { toggleStates[field.key] = it },
-                                onAction = onAction
-                            )
-                        }
-
-                        is SettingField.TextField -> {
-                            val currentValue = textStates[field.key] ?: field.value
-                            TextFieldRow(
-                                field = field,
-                                value = currentValue,
-                                onValueChange = { textStates[field.key] = it },
-                                onAction = onAction,
-                                allFields = component.fields.filterIsInstance<SettingField.TextField>(),
-                                textStates = textStates
-                            )
-                        }
-
-                        is SettingField.Info -> {
-                            InfoFieldRow(field = field, onAction = onAction)
-                        }
-                    }
-                }
-
-                component.saveAction?.let { action ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    val executingAction = org.ensodai.avalonmediacard.presentation.core.LocalExecutingAction.current
-                    val isExecuting = executingAction != null && executingAction::class == action::class
-
-                    AvalonButton(
-                        onClick = {
-                            var enrichedAction = action
-                            component.fields.filterIsInstance<SettingField.TextField>().forEach { field ->
-                                val value = textStates[field.key] ?: field.value
-                                enrichedAction = enrichedAction.withParameter(field.key, value)
-                            }
-                            component.fields.filterIsInstance<SettingField.Toggle>().forEach { field ->
-                                val value = toggleStates[field.key] ?: field.value
-                                enrichedAction = enrichedAction.withParameter(field.key, value.toString())
-                            }
-                            onAction(enrichedAction)
-                            if (action !is ActionOpenUrl) {
-                                isExpanded = false
-                            }
-                        },
-                        enabled = component.isSaveEnabled && !isExecuting,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AvalonTheme.colors.primary,
-                            contentColor = AvalonTheme.colors.onPrimary
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        if (isExecuting) {
-                            AvalonCircularProgressIndicator(
-                                color = AvalonTheme.colors.onPrimary,
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            AvalonText(
-                                text = component.saveActionLabel ?: stringResource(Res.string.common_save),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
+        IntegrationCardHeader(
+            component = component,
+            isHovered = isHovered,
+            onToggleExpand = { isExpanded = !isExpanded }
+        )
+        if (isExpanded && hasExpandableContent) {
+            IntegrationCardBody(
+                component = component,
+                textStates = textStates,
+                toggleStates = toggleStates,
+                onAction = onAction,
+                onCollapse = { isExpanded = false }
+            )
         }
     }
 }
 
 @Composable
-private fun StatusBadge(status: ValidationStatus) {
-    val statusText: String
-    val badgeColors: AvalonButtonColors
-
-    when (status) {
-        ValidationStatus.Success -> {
-            statusText = stringResource(Res.string.integrations_connected)
-            badgeColors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF4CAF50).copy(alpha = 0.2f),
-                contentColor = Color(0xFF4CAF50),
-                disabledContainerColor = Color(0xFF4CAF50).copy(alpha = 0.2f),
-                disabledContentColor = Color(0xFF4CAF50)
-            )
-        }
-
-        ValidationStatus.Error -> {
-            statusText = stringResource(Res.string.integrations_error)
-            badgeColors = ButtonDefaults.buttonColors(
-                containerColor = AvalonTheme.colors.error.copy(alpha = 0.2f),
-                contentColor = AvalonTheme.colors.error,
-                disabledContainerColor = AvalonTheme.colors.error.copy(alpha = 0.2f),
-                disabledContentColor = AvalonTheme.colors.error
-            )
-        }
-
-        ValidationStatus.Pending -> {
-            statusText = stringResource(Res.string.integrations_checking)
-            badgeColors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = Color.Gray
-            )
-        }
-
-        ValidationStatus.None -> {
-            statusText = stringResource(Res.string.integrations_not_connected)
-            badgeColors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = Color.Gray
-            )
-        }
-    }
-
-    AvalonButton(
-        onClick = {},
-        colors = badgeColors,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-        modifier = Modifier.height(28.dp),
-        enabled = false
-    ) {
-        AvalonText(text = statusText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+private fun rememberCardHoverModifier(
+    isExpanded: Boolean,
+    onHoverChange: (Boolean) -> Unit
+): Modifier {
+    val defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = BORDER_DEFAULT_ALPHA)
+    val activeBorderColor = Color.White.copy(alpha = BORDER_ACTIVE_ALPHA)
+    val shape = RoundedCornerShape(12.dp)
+    return if (isExpanded) {
+        Modifier.border(1.dp, defaultBorderColor, shape)
+    } else {
+        Modifier.tvAndWebHoverEffect(
+            scaleTarget = HOVER_SCALE_TARGET,
+            activeBorderWidth = 1.dp,
+            activeBorderColor = activeBorderColor,
+            defaultBorderWidth = 1.dp,
+            defaultBorderColor = defaultBorderColor,
+            shape = shape,
+            clickEnabled = false,
+            focusEnabled = true,
+            tiltEnabled = true,
+            onStateChange = onHoverChange
+        )
     }
 }
 
 @Composable
-private fun ToggleFieldRow(
-    field: SettingField.Toggle,
-    value: Boolean,
-    onValueChange: (Boolean) -> Unit,
-    onAction: (Action) -> Unit
+private fun IntegrationCardHeader(
+    component: SlotData.SettingsGroup,
+    isHovered: Boolean,
+    onToggleExpand: () -> Unit
 ) {
+    val titleColor by animateColorAsState(if (isHovered) Color.White else AvalonTheme.colors.onSurface)
+    val descColor by animateColorAsState(
+        if (isHovered) Color.White.copy(alpha = HOVER_DESC_ALPHA) else AvalonTheme.colors.onSurfaceVariant
+    )
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggleExpand).padding(20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AvalonText(
-            text = field.label,
-            color = Color.White,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(1f).padding(end = 16.dp)
-        )
-        AvalonSwitch(
-            checked = value,
-            onCheckedChange = { newValue ->
-                onValueChange(newValue)
-                field.onChangeAction?.let { action -> 
-                    onAction(action.withParameter(field.key, newValue.toString())) 
-                }
+        Column(modifier = Modifier.weight(1f)) {
+            AvalonText(text = component.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = titleColor)
+            component.description?.let { desc ->
+                Spacer(modifier = Modifier.height(4.dp))
+                AvalonText(text = desc, fontSize = 14.sp, color = descColor)
             }
-        )
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        IntegrationStatusBadge(status = component.connectionStatus)
     }
 }
 
 @Composable
-private fun TextFieldRow(
-    field: SettingField.TextField,
-    value: String,
-    onValueChange: (String) -> Unit,
+private fun IntegrationCardBody(
+    component: SlotData.SettingsGroup,
+    textStates: SnapshotStateMap<String, String>,
+    toggleStates: SnapshotStateMap<String, Boolean>,
     onAction: (Action) -> Unit,
-    allFields: List<SettingField.TextField> = emptyList(),
-    textStates: Map<String, String> = emptyMap()
+    onCollapse: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        AvalonText(
-            text = field.label,
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val visualTransformation =
-                if (field.isSensitive) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                enabled = field.isEnabled,
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                cursorBrush = SolidColor(Color.White),
-                visualTransformation = visualTransformation,
-                modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (field.isEnabled) 1f else 0.5f)
-                    .background(Color.Black.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                    .border(1.dp, AvalonTheme.colors.outline.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                decorationBox = { innerTextField ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        if (value.isEmpty() && !field.placeholder.isNullOrEmpty()) {
-                            AvalonText(
-                                text = field.placeholder.toString(),
-                                color = Color.White.copy(alpha = 0.5f),
-                                fontSize = 14.sp
-                            )
-                        }
-                        Box(modifier = Modifier.fillMaxWidth(), propagateMinConstraints = true) {
-                            innerTextField()
-                        }
-                    }
-                }
-            )
-
-            field.validateAction?.let { action ->
-                Spacer(modifier = Modifier.width(12.dp))
-                
-                val executingAction = org.ensodai.avalonmediacard.presentation.core.LocalExecutingAction.current
-                val isExecuting = executingAction != null && executingAction::class == action::class
-
-                AvalonButton(
-                    onClick = {
-                        var enrichedAction = action
-                        allFields.forEach { f ->
-                            val v = textStates[f.key] ?: f.value
-                            enrichedAction = enrichedAction.withParameter(f.key, v)
-                        }
-                        onAction(enrichedAction)
-                    },
-                    enabled = field.isEnabled && value.isNotEmpty() && !isExecuting,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    if (isExecuting) {
-                        AvalonCircularProgressIndicator(
-                            color = AvalonTheme.colors.onPrimary,
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        AvalonText(
-                            text = stringResource(Res.string.integrations_check),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
+    val textFields = component.fields.filterIsInstance<SettingField.TextField>()
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        component.fields.forEach { field ->
+            IntegrationFieldItem(field, textStates, toggleStates, textFields, onAction)
         }
-
-        if (field.validationStatus != ValidationStatus.None && !field.validationMessage.isNullOrEmpty()) {
-            val color = when (field.validationStatus) {
-                ValidationStatus.Success -> androidx.compose.ui.graphics.Color(0xFF4CAF50)
-                ValidationStatus.Error -> androidx.compose.ui.graphics.Color(0xFFFF5252)
-                ValidationStatus.None, ValidationStatus.Pending -> androidx.compose.ui.graphics.Color.Gray.copy(alpha = 0.5f)
+        component.saveAction?.let { action ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(modifier = Modifier.align(Alignment.End)) {
+                IntegrationSaveButton(component, action, textStates, toggleStates, onAction, onCollapse)
             }
-            AvalonText(
-                text = field.validationMessage.toString(),
-                color = color,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
         }
     }
 }
 
 @Composable
-private fun InfoFieldRow(
-    field: SettingField.Info,
+private fun IntegrationFieldItem(
+    field: SettingField,
+    textStates: SnapshotStateMap<String, String>,
+    toggleStates: SnapshotStateMap<String, Boolean>,
+    allTextFields: List<SettingField.TextField>,
     onAction: (Action) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        AvalonText(
-            text = field.label,
-            color = Color.White.copy(alpha = 0.7f),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
+    when (field) {
+        is SettingField.Toggle -> IntegrationToggleRow(
+            field = field,
+            value = toggleStates[field.key] ?: field.value,
+            onValueChange = { toggleStates[field.key] = it },
+            onAction = onAction
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        AvalonText(
-            text = field.description,
-            color = Color.White.copy(alpha = 0.6f),
-            fontSize = 13.sp,
-            lineHeight = 18.sp
+        is SettingField.TextField -> IntegrationTextFieldRow(
+            field = field,
+            value = textStates[field.key] ?: field.value,
+            onValueChange = { textStates[field.key] = it },
+            onAction = onAction,
+            allFields = allTextFields,
+            textStates = textStates
         )
-        field.action?.let { action ->
-            Spacer(modifier = Modifier.height(6.dp))
+        is SettingField.Info -> IntegrationInfoRow(field = field, onAction = onAction)
+    }
+}
+
+@Composable
+private fun IntegrationSaveButton(
+    component: SlotData.SettingsGroup,
+    action: Action,
+    textStates: Map<String, String>,
+    toggleStates: Map<String, Boolean>,
+    onAction: (Action) -> Unit,
+    onCollapse: () -> Unit
+) {
+    val executingAction = LocalExecutingAction.current
+    val isExecuting = executingAction != null && executingAction::class == action::class
+    AvalonButton(
+        onClick = {
+            onAction(enrichSaveAction(action, component.fields, textStates, toggleStates))
+            if (action !is ActionOpenUrl) onCollapse()
+        },
+        enabled = component.isSaveEnabled && !isExecuting,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = AvalonTheme.colors.primary,
+            contentColor = AvalonTheme.colors.onPrimary
+        ),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        if (isExecuting) {
+            AvalonCircularProgressIndicator(
+                color = AvalonTheme.colors.onPrimary,
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp
+            )
+        } else {
             AvalonText(
-                text = field.actionLabel ?: stringResource(Res.string.integrations_details),
-                color = AvalonTheme.colors.primary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onAction(action) }
+                text = component.saveActionLabel ?: stringResource(Res.string.common_save),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
+}
+
+private fun enrichSaveAction(
+    action: Action,
+    fields: List<SettingField>,
+    textStates: Map<String, String>,
+    toggleStates: Map<String, Boolean>
+): Action {
+    var enriched = action
+    fields.forEach { field ->
+        when (field) {
+            is SettingField.TextField ->
+                enriched = enriched.withParameter(field.key, textStates[field.key] ?: field.value)
+            is SettingField.Toggle ->
+                enriched = enriched.withParameter(field.key, (toggleStates[field.key] ?: field.value).toString())
+            is SettingField.Info -> Unit
+        }
+    }
+    return enriched
 }

@@ -12,8 +12,9 @@ fun initAndroidContext(context: android.content.Context) {
 }
 
 actual fun createDataStore(): DataStore<Preferences> {
-    val ctx = androidContext
-        ?: throw IllegalStateException("Android Context must be initialized via initAndroidContext before createDataStore is called")
+    val ctx = androidContext ?: error(
+        "Android Context must be initialized via initAndroidContext before createDataStore is called"
+    )
     return PreferenceDataStoreFactory.createWithPath(
         produceFile = { ctx.filesDir.resolve("avalon_settings.preferences_pb").absolutePath.toPath() }
     )

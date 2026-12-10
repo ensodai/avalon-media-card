@@ -7,7 +7,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.settings_language_as_in_app
+import avalonmediacard.client.generated.resources.settings_language_auto
+import avalonmediacard.client.generated.resources.settings_language_en
+import avalonmediacard.client.generated.resources.settings_language_original
+import avalonmediacard.client.generated.resources.settings_language_ru
+import avalonmediacard.client.generated.resources.settings_ui_mode_auto
+import avalonmediacard.client.generated.resources.settings_ui_mode_pc
+import avalonmediacard.client.generated.resources.settings_ui_mode_tv
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Languages
@@ -26,7 +34,14 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun getSettingsLanguageLabel(code: String, isMediaOption: Boolean = false): String {
     return when (code) {
-        "auto" -> if (isMediaOption) stringResource(Res.string.settings_language_as_in_app) else stringResource(Res.string.settings_language_auto)
+        "auto" -> {
+            val res = if (isMediaOption) {
+                Res.string.settings_language_as_in_app
+            } else {
+                Res.string.settings_language_auto
+            }
+            stringResource(res)
+        }
         "original" -> stringResource(Res.string.settings_language_original)
         "ru" -> stringResource(Res.string.settings_language_ru)
         "en" -> stringResource(Res.string.settings_language_en)
@@ -85,36 +100,19 @@ class SettingsUiModeDrawerScreen(
 
     @Composable
     override fun Content(navigator: TvDrawerNavigator) {
+        val options = listOf(
+            Triple(UiModeOverride.AUTO, Res.string.settings_ui_mode_auto, Lucide.Zap),
+            Triple(UiModeOverride.TV, Res.string.settings_ui_mode_tv, Lucide.Tv),
+            Triple(UiModeOverride.PC, Res.string.settings_ui_mode_pc, Lucide.Monitor)
+        )
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
+            items(options, key = { it.first.name }) { (mode, titleRes, itemIcon) ->
                 AvalonTvDrawerItem(
-                    title = stringResource(Res.string.settings_ui_mode_auto),
-                    icon = Lucide.Zap,
-                    isSelected = currentMode == UiModeOverride.AUTO,
+                    title = stringResource(titleRes),
+                    icon = itemIcon,
+                    isSelected = currentMode == mode,
                     onClick = {
-                        onSelected(UiModeOverride.AUTO)
-                        navigator.clear()
-                    }
-                )
-            }
-            item {
-                AvalonTvDrawerItem(
-                    title = stringResource(Res.string.settings_ui_mode_tv),
-                    icon = Lucide.Tv,
-                    isSelected = currentMode == UiModeOverride.TV,
-                    onClick = {
-                        onSelected(UiModeOverride.TV)
-                        navigator.clear()
-                    }
-                )
-            }
-            item {
-                AvalonTvDrawerItem(
-                    title = stringResource(Res.string.settings_ui_mode_pc),
-                    icon = Lucide.Monitor,
-                    isSelected = currentMode == UiModeOverride.PC,
-                    onClick = {
-                        onSelected(UiModeOverride.PC)
+                        onSelected(mode)
                         navigator.clear()
                     }
                 )

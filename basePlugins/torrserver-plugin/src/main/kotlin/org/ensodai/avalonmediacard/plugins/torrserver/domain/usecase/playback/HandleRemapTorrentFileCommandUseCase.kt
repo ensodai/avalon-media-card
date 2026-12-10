@@ -9,14 +9,11 @@ class HandleRemapTorrentFileCommandUseCase(
     private val remapUseCase: RemapTorrentUseCase,
     private val resolveRemappedStreamUseCase: ResolveRemappedStreamUseCase
 ) {
-    suspend fun execute(cmd: RemapTorrentFileCommand, userId: Uuid?): ActionResult {
-        if (userId == null) return ActionResult.NoOp
-        remapUseCase.execute(cmd, userId)
-
-        val action = resolveRemappedStreamUseCase.execute(cmd, userId)
-        if (action != ActionResult.NoOp) {
-            return action
+    suspend fun execute(cmd: RemapTorrentFileCommand, userId: Uuid?): ActionResult =
+        if (userId == null) {
+            ActionResult.NoOp
+        } else {
+            remapUseCase.execute(cmd, userId)
+            resolveRemappedStreamUseCase.execute(cmd, userId)
         }
-        return ActionResult.NoOp
-    }
 }

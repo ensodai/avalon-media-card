@@ -1,173 +1,146 @@
 package org.ensodai.avalonmediacard.plugin
 
+import java.util.Base64
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingSource
 import org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingsManager
 import org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting
 import org.ensodai.avalonmediacard.contract.plugins.ResolvedSearchEngineSetting
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
+import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 
+private const val DEFAULT_PROWLARR_URL = "http://localhost:9696"
+private const val DEFAULT_JACKETT_URL = "http://localhost:9117"
+private const val TORRSERVER_PLUGIN_ID = "torrserver-plugin"
 
 class IntegrationSettingsManagerImpl(
     private val pluginId: String,
     private val systemSettingsRepository: SystemSettingsRepository,
     private val userIntegrationSettingsRepository: UserIntegrationSettingsRepository,
-    private val userExternalAuthRepository: org.ensodai.avalonmediacard.repository.UserExternalAuthRepository,
-    private val userSettingsRepository: org.ensodai.avalonmediacard.repository.UserSettingsRepository
+    private val userExternalAuthRepository: UserExternalAuthRepository,
+    private val userSettingsRepository: UserSettingsRepository
 ) : IntegrationSettingsManager {
 
     override suspend fun getTmdbToken(userId: Uuid?): ResolvedIntegrationSetting? {
-        if (userId != null) {
-            val userAppToken = userSettingsRepository.getUserSettings(userId).tmdbReadToken
-            if (!userAppToken.isNullOrBlank()) {
-                return ResolvedIntegrationSetting(userAppToken, IntegrationSettingSource.PERSONAL)
-            }
-            val userToken = userIntegrationSettingsRepository.getSetting(userId, pluginId, "tmdb_read_token")
+        val personal = if (userId != null) {
+            userSettingsRepository.getUserSettings(userId).tmdbReadToken?.takeIf { it.isNotBlank() }
+                ?: userIntegrationSettingsRepository.getSetting(userId, pluginId, "tmdb_read_token")
                 ?: userIntegrationSettingsRepository.getSetting(userId, "core", "tmdb_read_token")
-            if (!userToken.isNullOrBlank()) {
-                return ResolvedIntegrationSetting(userToken, IntegrationSettingSource.PERSONAL)
-            }
+        } else {
+            null
         }
-        
-        val allowSharedTmdb = systemSettingsRepository.getSetting("tmdb_share_with_users")?.toBooleanStrictOrNull() ?: false
-        if (allowSharedTmdb) {
-            val globalToken = systemSettingsRepository.getSetting("tmdb_read_token")
-            if (!globalToken.isNullOrBlank()) {
-                return ResolvedIntegrationSetting(globalToken, IntegrationSettingSource.SHARED)
-            }
+        val allowShared = isGlobalFlagEnabled(systemSettingsRepository, "tmdb_share_with_users")
+        val shared = if (personal.isNullOrBlank() && allowShared) {
+            systemSettingsRepository.getSetting("tmdb_read_token")
+        } else {
+            null
         }
-
-        return null
+        return when {
+            !personal.isNullOrBlank() -> ResolvedIntegrationSetting(personal, IntegrationSettingSource.PERSONAL)
+            !shared.isNullOrBlank() -> ResolvedIntegrationSetting(shared, IntegrationSettingSource.SHARED)
+            else -> null
+        }
     }
 
     override suspend fun getTorrServerHost(userId: Uuid?): ResolvedIntegrationSetting? {
-        if (userId != null) {
-            val userUse = userIntegrationSettingsRepository.getSetting(userId, pluginId, "use_torrserver")?.toBooleanStrictOrNull()
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver")?.toBooleanStrictOrNull()
-                ?: false
-            if (userUse) {
-                val userHost = userIntegrationSettingsRepository.getSetting(userId, pluginId, "torrserver_host")
-                    ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_host")
-                if (!userHost.isNullOrBlank()) {
-                    return ResolvedIntegrationSetting(userHost, IntegrationSettingSource.PERSONAL)
-                }
-            }
+        val personal = if (userId != null && readTorrBool(userId, "use_torrserver")) {
+            readUserTorrSetting(userId, "torrserver_host")
+        } else {
+            null
         }
-
-        val allowSharedTorr = systemSettingsRepository.getSetting("torrserver_share_with_users")?.toBooleanStrictOrNull() ?: false
-        if (allowSharedTorr) {
-            val globalHost = systemSettingsRepository.getSetting("torrserver_host")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_host")
-            if (!globalHost.isNullOrBlank()) {
-                return ResolvedIntegrationSetting(globalHost, IntegrationSettingSource.SHARED)
-            }
+        val allowShared = isGlobalFlagEnabled(systemSettingsRepository, "torrserver_share_with_users")
+        val shared = if (personal.isNullOrBlank() && allowShared) {
+            readGlobalTorrSetting(systemSettingsRepository, "torrserver_host")
+        } else {
+            null
         }
-
-        return null
+        return when {
+            !personal.isNullOrBlank() -> ResolvedIntegrationSetting(personal, IntegrationSettingSource.PERSONAL)
+            !shared.isNullOrBlank() -> ResolvedIntegrationSetting(shared, IntegrationSettingSource.SHARED)
+            else -> null
+        }
     }
 
     override suspend fun getTorrServerAuth(userId: Uuid?): String? {
-        // Find out if we are using personal or shared host
         val resolvedHost = getTorrServerHost(userId) ?: return null
-        
-        val (login, pass) = if (resolvedHost.source == IntegrationSettingSource.PERSONAL) {
-            val l = userIntegrationSettingsRepository.getSetting(userId!!, pluginId, "torrserver_login")
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_login")
-            val p = userIntegrationSettingsRepository.getSetting(userId, pluginId, "torrserver_password")
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_password")
-            l to p
+        val (login, pass) = if (resolvedHost.source == IntegrationSettingSource.PERSONAL && userId != null) {
+            readUserTorrSetting(userId, "torrserver_login") to
+                readUserTorrSetting(userId, "torrserver_password")
         } else {
-            val l = systemSettingsRepository.getSetting("torrserver_login")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_login")
-            val p = systemSettingsRepository.getSetting("torrserver_password")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_password")
-            l to p
+            readGlobalTorrSetting(systemSettingsRepository, "torrserver_login") to
+                readGlobalTorrSetting(systemSettingsRepository, "torrserver_password")
         }
-
-        if (!login.isNullOrBlank() && !pass.isNullOrBlank()) {
-            return "Basic " + java.util.Base64.getEncoder().encodeToString("$login:$pass".toByteArray())
+        return if (!login.isNullOrBlank() && !pass.isNullOrBlank()) {
+            "Basic " + Base64.getEncoder().encodeToString("$login:$pass".toByteArray())
+        } else {
+            null
         }
-        return null
     }
 
     override suspend fun getTorrServerUseGst(userId: Uuid?): Boolean {
         val resolvedHost = getTorrServerHost(userId) ?: return false
-        return if (resolvedHost.source == IntegrationSettingSource.PERSONAL) {
-            userIntegrationSettingsRepository.getSetting(userId!!, pluginId, "use_torrserver_gst")?.toBooleanStrictOrNull()
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver_gst")?.toBooleanStrictOrNull()
-                ?: false
+        return if (resolvedHost.source == IntegrationSettingSource.PERSONAL && userId != null) {
+            readTorrBool(userId, "use_torrserver_gst")
         } else {
             systemSettingsRepository.getSetting("torrserver_use_gst")?.toBooleanStrictOrNull()
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:use_torrserver_gst")?.toBooleanStrictOrNull()
+                ?: systemSettingsRepository.getSetting("plugin:$TORRSERVER_PLUGIN_ID:use_torrserver_gst")
+                    ?.toBooleanStrictOrNull()
                 ?: false
         }
     }
 
-    override suspend fun getProwlarrSettings(userId: Uuid?): ResolvedSearchEngineSetting? {
-        if (userId != null) {
-            val userUse = userIntegrationSettingsRepository.getSetting(userId, pluginId, "use_prowlarr")?.toBooleanStrictOrNull()
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_prowlarr")?.toBooleanStrictOrNull()
-                ?: false
-            if (userUse) {
-                val userUrl = userIntegrationSettingsRepository.getSetting(userId, pluginId, "prowlarr_url")
-                    ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "prowlarr_url")
-                    ?: "http://localhost:9696"
-                val userKey = userIntegrationSettingsRepository.getSetting(userId, pluginId, "prowlarr_api_key")
-                    ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "prowlarr_api_key")
-                    ?: ""
-                return ResolvedSearchEngineSetting(userUrl, userKey, IntegrationSettingSource.PERSONAL)
-            }
-        }
+    override suspend fun getProwlarrSettings(userId: Uuid?): ResolvedSearchEngineSetting? =
+        resolveSearchEngineSettings(userId, engineKey = "prowlarr", defaultUrl = DEFAULT_PROWLARR_URL)
 
-        val allowShared = systemSettingsRepository.getSetting("prowlarr_share_with_users")?.toBooleanStrictOrNull() ?: false
-        if (allowShared) {
-            val globalUrl = systemSettingsRepository.getSetting("prowlarr_url")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:prowlarr_url")
-            val globalKey = systemSettingsRepository.getSetting("prowlarr_api_key")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:prowlarr_api_key")
-                ?: ""
-            if (!globalUrl.isNullOrBlank()) {
-                return ResolvedSearchEngineSetting(globalUrl, globalKey, IntegrationSettingSource.SHARED)
-            }
-        }
+    override suspend fun getJackettSettings(userId: Uuid?): ResolvedSearchEngineSetting? =
+        resolveSearchEngineSettings(userId, engineKey = "jackett", defaultUrl = DEFAULT_JACKETT_URL)
 
-        return null
+    override suspend fun hasTraktAuth(userId: Uuid?): Boolean =
+        userId != null && userExternalAuthRepository.getToken(userId, IntegrationService.TRAKT) != null
+
+    private suspend fun resolveSearchEngineSettings(
+        userId: Uuid?,
+        engineKey: String,
+        defaultUrl: String
+    ): ResolvedSearchEngineSetting? {
+        val personal = if (userId != null && readTorrBool(userId, "use_$engineKey")) {
+            val userUrl = readUserTorrSetting(userId, "${engineKey}_url") ?: defaultUrl
+            val userApiKey = readUserTorrSetting(userId, "${engineKey}_api_key").orEmpty()
+            ResolvedSearchEngineSetting(userUrl, userApiKey, IntegrationSettingSource.PERSONAL)
+        } else {
+            null
+        }
+        val allowShared = isGlobalFlagEnabled(systemSettingsRepository, "${engineKey}_share_with_users")
+        val shared = if (personal == null && allowShared) {
+            val globalUrl = readGlobalTorrSetting(systemSettingsRepository, "${engineKey}_url")
+            val globalApiKey = readGlobalTorrSetting(systemSettingsRepository, "${engineKey}_api_key").orEmpty()
+            globalUrl?.takeIf { it.isNotBlank() }?.let {
+                ResolvedSearchEngineSetting(it, globalApiKey, IntegrationSettingSource.SHARED)
+            }
+        } else {
+            null
+        }
+        return personal ?: shared
     }
 
-    override suspend fun getJackettSettings(userId: Uuid?): ResolvedSearchEngineSetting? {
-        if (userId != null) {
-            val userUse = userIntegrationSettingsRepository.getSetting(userId, pluginId, "use_jackett")?.toBooleanStrictOrNull()
-                ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_jackett")?.toBooleanStrictOrNull()
-                ?: false
-            if (userUse) {
-                val userUrl = userIntegrationSettingsRepository.getSetting(userId, pluginId, "jackett_url")
-                    ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "jackett_url")
-                    ?: "http://localhost:9117"
-                val userKey = userIntegrationSettingsRepository.getSetting(userId, pluginId, "jackett_api_key")
-                    ?: userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "jackett_api_key")
-                    ?: ""
-                return ResolvedSearchEngineSetting(userUrl, userKey, IntegrationSettingSource.PERSONAL)
-            }
-        }
+    private suspend fun readUserTorrSetting(userId: Uuid, key: String): String? =
+        userIntegrationSettingsRepository.getSetting(userId, pluginId, key)
+            ?: userIntegrationSettingsRepository.getSetting(userId, TORRSERVER_PLUGIN_ID, key)
 
-        val allowShared = systemSettingsRepository.getSetting("jackett_share_with_users")?.toBooleanStrictOrNull() ?: false
-        if (allowShared) {
-            val globalUrl = systemSettingsRepository.getSetting("jackett_url")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:jackett_url")
-            val globalKey = systemSettingsRepository.getSetting("jackett_api_key")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:jackett_api_key")
-                ?: ""
-            if (!globalUrl.isNullOrBlank()) {
-                return ResolvedSearchEngineSetting(globalUrl, globalKey, IntegrationSettingSource.SHARED)
-            }
-        }
-
-        return null
-    }
-
-    override suspend fun hasTraktAuth(userId: Uuid?): Boolean {
-        if (userId == null) return false
-        return userExternalAuthRepository.getToken(userId, org.ensodai.avalonmediacard.contract.model.IntegrationService.TRAKT) != null
-    }
+    private suspend fun readTorrBool(userId: Uuid, key: String): Boolean =
+        userIntegrationSettingsRepository.getSetting(userId, pluginId, key)?.toBooleanStrictOrNull()
+            ?: userIntegrationSettingsRepository
+                .getSetting(userId, TORRSERVER_PLUGIN_ID, key)
+                ?.toBooleanStrictOrNull()
+            ?: false
 }
+
+private suspend fun isGlobalFlagEnabled(repository: SystemSettingsRepository, key: String): Boolean =
+    repository.getSetting(key)?.toBooleanStrictOrNull() ?: false
+
+private suspend fun readGlobalTorrSetting(repository: SystemSettingsRepository, key: String): String? =
+    repository.getSetting(key)
+        ?: repository.getSetting("plugin:$TORRSERVER_PLUGIN_ID:$key")

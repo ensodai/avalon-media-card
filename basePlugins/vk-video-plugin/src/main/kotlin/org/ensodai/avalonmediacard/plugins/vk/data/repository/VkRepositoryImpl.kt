@@ -4,7 +4,9 @@ import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
 import org.ensodai.avalonmediacard.plugins.vk.data.network.VkApiClient
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkAlbumDto
+import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkSubtitleDto
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkVideoDto
+import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkVideoFilesDto
 import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkAlbumItem
 import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoItem
 import org.ensodai.avalonmediacard.plugins.vk.domain.repository.VkRepository
@@ -13,88 +15,78 @@ class VkRepositoryImpl(
     private val apiClient: VkApiClient
 ) : VkRepository {
 
-    override suspend fun search(query: String): List<VkVideoItem> {
-        val dtos = apiClient.searchVideos(query)
-        return dtos.mapNotNull { it.toDomain() }
-    }
+    override suspend fun search(query: String): List<VkVideoItem> =
+        apiClient.searchVideos(query).mapNotNull { it.toDomain() }
 
-    override suspend fun searchAlbums(query: String): List<VkAlbumItem> {
-        val dtos = apiClient.searchAlbums(query)
-        return dtos.map { it.toDomain() }
-    }
+    override suspend fun searchAlbums(query: String): List<VkAlbumItem> =
+        apiClient.searchAlbums(query).map { it.toDomain() }
 
-    override suspend fun getAlbumVideos(ownerId: Long, albumId: Long): List<VkVideoItem> {
-        val dtos = apiClient.getAlbumVideos(ownerId, albumId)
-        return dtos.mapNotNull { it.toDomain() }
-    }
+    override suspend fun getAlbumVideos(ownerId: Long, albumId: Long): List<VkVideoItem> =
+        apiClient.getAlbumVideos(ownerId, albumId).mapNotNull { it.toDomain() }
 
-    override suspend fun getVideo(ownerId: Long, videoId: Long): VkVideoItem? {
-        val dto = apiClient.getVideo(ownerId, videoId)
-        return dto?.toDomain()
-    }
+    override suspend fun getVideo(ownerId: Long, videoId: Long): VkVideoItem? =
+        apiClient.getVideo(ownerId, videoId)?.toDomain()
 
     private fun VkAlbumDto.toDomain(): VkAlbumItem {
-        val preview = this.image?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }?.url
+        val preview = image?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }?.url
         return VkAlbumItem(
-            id = this.id,
-            ownerId = this.ownerId,
-            title = this.title.trim(),
-            count = this.count,
+            id = id,
+            ownerId = ownerId,
+            title = title.trim(),
+            count = count,
             previewUrl = preview
         )
     }
 
     private fun VkVideoDto.toDomain(): VkVideoItem? {
-        val files = this.files ?: return null
-
-        val qualities = mutableListOf<VideoQuality>()
-        fun addQuality(url: String?, label: String) {
-            if (!url.isNullOrBlank()) {
-                qualities.add(VideoQuality(label = label, url = url))
-            }
-        }
-
-        addQuality(files.mp4_2160, "2160p (4K)")
-        addQuality(files.mp4_1440, "1440p (2K)")
-        addQuality(files.mp4_1080, "1080p")
-        addQuality(files.mp4_720, "720p")
-        addQuality(files.mp4_480, "480p")
-        addQuality(files.mp4_360, "360p")
-        addQuality(files.mp4_240, "240p")
-        addQuality(files.mp4_144, "144p")
-
+        val videoFiles = files ?: return null
+        val qualities = videoFiles.extractQualities()
         val bestQuality = qualities.firstOrNull()?.label ?: "1080p"
-        val directUrl = qualities.firstOrNull()?.url ?: files.hls ?: ""
-
-        if (directUrl.isBlank() && qualities.isEmpty()) {
-            return null
-        }
-
-        val subtitleTracks = this.subtitles?.mapNotNull { sub ->
-            val url = sub.url
-            if (url.isNullOrBlank()) return@mapNotNull null
-            val name = sub.manifestName ?: sub.title ?: sub.lang ?: "Субтитры"
-            SubtitleTrack(
-                id = sub.lang ?: name,
-                name = name,
-                language = sub.lang,
-                isExternal = true,
-                url = url
+        val directUrl = qualities.firstOrNull()?.url ?: videoFiles.hls ?: ""
+        return if (directUrl.isBlank() && qualities.isEmpty()) {
+            null
+        } else {
+            VkVideoItem(
+                id = id,
+                ownerId = ownerId,
+                title = title.trim(),
+                description = description,
+                durationSeconds = duration.toDouble(),
+                qualities = qualities,
+                bestQuality = bestQuality,
+                directUrl = directUrl,
+                hlsUrl = videoFiles.hls,
+                subtitles = subtitles?.mapNotNull { it.toDomainTrack() } ?: emptyList(),
+                ownerName = ownerName
             )
-        } ?: emptyList()
-
-        return VkVideoItem(
-            id = this.id,
-            ownerId = this.ownerId,
-            title = this.title.trim(),
-            description = this.description,
-            durationSeconds = this.duration.toDouble(),
-            qualities = qualities,
-            bestQuality = bestQuality,
-            directUrl = directUrl,
-            hlsUrl = files.hls,
-            subtitles = subtitleTracks,
-            ownerName = this.ownerName
-        )
+        }
     }
+}
+
+private fun VkVideoFilesDto.extractQualities(): List<VideoQuality> = buildList {
+    val entries = listOf(
+        mp42160 to "2160p (4K)",
+        mp41440 to "1440p (2K)",
+        mp41080 to "1080p",
+        mp4720 to "720p",
+        mp4480 to "480p",
+        mp4360 to "360p",
+        mp4240 to "240p",
+        mp4144 to "144p"
+    )
+    entries.forEach { (url, label) ->
+        if (!url.isNullOrBlank()) add(VideoQuality(label = label, url = url))
+    }
+}
+
+private fun VkSubtitleDto.toDomainTrack(): SubtitleTrack? {
+    val trackUrl = url?.takeIf { it.isNotBlank() } ?: return null
+    val resolvedName = manifestName ?: title ?: lang ?: "Субтитры"
+    return SubtitleTrack(
+        id = lang ?: resolvedName,
+        name = resolvedName,
+        language = lang,
+        isExternal = true,
+        url = trackUrl
+    )
 }

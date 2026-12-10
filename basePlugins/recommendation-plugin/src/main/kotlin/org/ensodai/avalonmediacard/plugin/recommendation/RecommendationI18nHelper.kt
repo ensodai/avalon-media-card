@@ -16,7 +16,7 @@ object RecommendationI18nHelper {
                 if (text != null) {
                     translations[lang] = json.decodeFromString<Map<String, String>>(text)
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Ignore missing locale resources
             }
         }

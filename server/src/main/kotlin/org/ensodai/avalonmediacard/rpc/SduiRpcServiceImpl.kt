@@ -1,10 +1,19 @@
 package org.ensodai.avalonmediacard.rpc
 
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
-import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.SidebarItemType
 import org.ensodai.avalonmediacard.contract.model.WidgetSettingsData
@@ -14,14 +23,21 @@ import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.database.WidgetSettings
 import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
+import org.ensodai.avalonmediacard.feature.watchparty.application.streamUserRooms
 import org.ensodai.avalonmediacard.plugin.PluginManager
+import org.ensodai.avalonmediacard.plugin.buildGlobalManifest
+import org.ensodai.avalonmediacard.plugin.getScreenSlots
+import org.ensodai.avalonmediacard.plugin.getSidebarFlows
 import org.ensodai.avalonmediacard.repository.UserClickstreamRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.repository.WidgetSettingsRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
+import org.slf4j.LoggerFactory
 
+private const val WATCH_ROOMS_SIDEBAR_ORDER = 100
+private const val STATS_SIDEBAR_ORDER = 110
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Factory
@@ -29,15 +45,12 @@ class SduiRpcServiceImpl(
     @InjectedParam private val session: RpcSessionContext,
     private val pluginManager: PluginManager,
     private val widgetSettingsRepository: WidgetSettingsRepository,
-    private val userClickstreamRepository: UserClickstreamRepository,
+    @Suppress("UNUSED_PARAMETER") userClickstreamRepository: UserClickstreamRepository,
     private val userSettingsRepository: UserSettingsRepository,
     private val watchRoomSessionManager: WatchRoomSessionManager
 ) : SduiRpcService {
 
-    private fun currentUserId(): Uuid? {
-        val state = session.state.value
-        return (state as? AuthState.Authorized)?.userId?.value
-    }
+    private val logger = LoggerFactory.getLogger(SduiRpcServiceImpl::class.java)
 
     private suspend fun getUserLocale(userId: Uuid?): String {
         if (userId == null) return "ru"
@@ -48,69 +61,67 @@ class SduiRpcServiceImpl(
         val userId = session.awaitUserId()
         val userLocale = getUserLocale(userId)
         withContext(session.pluginCoroutineContext(userLocale, userId)) {
-            val watchRoomsFlow: Flow<List<SidebarItem>> = if (userId != null) {
-                watchRoomSessionManager.streamUserRooms(userId).map { rooms ->
-                    listOf(
-                        SidebarItem(
-                            itemId = "watch_rooms",
-                            title = null,
-                            iconName = "users",
-                            screen = Screen.WatchRooms,
-                            group = 0,
-                            order = 100,
-                            itemsCount = rooms.size
-                        )
-                    )
-                }
-            } else flowOf(emptyList())
-
-            val statsFlow: Flow<List<SidebarItem>> = if (userId != null) {
-                flowOf(
-                    listOf(
-                        SidebarItem(
-                            itemId = "stats",
-                            title = null,
-                            iconName = "chart",
-                            screen = Screen.Stats,
-                            group = 0,
-                            order = 110
-                        )
-                    )
-                )
-            } else flowOf(emptyList())
+            val watchRoomsFlow = buildWatchRoomsSidebarFlow(userId)
+            val statsFlow = buildStatsSidebarFlow()
 
             pluginManager.pluginUpdates.flatMapLatest {
                 val flows = pluginManager.getSidebarFlows(userId) + watchRoomsFlow + statsFlow
                 if (flows.isEmpty()) {
                     flowOf(emptyList())
                 } else {
-                    combine(flows) { itemLists ->
-                        val allItems = itemLists.flatMap { it.toList() }
-                            .sortedWith(compareBy<SidebarItem> { it.group }.thenBy { it.order })
-
-                        val result = mutableListOf<SidebarItem>()
-                        var currentGroup: Int? = null
-
-                        for (item in allItems) {
-                            if (currentGroup != null && currentGroup != item.group) {
-                                // Add divider
-                                result.add(
-                                    SidebarItem(
-                                        itemId = "divider_${currentGroup}_to_${item.group}",
-                                        type = SidebarItemType.DIVIDER
-                                    )
-                                )
-                            }
-                            result.add(item)
-                            currentGroup = item.group
-                        }
-                        result
-                    }
+                    combine(flows) { itemLists -> mergeSidebarGroups(itemLists) }
                 }
-            }.collect { items ->
-                send(items)
-            }
+            }.collect { items -> send(items) }
         }
+    }
+
+    private fun buildWatchRoomsSidebarFlow(userId: Uuid): Flow<List<SidebarItem>> =
+        watchRoomSessionManager.streamUserRooms(userId).map { rooms ->
+            listOf(
+                SidebarItem(
+                    itemId = "watch_rooms",
+                    title = null,
+                    iconName = "users",
+                    screen = Screen.WatchRooms,
+                    group = 0,
+                    order = WATCH_ROOMS_SIDEBAR_ORDER,
+                    itemsCount = rooms.size
+                )
+            )
+        }
+
+    private fun buildStatsSidebarFlow(): Flow<List<SidebarItem>> = flowOf(
+        listOf(
+            SidebarItem(
+                itemId = "stats",
+                title = null,
+                iconName = "chart",
+                screen = Screen.Stats,
+                group = 0,
+                order = STATS_SIDEBAR_ORDER
+            )
+        )
+    )
+
+    private fun mergeSidebarGroups(itemLists: Array<List<SidebarItem>>): List<SidebarItem> {
+        val allItems = itemLists.flatMap { it }
+            .sortedWith(compareBy<SidebarItem> { it.group }.thenBy { it.order })
+        val result = mutableListOf<SidebarItem>()
+        var currentGroup: Int? = null
+
+        for (item in allItems) {
+            if (currentGroup != null && currentGroup != item.group) {
+                result.add(
+                    SidebarItem(
+                        itemId = "divider_${currentGroup}_to_${item.group}",
+                        type = SidebarItemType.DIVIDER
+                    )
+                )
+            }
+            result.add(item)
+            currentGroup = item.group
+        }
+        return result
     }
 
     override suspend fun getGlobalManifest(): GlobalManifest {
@@ -126,7 +137,12 @@ class SduiRpcServiceImpl(
         val userLocale = getUserLocale(userId)
         withContext(session.pluginCoroutineContext(userLocale, userId)) {
             val allScreenSlots = pluginManager.getScreenSlots(screen, userId)
-            println("SduiRpcService streamScreen: screen=$screen (class=${screen::class}), allScreenSlots=${allScreenSlots.size}")
+            logger.debug(
+                "SduiRpcService streamScreen: screen={}, class={}, allScreenSlots={}",
+                screen,
+                screen::class,
+                allScreenSlots.size
+            )
 
             val mergedLayout = allScreenSlots.flatMap { it.layout }
             if (mergedLayout.isNotEmpty()) {
@@ -148,21 +164,18 @@ class SduiRpcServiceImpl(
                 emptyFlow()
             }
 
-            val allFlows = allScreenSlots.map { it.flow.catch { e ->
-                System.err.println("Screen slot flow failed: ${e.message}")
-                e.printStackTrace()
-            } } + listOf(dynamicUpdatesFlow)
+            val allFlows = allScreenSlots.map { slot ->
+                slot.flow.catch { e -> logger.error("Screen slot flow failed: {}", e.message, e) }
+            } + listOf(dynamicUpdatesFlow)
 
             if (allFlows.isNotEmpty()) {
-                kotlinx.coroutines.flow.merge(*allFlows.toTypedArray()).collect { event ->
-                    send(event)
-                }
+                merge(*allFlows.toTypedArray()).collect { event -> send(event) }
             }
         }
     }
 
-    override suspend fun getWidgetSettings(): List<WidgetSettingsData> {
-        return widgetSettingsRepository.getAllSettings().map {
+    override suspend fun getWidgetSettings(): List<WidgetSettingsData> =
+        widgetSettingsRepository.getAllSettings().map {
             WidgetSettingsData(
                 widgetId = it.pluginId,
                 isVisible = it.isVisible,
@@ -170,7 +183,6 @@ class SduiRpcServiceImpl(
                 widthSpan = it.widthSpan
             )
         }
-    }
 
     override suspend fun saveWidgetLayout(settings: List<WidgetSettingsData>): Boolean {
         return try {
@@ -185,8 +197,10 @@ class SduiRpcServiceImpl(
             }
             widgetSettingsRepository.saveAllSettings(dbSettings)
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error("Failed to save widget layout: {}", e.message, e)
             false
         }
     }

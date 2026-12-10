@@ -5,10 +5,11 @@ import androidx.compose.ui.Modifier
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
+import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-import org.ensodai.avalonmediacard.contract.model.MediaStatus
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 
 @Composable
 fun StatusAndRatingSlot(
@@ -18,7 +19,7 @@ fun StatusAndRatingSlot(
 ) {
     if (state == null) return
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,

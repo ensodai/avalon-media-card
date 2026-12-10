@@ -1,11 +1,15 @@
 package org.ensodai.avalonmediacard.plugins.lampac.data.network
 
-import io.ktor.client.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import kotlinx.coroutines.CancellationException
+import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
 import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.parsers.HlsPlaylistParser
 import org.ensodai.avalonmediacard.contract.parsers.HlsResolved
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
@@ -32,45 +36,23 @@ class LampacApiClient(
     private val json = ExternalApiJson
 
     private fun HttpRequestBuilder.applyAccsdb(urlHint: String = "") {
-        fun missing(name: String): Boolean =
-            !urlHint.contains("$name=")
-
-        if (!accsdb.uid.isNullOrBlank() && missing("uid")) {
-            parameter("uid", accsdb.uid)
-        }
-        if (!accsdb.token.isNullOrBlank() && missing("token")) {
-            parameter("token", accsdb.token)
-        }
+        fun missing(name: String): Boolean = !urlHint.contains("$name=")
+        if (!accsdb.uid.isNullOrBlank() && missing("uid")) parameter("uid", accsdb.uid)
+        if (!accsdb.token.isNullOrBlank() && missing("token")) parameter("token", accsdb.token)
         if (!accsdb.accountEmail.isNullOrBlank() && missing("account_email")) {
             parameter("account_email", accsdb.accountEmail)
         }
     }
 
-    /**
-     * Resolves master HLS playlist quality variants.
-     */
-    suspend fun resolveHls(rawHlsUrl: String): HlsResolved {
-        return HlsPlaylistParser.resolveHlsPlaylist(httpClient, rawHlsUrl)
-    }
+    suspend fun resolveHls(rawHlsUrl: String): HlsResolved =
+        HlsPlaylistParser.resolveHlsPlaylist(httpClient, rawHlsUrl)
 
-    /**
-     * Checks if the Lampac Gateway is online and responding.
-     */
-    suspend fun ping(): Boolean {
-        return try {
-            val response = httpClient.get("$baseUrl/reqinfo") {
-                applyAccsdb()
-            }
-            response.status.isSuccess()
-        } catch (e: Exception) {
-            logger.warn("Lampac: Gateway ping failed at $baseUrl: ${e.message}")
-            false
-        }
-    }
+    suspend fun ping(): Boolean = suspendRunCatching {
+        httpClient.get("$baseUrl/reqinfo") { applyAccsdb() }.status.isSuccess()
+    }.onFailure { error ->
+        logger.warn("Lampac: Gateway ping failed at $baseUrl: ${error.message}")
+    }.getOrDefault(false)
 
-    /**
-     * Discovers all available balancers for a given media title.
-     */
     suspend fun getAvailableBalancers(
         title: String,
         originalTitle: String? = null,
@@ -82,50 +64,31 @@ class LampacApiClient(
         isAnime: Boolean = false,
         originalLanguage: String? = null
     ): List<LampacBalancerDto> {
-        logger.info("Lampac >> [GET /lite/events] Query: title='$title', originalTitle='$originalTitle', year=$year, tmdbId=$tmdbId, imdbId=$imdbId, kinopoiskId=$kinopoiskId, isSerial=$isSerial, isAnime=$isAnime, originalLang=$originalLanguage")
-        return try {
+        logger.info("Lampac >> [GET /lite/events] Query: title='$title', year=$year, tmdbId=$tmdbId")
+        return suspendRunCatching {
             val response = httpClient.get("$baseUrl/lite/events") {
-                parameter("title", title)
-                if (!originalTitle.isNullOrBlank()) parameter("original_title", originalTitle)
-                year?.let { parameter("year", it) }
-                tmdbId?.let {
-                    parameter("tmdb_id", it)
-                    parameter("id", it)
-                    parameter("source", "tmdb")
-                }
-                if (!imdbId.isNullOrBlank()) parameter("imdb_id", imdbId)
-                kinopoiskId?.let { parameter("kinopoisk_id", it) }
-                parameter("serial", if (isSerial) 1 else 0)
+                appendMediaParams(title, originalTitle, year, tmdbId, imdbId, kinopoiskId, isSerial)
+                if (tmdbId != null) parameter("id", tmdbId)
                 if (isAnime) parameter("anime", 1)
                 if (!originalLanguage.isNullOrBlank()) parameter("original_language", originalLanguage)
+                parameter("source", "tmdb")
                 parameter("rchtype", "cors")
                 applyAccsdb()
                 header(HttpHeaders.Accept, "application/json")
             }
-
             val body = response.bodyAsText().trim()
-            logger.info("Lampac << [GET /lite/events] Status: ${response.status.value}, Raw Response: $body")
-
-            if (response.status.isSuccess()) {
-                if (body.startsWith("[")) {
-                    json.decodeFromString<List<LampacBalancerDto>>(body)
-                } else {
-                    emptyList()
-                }
+            logger.info("Lampac << [GET /lite/events] Status: ${response.status.value}")
+            if (response.status.isSuccess() && body.startsWith("[")) {
+                json.decodeFromString<List<LampacBalancerDto>>(body)
             } else {
-                logger.warn("Lampac: /lite/events failed with status ${response.status}")
+                if (!response.status.isSuccess()) logger.warn("Lampac: /lite/events failed: ${response.status}")
                 emptyList()
             }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            logger.warn("Lampac: /lite/events unavailable at $baseUrl: ${e.message}")
-            emptyList()
-        }
+        }.onFailure { error ->
+            logger.warn("Lampac: /lite/events unavailable at $baseUrl: ${error.message}")
+        }.getOrDefault(emptyList())
     }
 
-    /**
-     * Queries a specific balancer with `rjson=true`.
-     */
     suspend fun fetchFromBalancer(
         balancer: String,
         title: String? = null,
@@ -141,54 +104,26 @@ class LampacApiClient(
         isSerial: Boolean = false
     ): List<LampacResponseDto> {
         val cleanBalancer = balancer.removePrefix("lite/").removePrefix("/")
-        logger.info("Lampac >> [GET /lite/$cleanBalancer] Query: title='$title', originalTitle='$originalTitle', id='$externalId', year=$year, tmdbId=$tmdbId, imdbId=$imdbId, kinopoiskId=$kinopoiskId, s=$season, e=$episode, t=$translationId, isSerial=$isSerial, rjson=true")
-        return try {
+        logger.info("Lampac >> [GET /lite/$cleanBalancer] Query: title='$title', s=$season, e=$episode")
+        return suspendRunCatching {
             val response = httpClient.get("$baseUrl/lite/$cleanBalancer") {
-                title?.let { parameter("title", it) }
-                if (!originalTitle.isNullOrBlank()) parameter("original_title", originalTitle)
-                val resolvedId = externalId ?: tmdbId?.toString()
-                resolvedId?.let { parameter("id", it) }
-                year?.let { parameter("year", it) }
-                tmdbId?.let { parameter("tmdb_id", it) }
-                if (!imdbId.isNullOrBlank()) parameter("imdb_id", imdbId)
-                kinopoiskId?.let { parameter("kinopoisk_id", it) }
+                appendMediaParams(title, originalTitle, year, tmdbId, imdbId, kinopoiskId, isSerial)
+                (externalId ?: tmdbId?.toString())?.let { parameter("id", it) }
                 season?.let { parameter("s", it) }
                 episode?.let { parameter("e", it) }
                 translationId?.let { parameter("t", it) }
-                parameter("serial", if (isSerial) 1 else 0)
                 parameter("source", "tmdb")
                 parameter("rchtype", "cors")
                 parameter("rjson", "true")
                 applyAccsdb()
                 header(HttpHeaders.Accept, "application/json")
             }
-
-            val body = response.bodyAsText().trim()
-            logger.info("Lampac << [GET /lite/$cleanBalancer] Status: ${response.status.value}, Raw Response: $body")
-
-            if (response.status.isSuccess()) {
-                if (body.startsWith("[")) {
-                    json.decodeFromString<List<LampacResponseDto>>(body)
-                } else if (body.startsWith("{")) {
-                    listOf(json.decodeFromString<LampacResponseDto>(body))
-                } else {
-                    emptyList()
-                }
-            } else {
-                logger.warn("Lampac: Balancer $balancer failed with status ${response.status}")
-                emptyList()
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            logger.warn("Lampac: Balancer $balancer error at $baseUrl: ${e.message}")
-            emptyList()
-        }
+            parseBalancerResponse(response.status.isSuccess(), response.bodyAsText().trim(), balancer)
+        }.onFailure { error ->
+            logger.warn("Lampac: Balancer $balancer error at $baseUrl: ${error.message}")
+        }.getOrDefault(emptyList())
     }
 
-    /**
-     * Executes a raw request against a full Lampac URL or relative endpoint,
-     * ensuring `rjson=true` is present.
-     */
     suspend fun fetchUrl(
         url: String,
         season: Int? = null,
@@ -200,10 +135,8 @@ class LampacApiClient(
         } else {
             "$baseUrl/${url.removePrefix("/")}"
         }
-
-        logger.info("Lampac >> [GET URL] $targetUrl (s=$season, e=$episode, t=$translationId, rjson=true)")
-
-        return try {
+        logger.info("Lampac >> [GET URL] $targetUrl (s=$season, e=$episode, t=$translationId)")
+        return suspendRunCatching {
             val response = httpClient.get(targetUrl) {
                 if (!targetUrl.contains("rjson=")) parameter("rjson", "true")
                 season?.let { if (!targetUrl.contains("s=")) parameter("s", it) }
@@ -212,59 +145,64 @@ class LampacApiClient(
                 applyAccsdb(targetUrl)
                 header(HttpHeaders.Accept, "application/json")
             }
-
-            val body = response.bodyAsText().trim()
-            logger.info("Lampac << [GET URL] Status: ${response.status.value}, Raw Response: $body")
-
-            if (response.status.isSuccess()) {
-                if (body.startsWith("[")) {
-                    json.decodeFromString<List<LampacResponseDto>>(body)
-                } else if (body.startsWith("{")) {
-                    listOf(json.decodeFromString<LampacResponseDto>(body))
-                } else {
-                    emptyList()
-                }
-            } else {
-                logger.warn("Lampac: Request to $targetUrl failed with status ${response.status}")
-                emptyList()
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            logger.warn("Lampac: Error fetching URL $targetUrl: ${e.message}")
-            emptyList()
-        }
+            parseBalancerResponse(response.status.isSuccess(), response.bodyAsText().trim(), targetUrl)
+        }.onFailure { error ->
+            logger.warn("Lampac: Error fetching URL $targetUrl: ${error.message}")
+        }.getOrDefault(emptyList())
     }
 
-    /**
-     * Searches for torrent releases via JacRed aggregator.
-     */
     suspend fun searchTorrents(title: String, year: Int? = null): List<JacRedTorrentDto> {
         logger.info("Lampac >> [GET /api/v2/torrents] Query: title='$title', year=$year")
-        return try {
+        return suspendRunCatching {
             val response = httpClient.get("$baseUrl/api/v2/torrents") {
                 parameter("title", title)
                 year?.let { parameter("year", it) }
                 applyAccsdb()
                 header(HttpHeaders.Accept, "application/json")
             }
-
             val body = response.bodyAsText().trim()
-            logger.info("Lampac << [GET /api/v2/torrents] Status: ${response.status.value}, Raw Response: $body")
-
-            if (response.status.isSuccess()) {
-                if (body.startsWith("[")) {
-                    json.decodeFromString<List<JacRedTorrentDto>>(body)
-                } else {
-                    emptyList()
-                }
+            if (response.status.isSuccess() && body.startsWith("[")) {
+                json.decodeFromString<List<JacRedTorrentDto>>(body)
             } else {
-                logger.warn("Lampac: JacRed torrent search failed with status ${response.status}")
+                if (!response.status.isSuccess()) {
+                    logger.warn("Lampac: JacRed torrent search failed with status ${response.status}")
+                }
                 emptyList()
             }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            logger.warn("Lampac: Error searching torrents for $title: ${e.message}")
+        }.onFailure { error ->
+            logger.warn("Lampac: Error searching torrents for $title: ${error.message}")
+        }.getOrDefault(emptyList())
+    }
+
+    private fun parseBalancerResponse(
+        isSuccess: Boolean,
+        body: String,
+        sourceLabel: String
+    ): List<LampacResponseDto> = when {
+        !isSuccess -> {
+            logger.warn("Lampac: Request $sourceLabel failed")
             emptyList()
         }
+        body.startsWith("[") -> json.decodeFromString<List<LampacResponseDto>>(body)
+        body.startsWith("{") -> listOf(json.decodeFromString<LampacResponseDto>(body))
+        else -> emptyList()
     }
+}
+
+private fun HttpRequestBuilder.appendMediaParams(
+    title: String?,
+    originalTitle: String?,
+    year: Int?,
+    tmdbId: Long?,
+    imdbId: String?,
+    kinopoiskId: Long?,
+    isSerial: Boolean
+) {
+    title?.let { parameter("title", it) }
+    if (!originalTitle.isNullOrBlank()) parameter("original_title", originalTitle)
+    year?.let { parameter("year", it) }
+    tmdbId?.let { parameter("tmdb_id", it) }
+    if (!imdbId.isNullOrBlank()) parameter("imdb_id", imdbId)
+    kinopoiskId?.let { parameter("kinopoisk_id", it) }
+    parameter("serial", if (isSerial) 1 else 0)
 }

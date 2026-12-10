@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.ensodai.avalonmediacard.feature.sync.application
 
 import kotlin.time.Clock
@@ -13,6 +15,9 @@ import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
+import org.ensodai.avalonmediacard.feature.library.infrastructure.getSyncStatuses
+import org.ensodai.avalonmediacard.feature.library.infrastructure.saveCachedShowWatchedProgress
+import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.feature.sync.application.processors.CollectionSyncProcessor
 import org.ensodai.avalonmediacard.feature.sync.application.processors.CustomListsSyncProcessor
 import org.ensodai.avalonmediacard.feature.sync.application.processors.HistorySyncProcessor
@@ -43,41 +48,15 @@ class IntegrationSyncService(
     private val logger = LoggerFactory.getLogger(IntegrationSyncService::class.java)
 
     suspend fun sync(userId: Uuid, service: IntegrationService): Boolean = withContext(appDispatchers.pluginIo) {
-        val oauthProvider = oauthProviders.find { it.serviceName.equals(service.id, ignoreCase = true) }
-        val syncProvider = syncProviders.find { it.serviceName.equals(service.id, ignoreCase = true) }
-        if (oauthProvider == null || syncProvider == null) {
-            logger.error("Unsupported sync service: ${service.id}")
-            return@withContext false
-        }
-
+        val (oauthProvider, syncProvider) = resolveProviders(service) ?: return@withContext false
         val auth = userExternalAuthRepository.getToken(userId, service)
         if (auth == null) {
             logger.warn("Credentials not found for service ${service.id} and user $userId")
             return@withContext false
         }
+        val accessToken = tryRefreshToken(oauthProvider, auth, service) ?: return@withContext false
 
-        // 1. Проверяем и обновляем токен при необходимости
-        val accessToken = try {
-            getOrRefreshAccessToken(oauthProvider, auth, service)
-        } catch (e: Exception) {
-            logger.error("Failed to refresh token during sync", e)
-            return@withContext false
-        } ?: return@withContext false
-
-        // 2. Получаем настройки интеграции из общего типизированного интерфейса настроек ядра
-        val syncHistory = coreIntegrations.settings.getBoolean("trakt_sync_history", true)
-        val syncRatings = coreIntegrations.settings.getBoolean("trakt_sync_ratings", true)
-        val syncWatchlist = coreIntegrations.settings.getBoolean("trakt_sync_watchlist", true)
-        val syncCollection = coreIntegrations.settings.getBoolean("trakt_sync_collection", true)
-
-        val settings = TraktSettings(
-            syncHistory = syncHistory,
-            syncRatings = syncRatings,
-            syncWatchlist = syncWatchlist,
-            syncCollection = syncCollection,
-            syncLists = true
-        )
-
+        val settings = readTraktSettings()
         logger.info("Starting sync for user $userId on service ${service.id}. Settings: $settings")
         userMovieRepository.updateSyncStatus(
             userId,
@@ -87,94 +66,144 @@ class IntegrationSyncService(
             SyncStatus.PENDING
         )
 
+        executeSyncPipeline(userId, service, accessToken, syncProvider, settings)
+    }
+
+    private fun resolveProviders(service: IntegrationService): Pair<OAuthProvider, ExternalDataSyncProvider>? {
+        val oauthProvider = oauthProviders.find { it.serviceName.equals(service.id, ignoreCase = true) }
+        val syncProvider = syncProviders.find { it.serviceName.equals(service.id, ignoreCase = true) }
+        return if (oauthProvider == null || syncProvider == null) {
+            logger.error("Unsupported sync service: ${service.id}")
+            null
+        } else {
+            oauthProvider to syncProvider
+        }
+    }
+
+    private suspend fun tryRefreshToken(
+        oauthProvider: OAuthProvider,
+        auth: org.ensodai.avalonmediacard.repository.UserExternalAuth,
+        service: IntegrationService
+    ): String? = try {
+        getOrRefreshAccessToken(oauthProvider, auth, service)
+    } catch (e: Exception) {
+        logger.error("Failed to refresh token during sync", e)
+        null
+    }
+
+    private suspend fun readTraktSettings(): TraktSettings = TraktSettings(
+        syncHistory = coreIntegrations.settings.getBoolean("trakt_sync_history", true),
+        syncRatings = coreIntegrations.settings.getBoolean("trakt_sync_ratings", true),
+        syncWatchlist = coreIntegrations.settings.getBoolean("trakt_sync_watchlist", true),
+        syncCollection = coreIntegrations.settings.getBoolean("trakt_sync_collection", true),
+        syncLists = true
+    )
+
+    private suspend fun executeSyncPipeline(
+        userId: Uuid,
+        service: IntegrationService,
+        accessToken: String,
+        syncProvider: ExternalDataSyncProvider,
+        settings: TraktSettings
+    ): Boolean = try {
+        val isFirstSync = userMovieRepository.getSyncStatuses(userId, GLOBAL_SYNC_MEDIA_ID)
+            .find { it.service == service.id }?.lastSyncedAt == null
+        val externalData = syncProvider.fetchUserData(accessToken)
+        val localMovies = userMovieRepository.getUserMovies(userId)
+        val localEpisodes = localMovies.filter { it.mediaType == MediaType.TV }.flatMap {
+            userMovieRepository.getUserEpisodes(userId, it.mediaId)
+        }
+        val context = SyncContext(userId, service, isFirstSync, accessToken, syncProvider, settings)
+
+        val historyToPush = historySyncProcessor.sync(
+            context, localMovies, localEpisodes, externalData.history
+        )
+        val ratingsToPush = ratingSyncProcessor.sync(context, localMovies, externalData.ratings)
+        val watchlistToPush = watchlistSyncProcessor.sync(context, localMovies, externalData.watchlist)
+        val collectionToPush = collectionSyncProcessor.sync(
+            context, localMovies, localEpisodes, externalData.collection
+        )
+        customListsSyncProcessor.sync(context)
+
+        pushLocalChanges(
+            service, accessToken, syncProvider, historyToPush, ratingsToPush, watchlistToPush, collectionToPush
+        )
+        cacheShowsProgress(userId, accessToken, syncProvider, localMovies)
+        markSyncOutcome(userId, service.id, SyncStatus.SUCCESS)
+        logger.info("Sync completed successfully for user $userId on service ${service.id}")
+        true
+    } catch (e: Exception) {
+        logger.error("Error during sync with service ${service.id}", e)
+        markSyncOutcome(userId, service.id, SyncStatus.FAILED, errorMessage = e.message ?: "Sync error")
+        false
+    }
+
+    private suspend fun markSyncOutcome(
+        userId: Uuid,
+        serviceId: String,
+        status: SyncStatus,
+        errorMessage: String? = null
+    ) {
+        userMovieRepository.updateSyncStatus(
+            userId = userId,
+            mediaId = GLOBAL_SYNC_MEDIA_ID,
+            mediaType = MediaType.MOVIE,
+            service = serviceId,
+            status = status,
+            lastSyncedAt = Clock.System.now(),
+            errorMessage = errorMessage
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private suspend fun pushLocalChanges(
+        service: IntegrationService,
+        accessToken: String,
+        syncProvider: ExternalDataSyncProvider,
+        historyToPush: List<org.ensodai.avalonmediacard.auth.ExternalHistoryItem>,
+        ratingsToPush: List<org.ensodai.avalonmediacard.auth.ExternalRatingItem>,
+        watchlistToPush: List<org.ensodai.avalonmediacard.auth.ExternalWatchlistItem>,
+        collectionToPush: List<org.ensodai.avalonmediacard.auth.ExternalCollectionItem>
+    ) {
+        val hasChanges = listOf(historyToPush, ratingsToPush, watchlistToPush, collectionToPush).any { it.isNotEmpty() }
+        if (!hasChanges) return
+
+        logger.info(
+            "Pushing local updates to ${service.id}. History: ${historyToPush.size}, " +
+                "Ratings: ${ratingsToPush.size}, Watchlist: ${watchlistToPush.size}, " +
+                "Collection: ${collectionToPush.size}"
+        )
+        val pushSuccess = syncProvider.pushUserData(
+            accessToken,
+            historyToPush,
+            ratingsToPush,
+            watchlistToPush,
+            collectionToPush
+        )
+        if (!pushSuccess) {
+            logger.warn("Failed to push some updates to ${service.id}")
+        }
+    }
+
+    private suspend fun cacheShowsProgress(
+        userId: Uuid,
+        accessToken: String,
+        syncProvider: ExternalDataSyncProvider,
+        localMovies: List<org.ensodai.avalonmediacard.contract.model.UserMovieItem>
+    ) {
         try {
-            // Определение первого синка
-            val isFirstSync = userMovieRepository.getSyncStatuses(userId, GLOBAL_SYNC_MEDIA_ID)
-                .find { it.service == service.id }?.lastSyncedAt == null
-
-            // 3. Скачиваем все данные из внешнего сервиса
-            val externalData = syncProvider.fetchUserData(accessToken)
-
-            // 4. Скачиваем все локальные данные
-            val localMovies = userMovieRepository.getUserMovies(userId)
-            val localEpisodes = localMovies.filter { it.mediaType == MediaType.TV }.flatMap {
-                userMovieRepository.getUserEpisodes(userId, it.mediaId)
-            }
-
-            val context = SyncContext(
-                userId = userId,
-                service = service,
-                isFirstSync = isFirstSync,
-                accessToken = accessToken,
-                syncProvider = syncProvider,
-                settings = settings
-            )
-
-            // Запускаем умные процессоры синхронизации
-            val ratingsToPush = ratingSyncProcessor.sync(context, localMovies, externalData.ratings)
-            val historyToPush = historySyncProcessor.sync(context, localMovies, localEpisodes, externalData.history)
-            val watchlistToPush = watchlistSyncProcessor.sync(context, localMovies, externalData.watchlist)
-            val collectionToPush =
-                collectionSyncProcessor.sync(context, localMovies, localEpisodes, externalData.collection)
-
-            // Синхронизация кастомных списков
-            customListsSyncProcessor.sync(context)
-
-            // 5. Отправляем локальные изменения во внешний сервис (если они есть)
-            if (historyToPush.isNotEmpty() || ratingsToPush.isNotEmpty() || watchlistToPush.isNotEmpty() || collectionToPush.isNotEmpty()) {
-                logger.info("Pushing local updates to ${service.id}. History: ${historyToPush.size}, Ratings: ${ratingsToPush.size}, Watchlist: ${watchlistToPush.size}, Collection: ${collectionToPush.size}")
-                val pushSuccess = syncProvider.pushUserData(
-                    accessToken,
-                    historyToPush,
-                    ratingsToPush,
-                    watchlistToPush,
-                    collectionToPush
-                )
-                if (!pushSuccess) {
-                    logger.warn("Failed to push some updates to ${service.id}")
+            val progressProvider = syncProvider as? ExternalShowProgressProvider ?: return
+            val tvShows = localMovies.filter { it.mediaType == MediaType.TV }
+            logger.info("Caching show watched progress for ${tvShows.size} shows")
+            tvShows.forEach { show ->
+                val showTmdbId = show.mediaId.toIntOrNull()
+                if (showTmdbId != null) {
+                    val progress = progressProvider.getShowWatchedProgress(accessToken, showTmdbId)
+                    userMovieRepository.saveCachedShowWatchedProgress(userId, showTmdbId, progress)
                 }
             }
-
-            // === Е. Синхронизация Прогресса Сериалов (Show Watched Progress Cache) ===
-            try {
-                val progressProvider = syncProvider as? ExternalShowProgressProvider
-                if (progressProvider != null) {
-                    val tvShows = localMovies.filter { it.mediaType == MediaType.TV }
-                    logger.info("Caching show watched progress for ${tvShows.size} shows")
-                    tvShows.forEach { show ->
-                        val showTmdbId = show.mediaId.toIntOrNull()
-                        if (showTmdbId != null) {
-                            val progress = progressProvider.getShowWatchedProgress(accessToken, showTmdbId)
-                            userMovieRepository.saveCachedShowWatchedProgress(userId, showTmdbId, progress)
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                logger.error("Error during show watched progress caching", e)
-            }
-
-            userMovieRepository.updateSyncStatus(
-                userId = userId,
-                mediaId = GLOBAL_SYNC_MEDIA_ID,
-                mediaType = MediaType.MOVIE,
-                service = service.id,
-                status = SyncStatus.SUCCESS,
-                lastSyncedAt = Clock.System.now()
-            )
-            logger.info("Sync completed successfully for user $userId on service ${service.id}")
-            true
         } catch (e: Exception) {
-            logger.error("Error during sync with service ${service.id}", e)
-            userMovieRepository.updateSyncStatus(
-                userId = userId,
-                mediaId = GLOBAL_SYNC_MEDIA_ID,
-                mediaType = MediaType.MOVIE,
-                service = service.id,
-                status = SyncStatus.FAILED,
-                lastSyncedAt = Clock.System.now(),
-                errorMessage = e.message ?: "Sync error"
-            )
-            false
+            logger.error("Error during show watched progress caching", e)
         }
     }
 
@@ -189,7 +218,9 @@ class IntegrationSyncService(
         val threshold = now.plus(86400.seconds)
 
         if (expiryTime < threshold && auth.refreshToken != null) {
-            logger.info("Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing...")
+            logger.info(
+                "Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing..."
+            )
             val tokenResponse = provider.refreshToken(auth.refreshToken)
             userExternalAuthRepository.saveToken(
                 userId = auth.userId,

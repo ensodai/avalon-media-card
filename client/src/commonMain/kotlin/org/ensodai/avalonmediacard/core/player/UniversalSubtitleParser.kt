@@ -1,5 +1,11 @@
 package org.ensodai.avalonmediacard.core.player
 
+private const val TIMESTAMP_HMS_PARTS = 3
+private const val TIMESTAMP_MS_PARTS = 2
+private const val MS_PER_HOUR = 3_600_000L
+private const val MS_PER_MINUTE = 60_000L
+private const val MS_PER_SECOND = 1_000L
+
 data class SubtitleCue(
     val id: Long,
     val startMs: Long,
@@ -25,92 +31,73 @@ object UniversalSubtitleParser {
 
         while (index < lines.size) {
             val line = lines[index].trim()
-
-            if (line.isEmpty() || line.startsWith("WEBVTT") || line.startsWith("NOTE")) {
+            if (isSkippableHeaderOrBlank(line)) {
                 index++
-                continue
-            }
-
-            if (line.all { it.isDigit() }) {
-                currentId = line.toLongOrNull() ?: currentId
-                index++
-                if (index >= lines.size) break
-            }
-
-            val timecodeLine = lines[index].trim()
-            if (timecodeLine.contains("-->")) {
-                val times = timecodeLine.split("-->")
-                if (times.size == 2) {
-                    val startMs = parseTimestamp(times[0].trim())
-                    val endMs = parseTimestamp(times[1].trim().split(" ")[0])
-
+            } else {
+                if (line.all { it.isDigit() }) {
+                    currentId = line.toLongOrNull() ?: currentId
                     index++
-                    val textBuilder = StringBuilder()
-                    while (index < lines.size && lines[index].trim().isNotEmpty()) {
-                        if (textBuilder.isNotEmpty()) textBuilder.append("\n")
-                        textBuilder.append(lines[index].trim())
-                        index++
+                }
+                if (index < lines.size) {
+                    val parsed = parseCueAt(lines, index, currentId)
+                    parsed.first?.let {
+                        cues.add(it)
+                        currentId++
                     }
-
-                    cues.add(
-                        SubtitleCue(
-                            id = currentId++,
-                            startMs = startMs,
-                            endMs = endMs,
-                            text = sanitizeTags(textBuilder.toString())
-                        )
-                    )
+                    index = parsed.second
                 }
             }
-            index++
         }
         return cues.sortedBy { it.startMs }
     }
 
+    private fun isSkippableHeaderOrBlank(line: String): Boolean =
+        line.isEmpty() || line.startsWith("WEBVTT") || line.startsWith("NOTE")
+
+    private fun parseCueAt(lines: List<String>, startIndex: Int, cueId: Long): Pair<SubtitleCue?, Int> {
+        var index = startIndex
+        val timecodeLine = lines[index].trim()
+        val times = if (timecodeLine.contains("-->")) timecodeLine.split("-->") else emptyList()
+        if (times.size != TIMESTAMP_MS_PARTS) return null to (index + 1)
+
+        val startMs = parseTimestamp(times[0].trim())
+        val endMs = parseTimestamp(times[1].trim().split(" ")[0])
+        index++
+        val textBuilder = StringBuilder()
+        while (index < lines.size && lines[index].trim().isNotEmpty()) {
+            if (textBuilder.isNotEmpty()) textBuilder.append("\n")
+            textBuilder.append(lines[index].trim())
+            index++
+        }
+        val cue = SubtitleCue(
+            id = cueId,
+            startMs = startMs,
+            endMs = endMs,
+            text = SubtitleSanitizer.sanitize(textBuilder.toString())
+        )
+        return cue to (index + 1)
+    }
+
     private fun parseTimestamp(timeStr: String): Long {
-        val normalized = timeStr.replace(',', '.')
-        val parts = normalized.split(":")
+        val parts = timeStr.replace(',', '.').split(":")
         var hours = 0L
         var minutes = 0L
         var seconds = 0.0
 
-        if (parts.size == 3) {
+        if (parts.size == TIMESTAMP_HMS_PARTS) {
             hours = parts[0].toLongOrNull() ?: 0L
             minutes = parts[1].toLongOrNull() ?: 0L
             seconds = parts[2].toDoubleOrNull() ?: 0.0
-        } else if (parts.size == 2) {
+        } else if (parts.size == TIMESTAMP_MS_PARTS) {
             minutes = parts[0].toLongOrNull() ?: 0L
             seconds = parts[1].toDoubleOrNull() ?: 0.0
         }
 
-        return (hours * 3600000L) + (minutes * 60000L) + (seconds * 1000).toLong()
-    }
-
-    private fun sanitizeTags(input: String): String {
-        return SubtitleSanitizer.sanitize(input)
+        return (hours * MS_PER_HOUR) + (minutes * MS_PER_MINUTE) + (seconds * MS_PER_SECOND).toLong()
     }
 
     fun binarySearchActiveCues(cues: List<SubtitleCue>, currentTimeMs: Long): List<SubtitleCue> {
-        if (cues.isEmpty()) return emptyList()
-
-        var low = 0
-        var high = cues.size - 1
-        var matchIndex = -1
-
-        while (low <= high) {
-            val mid = (low + high) ushr 1
-            val cue = cues[mid]
-
-            if (currentTimeMs in cue.startMs..cue.endMs) {
-                matchIndex = mid
-                break
-            } else if (cue.startMs > currentTimeMs) {
-                high = mid - 1
-            } else {
-                low = mid + 1
-            }
-        }
-
+        val matchIndex = if (cues.isEmpty()) -1 else findContainingCueIndex(cues, currentTimeMs)
         if (matchIndex == -1) return emptyList()
 
         val result = mutableListOf<SubtitleCue>()
@@ -124,7 +111,22 @@ object UniversalSubtitleParser {
             if (currentTimeMs <= cues[i].endMs) result.add(cues[i])
             i++
         }
-
         return result
+    }
+
+    private fun findContainingCueIndex(cues: List<SubtitleCue>, currentTimeMs: Long): Int {
+        var low = 0
+        var high = cues.size - 1
+        var matchIndex = -1
+        while (low <= high && matchIndex == -1) {
+            val mid = (low + high) ushr 1
+            val cue = cues[mid]
+            when {
+                currentTimeMs in cue.startMs..cue.endMs -> matchIndex = mid
+                cue.startMs > currentTimeMs -> high = mid - 1
+                else -> low = mid + 1
+            }
+        }
+        return matchIndex
     }
 }

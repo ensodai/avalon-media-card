@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.database.providers
 
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.plugins.SourceMapping
 import org.ensodai.avalonmediacard.contract.plugins.SourceMappingProvider
 import org.ensodai.avalonmediacard.database.MediaTable
@@ -8,7 +9,11 @@ import org.ensodai.avalonmediacard.database.dbQuery
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 
 
@@ -62,55 +67,17 @@ class SourceMappingProviderImpl : SourceMappingProvider {
     )
 
     override suspend fun saveMapping(mapping: SourceMapping): SourceMapping = dbQuery {
-        val existing = SourceMappingTable.selectAll().where {
+        val existingId = SourceMappingTable.selectAll().where {
             (SourceMappingTable.sourceId eq mapping.sourceId) and (SourceMappingTable.itemKey eq mapping.itemKey)
-        }.singleOrNull()
+        }.singleOrNull()?.get(SourceMappingTable.id)?.value
 
-        val mediaIdVal = mapping.mediaId
-        val internalMediaId = if (mediaIdVal != null) {
-            MediaTable.insertIgnore {
-                it[id] = kotlin.uuid.Uuid.random()
-                it[catalogId] = "tmdb"
-                it[externalId] = mediaIdVal
-                it[mediaType] = "movie"
-            }
-            MediaTable.selectAll().where { MediaTable.externalId eq mediaIdVal }.firstOrNull()?.get(MediaTable.id)?.value
-        } else null
-
-        val savedId = if (existing != null) {
-            SourceMappingTable.update({ SourceMappingTable.id eq existing[SourceMappingTable.id] }) {
-                it[SourceMappingTable.sourceType] = mapping.sourceType
-                it[SourceMappingTable.seasons] = mapping.seasons.toCsv()
-                it[SourceMappingTable.episodes] = mapping.episodes.toCsv()
-                it[SourceMappingTable.isAbsolute] = mapping.isAbsolute
-                it[SourceMappingTable.isManual] = mapping.isManual
-                if (internalMediaId != null) it[SourceMappingTable.mediaId] = internalMediaId
-                if (mapping.fileIndex != null) it[SourceMappingTable.fileIndex] = mapping.fileIndex
-                if (mapping.fileSize != null) it[SourceMappingTable.fileSize] = mapping.fileSize
-                if (mapping.streamUrl != null) it[SourceMappingTable.streamUrl] = mapping.streamUrl
-                if (mapping.quality != null) it[SourceMappingTable.quality] = mapping.quality
-            }
-            existing[SourceMappingTable.id].value
+        val internalMediaId = resolveInternalMediaId(mapping.mediaId)
+        val savedId = if (existingId != null) {
+            updateExistingMapping(existingId, mapping, internalMediaId)
+            existingId
         } else {
-            val newId = kotlin.uuid.Uuid.random()
-            SourceMappingTable.insert {
-                it[SourceMappingTable.id] = newId
-                it[SourceMappingTable.sourceType] = mapping.sourceType
-                it[SourceMappingTable.sourceId] = mapping.sourceId
-                it[SourceMappingTable.itemKey] = mapping.itemKey
-                it[SourceMappingTable.seasons] = mapping.seasons.toCsv()
-                it[SourceMappingTable.episodes] = mapping.episodes.toCsv()
-                it[SourceMappingTable.isAbsolute] = mapping.isAbsolute
-                it[SourceMappingTable.isManual] = mapping.isManual
-                if (internalMediaId != null) it[SourceMappingTable.mediaId] = internalMediaId
-                it[SourceMappingTable.fileIndex] = mapping.fileIndex
-                it[SourceMappingTable.fileSize] = mapping.fileSize
-                it[SourceMappingTable.streamUrl] = mapping.streamUrl
-                it[SourceMappingTable.quality] = mapping.quality
-            }
-            newId
+            insertNewMapping(mapping, internalMediaId)
         }
-
         mapping.copy(id = savedId.toString())
     }
 
@@ -135,4 +102,55 @@ class SourceMappingProviderImpl : SourceMappingProvider {
             SourceMappingTable.deleteWhere { SourceMappingTable.sourceId eq sourceId }
         }
     }
+}
+
+private fun List<Int>?.toCsvOrNull(): String? = this?.joinToString(",")
+
+private fun resolveInternalMediaId(externalMediaId: String?): Uuid? {
+    if (externalMediaId == null) return null
+    MediaTable.insertIgnore {
+        it[id] = Uuid.random()
+        it[catalogId] = "tmdb"
+        it[externalId] = externalMediaId
+        it[mediaType] = "movie"
+    }
+    return MediaTable.selectAll()
+        .where { MediaTable.externalId eq externalMediaId }
+        .firstOrNull()
+        ?.get(MediaTable.id)?.value
+}
+
+private fun updateExistingMapping(existingId: Uuid, mapping: SourceMapping, internalMediaId: Uuid?) {
+    SourceMappingTable.update({ SourceMappingTable.id eq existingId }) {
+        it[SourceMappingTable.sourceType] = mapping.sourceType
+        it[SourceMappingTable.seasons] = mapping.seasons.toCsvOrNull()
+        it[SourceMappingTable.episodes] = mapping.episodes.toCsvOrNull()
+        it[SourceMappingTable.isAbsolute] = mapping.isAbsolute
+        it[SourceMappingTable.isManual] = mapping.isManual
+        if (internalMediaId != null) it[SourceMappingTable.mediaId] = internalMediaId
+        if (mapping.fileIndex != null) it[SourceMappingTable.fileIndex] = mapping.fileIndex
+        if (mapping.fileSize != null) it[SourceMappingTable.fileSize] = mapping.fileSize
+        if (mapping.streamUrl != null) it[SourceMappingTable.streamUrl] = mapping.streamUrl
+        if (mapping.quality != null) it[SourceMappingTable.quality] = mapping.quality
+    }
+}
+
+private fun insertNewMapping(mapping: SourceMapping, internalMediaId: Uuid?): Uuid {
+    val newId = Uuid.random()
+    SourceMappingTable.insert {
+        it[SourceMappingTable.id] = newId
+        it[SourceMappingTable.sourceType] = mapping.sourceType
+        it[SourceMappingTable.sourceId] = mapping.sourceId
+        it[SourceMappingTable.itemKey] = mapping.itemKey
+        it[SourceMappingTable.seasons] = mapping.seasons.toCsvOrNull()
+        it[SourceMappingTable.episodes] = mapping.episodes.toCsvOrNull()
+        it[SourceMappingTable.isAbsolute] = mapping.isAbsolute
+        it[SourceMappingTable.isManual] = mapping.isManual
+        if (internalMediaId != null) it[SourceMappingTable.mediaId] = internalMediaId
+        it[SourceMappingTable.fileIndex] = mapping.fileIndex
+        it[SourceMappingTable.fileSize] = mapping.fileSize
+        it[SourceMappingTable.streamUrl] = mapping.streamUrl
+        it[SourceMappingTable.quality] = mapping.quality
+    }
+    return newId
 }

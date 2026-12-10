@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.collectionButtonsSlot.customLists
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +20,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +60,11 @@ import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ButtonItem
+import org.ensodai.avalonmediacard.contract.slot.CustomListItem
 import org.ensodai.avalonmediacard.contract.slot.withParameter
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,24 +80,14 @@ fun CustomListsDropdownMenu(
 ) {
     var isCreatingList by remember { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
     val density = LocalDensity.current
 
     val submitNewList = {
         val trimmed = listName.trim()
         if (trimmed.isNotBlank()) {
-            val template = button.createListActionTemplate
-            if (template != null) {
-                onAction(template.withParameter("listName", trimmed))
-            }
+            button.createListActionTemplate?.let { onAction(it.withParameter("listName", trimmed)) }
             isCreatingList = false
             listName = ""
-        }
-    }
-
-    LaunchedEffect(isCreatingList) {
-        if (isCreatingList) {
-            focusRequester.requestFocus()
         }
     }
 
@@ -112,165 +102,249 @@ fun CustomListsDropdownMenu(
         },
         width = 300.dp
     ) {
-        Column(
-            modifier = Modifier
-                .heightIn(max = 240.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            button.customLists?.forEach { list ->
-                var isItemHovered by remember { mutableStateOf(false) }
+        CustomListsItemsColumn(customLists = button.customLists, onAction = onAction)
+        if (button.createListActionTemplate != null) {
+            CustomListsCreateSection(
+                hasLists = button.customLists?.isNotEmpty() == true,
+                isCreatingList = isCreatingList,
+                listName = listName,
+                onListNameChange = { listName = it },
+                onStartCreating = { isCreatingList = true },
+                onCancelCreating = {
+                    isCreatingList = false
+                    listName = ""
+                },
+                onSubmit = submitNewList
+            )
+        }
+    }
+}
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    when (event.type) {
-                                        PointerEventType.Enter -> isItemHovered = true
-                                        PointerEventType.Exit -> isItemHovered = false
-                                    }
-                                }
-                            }
+@Composable
+private fun CustomListsItemsColumn(
+    customLists: List<CustomListItem>?,
+    onAction: (Action) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .heightIn(max = 240.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        customLists?.forEach { list ->
+            CustomListDropdownRow(list = list, onClick = { onAction(list.toggleAction) })
+        }
+    }
+}
+
+@Composable
+private fun CustomListDropdownRow(
+    list: CustomListItem,
+    onClick: () -> Unit
+) {
+    var isItemHovered by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerHoverIcon(PointerIcon.Hand)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        when (event.type) {
+                            PointerEventType.Enter -> isItemHovered = true
+                            PointerEventType.Exit -> isItemHovered = false
                         }
-                        .background(if (isItemHovered) Color.White.copy(alpha = 0.05f) else Color.Transparent)
-                        .clickable { onAction(list.toggleAction) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    AvalonText(
-                        text = list.name.ifBlank { "Список без названия" },
-                        color = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f),
-                        fontSize = 14.sp,
-                        fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
-                    )
-                    if (list.isAdded) {
-                        AvalonIcon(
-                            imageVector = Lucide.Check,
-                            contentDescription = "Added",
-                            tint = AvalonTheme.colors.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
             }
+            .background(if (isItemHovered) Color.White.copy(alpha = 0.05f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        AvalonText(
+            text = list.name.ifBlank { "Список без названия" },
+            color = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f),
+            fontSize = 14.sp,
+            fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
+        )
+        if (list.isAdded) {
+            AvalonIcon(
+                imageVector = Lucide.Check,
+                contentDescription = "Added",
+                tint = AvalonTheme.colors.primary,
+                modifier = Modifier.size(18.dp)
+            )
         }
+    }
+}
 
-        if (button.createListActionTemplate != null) {
-            if (button.customLists?.isNotEmpty() == true) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(Color.White.copy(alpha = 0.1f))
-                        .padding(vertical = 4.dp)
+@Composable
+private fun CustomListsCreateSection(
+    hasLists: Boolean,
+    isCreatingList: Boolean,
+    listName: String,
+    onListNameChange: (String) -> Unit,
+    onStartCreating: () -> Unit,
+    onCancelCreating: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    if (hasLists) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color.White.copy(alpha = 0.1f))
+                .padding(vertical = 4.dp)
+        )
+    }
+    if (isCreatingList) {
+        CreateListInlineInput(
+            listName = listName,
+            onListNameChange = onListNameChange,
+            onCancel = onCancelCreating,
+            onSubmit = onSubmit
+        )
+    } else {
+        CreateListTriggerRow(onClick = onStartCreating)
+    }
+}
+
+@Composable
+private fun CreateListInlineInput(
+    listName: String,
+    onListNameChange: (String) -> Unit,
+    onCancel: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    val focusRequester = remember { FocusRequester() }
+    var isInputFocused by remember { mutableStateOf(false) }
+    val canSave = listName.trim().isNotBlank()
+
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CreateListTextField(
+            listName = listName,
+            isInputFocused = isInputFocused,
+            focusRequester = focusRequester,
+            onFocusChange = { isInputFocused = it },
+            onListNameChange = onListNameChange,
+            onSubmit = onSubmit,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        CreateListInlineActionIcons(
+            canSave = canSave,
+            onSubmit = onSubmit,
+            onCancel = onCancel
+        )
+    }
+}
+
+@Composable
+private fun CreateListInlineActionIcons(
+    canSave: Boolean,
+    onSubmit: () -> Unit,
+    onCancel: () -> Unit
+) {
+    AvalonIcon(
+        imageVector = Lucide.Check,
+        contentDescription = stringResource(Res.string.common_save),
+        tint = if (canSave) AvalonTheme.colors.primary else Color.White.copy(alpha = 0.3f),
+        modifier = Modifier
+            .size(24.dp)
+            .pointerHoverIcon(if (canSave) PointerIcon.Hand else PointerIcon.Default)
+            .clickable(enabled = canSave, onClick = onSubmit)
+    )
+    Spacer(modifier = Modifier.width(8.dp))
+    AvalonIcon(
+        imageVector = Lucide.X,
+        contentDescription = stringResource(Res.string.common_cancel),
+        tint = Color.White.copy(alpha = 0.5f),
+        modifier = Modifier
+            .size(24.dp)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(onClick = onCancel)
+    )
+}
+
+@Composable
+private fun CreateListTextField(
+    listName: String,
+    isInputFocused: Boolean,
+    focusRequester: FocusRequester,
+    onFocusChange: (Boolean) -> Unit,
+    onListNameChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bgColor = if (isInputFocused) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f)
+    val borderColor = if (isInputFocused) AvalonTheme.colors.primary else Color.Transparent
+
+    BasicTextField(
+        value = listName,
+        onValueChange = onListNameChange,
+        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+        singleLine = true,
+        cursorBrush = SolidColor(AvalonTheme.colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+        modifier = modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged { onFocusChange(it.isFocused) }
+            .onPreviewKeyEvent { event ->
+                val isEnter = event.key == Key.Enter || event.key == Key.NumPadEnter
+                if (isEnter && event.type == KeyEventType.KeyDown) {
+                    onSubmit()
+                    true
+                } else {
+                    false
+                }
+            }
+            .background(color = bgColor, shape = RoundedCornerShape(6.dp))
+            .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(6.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        decorationBox = { innerTextField ->
+            if (listName.isEmpty()) {
+                AvalonText(
+                    stringResource(Res.string.details_custom_list_name_placeholder),
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 14.sp
                 )
             }
-
-            if (isCreatingList) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    var isInputFocused by remember { mutableStateOf(false) }
-
-                    BasicTextField(
-                        value = listName,
-                        onValueChange = { listName = it },
-                        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                        singleLine = true,
-                        cursorBrush = SolidColor(AvalonTheme.colors.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = { submitNewList() }
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focusRequester)
-                            .onFocusChanged { isInputFocused = it.isFocused }
-                            .onPreviewKeyEvent { event ->
-                                if ((event.key == Key.Enter || event.key == Key.NumPadEnter) && event.type == KeyEventType.KeyDown) {
-                                    submitNewList()
-                                    true
-                                } else {
-                                    false
-                                }
-                            }
-                            .background(
-                                color = if (isInputFocused) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (isInputFocused) AvalonTheme.colors.primary else Color.Transparent,
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        decorationBox = { innerTextField ->
-                            if (listName.isEmpty()) {
-                                AvalonText(
-                                    stringResource(Res.string.details_custom_list_name_placeholder),
-                                    color = Color.White.copy(alpha = 0.5f),
-                                    fontSize = 14.sp
-                                )
-                            }
-                            innerTextField()
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    AvalonIcon(
-                        imageVector = Lucide.Check,
-                        contentDescription = stringResource(Res.string.common_save),
-                        tint = if (listName.trim().isNotBlank()) AvalonTheme.colors.primary else Color.White.copy(alpha = 0.3f),
-                        modifier = Modifier
-                            .size(24.dp)
-                            .pointerHoverIcon(if (listName.trim().isNotBlank()) PointerIcon.Hand else PointerIcon.Default)
-                            .clickable(enabled = listName.trim().isNotBlank()) { submitNewList() }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    AvalonIcon(
-                        imageVector = Lucide.X,
-                        contentDescription = stringResource(Res.string.common_cancel),
-                        tint = Color.White.copy(alpha = 0.5f),
-                        modifier = Modifier
-                            .size(24.dp)
-                            .pointerHoverIcon(PointerIcon.Hand)
-                            .clickable {
-                                isCreatingList = false
-                                listName = ""
-                            }
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .clickable { isCreatingList = true }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Plus,
-                        contentDescription = stringResource(Res.string.details_custom_list_create),
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.details_custom_list_create),
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 14.sp
-                    )
-                }
-            }
+            innerTextField()
         }
+    )
+}
+
+@Composable
+private fun CreateListTriggerRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.Plus,
+            contentDescription = stringResource(Res.string.details_custom_list_create),
+            tint = Color.White.copy(alpha = 0.7f),
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        AvalonText(
+            text = stringResource(Res.string.details_custom_list_create),
+            color = Color.White.copy(alpha = 0.7f),
+            fontSize = 14.sp
+        )
     }
 }

@@ -6,7 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_seasons_select_season_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Lucide
@@ -33,9 +34,7 @@ internal fun TvSeasonPickerDrawer(
         callerFocusRequester = callerFocusRequester,
         onDismiss = onDismiss
     ) {
-        LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(
                 items = seasons,
                 key = { it.id.ifBlank { "season_${it.seasonNumber}" } }

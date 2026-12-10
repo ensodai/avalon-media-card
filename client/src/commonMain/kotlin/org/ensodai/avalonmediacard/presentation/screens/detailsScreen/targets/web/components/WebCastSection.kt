@@ -1,25 +1,34 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.User
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
@@ -28,9 +37,13 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPersonCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
+
+private const val WEB_CAST_SKELETON_COUNT = 7
+private const val WEB_CAST_FORWARD_STEP = 3
 
 @Composable
 fun WebCastSection(
@@ -43,7 +56,6 @@ fun WebCastSection(
 
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-
     val canScrollForward by remember { derivedStateOf { scrollState.canScrollForward } }
     val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
 
@@ -52,57 +64,59 @@ fun WebCastSection(
             .fillMaxWidth()
             .padding(vertical = 16.dp)
     ) {
-        // Section Title: clean typography without decorative bar accents
         AvalonText(
             text = castData.title.ifBlank { "В главных ролях" },
             style = AvalonTheme.typography.sectionTitle.copy(color = AvalonTheme.colors.textPrimary),
             modifier = Modifier.padding(bottom = AvalonTheme.spacing.space16)
         )
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             LazyRow(
                 state = scrollState,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isLoading) {
-                    items(7) { WebActorSkeletonCard() }
+                    items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
                 } else {
                     items(castData.members, key = { it.key.id }) { member ->
-                        WebActorCard(
-                            member = member,
-                            onAction = onAction
-                        )
+                        WebActorCard(member = member, onAction = onAction)
                     }
                 }
             }
+            WebCastNavArrows(
+                canScrollBackward = canScrollBackward && !isLoading,
+                canScrollForward = canScrollForward && !isLoading,
+                scrollState = scrollState,
+                coroutineScope = coroutineScope
+            )
+        }
+    }
+}
 
-            // Scroll arrows
-            if (canScrollBackward && !isLoading) {
-                CarouselNavigationZone(isRight = false) {
-                    coroutineScope.launch {
-                        val layoutInfo = scrollState.layoutInfo
-                        val visibleItemsCount = layoutInfo.visibleItemsInfo.count()
-                        val itemsToScroll = (visibleItemsCount - 1).coerceAtLeast(1)
-                        val targetIndex = (scrollState.firstVisibleItemIndex - itemsToScroll).coerceAtLeast(0)
-                        scrollState.animateScrollToItem(targetIndex)
-                    }
-                }
+@Composable
+private fun BoxScope.WebCastNavArrows(
+    canScrollBackward: Boolean,
+    canScrollForward: Boolean,
+    scrollState: LazyListState,
+    coroutineScope: CoroutineScope
+) {
+    if (canScrollBackward) {
+        CarouselNavigationZone(isRight = false) {
+            coroutineScope.launch {
+                val visibleCount = scrollState.layoutInfo.visibleItemsInfo.count()
+                val itemsToScroll = (visibleCount - 1).coerceAtLeast(1)
+                val targetIndex = (scrollState.firstVisibleItemIndex - itemsToScroll).coerceAtLeast(0)
+                scrollState.animateScrollToItem(targetIndex)
             }
-
-            if (canScrollForward && !isLoading) {
-                CarouselNavigationZone(isRight = true) {
-                    coroutineScope.launch {
-                        val layoutInfo = scrollState.layoutInfo
-                        val totalItems = layoutInfo.totalItemsCount
-                        if (totalItems == 0) return@launch
-                        val targetIndex = minOf(scrollState.firstVisibleItemIndex + 3, totalItems - 1)
-                        scrollState.animateScrollToItem(targetIndex)
-                    }
-                }
+        }
+    }
+    if (canScrollForward) {
+        CarouselNavigationZone(isRight = true) {
+            coroutineScope.launch {
+                val totalItems = scrollState.layoutInfo.totalItemsCount
+                if (totalItems == 0) return@launch
+                val targetIndex = minOf(scrollState.firstVisibleItemIndex + WEB_CAST_FORWARD_STEP, totalItems - 1)
+                scrollState.animateScrollToItem(targetIndex)
             }
         }
     }
@@ -134,7 +148,9 @@ private fun WebActorCard(
                     errorIconTint = AvalonTheme.colors.textMuted
                 )
             }
-        } else null
+        } else {
+            null
+        }
     )
 }
 
@@ -146,11 +162,7 @@ private fun WebActorSkeletonCard(avatarSize: Dp = 64.dp) {
             .width(avatarSize + 48.dp)
             .padding(AvalonTheme.spacing.space8)
     ) {
-        Box(
-            modifier = Modifier
-                .size(avatarSize)
-                .shimmerPlaceholder(true, CircleShape)
-        )
+        Box(modifier = Modifier.size(avatarSize).shimmerPlaceholder(true, CircleShape))
         Spacer(Modifier.height(AvalonTheme.spacing.space8))
         Box(
             modifier = Modifier

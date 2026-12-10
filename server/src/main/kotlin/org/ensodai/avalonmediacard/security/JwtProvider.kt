@@ -2,14 +2,15 @@ package org.ensodai.avalonmediacard.security
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
-import java.util.*
+import java.util.Date
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.model.UserRole
-
+import org.slf4j.LoggerFactory
 
 object JwtProvider {
+    private val logger = LoggerFactory.getLogger(JwtProvider::class.java)
     private val jwtSecret: String by lazy {
         System.getenv("JWT_SECRET")?.takeIf { it.isNotBlank() } ?: "SUPER_SECRET_KEY_AVALON"
     }
@@ -35,19 +36,19 @@ object JwtProvider {
 
     fun verifyToken(token: String): DecodedJwtPayload? {
         return try {
-            val verifier = JWT.require(algorithm)
-                .withIssuer(ISSUER)
-                .build()
+            val verifier = JWT.require(algorithm).withIssuer(ISSUER).build()
             val decoded = verifier.verify(token)
-            val userIdStr = decoded.getClaim("userId").asString() ?: return null
-            val roleStr = decoded.getClaim("role").asString() ?: "USER"
-            val role = runCatching { UserRole.valueOf(roleStr) }.getOrDefault(UserRole.USER)
-            DecodedJwtPayload(
-                userId = Uuid.parse(userIdStr),
-                username = decoded.getClaim("username").asString() ?: return null,
-                role = role
-            )
+            val userIdStr = decoded.getClaim("userId").asString()
+            val username = decoded.getClaim("username").asString()
+            if (userIdStr == null || username == null) {
+                null
+            } else {
+                val roleStr = decoded.getClaim("role").asString() ?: "USER"
+                val role = enumValues<UserRole>().firstOrNull { it.name == roleStr } ?: UserRole.USER
+                DecodedJwtPayload(userId = Uuid.parse(userIdStr), username = username, role = role)
+            }
         } catch (e: Exception) {
+            logger.debug("JWT verification failed: {}", e.message)
             null
         }
     }

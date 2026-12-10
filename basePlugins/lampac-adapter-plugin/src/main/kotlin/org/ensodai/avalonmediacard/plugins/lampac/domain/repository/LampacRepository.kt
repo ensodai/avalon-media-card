@@ -1,7 +1,11 @@
 package org.ensodai.avalonmediacard.plugins.lampac.domain.repository
 
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.JacRedTorrentDto
-import org.ensodai.avalonmediacard.plugins.lampac.domain.model.*
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacBalancer
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisode
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSeason
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceDescriptor
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfo
 
 /**
  * Domain repository contract for interacting with the Lampac gateway.

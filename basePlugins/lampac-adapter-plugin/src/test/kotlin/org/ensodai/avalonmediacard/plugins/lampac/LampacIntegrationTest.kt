@@ -1,8 +1,11 @@
 package org.ensodai.avalonmediacard.plugins.lampac
 
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respondOk
+import io.ktor.client.engine.cio.CIO
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -53,9 +56,6 @@ import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceDescr
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfo
 import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacRepository
 import org.ensodai.avalonmediacard.plugins.lampac.domain.usecase.GetLampacPlaylistUseCase
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 class LampacIntegrationTest {
 
@@ -92,9 +92,7 @@ class LampacIntegrationTest {
                     "1080p": "http://localhost:9118/proxy/video1080.m3u8",
                     "720p": "http://localhost:9118/proxy/video720.m3u8"
                 },
-                "subtitles": [
-                    {"label": "Full (BD)", "url": "http://localhost:9118/proxy/sub_full.vtt"}
-                ],
+                "subtitles": [{"label": "Full (BD)", "url": "http://localhost:9118/proxy/sub_full.vtt"}],
                 "voice": [
                     {"id": "1", "name": "Дубляж BD", "active": true},
                     {"id": "56", "name": "LostFilm", "active": false}
@@ -112,7 +110,7 @@ class LampacIntegrationTest {
     }
 
     @Test
-    fun testParseSeasonAndEpisodesResponse() {
+    fun testParseSeasonResponse() {
         val seasonJson = """
             {
                 "type": "season",
@@ -132,26 +130,17 @@ class LampacIntegrationTest {
         assertEquals("season", seasonParsed.type)
         assertEquals(2, seasonParsed.data?.size)
         assertEquals(1, seasonParsed.data?.first()?.seasonNumber)
+    }
 
+    @Test
+    fun testParseEpisodesResponse() {
         val episodeJson = """
             {
                 "type": "episode",
-                "voice": [
-                    {"id": "56", "name": "LostFilm"}
-                ],
+                "voice": [{"id": "56", "name": "LostFilm"}],
                 "data": [
-                    {
-                        "s": 1,
-                        "e": 1,
-                        "title": "1 серия (LostFilm)",
-                        "url": "http://localhost:9118/lite/rezka?id=123&s=1&e=1&t=56"
-                    },
-                    {
-                        "s": 1,
-                        "e": 2,
-                        "title": "2 серия (LostFilm)",
-                        "url": "http://localhost:9118/lite/rezka?id=123&s=1&e=2&t=56"
-                    }
+                    {"s": 1, "e": 1, "title": "1 серия", "url": "http://localhost:9118/lite/rezka?s=1&e=1"},
+                    {"s": 1, "e": 2, "title": "2 серия", "url": "http://localhost:9118/lite/rezka?s=1&e=2"}
                 ]
             }
         """.trimIndent()
@@ -167,94 +156,54 @@ class LampacIntegrationTest {
     @Test
     fun testNarutoAbsoluteEpisodeMapping() = runTest {
         val tvKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, "31910")
-        val fakeMetadata = MediaMetadata(
-            title = "Наруто: Ураганные хроники",
-            originalTitle = "Naruto Shippuden",
-            posterUrl = "http://tmdb.org/poster.jpg",
-            animeSubType = AnimeSubType.JAPANESE_ANIME,
-            seasons = (1..16).map { sNum ->
-                SeasonMetadata(
-                    id = "s$sNum",
-                    seasonNumber = sNum,
-                    name = "Сезон $sNum",
-                    episodeCount = if (sNum == 1) 32 else 21 // 32 + 15*21 = 347
-                )
-            } + listOf(
-                SeasonMetadata(id = "s17", seasonNumber = 17, name = "Сезон 17", episodeCount = 28)
-            )
+        val testContext = createLampacTestContext(
+            mediaMetadata = buildNarutoMetadata(),
+            seasonEpisodes = mapOf(17 to buildNarutoS17Episodes())
         )
-
-        val s17Episodes = listOf(
-            EpisodeItem(id = "370", episodeNumber = 23, name = "Скрывающийся во тьме", overview = null, stillUrl = "http://tmdb.org/still370.jpg", airDate = null, voteAverage = null, runtime = 24),
-            EpisodeItem(id = "371", episodeNumber = 24, name = "Истинное сердце", overview = null, stillUrl = "http://tmdb.org/still371.jpg", airDate = null, voteAverage = null, runtime = 24)
-        )
-
-        val testContext = createTestContext(
-            mediaMetadata = fakeMetadata,
-            seasonEpisodes = mapOf(17 to s17Episodes)
-        )
-
-        val mockRepo = createMockRepo(
-            episodes = listOf(
-                LampacEpisode(seasonNumber = 1, episodeNumber = 370, name = "370 серия", title = "Наруто: Ураганные хроники (370 серия)", url = "http://localhost:9118/stream370.m3u8"),
-                LampacEpisode(seasonNumber = 1, episodeNumber = 371, name = "371 серия", title = "Наруто: Ураганные хроники (371 серия)", url = "http://localhost:9118/stream371.m3u8")
-            )
-        )
-
-        val useCase = GetLampacPlaylistUseCase(testContext, mockRepo)
-        val playlist = useCase.execute(tvKey, "lampac_season_31910_1_aniliberty", null)
+        val mockRepo = createLampacMockRepo(episodes = buildNarutoLampacEpisodes())
+        val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
+            .execute(tvKey, "lampac_season_31910_1_aniliberty", null)
 
         assertEquals(2, playlist.size)
-        val first = playlist[0]
-        assertEquals(17, first.seasonNumber)
-        assertEquals(23, first.episodeNumber)
-        assertEquals("Скрывающийся во тьме", first.episodeName)
-        assertEquals("http://tmdb.org/still370.jpg", first.episodePosterUrl)
-        assertEquals("Наруто: Ураганные хроники • S17E23 «Скрывающийся во тьме»", first.title)
-
-        val second = playlist[1]
-        assertEquals(17, second.seasonNumber)
-        assertEquals(24, second.episodeNumber)
-        assertEquals("Истинное сердце", second.episodeName)
-        assertEquals("Наруто: Ураганные хроники • S17E24 «Истинное сердце»", second.title)
+        assertEquals(17, playlist[0].seasonNumber)
+        assertEquals(23, playlist[0].episodeNumber)
+        assertEquals("Скрывающийся во тьме", playlist[0].episodeName)
+        assertEquals("http://tmdb.org/still370.jpg", playlist[0].episodePosterUrl)
+        assertEquals("Наруто: Ураганные хроники • S17E23 «Скрывающийся во тьме»", playlist[0].title)
+        assertEquals(17, playlist[1].seasonNumber)
+        assertEquals(24, playlist[1].episodeNumber)
+        assertEquals("Истинное сердце", playlist[1].episodeName)
+        assertEquals("Наруто: Ураганные хроники • S17E24 «Истинное сердце»", playlist[1].title)
     }
 
     @Test
     fun testWesternShowRegularSeasonMapping() = runTest {
         val tvKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, "1396")
-        val fakeMetadata = MediaMetadata(
-            title = "Во все тяжкие",
-            originalTitle = "Breaking Bad",
-            posterUrl = "http://tmdb.org/bb_poster.jpg",
-            animeSubType = AnimeSubType.NOT_ANIME,
-            seasons = listOf(
-                SeasonMetadata(id = "s1", seasonNumber = 1, name = "Сезон 1", episodeCount = 7),
-                SeasonMetadata(id = "s2", seasonNumber = 2, name = "Сезон 2", episodeCount = 13)
-            )
-        )
-
         val s2Episodes = (1..13).map { epNum ->
-            EpisodeItem(id = "bb_s2e$epNum", episodeNumber = epNum, name = "Эпизод $epNum", overview = null, stillUrl = "http://tmdb.org/bb_still_$epNum.jpg", airDate = null, voteAverage = null, runtime = 47)
+            EpisodeItem(
+                id = "bb_s2e$epNum",
+                episodeNumber = epNum,
+                name = "Эпизод $epNum",
+                overview = null,
+                stillUrl = "http://tmdb.org/bb_still_$epNum.jpg",
+                airDate = null,
+                voteAverage = null,
+                runtime = 47
+            )
         }
-
-        val testContext = createTestContext(
-            mediaMetadata = fakeMetadata,
-            seasonEpisodes = mapOf(2 to s2Episodes)
-        )
-
-        val mockRepo = createMockRepo(
+        val testContext = createLampacTestContext(buildWesternShowMetadata(), mapOf(2 to s2Episodes))
+        val mockRepo = createLampacMockRepo(
             episodes = listOf(
-                LampacEpisode(seasonNumber = 2, episodeNumber = 5, name = "5 серия", title = "Во все тяжкие (5 серия)", url = "http://localhost:9118/bb_s2e5.m3u8")
+                LampacEpisode(2, 5, "5 серия", "Во все тяжкие (5 серия)", "http://localhost:9118/bb_s2e5.m3u8")
             )
         )
-
-        val useCase = GetLampacPlaylistUseCase(testContext, mockRepo)
-        val playlist = useCase.execute(tvKey, "lampac_season_1396_2_rezka", null)
+        val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
+            .execute(tvKey, "lampac_season_1396_2_rezka", null)
 
         assertEquals(1, playlist.size)
         val ep = playlist.first()
-        assertEquals(2, ep.seasonNumber, "Regular Western show Season 2 should remain Season 2")
-        assertEquals(5, ep.episodeNumber, "Episode 5 should remain Episode 5")
+        assertEquals(2, ep.seasonNumber)
+        assertEquals(5, ep.episodeNumber)
         assertEquals("Эпизод 5", ep.episodeName)
         assertEquals("Во все тяжкие • S2E5 «Эпизод 5»", ep.title)
     }
@@ -267,34 +216,33 @@ class LampacIntegrationTest {
             originalTitle = "Single Season Anime",
             posterUrl = "http://tmdb.org/single_poster.jpg",
             animeSubType = AnimeSubType.JAPANESE_ANIME,
-            seasons = listOf(
-                SeasonMetadata(id = "s1", seasonNumber = 1, name = "Сезон 1", episodeCount = 12)
-            )
+            seasons = listOf(SeasonMetadata(id = "s1", seasonNumber = 1, name = "Сезон 1", episodeCount = 12))
         )
-
         val s1Episodes = (1..12).map { epNum ->
-            EpisodeItem(id = "ep_$epNum", episodeNumber = epNum, name = "Серия $epNum", overview = null, stillUrl = "http://tmdb.org/single_$epNum.jpg", airDate = null, voteAverage = null, runtime = 24)
+            EpisodeItem(
+                id = "ep_$epNum",
+                episodeNumber = epNum,
+                name = "Серия $epNum",
+                overview = null,
+                stillUrl = "http://tmdb.org/single_$epNum.jpg",
+                airDate = null,
+                voteAverage = null,
+                runtime = 24
+            )
         }
-
-        val testContext = createTestContext(
-            mediaMetadata = fakeMetadata,
-            seasonEpisodes = mapOf(1 to s1Episodes)
-        )
-
-        val mockRepo = createMockRepo(
+        val testContext = createLampacTestContext(fakeMetadata, mapOf(1 to s1Episodes))
+        val mockRepo = createLampacMockRepo(
             episodes = listOf(
-                LampacEpisode(seasonNumber = 1, episodeNumber = 8, name = "8 серия", title = "8 серия", url = "http://localhost:9118/single_8.m3u8")
+                LampacEpisode(1, 8, "8 серия", "8 серия", "http://localhost:9118/single_8.m3u8")
             )
         )
-
-        val useCase = GetLampacPlaylistUseCase(testContext, mockRepo)
-        val playlist = useCase.execute(tvKey, "lampac_season_99999_1_anilibria", null)
+        val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
+            .execute(tvKey, "lampac_season_99999_1_anilibria", null)
 
         assertEquals(1, playlist.size)
-        val ep = playlist.first()
-        assertEquals(1, ep.seasonNumber)
-        assertEquals(8, ep.episodeNumber)
-        assertEquals("Серия 8", ep.episodeName)
+        assertEquals(1, playlist.first().seasonNumber)
+        assertEquals(8, playlist.first().episodeNumber)
+        assertEquals("Серия 8", playlist.first().episodeName)
     }
 
     @Test
@@ -307,163 +255,362 @@ class LampacIntegrationTest {
             animeSubType = AnimeSubType.JAPANESE_ANIME,
             seasons = listOf(
                 SeasonMetadata(id = "s1", seasonNumber = 1, name = "Сезон 1", episodeCount = 20),
-                SeasonMetadata(id = "s2", seasonNumber = 2, name = "Сезон 2", episodeCount = 21), // 21..41
-                SeasonMetadata(id = "s3", seasonNumber = 3, name = "Сезон 3", episodeCount = 22), // 42..63
-                SeasonMetadata(id = "s4", seasonNumber = 4, name = "Сезон 4", episodeCount = 28)  // 64..91
+                SeasonMetadata(id = "s2", seasonNumber = 2, name = "Сезон 2", episodeCount = 21),
+                SeasonMetadata(id = "s3", seasonNumber = 3, name = "Сезон 3", episodeCount = 22),
+                SeasonMetadata(id = "s4", seasonNumber = 4, name = "Сезон 4", episodeCount = 28)
             )
         )
-
         val s4Episodes = listOf(
-            EpisodeItem(id = "bleach_64", episodeNumber = 1, name = "Возвращение", overview = null, stillUrl = "http://tmdb.org/bleach_64.jpg", airDate = null, voteAverage = null, runtime = 24)
-        )
-
-        val testContext = createTestContext(
-            mediaMetadata = fakeMetadata,
-            seasonEpisodes = mapOf(4 to s4Episodes)
-        )
-
-        val mockRepo = createMockRepo(
-            episodes = listOf(
-                LampacEpisode(seasonNumber = 1, episodeNumber = 64, name = "64 серия", title = "Блич (64 серия)", url = "http://localhost:9118/bleach_64.m3u8")
+            EpisodeItem(
+                id = "bleach_64",
+                episodeNumber = 1,
+                name = "Возвращение",
+                overview = null,
+                stillUrl = "http://tmdb.org/bleach_64.jpg",
+                airDate = null,
+                voteAverage = null,
+                runtime = 24
             )
         )
-
-        val useCase = GetLampacPlaylistUseCase(testContext, mockRepo)
-        val playlist = useCase.execute(tvKey, "lampac_season_30984_1_aniliberty", null)
+        val testContext = createLampacTestContext(fakeMetadata, mapOf(4 to s4Episodes))
+        val mockRepo = createLampacMockRepo(
+            episodes = listOf(
+                LampacEpisode(1, 64, "64 серия", "Блич (64 серия)", "http://localhost:9118/bleach_64.m3u8")
+            )
+        )
+        val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
+            .execute(tvKey, "lampac_season_30984_1_aniliberty", null)
 
         assertEquals(1, playlist.size)
-        val ep = playlist.first()
-        assertEquals(4, ep.seasonNumber, "Episode 64 should map to Season 4")
-        assertEquals(1, ep.episodeNumber, "Episode 64 should be Episode 1 of Season 4 (64 - 63 = 1)")
-        assertEquals("Возвращение", ep.episodeName)
+        assertEquals(4, playlist.first().seasonNumber)
+        assertEquals(1, playlist.first().episodeNumber)
+        assertEquals("Возвращение", playlist.first().episodeName)
     }
+}
 
-    private fun createTestContext(
-        mediaMetadata: MediaMetadata,
-        seasonEpisodes: Map<Int, List<EpisodeItem>> = emptyMap()
-    ): PluginContext {
-        val mockCatalog = object : MediaCatalog {
-            override suspend fun getTrending(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getTopRated(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getUpcoming(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getTrendingShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getPopularShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getTopRatedShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getRecommendations(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun getSimilar(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun searchMedia(query: String, page: Int, language: String): List<TmdbMultiSearchDto> = emptyList()
-            override suspend fun getMediaDetails(key: MediaKey, requireSeasons: Boolean, requireVideos: Boolean, language: String): MediaMetadata = mediaMetadata
-            override suspend fun getMediaDetailsBatch(keys: List<MediaKey>, requireSeasons: Boolean, requireVideos: Boolean, language: String): Map<MediaKey, MediaMetadata> = mapOf(MediaKey(MediaProvider.Tmdb, EntityType.TV, "1") to mediaMetadata)
-            override suspend fun getPersonDetails(key: MediaKey, language: String): PersonMetadata = error("stub")
-            override suspend fun getSeasonDetails(key: MediaKey, seasonNumber: Int, language: String): List<EpisodeItem> = seasonEpisodes[seasonNumber] ?: emptyList()
-            override suspend fun discoverMedia(genres: List<Int>, keywords: List<Int>, page: Int, isTv: Boolean, language: String): List<TmdbMovieDto> = emptyList()
-            override suspend fun discoverMediaByParams(params: Map<String, String>, targetType: EntityType, page: Int, language: String): List<TmdbMovieDto> = emptyList()
-        }
+private fun buildWesternShowMetadata(): MediaMetadata = MediaMetadata(
+    title = "Во все тяжкие",
+    originalTitle = "Breaking Bad",
+    posterUrl = "http://tmdb.org/bb_poster.jpg",
+    animeSubType = AnimeSubType.NOT_ANIME,
+    seasons = listOf(
+        SeasonMetadata(id = "s1", seasonNumber = 1, name = "Сезон 1", episodeCount = 7),
+        SeasonMetadata(id = "s2", seasonNumber = 2, name = "Сезон 2", episodeCount = 13)
+    )
+)
 
-        return PluginContext(
-            pluginDir = ".",
-            logger = DefaultPluginLogger("LampacTest"),
-            httpClient = HttpClient(io.ktor.client.engine.cio.CIO),
-            catalog = mockCatalog,
-            userMovies = object : UserMovieProvider {
-                override suspend fun getUserMovies(userId: kotlin.uuid.Uuid): List<UserMovieItem> = emptyList()
-                override fun observeUserMovies(userId: kotlin.uuid.Uuid) = emptyFlow<List<UserMovieItem>>()
-                override suspend fun updateUserMovie(item: UserMovieItem): Boolean = false
-                override suspend fun deleteUserMovie(userId: kotlin.uuid.Uuid, mediaId: String): Boolean = false
-                override suspend fun getUserEpisodes(userId: kotlin.uuid.Uuid, mediaId: String): List<UserEpisodeItem> = emptyList()
-                override suspend fun updateUserEpisode(item: UserEpisodeItem): Boolean = false
-                override suspend fun notifyUpdate() {}
-            },
-            userCustomLists = object : UserCustomListProvider {
-                override fun observeUserLists(userId: kotlin.uuid.Uuid) = emptyFlow<List<CustomListInfo>>()
-                override fun observeListItems(listId: kotlin.uuid.Uuid) = emptyFlow<List<MediaKey>>()
-                override suspend fun getCustomListsWithStatus(userId: kotlin.uuid.Uuid, mediaKey: MediaKey) = emptyList<CustomListStatus>()
-                override suspend fun toggleList(userId: kotlin.uuid.Uuid, listId: String, mediaKey: MediaKey) {}
-                override suspend fun createList(userId: kotlin.uuid.Uuid, listName: String, mediaKey: MediaKey) {}
-            },
-            userEpisodes = object : UserEpisodeProvider {
-                override suspend fun getEpisodesProgress(userId: kotlin.uuid.Uuid, mediaId: String, catalogId: String) = emptyList<UserEpisodeProgress>()
-                override suspend fun saveEpisodeProgress(userId: kotlin.uuid.Uuid, catalogId: String, mediaId: String, season: Int, episode: Int, progressSeconds: Long, durationSeconds: Long, isWatched: Boolean) {}
-            },
-            sourceMappings = object : SourceMappingProvider {
-                val list = mutableListOf<SourceMapping>()
-                override suspend fun getMappingsBySourceId(sourceId: String) = list.filter { it.sourceId == sourceId }
-                override suspend fun getMappingsByMediaId(mediaId: String) = list.filter { it.mediaId == mediaId }
-                override suspend fun getMappings(mediaId: String, sourceId: String) = list.filter { it.mediaId == mediaId && it.sourceId == sourceId }
-                override suspend fun saveMapping(mapping: SourceMapping): SourceMapping {
-                    list.removeIf { it.sourceId == mapping.sourceId && it.itemKey == mapping.itemKey }
-                    list.add(mapping)
-                    return mapping
-                }
-                override suspend fun saveMappingsBatch(mappings: List<SourceMapping>) { mappings.forEach { saveMapping(it) } }
-                override suspend fun clearMappingsByMediaId(mediaId: String) { list.removeIf { it.mediaId == mediaId } }
-                override suspend fun clearMappingsBySourceId(sourceId: String) { list.removeIf { it.sourceId == sourceId } }
-            },
-            torrentMappings = object : TorrentMappingProvider {
-                override suspend fun getMappingsByHash(torrentHash: String) = emptyList<TorrentMapping>()
-                override suspend fun getMappingsByMediaId(mediaId: String) = emptyList<TorrentMapping>()
-                override suspend fun saveMapping(torrentHash: String, filePath: String, seasons: List<Int>?, episodes: List<Int>?, isAbsolute: Boolean, isManual: Boolean, mediaId: String?, fileIndex: Int?, fileSize: Long?): TorrentMapping = error("stub")
-                override suspend fun clearMappingsByMediaId(mediaId: String) {}
-            },
-            settings = object : PluginSettings {
-                override suspend fun getString(key: String): String? = null
-                override suspend fun setString(key: String, value: String) {}
-                override suspend fun getBoolean(key: String, defaultValue: Boolean): Boolean = false
-                override suspend fun setBoolean(key: String, value: Boolean) {}
-                override fun observeString(key: String, defaultValue: String?) = emptyFlow<String?>()
-                override fun observeBoolean(key: String, defaultValue: Boolean) = emptyFlow<Boolean>()
-            },
-            userSettings = object : UserPluginSettings {
-                override suspend fun getString(userId: kotlin.uuid.Uuid, key: String): String? = null
-                override suspend fun setString(userId: kotlin.uuid.Uuid, key: String, value: String) {}
-                override suspend fun getBoolean(userId: kotlin.uuid.Uuid, key: String, defaultValue: Boolean): Boolean = false
-                override suspend fun setBoolean(userId: kotlin.uuid.Uuid, key: String, value: Boolean) {}
-                override fun observeString(userId: kotlin.uuid.Uuid, key: String, defaultValue: String?) = emptyFlow<String?>()
-                override fun observeBoolean(userId: kotlin.uuid.Uuid, key: String, defaultValue: Boolean) = emptyFlow<Boolean>()
-            },
-            integrationManager = object : IntegrationSettingsManager {
-                override suspend fun getTmdbToken(userId: kotlin.uuid.Uuid?): ResolvedIntegrationSetting? = null
-                override suspend fun getTorrServerHost(userId: kotlin.uuid.Uuid?): ResolvedIntegrationSetting? = null
-                override suspend fun getTorrServerAuth(userId: kotlin.uuid.Uuid?): String? = null
-            },
-            userMediaBindings = object : UserMediaBindingProvider {
-                override suspend fun getBinding(userId: kotlin.uuid.Uuid, mediaId: String, sourceType: String): String? = null
-                override suspend fun saveBinding(userId: kotlin.uuid.Uuid, mediaId: String, sourceType: String, sourceId: String) {}
-                override suspend fun deleteBinding(userId: kotlin.uuid.Uuid, mediaId: String, sourceType: String) {}
-            },
-            recommendations = object : RecommendationEngineRegistrar {
-                override fun registerEngine(engine: RecommendationEngine) {}
-                override fun unregisterEngine() {}
-            },
-            telemetry = object : TelemetryProvider {
-                override suspend fun getUserEvents(userId: kotlin.uuid.Uuid, limit: Int): List<TelemetryEvent> = emptyList()
-            },
-            affinityStore = object : AffinityVectorStore {
-                override val vectorUpdates = emptyFlow<kotlin.uuid.Uuid>()
-                override suspend fun getVector(userId: kotlin.uuid.Uuid): AffinityVector? = null
-                override suspend fun saveVector(userId: kotlin.uuid.Uuid, vector: AffinityVector, eventCount: Int) {}
-                override suspend fun getPendingUsers(limit: Int) = emptyList<kotlin.uuid.Uuid>()
-                override suspend fun getUserEventCount(userId: kotlin.uuid.Uuid): Int = 0
-                override suspend fun getCachedEventCount(userId: kotlin.uuid.Uuid): Int? = null
-            },
-            genreDictionary = object : GenreDictionaryProvider {
-                override suspend fun getLocalizedGenres(language: String): Map<String, String> = emptyMap()
-            }
+private fun buildNarutoMetadata(): MediaMetadata = MediaMetadata(
+    title = "Наруто: Ураганные хроники",
+    originalTitle = "Naruto Shippuden",
+    posterUrl = "http://tmdb.org/poster.jpg",
+    animeSubType = AnimeSubType.JAPANESE_ANIME,
+    seasons = (1..16).map { sNum ->
+        SeasonMetadata(
+            id = "s$sNum",
+            seasonNumber = sNum,
+            name = "Сезон $sNum",
+            episodeCount = if (sNum == 1) 32 else 21
         )
+    } + listOf(SeasonMetadata(id = "s17", seasonNumber = 17, name = "Сезон 17", episodeCount = 28))
+)
+
+private fun buildNarutoS17Episodes(): List<EpisodeItem> = listOf(
+    EpisodeItem(
+        id = "370",
+        episodeNumber = 23,
+        name = "Скрывающийся во тьме",
+        overview = null,
+        stillUrl = "http://tmdb.org/still370.jpg",
+        airDate = null,
+        voteAverage = null,
+        runtime = 24
+    ),
+    EpisodeItem(
+        id = "371",
+        episodeNumber = 24,
+        name = "Истинное сердце",
+        overview = null,
+        stillUrl = "http://tmdb.org/still371.jpg",
+        airDate = null,
+        voteAverage = null,
+        runtime = 24
+    )
+)
+
+private fun buildNarutoLampacEpisodes(): List<LampacEpisode> = listOf(
+    LampacEpisode(
+        seasonNumber = 1,
+        episodeNumber = 370,
+        name = "370 серия",
+        title = "Наруто: Ураганные хроники (370 серия)",
+        url = "http://localhost:9118/stream370.m3u8"
+    ),
+    LampacEpisode(
+        seasonNumber = 1,
+        episodeNumber = 371,
+        name = "371 серия",
+        title = "Наруто: Ураганные хроники (371 серия)",
+        url = "http://localhost:9118/stream371.m3u8"
+    )
+)
+
+private fun createLampacTestContext(
+    mediaMetadata: MediaMetadata,
+    seasonEpisodes: Map<Int, List<EpisodeItem>> = emptyMap()
+): PluginContext = PluginContext(
+    pluginDir = ".",
+    logger = DefaultPluginLogger("LampacTest"),
+    httpClient = HttpClient(CIO),
+    catalog = buildMockCatalog(mediaMetadata, seasonEpisodes),
+    userMovies = buildMockUserMovies(),
+    userCustomLists = buildMockCustomLists(),
+    userEpisodes = buildMockUserEpisodes(),
+    sourceMappings = buildMockSourceMappings(),
+    torrentMappings = buildMockTorrentMappings(),
+    settings = buildMockSettings(),
+    userSettings = buildMockUserSettings(),
+    integrationManager = buildMockIntegrationManager(),
+    userMediaBindings = buildMockBindings(),
+    recommendations = buildMockRecommendations(),
+    telemetry = buildMockTelemetry(),
+    affinityStore = buildMockAffinityStore(),
+    genreDictionary = buildMockGenreDictionary()
+)
+
+private fun buildMockCatalog(
+    mediaMetadata: MediaMetadata,
+    seasonEpisodes: Map<Int, List<EpisodeItem>>
+): MediaCatalog = object : MediaCatalog {
+    override suspend fun getTrending(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getTopRated(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getUpcoming(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getTrendingShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getPopularShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getTopRatedShows(page: Int, language: String): List<TmdbMovieDto> = emptyList()
+    override suspend fun getRecommendations(key: MediaKey, page: Int, language: String) = emptyList<TmdbMovieDto>()
+    override suspend fun getSimilar(key: MediaKey, page: Int, language: String) = emptyList<TmdbMovieDto>()
+    override suspend fun searchMedia(query: String, page: Int, language: String) = emptyList<TmdbMultiSearchDto>()
+    override suspend fun getMediaDetails(
+        key: MediaKey,
+        requireSeasons: Boolean,
+        requireVideos: Boolean,
+        language: String
+    ): MediaMetadata = mediaMetadata
+
+    override suspend fun getMediaDetailsBatch(
+        keys: List<MediaKey>,
+        requireSeasons: Boolean,
+        requireVideos: Boolean,
+        language: String
+    ): Map<MediaKey, MediaMetadata> = mapOf(MediaKey(MediaProvider.Tmdb, EntityType.TV, "1") to mediaMetadata)
+
+    override suspend fun getPersonDetails(key: MediaKey, language: String): PersonMetadata = error("stub")
+    override suspend fun getSeasonDetails(
+        key: MediaKey,
+        seasonNumber: Int,
+        language: String
+    ): List<EpisodeItem> = seasonEpisodes[seasonNumber] ?: emptyList()
+
+    override suspend fun discoverMedia(
+        genres: List<Int>,
+        keywords: List<Int>,
+        page: Int,
+        isTv: Boolean,
+        language: String
+    ): List<TmdbMovieDto> = emptyList()
+
+    override suspend fun discoverMediaByParams(
+        params: Map<String, String>,
+        targetType: EntityType,
+        page: Int,
+        language: String
+    ): List<TmdbMovieDto> = emptyList()
+}
+
+private fun buildMockUserMovies(): UserMovieProvider = object : UserMovieProvider {
+    override suspend fun getUserMovies(userId: Uuid): List<UserMovieItem> = emptyList()
+    override fun observeUserMovies(userId: Uuid) = emptyFlow<List<UserMovieItem>>()
+    override suspend fun updateUserMovie(item: UserMovieItem): Boolean = false
+    override suspend fun deleteUserMovie(userId: Uuid, mediaId: String): Boolean = false
+    override suspend fun getUserEpisodes(userId: Uuid, mediaId: String): List<UserEpisodeItem> = emptyList()
+    override suspend fun updateUserEpisode(item: UserEpisodeItem): Boolean = false
+    override suspend fun notifyUpdate() = Unit
+}
+
+private fun buildMockCustomLists(): UserCustomListProvider = object : UserCustomListProvider {
+    override fun observeUserLists(userId: Uuid) = emptyFlow<List<CustomListInfo>>()
+    override fun observeListItems(listId: Uuid) = emptyFlow<List<MediaKey>>()
+    override suspend fun getCustomListsWithStatus(userId: Uuid, mediaKey: MediaKey) = emptyList<CustomListStatus>()
+    override suspend fun toggleList(userId: Uuid, listId: String, mediaKey: MediaKey) = Unit
+    override suspend fun createList(userId: Uuid, listName: String, mediaKey: MediaKey) = Unit
+}
+
+private fun buildMockUserEpisodes(): UserEpisodeProvider = object : UserEpisodeProvider {
+    override suspend fun getEpisodesProgress(
+        userId: Uuid,
+        mediaId: String,
+        catalogId: String
+    ): List<UserEpisodeProgress> = emptyList()
+
+    override suspend fun saveEpisodeProgress(
+        userId: Uuid,
+        catalogId: String,
+        mediaId: String,
+        season: Int,
+        episode: Int,
+        progressSeconds: Long,
+        durationSeconds: Long,
+        isWatched: Boolean
+    ) = Unit
+}
+
+private fun buildMockSourceMappings(): SourceMappingProvider = object : SourceMappingProvider {
+    val list = mutableListOf<SourceMapping>()
+    override suspend fun getMappingsBySourceId(sourceId: String) = list.filter { it.sourceId == sourceId }
+    override suspend fun getMappingsByMediaId(mediaId: String) = list.filter { it.mediaId == mediaId }
+    override suspend fun getMappings(mediaId: String, sourceId: String) =
+        list.filter { it.mediaId == mediaId && it.sourceId == sourceId }
+
+    override suspend fun saveMapping(mapping: SourceMapping): SourceMapping {
+        list.removeIf { it.sourceId == mapping.sourceId && it.itemKey == mapping.itemKey }
+        list.add(mapping)
+        return mapping
     }
 
-    private fun createMockRepo(
-        episodes: List<LampacEpisode> = emptyList(),
-        movieStreams: List<LampacStreamInfo> = emptyList()
-    ): LampacRepository {
-        return object : LampacRepository {
-            override suspend fun isGatewayAvailable(): Boolean = true
-            override suspend fun getAvailableBalancers(title: String, originalTitle: String?, year: Int?, tmdbId: Long?, imdbId: String?, kinopoiskId: Long?, isSerial: Boolean, isAnime: Boolean, originalLanguage: String?): List<LampacBalancer> = emptyList()
-            override suspend fun getMovieStreams(balancer: String, title: String, originalTitle: String?, year: Int?, tmdbId: Long?, imdbId: String?, kinopoiskId: Long?): List<LampacStreamInfo> = movieStreams
-            override suspend fun getSeasons(balancer: String, title: String, originalTitle: String?, year: Int?, tmdbId: Long?, imdbId: String?, kinopoiskId: Long?): List<LampacSeason> = emptyList()
-            override suspend fun getEpisodes(balancer: String, title: String, season: Int, originalTitle: String?, year: Int?, tmdbId: Long?, imdbId: String?, kinopoiskId: Long?, translationId: String?): List<LampacEpisode> = episodes
-            override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfo? = movieStreams.firstOrNull()
-            override suspend fun searchTorrents(title: String, year: Int?): List<JacRedTorrentDto> = emptyList()
-        }
+    override suspend fun saveMappingsBatch(mappings: List<SourceMapping>) {
+        mappings.forEach { saveMapping(it) }
     }
+
+    override suspend fun clearMappingsByMediaId(mediaId: String) {
+        list.removeIf { it.mediaId == mediaId }
+    }
+
+    override suspend fun clearMappingsBySourceId(sourceId: String) {
+        list.removeIf { it.sourceId == sourceId }
+    }
+}
+
+private fun buildMockTorrentMappings(): TorrentMappingProvider = object : TorrentMappingProvider {
+    override suspend fun getMappingsByHash(torrentHash: String) = emptyList<TorrentMapping>()
+    override suspend fun getMappingsByMediaId(mediaId: String) = emptyList<TorrentMapping>()
+    override suspend fun saveMapping(
+        torrentHash: String,
+        filePath: String,
+        seasons: List<Int>?,
+        episodes: List<Int>?,
+        isAbsolute: Boolean,
+        isManual: Boolean,
+        mediaId: String?,
+        fileIndex: Int?,
+        fileSize: Long?
+    ): TorrentMapping = error("stub")
+
+    override suspend fun clearMappingsByMediaId(mediaId: String) = Unit
+}
+
+private fun buildMockSettings(): PluginSettings = object : PluginSettings {
+    override suspend fun getString(key: String): String? = null
+    override suspend fun setString(key: String, value: String) = Unit
+    override suspend fun getBoolean(key: String, defaultValue: Boolean): Boolean = false
+    override suspend fun setBoolean(key: String, value: Boolean) = Unit
+    override fun observeString(key: String, defaultValue: String?) = emptyFlow<String?>()
+    override fun observeBoolean(key: String, defaultValue: Boolean) = emptyFlow<Boolean>()
+}
+
+private fun buildMockUserSettings(): UserPluginSettings = object : UserPluginSettings {
+    override suspend fun getString(userId: Uuid, key: String): String? = null
+    override suspend fun setString(userId: Uuid, key: String, value: String) = Unit
+    override suspend fun getBoolean(userId: Uuid, key: String, defaultValue: Boolean): Boolean = false
+    override suspend fun setBoolean(userId: Uuid, key: String, value: Boolean) = Unit
+    override fun observeString(userId: Uuid, key: String, defaultValue: String?) = emptyFlow<String?>()
+    override fun observeBoolean(userId: Uuid, key: String, defaultValue: Boolean) = emptyFlow<Boolean>()
+}
+
+private fun buildMockIntegrationManager(): IntegrationSettingsManager = object : IntegrationSettingsManager {
+    override suspend fun getTmdbToken(userId: Uuid?): ResolvedIntegrationSetting? = null
+    override suspend fun getTorrServerHost(userId: Uuid?): ResolvedIntegrationSetting? = null
+    override suspend fun getTorrServerAuth(userId: Uuid?): String? = null
+}
+
+private fun buildMockBindings(): UserMediaBindingProvider = object : UserMediaBindingProvider {
+    override suspend fun getBinding(userId: Uuid, mediaId: String, sourceType: String): String? = null
+    override suspend fun saveBinding(userId: Uuid, mediaId: String, sourceType: String, sourceId: String) = Unit
+    override suspend fun deleteBinding(userId: Uuid, mediaId: String, sourceType: String) = Unit
+}
+
+private fun buildMockRecommendations(): RecommendationEngineRegistrar = object : RecommendationEngineRegistrar {
+    override fun registerEngine(engine: RecommendationEngine) = Unit
+    override fun unregisterEngine() = Unit
+}
+
+private fun buildMockTelemetry(): TelemetryProvider = object : TelemetryProvider {
+    override suspend fun getUserEvents(userId: Uuid, limit: Int): List<TelemetryEvent> = emptyList()
+}
+
+private fun buildMockAffinityStore(): AffinityVectorStore = object : AffinityVectorStore {
+    override val vectorUpdates = emptyFlow<Uuid>()
+    override suspend fun getVector(userId: Uuid): AffinityVector? = null
+    override suspend fun saveVector(userId: Uuid, vector: AffinityVector, eventCount: Int) = Unit
+    override suspend fun getPendingUsers(limit: Int) = emptyList<Uuid>()
+    override suspend fun getUserEventCount(userId: Uuid): Int = 0
+    override suspend fun getCachedEventCount(userId: Uuid): Int? = null
+}
+
+private fun buildMockGenreDictionary(): GenreDictionaryProvider = object : GenreDictionaryProvider {
+    override suspend fun getLocalizedGenres(language: String): Map<String, String> = emptyMap()
+}
+
+private fun createLampacMockRepo(
+    episodes: List<LampacEpisode> = emptyList(),
+    movieStreams: List<LampacStreamInfo> = emptyList()
+): LampacRepository = object : LampacRepository {
+    override suspend fun isGatewayAvailable(): Boolean = true
+    override suspend fun getAvailableBalancers(
+        title: String,
+        originalTitle: String?,
+        year: Int?,
+        tmdbId: Long?,
+        imdbId: String?,
+        kinopoiskId: Long?,
+        isSerial: Boolean,
+        isAnime: Boolean,
+        originalLanguage: String?
+    ): List<LampacBalancer> = emptyList()
+
+    override suspend fun getMovieStreams(
+        balancer: String,
+        title: String,
+        originalTitle: String?,
+        year: Int?,
+        tmdbId: Long?,
+        imdbId: String?,
+        kinopoiskId: Long?
+    ): List<LampacStreamInfo> = movieStreams
+
+    override suspend fun getSeasons(
+        balancer: String,
+        title: String,
+        originalTitle: String?,
+        year: Int?,
+        tmdbId: Long?,
+        imdbId: String?,
+        kinopoiskId: Long?
+    ): List<LampacSeason> = emptyList()
+
+    override suspend fun getEpisodes(
+        balancer: String,
+        title: String,
+        season: Int,
+        originalTitle: String?,
+        year: Int?,
+        tmdbId: Long?,
+        imdbId: String?,
+        kinopoiskId: Long?,
+        translationId: String?
+    ): List<LampacEpisode> = episodes
+
+    override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfo? =
+        movieStreams.firstOrNull()
+
+    override suspend fun searchTorrents(title: String, year: Int?): List<JacRedTorrentDto> = emptyList()
 }

@@ -1,27 +1,35 @@
 package org.ensodai.avalonmediacard.utils
 
 import java.io.File
+import org.slf4j.LoggerFactory
 
+private const val MAX_PARENT_SEARCH_DEPTH = 4
 
 object EnvHelper {
-    fun getEnv(key: String): String? {
-        val envValue = System.getenv(key)
-        if (envValue != null) return envValue
+    private val logger = LoggerFactory.getLogger(EnvHelper::class.java)
 
+    fun getEnv(key: String): String? {
+        val direct = System.getenv(key)
+        return direct ?: findInAncestors(key)
+    }
+
+    private fun findInAncestors(key: String): String? {
+        var resolved: String? = null
         try {
-            var dir = File(".").absoluteFile
-            for (i in 0..4) {
+            var dir: File? = File(".").absoluteFile
+            var step = 0
+            while (dir != null && step <= MAX_PARENT_SEARCH_DEPTH && resolved == null) {
                 val file = File(dir, ".env")
                 if (file.exists()) {
-                    val value = readKeyFromEnvFile(file, key)
-                    if (value != null) return value
+                    resolved = readKeyFromEnvFile(file, key)
                 }
-                dir = dir.parentFile ?: break
+                dir = dir.parentFile
+                step++
             }
         } catch (e: Exception) {
-            // Игнорируем
+            logger.debug("Optional .env lookup failed for {}: {}", key, e.message)
         }
-        return null
+        return resolved
     }
 
     private fun readKeyFromEnvFile(file: File, key: String): String? {

@@ -1,12 +1,13 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin.components.proxy
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -17,7 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.admin.ProxyType
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+
+private const val UNSELECTED_BG_ALPHA = 0.4f
+private const val BUTTON_HOVER_SCALE = 1.05f
 
 @Composable
 fun ProxyProtocolSelector(
@@ -49,11 +55,10 @@ fun ProxyTypeButton(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val bgColor by animateColorAsState(
-        targetValue = if (isSelected) AvalonTheme.colors.primary else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.4f)
-    )
+    val unselectedBg = AvalonTheme.colors.surfaceVariant.copy(alpha = UNSELECTED_BG_ALPHA)
+    val bgColor by animateColorAsState(if (isSelected) AvalonTheme.colors.primary else unselectedBg)
     val textColor by animateColorAsState(
-        targetValue = if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.onSurfaceVariant
+        if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.onSurfaceVariant
     )
 
     Box(
@@ -61,7 +66,7 @@ fun ProxyTypeButton(
             .height(38.dp)
             .tvAndWebHoverEffect(
                 shape = shape,
-                scaleTarget = 1.05f,
+                scaleTarget = BUTTON_HOVER_SCALE,
                 clickEnabled = true,
                 onClick = onClick,
                 activeBorderColor = Color.White,

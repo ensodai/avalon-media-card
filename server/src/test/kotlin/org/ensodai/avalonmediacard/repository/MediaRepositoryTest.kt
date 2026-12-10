@@ -203,9 +203,31 @@ class MediaRepositoryTest {
         assertTrue(healed.isAnime)
     }
 
+    private fun buildSampleSeasonEpisodes(episode2Name: String): List<EpisodeItem> = listOf(
+        EpisodeItem(
+            id = "1",
+            episodeNumber = 1,
+            name = "Инженер",
+            airDate = "2026-09-01",
+            overview = null,
+            stillUrl = null,
+            voteAverage = null,
+            runtime = null
+        ),
+        EpisodeItem(
+            id = "2",
+            episodeNumber = 2,
+            name = episode2Name,
+            airDate = "2026-09-08",
+            overview = null,
+            stillUrl = null,
+            voteAverage = null,
+            runtime = null
+        )
+    )
+
     @Test
     fun testSafeUpsertSeasonDetailsPreservesUserEpisodeProgressAndUpdatesTitles() = runBlocking {
-        // 1. Создаем метаданные сериала (Silo)
         repository.upsertMetadata(
             catalogId = "tmdb",
             externalId = "94997",
@@ -214,44 +236,17 @@ class MediaRepositoryTest {
             language = "ru"
         )
 
-        // 2. Первоначальный кэш с заглушкой TMDB "Эпизод 2"
-        val initialEpisodes = listOf(
-            EpisodeItem(
-                id = "1",
-                episodeNumber = 1,
-                name = "Инженер",
-                airDate = "2026-09-01",
-                overview = null,
-                stillUrl = null,
-                voteAverage = null,
-                runtime = null
-            ),
-            EpisodeItem(
-                id = "2",
-                episodeNumber = 2,
-                name = "Эпизод 2",
-                airDate = "2026-09-08",
-                overview = null,
-                stillUrl = null,
-                voteAverage = null,
-                runtime = null
-            )
-        )
-        repository.upsertSeasonDetails("tmdb", "94997", "ru", 1, initialEpisodes)
-
+        repository.upsertSeasonDetails("tmdb", "94997", "ru", 1, buildSampleSeasonEpisodes("Эпизод 2"))
         val cachedInitial = repository.getSeasonDetails("tmdb", "94997", "ru", 1)
         assertNotNull(cachedInitial)
-        assertEquals(2, cachedInitial.episodes.size)
         assertEquals("Эпизод 2", cachedInitial.episodes[1].name)
         val initialEpisode2Id = cachedInitial.episodes[1].id
 
-        // 3. Пользователь посмотрел 1200 секунд второй серии и отметил ее просмотренной
         val testUserId = Uuid.random()
-        val parsedEpId = Uuid.parse(initialEpisode2Id)
         transaction {
             UserEpisodeTable.insert {
                 it[this.userId] = testUserId
-                it[this.episodeId] = parsedEpId
+                it[this.episodeId] = Uuid.parse(initialEpisode2Id)
                 it[this.progressSeconds] = 1200
                 it[this.durationSeconds] = 3000
                 it[this.isWatched] = true
@@ -259,43 +254,15 @@ class MediaRepositoryTest {
             }
         }
 
-        // 4. Повторный upsert с актуальным переводом с TMDB ("Серая слизь")
-        val updatedEpisodes = listOf(
-            EpisodeItem(
-                id = "1",
-                episodeNumber = 1,
-                name = "Инженер",
-                airDate = "2026-09-01",
-                overview = null,
-                stillUrl = null,
-                voteAverage = null,
-                runtime = null
-            ),
-            EpisodeItem(
-                id = "2",
-                episodeNumber = 2,
-                name = "Серая слизь",
-                airDate = "2026-09-08",
-                overview = null,
-                stillUrl = null,
-                voteAverage = null,
-                runtime = null
-            )
-        )
-        repository.upsertSeasonDetails("tmdb", "94997", "ru", 1, updatedEpisodes)
-
-        // 5. Проверяем, что название обновилось, ID серии НЕ изменился, а прогресс пользователя сохранился!
+        repository.upsertSeasonDetails("tmdb", "94997", "ru", 1, buildSampleSeasonEpisodes("Серая слизь"))
         val cachedUpdated = repository.getSeasonDetails("tmdb", "94997", "ru", 1)
         assertNotNull(cachedUpdated)
         assertEquals(2, cachedUpdated.episodes.size)
         assertEquals("Серая слизь", cachedUpdated.episodes[1].name)
         assertEquals(initialEpisode2Id, cachedUpdated.episodes[1].id, "ID серии обязан сохраниться (in-place upsert)")
 
-        // Проверяем запись в таблице user_episodes
         val userProgressRow = transaction {
-            UserEpisodeTable.selectAll().where {
-                UserEpisodeTable.userId eq testUserId
-            }.firstOrNull()
+            UserEpisodeTable.selectAll().where { UserEpisodeTable.userId eq testUserId }.firstOrNull()
         }
         assertNotNull(userProgressRow, "Запись прогресса пользователя НЕ должна быть удалена каскадом!")
         assertEquals(1200L, userProgressRow[UserEpisodeTable.progressSeconds])

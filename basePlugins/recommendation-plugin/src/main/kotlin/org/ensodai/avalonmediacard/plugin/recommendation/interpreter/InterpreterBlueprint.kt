@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.plugin.recommendation.interpreter
 
+private const val RELEVANCE_PIVOT = 0.5
+
 /**
  * Единый интерфейс для всех 36 шаблонов интерпретатора.
  */
@@ -24,6 +26,6 @@ interface InterpreterBlueprint {
     ): Double {
         val raw = baseAffinity * temporalMultiplier * serendipityMultiplier * saturationPenalty
         // Смещенная сигмоида для нормализации в 0.0 .. 1.0
-        return (raw / (raw + 0.5)).coerceIn(0.0, 1.0)
+        return (raw / (raw + RELEVANCE_PIVOT)).coerceIn(0.0, 1.0)
     }
 }

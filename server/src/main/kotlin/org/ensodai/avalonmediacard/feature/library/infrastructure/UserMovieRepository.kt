@@ -8,18 +8,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import org.ensodai.avalonmediacard.auth.WatchedProgress
 import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
 import org.ensodai.avalonmediacard.contract.model.UserMediaFilter
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.contract.plugins.UserMovieProvider
-import org.ensodai.avalonmediacard.contract.sync.SyncServiceStatus
-import org.ensodai.avalonmediacard.contract.sync.SyncStatus
-import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
 import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.UserMovieTable
 import org.ensodai.avalonmediacard.database.dbReadQuery
-import org.ensodai.avalonmediacard.feature.library.infrastructure.store.SyncTargetKey
 import org.ensodai.avalonmediacard.feature.library.infrastructure.store.UserEpisodeProgressStore
 import org.ensodai.avalonmediacard.feature.library.infrastructure.store.UserMediaFilterStore
 import org.ensodai.avalonmediacard.feature.library.infrastructure.store.UserSyncQueueStore
@@ -37,7 +32,6 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-
 
 sealed class UserMovieEvent {
     object Changed : UserMovieEvent()
@@ -59,9 +53,9 @@ class UserMovieRepository : UserMovieProvider {
     private val _updates = MutableSharedFlow<UserMovieEvent>(extraBufferCapacity = UPDATES_BUFFER_CAPACITY)
     val updates = _updates.asSharedFlow()
 
-    private val filterStore = UserMediaFilterStore()
-    private val episodeProgressStore = UserEpisodeProgressStore(::notifyUpdate)
-    private val syncQueueStore = UserSyncQueueStore(::notifyUpdate)
+    internal val filterStore = UserMediaFilterStore()
+    internal val episodeProgressStore = UserEpisodeProgressStore(::notifyUpdate)
+    internal val syncQueueStore = UserSyncQueueStore(::notifyUpdate)
 
     override suspend fun getUserMovies(userId: Uuid): List<UserMovieItem> = dbReadQuery {
         (UserMovieTable innerJoin MediaTable)
@@ -131,46 +125,6 @@ class UserMovieRepository : UserMovieProvider {
 
     override suspend fun updateUserEpisode(item: UserEpisodeItem): Boolean =
         episodeProgressStore.updateUserEpisode(item)
-
-    suspend fun addToSyncQueue(item: UserMediaSyncQueueItem): Boolean =
-        syncQueueStore.addToSyncQueue(item)
-
-    suspend fun getPendingSyncItems(): List<UserMediaSyncQueueItem> =
-        syncQueueStore.getPendingSyncItems()
-
-    suspend fun updateSyncItemStatus(
-        id: Uuid,
-        status: SyncStatus,
-        attempts: Int,
-        lastAttemptAt: Instant?
-    ): Boolean = syncQueueStore.updateSyncItemStatus(id, status, attempts, lastAttemptAt)
-
-    suspend fun getSyncStatuses(userId: Uuid, mediaId: String): List<SyncServiceStatus> =
-        syncQueueStore.getSyncStatuses(userId, mediaId)
-
-    suspend fun updateSyncStatus(
-        userId: Uuid,
-        mediaId: String,
-        mediaType: MediaType,
-        service: String,
-        status: SyncStatus,
-        lastSyncedAt: Instant? = null,
-        errorMessage: String? = null
-    ): Boolean = syncQueueStore.updateSyncStatus(
-        target = SyncTargetKey(userId, mediaId, mediaType, service),
-        status = status,
-        lastSyncedAt = lastSyncedAt,
-        errorMessage = errorMessage
-    )
-
-    suspend fun getCachedShowWatchedProgress(userId: Uuid, showTmdbId: Int): CachedShowProgress? =
-        episodeProgressStore.getCachedShowWatchedProgress(userId, showTmdbId)
-
-    suspend fun saveCachedShowWatchedProgress(
-        userId: Uuid,
-        showTmdbId: Int,
-        progress: WatchedProgress?
-    ) = episodeProgressStore.saveCachedShowWatchedProgress(userId, showTmdbId, progress)
 
     override suspend fun notifyUpdate() {
         _updates.emit(UserMovieEvent.Changed)

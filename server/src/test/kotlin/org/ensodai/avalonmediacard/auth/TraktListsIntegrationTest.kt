@@ -2,7 +2,7 @@ package org.ensodai.avalonmediacard.auth
 
 import app.moviebase.trakt.Trakt
 import app.moviebase.trakt.model.TraktUserSlug
-import io.ktor.client.plugins.auth.providers.*
+import io.ktor.client.plugins.auth.providers.BearerTokens
 import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlinx.coroutines.runBlocking

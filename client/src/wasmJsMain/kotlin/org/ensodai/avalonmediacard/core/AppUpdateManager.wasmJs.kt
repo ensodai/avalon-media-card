@@ -14,13 +14,24 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 
+private const val HTTP_OK_STATUS = 200
+private const val POLL_MIN_MINUTES = 15L
+private const val POLL_MAX_MINUTES = 30L
+
 @JsFun("() => document.visibilityState === 'visible'")
 private external fun isDocumentVisibleJs(): Boolean
 
-@JsFun("() => { if (document.fullscreenElement) return true; const v = document.querySelector('#video-underlay-container video') || document.querySelector('video'); return !!(v && !v.paused && !v.ended && v.readyState > 2); }")
+@JsFun(
+    "() => { if (document.fullscreenElement) return true; " +
+        "const v = document.querySelector('#video-underlay-container video') || document.querySelector('video'); " +
+        "return !!(v && !v.paused && !v.ended && v.readyState > 2); }"
+)
 private external fun isVideoPlayingOrFullscreenJs(): Boolean
 
-@JsFun("() => { const m = document.querySelector(\"meta[name='avalon-build-hash']\"); return m ? (m.getAttribute('content') || '') : ''; }")
+@JsFun(
+    "() => { const m = document.querySelector(\"meta[name='avalon-build-hash']\"); " +
+        "return m ? (m.getAttribute('content') || '') : ''; }"
+)
 private external fun getLocalBuildHashJs(): String
 
 @JsFun("() => { window.location.reload(); }")
@@ -54,7 +65,7 @@ class WasmAppUpdateManager(
         // 2. Фоновый опрос каждые 15-30 минут со случайным джиттером
         scope.launch {
             while (true) {
-                val delayMinutes = Random.nextLong(15, 30)
+                val delayMinutes = Random.nextLong(POLL_MIN_MINUTES, POLL_MAX_MINUTES)
                 delay(delayMinutes.minutes)
                 checkForUpdates()
             }
@@ -73,7 +84,7 @@ class WasmAppUpdateManager(
 
                 val timestamp = getNowTimestampJs()
                 val response = window.fetch("/version.json?t=$timestamp").await()
-                if (response.status.toInt() == 200) {
+                if (response.status.toInt() == HTTP_OK_STATUS) {
                     val text = response.text().await().toString()
                     val remoteHash = extractJsonField(text, "buildHash")
                     val remoteVersion = extractJsonField(text, "appVersion")
@@ -101,7 +112,8 @@ class WasmAppUpdateManager(
     private fun isDocumentVisible(): Boolean = isDocumentVisibleJs()
 
     private fun extractJsonField(json: String, field: String): String? {
-        val regex = Regex("\"$field\"\\s*:\\s*\"([^\"]+)\"")
+        val q = '"'
+        val regex = Regex("""$q$field$q\s*:\s*$q([^$q]+)$q""")
         return regex.find(json)?.groupValues?.get(1)
     }
 }

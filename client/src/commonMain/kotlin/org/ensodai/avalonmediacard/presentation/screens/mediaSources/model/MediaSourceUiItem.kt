@@ -5,6 +5,9 @@ import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.contract.slot.Action
 
+private const val SECONDS_PER_HOUR = 3600
+private const val SECONDS_PER_MINUTE = 60
+
 /**
  * **Media Source UI Item (Sealed Interface)**
  *
@@ -35,7 +38,9 @@ data class TorrentSourceUiItem(
     val isHdr: Boolean,
     val sourceName: String
 ) : MediaSourceUiItem {
-    override val id: String = stream.id.ifBlank { stream.url.ifBlank { "${title}_${sizeBytes}_${seeders}" } }
+    override val id: String = stream.id.ifBlank {
+        stream.url.ifBlank { "${title}_${sizeBytes}_$seeders" }
+    }
 }
 
 /**
@@ -50,7 +55,9 @@ data class MovieSourceUiItem(
     val quality: String,
     val channel: String?
 ) : MediaSourceUiItem {
-    override val id: String = stream.id.ifBlank { stream.url.ifBlank { "${title}_${channel}_${quality}" } }
+    override val id: String = stream.id.ifBlank {
+        stream.url.ifBlank { "${title}_${channel}_$quality" }
+    }
 }
 
 /**
@@ -66,7 +73,9 @@ data class SeasonGroupSourceUiItem(
     val quality: String,
     val channel: String?
 ) : MediaSourceUiItem {
-    override val id: String = stream.id.ifBlank { stream.url.ifBlank { "${title}_${seasonNumber}_${episodesCount}" } }
+    override val id: String = stream.id.ifBlank {
+        stream.url.ifBlank { "${title}_${seasonNumber}_$episodesCount" }
+    }
 }
 
 /**
@@ -83,7 +92,9 @@ data class SingleEpisodeSourceUiItem(
     val quality: String,
     val channel: String?
 ) : MediaSourceUiItem {
-    override val id: String = stream.id.ifBlank { stream.url.ifBlank { "${title}_${seasonNumber}_${episodeNumber}_${channel}" } }
+    override val id: String = stream.id.ifBlank {
+        stream.url.ifBlank { "${title}_${seasonNumber}_${episodeNumber}_$channel" }
+    }
 }
 
 /**
@@ -91,67 +102,69 @@ data class SingleEpisodeSourceUiItem(
  */
 fun MediaStream.toSourceUiItem(isTvShow: Boolean): MediaSourceUiItem {
     val isTorrent = type == StreamType.Torrent || type == StreamType.Magnet
-
-    if (isTorrent) {
-        return TorrentSourceUiItem(
-            stream = this,
-            title = title.ifBlank { sourceName },
-            sizeBytes = sizeBytes,
-            seeders = seeders,
-            leechers = leechers,
-            quality = quality,
-            format = format,
-            videoCodec = videoCodec,
-            audioCodec = audioCodec,
-            isHdr = isHdr,
-            sourceName = sourceName
-        )
+    val season = seasonNumber
+    return when {
+        isTorrent -> toTorrentUiItem()
+        season != null && episodeNumber == null -> toSeasonGroupUiItem(season)
+        !isTvShow -> toMovieUiItem()
+        else -> toSingleEpisodeUiItem()
     }
+}
 
-    val durationStr = durationSeconds?.let { formatDuration(it.toLong()) }
-    val bestQuality = quality ?: "Auto"
+private fun MediaStream.toTorrentUiItem(): TorrentSourceUiItem = TorrentSourceUiItem(
+    stream = this,
+    title = title.ifBlank { sourceName },
+    sizeBytes = sizeBytes,
+    seeders = seeders,
+    leechers = leechers,
+    quality = quality,
+    format = format,
+    videoCodec = videoCodec,
+    audioCodec = audioCodec,
+    isHdr = isHdr,
+    sourceName = sourceName
+)
 
-    // 1. Сезонный пакет / Группа релиза (seasonNumber != null && episodeNumber == null)
-    if (seasonNumber != null && episodeNumber == null) {
-        return SeasonGroupSourceUiItem(
-            stream = this,
-            title = title,
-            seasonNumber = seasonNumber!!,
-            episodesCount = episodesCount ?: 1,
-            episodesTotal = episodesTotal,
-            quality = bestQuality,
-            channel = episodeName
-        )
+private fun MediaStream.toSeasonGroupUiItem(season: Int): SeasonGroupSourceUiItem = SeasonGroupSourceUiItem(
+    stream = this,
+    title = title,
+    seasonNumber = season,
+    episodesCount = episodesCount ?: 1,
+    episodesTotal = episodesTotal,
+    quality = quality ?: "Auto",
+    channel = episodeName
+)
+
+private fun MediaStream.toMovieUiItem(): MovieSourceUiItem = MovieSourceUiItem(
+    stream = this,
+    title = title.ifBlank { sourceName },
+    durationSeconds = durationSeconds,
+    durationFormatted = durationSeconds?.let { formatDuration(it.toLong()) },
+    quality = quality ?: "Auto",
+    channel = episodeName
+)
+
+private fun MediaStream.toSingleEpisodeUiItem(): SingleEpisodeSourceUiItem {
+    val fallbackChannel = if (seasonNumber != null && episodeNumber != null) {
+        "S${seasonNumber}E$episodeNumber"
+    } else {
+        null
     }
-
-    // 2. Фильм (!isTvShow)
-    if (!isTvShow) {
-        return MovieSourceUiItem(
-            stream = this,
-            title = title.ifBlank { sourceName },
-            durationSeconds = durationSeconds,
-            durationFormatted = durationStr,
-            quality = bestQuality,
-            channel = episodeName
-        )
-    }
-
-    // 3. Конкретная серия (seasonNumber != null && episodeNumber != null)
     return SingleEpisodeSourceUiItem(
         stream = this,
         title = title.ifBlank { sourceName },
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
         durationSeconds = durationSeconds,
-        durationFormatted = durationStr,
-        quality = bestQuality,
-        channel = episodeName ?: (if (seasonNumber != null && episodeNumber != null) "S${seasonNumber}E${episodeNumber}" else null)
+        durationFormatted = durationSeconds?.let { formatDuration(it.toLong()) },
+        quality = quality ?: "Auto",
+        channel = episodeName ?: fallbackChannel
     )
 }
 
 private fun formatDuration(seconds: Long): String {
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
+    val hours = seconds / SECONDS_PER_HOUR
+    val minutes = (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
     return when {
         hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
         hours > 0 -> "${hours}h"

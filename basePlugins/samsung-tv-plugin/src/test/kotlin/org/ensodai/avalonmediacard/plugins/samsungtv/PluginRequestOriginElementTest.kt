@@ -1,7 +1,9 @@
-package org.ensodai.avalonmediacard.contract.i18n
+package org.ensodai.avalonmediacard.plugins.samsungtv
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.ensodai.avalonmediacard.contract.i18n.PluginRequestOriginElement
+import org.ensodai.avalonmediacard.contract.i18n.currentPluginRequestOrigin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

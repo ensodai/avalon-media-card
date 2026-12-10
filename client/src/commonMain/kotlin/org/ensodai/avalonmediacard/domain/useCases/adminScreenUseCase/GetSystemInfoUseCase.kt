@@ -1,11 +1,11 @@
 package org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase
 
 import org.ensodai.avalonmediacard.contract.admin.ServerSystemInfoDto
-import org.ensodai.avalonmediacard.data.repository.AdminRepository
+import org.ensodai.avalonmediacard.data.repository.AdminSystemRepository
 import org.koin.core.annotation.Factory
 
 @Factory
-class GetSystemInfoUseCase(private val adminRepository: AdminRepository) {
+class GetSystemInfoUseCase(private val adminRepository: AdminSystemRepository) {
     suspend operator fun invoke(): Result<ServerSystemInfoDto> {
         return try {
             val info = adminRepository.getSystemInfo()

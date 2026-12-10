@@ -6,10 +6,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
+
+private class TvInputNavigationConfig(
+    val isUiVisible: Boolean,
+    val isShelfVisible: Boolean,
+    val isChatVisible: Boolean,
+    val isParticipantsVisible: Boolean,
+    val isReactionsVisible: Boolean,
+    val onCloseReactions: () -> Unit,
+    val onCloseParticipants: () -> Unit,
+    val onCloseChat: () -> Unit,
+    val onCloseShelf: () -> Unit,
+    val onHideUi: () -> Unit,
+    val onClosePlayer: () -> Unit
+)
 
 /**
  * Обработчик клавиш пульта (D-Pad) и удержания фокуса на ТВ.
@@ -36,22 +55,22 @@ fun TvPlayerInputHandler(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val navConfig = TvInputNavigationConfig(
+        isUiVisible = isUiVisible,
+        isShelfVisible = isShelfVisible,
+        isChatVisible = isChatVisible,
+        isParticipantsVisible = isParticipantsVisible,
+        isReactionsVisible = isReactionsVisible,
+        onCloseReactions = onCloseReactions,
+        onCloseParticipants = onCloseParticipants,
+        onCloseChat = onCloseChat,
+        onCloseShelf = onCloseShelf,
+        onHideUi = onHideUi,
+        onClosePlayer = onClosePlayer
+    )
+
     AvalonBackHandler(enabled = true) {
-        if (isReactionsVisible) {
-            onCloseReactions()
-        } else if (isParticipantsVisible) {
-            onCloseParticipants()
-        } else if (isChatVisible) {
-            onCloseChat()
-        } else if (isShelfVisible) {
-            onCloseShelf()
-        } else if (isUiVisible) {
-            // Первое нажатие Back при открытом UI скрывает оверлей
-            onHideUi()
-        } else {
-            // Нажатие Back при скрытом UI закрывает плеер
-            onClosePlayer()
-        }
+        dismissTopOverlayOrClose(navConfig)
     }
 
     Box(
@@ -59,71 +78,78 @@ fun TvPlayerInputHandler(
             .focusRequester(focusRequester)
             .focusable(enabled = !isUiVisible)
             .onPreviewKeyEvent { event ->
-                if (isChatInputFocused) {
-                    // Клавиши не перехватываем, чтобы пользователь мог вводить текст в поле ввода
-                    return@onPreviewKeyEvent false
-                }
-                if (event.type == KeyEventType.KeyDown) {
-                    if (event.key != Key.Back && event.key != Key.Escape) {
-                        onWakeUpUi() // Любое нажатие пульта (кроме Назад/Esc) сбрасывает таймер сна и будит UI
-                    }
-
-                    if (!isUiVisible) {
-                        // Интерфейс скрыт: пробуждаем по любой кнопке
-                        when (event.key) {
-                            Key.DirectionCenter, Key.Enter -> {
-                                true // Поглощаем первый клик Center для пробуждения
-                            }
-
-                            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> {
-                                true // Поглощаем D-pad для безопасного пробуждения и перевода фокуса
-                            }
-
-                            Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
-                                actions.onPlayPauseClicked()
-                                true
-                            }
-
-                            Key.Escape -> {
-                                onClosePlayer()
-                                true
-                            }
-
-                            else -> false
-                        }
-                    } else {
-                        // Интерфейс виден
-                        when (event.key) {
-                            Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
-                                actions.onPlayPauseClicked()
-                                true
-                            }
-
-                            Key.Escape -> {
-                                if (isReactionsVisible) {
-                                    onCloseReactions()
-                                    true
-                                } else if (isParticipantsVisible) {
-                                    onCloseParticipants()
-                                    true
-                                } else if (isChatVisible) {
-                                    onCloseChat()
-                                    true
-                                } else if (isShelfVisible) {
-                                    onCloseShelf()
-                                    true
-                                } else {
-                                    onHideUi()
-                                    true
-                                }
-                            }
-
-                            else -> false // Остальные клавиши (D-Pad) идут в сфокусированные кнопки интерфейса
-                        }
-                    }
-                } else false
+                handleTvPreviewKeyEvent(
+                    event = event,
+                    isChatInputFocused = isChatInputFocused,
+                    onWakeUpUi = onWakeUpUi,
+                    actions = actions,
+                    navConfig = navConfig
+                )
             }
     ) {
         content()
     }
+}
+
+private fun dismissTopOverlayOrClose(config: TvInputNavigationConfig) {
+    when {
+        config.isReactionsVisible -> config.onCloseReactions()
+        config.isParticipantsVisible -> config.onCloseParticipants()
+        config.isChatVisible -> config.onCloseChat()
+        config.isShelfVisible -> config.onCloseShelf()
+        config.isUiVisible -> config.onHideUi()
+        else -> config.onClosePlayer()
+    }
+}
+
+private fun handleTvPreviewKeyEvent(
+    event: KeyEvent,
+    isChatInputFocused: Boolean,
+    onWakeUpUi: () -> Unit,
+    actions: PlayerActions,
+    navConfig: TvInputNavigationConfig
+): Boolean {
+    if (isChatInputFocused || event.type != KeyEventType.KeyDown) return false
+    if (event.key != Key.Back && event.key != Key.Escape) {
+        onWakeUpUi()
+    }
+    return if (!navConfig.isUiVisible) {
+        handleHiddenUiKey(event.key, actions, navConfig)
+    } else {
+        handleVisibleUiKey(event.key, actions, navConfig)
+    }
+}
+
+private fun handleHiddenUiKey(
+    key: Key,
+    actions: PlayerActions,
+    navConfig: TvInputNavigationConfig
+): Boolean = when (key) {
+    Key.DirectionCenter, Key.Enter,
+    Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight -> true
+    Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
+        actions.onPlayPauseClicked()
+        true
+    }
+    Key.Escape -> {
+        navConfig.onClosePlayer()
+        true
+    }
+    else -> false
+}
+
+private fun handleVisibleUiKey(
+    key: Key,
+    actions: PlayerActions,
+    navConfig: TvInputNavigationConfig
+): Boolean = when (key) {
+    Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> {
+        actions.onPlayPauseClicked()
+        true
+    }
+    Key.Escape -> {
+        dismissTopOverlayOrClose(navConfig)
+        true
+    }
+    else -> false
 }

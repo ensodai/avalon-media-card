@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 object AvalonMetaGlyphs {
@@ -66,80 +69,14 @@ fun AvalonMetaLine(
     val colors = AvalonTheme.colors
     val style = AvalonTheme.typography.metadata
     val separatorColor = if (onOverlaySurface) colors.textMutedOnOverlay else colors.textMuted
-
     val annotated = remember(segments, colors, separatorColor) {
-        buildAnnotatedString {
-            segments.forEachIndexed { index, segment ->
-                if (index > 0) {
-                    withStyle(SpanStyle(color = separatorColor)) {
-                        append(" ${AvalonMetaGlyphs.INTERPUNCT} ")
-                    }
-                }
-                when (segment) {
-                    is MetaSegment.Rating -> {
-                        withStyle(SpanStyle(color = colors.accentGold, fontWeight = FontWeight.Medium)) {
-                            append(AvalonMetaGlyphs.STAR)
-                        }
-                        append(AvalonMetaGlyphs.NNBSP)
-                        withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Medium)) {
-                            append(segment.value)
-                        }
-                    }
-                    is MetaSegment.Fact -> {
-                        withStyle(SpanStyle(color = colors.textSecondary)) {
-                            append(segment.text)
-                        }
-                    }
-                    is MetaSegment.StatusDot -> {
-                        appendInlineContent(id = segment.tone.inlineId, alternateText = "●")
-                        append(AvalonMetaGlyphs.NNBSP)
-                        withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Medium)) {
-                            append(segment.label)
-                        }
-                    }
-                }
-            }
-        }
+        buildMetaAnnotatedString(segments, colors, separatorColor)
     }
 
     val isTv = AvalonTheme.isTv
     val circleShape = AvalonTheme.shapes.circle
-
     val inlineContent = remember(colors, isTv, circleShape) {
-        val boxSp = if (isTv) 14.sp else 11.sp
-        val dotSize = if (isTv) 8.dp else 6.dp
-        val haloSize = if (isTv) 12.dp else 9.dp
-
-        fun dotEntry(dotColor: Color) = InlineTextContent(
-            placeholder = Placeholder(
-                width = boxSp,
-                height = boxSp,
-                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
-            )
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(haloSize)
-                        .clip(circleShape)
-                        .background(dotColor.copy(alpha = 0.22f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(dotSize)
-                            .clip(circleShape)
-                            .background(dotColor)
-                    )
-                }
-            }
-        }
-
-        mapOf(
-            StatusTone.Live.inlineId to dotEntry(colors.statusLive),
-            StatusTone.Warn.inlineId to dotEntry(colors.statusWarn),
-            StatusTone.Danger.inlineId to dotEntry(colors.statusDanger)
-        )
+        buildStatusDotInlineContent(colors, isTv, circleShape)
     }
 
     BasicText(
@@ -149,5 +86,83 @@ fun AvalonMetaLine(
         overflow = TextOverflow.Ellipsis,
         inlineContent = inlineContent,
         modifier = modifier
+    )
+}
+
+private fun buildMetaAnnotatedString(
+    segments: List<MetaSegment>,
+    colors: AvalonColors,
+    separatorColor: Color
+): AnnotatedString = buildAnnotatedString {
+    segments.forEachIndexed { index, segment ->
+        if (index > 0) {
+            withStyle(SpanStyle(color = separatorColor)) {
+                append(" ${AvalonMetaGlyphs.INTERPUNCT} ")
+            }
+        }
+        when (segment) {
+            is MetaSegment.Rating -> {
+                withStyle(SpanStyle(color = colors.accentGold, fontWeight = FontWeight.Medium)) {
+                    append(AvalonMetaGlyphs.STAR)
+                }
+                append(AvalonMetaGlyphs.NNBSP)
+                withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Medium)) {
+                    append(segment.value)
+                }
+            }
+            is MetaSegment.Fact -> {
+                withStyle(SpanStyle(color = colors.textSecondary)) {
+                    append(segment.text)
+                }
+            }
+            is MetaSegment.StatusDot -> {
+                appendInlineContent(id = segment.tone.inlineId, alternateText = "●")
+                append(AvalonMetaGlyphs.NNBSP)
+                withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Medium)) {
+                    append(segment.label)
+                }
+            }
+        }
+    }
+}
+
+private fun buildStatusDotInlineContent(
+    colors: AvalonColors,
+    isTv: Boolean,
+    circleShape: Shape
+): Map<String, InlineTextContent> {
+    val boxSp = if (isTv) 14.sp else 11.sp
+    val dotSize = if (isTv) 8.dp else 6.dp
+    val haloSize = if (isTv) 12.dp else 9.dp
+
+    fun dotEntry(dotColor: Color) = InlineTextContent(
+        placeholder = Placeholder(
+            width = boxSp,
+            height = boxSp,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+        )
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(haloSize)
+                    .clip(circleShape)
+                    .background(dotColor.copy(alpha = 0.22f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(dotSize)
+                        .clip(circleShape)
+                        .background(dotColor)
+                )
+            }
+        }
+    }
+
+    return mapOf(
+        StatusTone.Live.inlineId to dotEntry(colors.statusLive),
+        StatusTone.Warn.inlineId to dotEntry(colors.statusWarn),
+        StatusTone.Danger.inlineId to dotEntry(colors.statusDanger)
     )
 }

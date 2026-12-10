@@ -4,10 +4,20 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -16,18 +26,26 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.player_volume
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Volume1
 import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
+
+private const val SLIDER_ANIM_MS = 200
+private const val LOW_VOLUME_THRESHOLD = 0.5
+private const val TRACK_INACTIVE_ALPHA = 0.3f
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -40,143 +58,163 @@ fun VolumeControl(
 ) {
     var isHovered by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
-
-    val isSliderVisible = isHovered || isDragging
-
-    // Animate the width of the slider area based on hover or dragging state
     val sliderWidth by animateDpAsState(
-        targetValue = if (isSliderVisible) 80.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200)
+        targetValue = if (isHovered || isDragging) 80.dp else 0.dp,
+        animationSpec = tween(durationMillis = SLIDER_ANIM_MS)
     )
-
     val currentVolume = if (isMuted) 0.0 else volume.coerceIn(0.0, 1.0)
-
     val currentOnVolumeChange by rememberUpdatedState(onVolumeChange)
     val currentOnToggleMute by rememberUpdatedState(onToggleMute)
     val currentIsMuted by rememberUpdatedState(isMuted)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        when (event.type) {
-                            PointerEventType.Enter -> isHovered = true
-                            PointerEventType.Exit -> isHovered = false
-                        }
-                    }
-                }
-            }
+        modifier = modifier.pointerHoverState { isHovered = it }
     ) {
-        // Volume Icon Button
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.15f,
-                    shape = CircleShape,
-                    activeBorderColor = Color.Transparent,
-                    onClick = { currentOnToggleMute() }
-                )
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonIcon(
-                imageVector = when {
-                    isMuted || currentVolume == 0.0 -> Lucide.VolumeX
-                    currentVolume < 0.5 -> Lucide.Volume1
-                    else -> Lucide.Volume2
-                },
-                contentDescription = stringResource(Res.string.player_volume),
-                tint = Color.White,
-                modifier = Modifier.size(22.dp)
+        VolumeMuteIconButton(
+            isMuted = isMuted,
+            currentVolume = currentVolume,
+            onToggleMute = { currentOnToggleMute() }
+        )
+        if (sliderWidth > 0.dp) {
+            VolumeSliderTrack(
+                sliderWidth = sliderWidth,
+                currentVolume = currentVolume,
+                onDragStateChanged = { isDragging = it },
+                onVolumeSelected = { nextVol ->
+                    if (currentIsMuted && nextVol > 0.0) currentOnToggleMute()
+                    currentOnVolumeChange(nextVol)
+                }
             )
         }
+    }
+}
 
-        // Animated Slider
-        if (sliderWidth > 0.dp) {
-            Box(
-                modifier = Modifier
-                    .width(sliderWidth)
-                    .height(36.dp)
-                    .padding(end = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    isDragging = true
-                                    val canvasWidth = size.width.toFloat()
-                                    if (canvasWidth > 0f) {
-                                        val newVol = (down.position.x / canvasWidth).toDouble().coerceIn(0.0, 1.0)
-                                        if (currentIsMuted && newVol > 0.0) {
-                                            currentOnToggleMute()
-                                        }
-                                        currentOnVolumeChange(newVol)
-                                    }
+@Composable
+private fun VolumeMuteIconButton(
+    isMuted: Boolean,
+    currentVolume: Double,
+    onToggleMute: () -> Unit
+) {
+    val icon = when {
+        isMuted || currentVolume == 0.0 -> Lucide.VolumeX
+        currentVolume < LOW_VOLUME_THRESHOLD -> Lucide.Volume1
+        else -> Lucide.Volume2
+    }
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.15f,
+                shape = CircleShape,
+                activeBorderColor = Color.Transparent,
+                onClick = onToggleMute
+            )
+            .clip(CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonIcon(
+            imageVector = icon,
+            contentDescription = stringResource(Res.string.player_volume),
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
 
-                                    val pointerId = down.id
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == pointerId }
-                                        if (change == null || !change.pressed) {
-                                            isDragging = false
-                                            break
-                                        } else {
-                                            val currentWidth = size.width.toFloat()
-                                            if (currentWidth > 0f) {
-                                                val draggedVol = (change.position.x / currentWidth).toDouble().coerceIn(0.0, 1.0)
-                                                if (currentIsMuted && draggedVol > 0.0) {
-                                                    currentOnToggleMute()
-                                                }
-                                                currentOnVolumeChange(draggedVol)
-                                            }
-                                            change.consume()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                ) {
-                    val trackH = 4.dp.toPx()
-                    val cornerRadius = CornerRadius(trackH / 2f, trackH / 2f)
-                    val centerY = size.height / 2f
-                    val fillWidth = size.width * currentVolume.toFloat()
+@Composable
+private fun VolumeSliderTrack(
+    sliderWidth: Dp,
+    currentVolume: Double,
+    onDragStateChanged: (Boolean) -> Unit,
+    onVolumeSelected: (Double) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .width(sliderWidth)
+            .height(36.dp)
+            .padding(end = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerHoverIcon(PointerIcon.Hand)
+                .volumeDragInput(
+                    onDragStateChanged = onDragStateChanged,
+                    onVolumeSelected = onVolumeSelected
+                )
+        ) {
+            drawVolumeBar(currentVolume = currentVolume)
+        }
+    }
+}
 
-                    // Background track
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.3f),
-                        topLeft = Offset(0f, centerY - trackH / 2f),
-                        size = Size(size.width, trackH),
-                        cornerRadius = cornerRadius
-                    )
-
-                    // Fill track
-                    if (fillWidth > 0f) {
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = Offset(0f, centerY - trackH / 2f),
-                            size = Size(fillWidth, trackH),
-                            cornerRadius = cornerRadius
-                        )
-                    }
-
-                    // Thumb
-                    val thumbRadius = 6.dp.toPx()
-                    drawCircle(
-                        color = Color.White,
-                        radius = thumbRadius,
-                        center = Offset(fillWidth, centerY)
-                    )
-                }
+private fun Modifier.pointerHoverState(onHoverChange: (Boolean) -> Unit): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            when (event.type) {
+                PointerEventType.Enter -> onHoverChange(true)
+                PointerEventType.Exit -> onHoverChange(false)
             }
         }
     }
+}
+
+private fun Modifier.volumeDragInput(
+    onDragStateChanged: (Boolean) -> Unit,
+    onVolumeSelected: (Double) -> Unit
+): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            onDragStateChanged(true)
+            val canvasWidth = size.width.toFloat()
+            if (canvasWidth > 0f) {
+                onVolumeSelected((down.position.x / canvasWidth).toDouble().coerceIn(0.0, 1.0))
+            }
+            val pointerId = down.id
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == pointerId }
+                if (change == null || !change.pressed) {
+                    onDragStateChanged(false)
+                    break
+                }
+                val currentWidth = size.width.toFloat()
+                if (currentWidth > 0f) {
+                    onVolumeSelected((change.position.x / currentWidth).toDouble().coerceIn(0.0, 1.0))
+                }
+                change.consume()
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawVolumeBar(currentVolume: Double) {
+    val trackH = 4.dp.toPx()
+    val cornerRadius = CornerRadius(trackH / 2f, trackH / 2f)
+    val topY = (size.height - trackH) / 2f
+    val fillWidth = size.width * currentVolume.toFloat()
+
+    drawRoundRect(
+        color = Color.White.copy(alpha = TRACK_INACTIVE_ALPHA),
+        topLeft = Offset(0f, topY),
+        size = Size(size.width, trackH),
+        cornerRadius = cornerRadius
+    )
+    if (fillWidth > 0f) {
+        drawRoundRect(
+            color = Color.White,
+            topLeft = Offset(0f, topY),
+            size = Size(fillWidth, trackH),
+            cornerRadius = cornerRadius
+        )
+    }
+    drawCircle(
+        color = Color.White,
+        radius = 6.dp.toPx(),
+        center = Offset(fillWidth, size.height / 2f)
+    )
 }

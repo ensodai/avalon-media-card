@@ -31,6 +31,8 @@ import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.data.serialization.SduiClientSerializersModule
 
+private const val WS_PING_INTERVAL_MS = 15_000L
+
 open class RpcConnectionManager(
     private val tokenStorage: TokenStorage,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -43,15 +45,15 @@ open class RpcConnectionManager(
     private val httpClient = HttpClient {
         installKrpc()
         install(WebSockets) {
-            pingIntervalMillis = 15_000L
+            pingIntervalMillis = WS_PING_INTERVAL_MS
         }
     }
 
     private var rpcClient: RpcClient? = null
     private val mutex = Mutex()
 
-    protected val _connectionState = MutableStateFlow<RpcConnectionState>(RpcConnectionState.Idle)
-    open val connectionState: StateFlow<RpcConnectionState> = _connectionState.asStateFlow()
+    private val mutableConnectionState = MutableStateFlow<RpcConnectionState>(RpcConnectionState.Idle)
+    open val connectionState: StateFlow<RpcConnectionState> = mutableConnectionState.asStateFlow()
 
     val reconnectSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -63,99 +65,93 @@ open class RpcConnectionManager(
 
     suspend fun getClient(): RpcClient = getActiveClient()
 
-    /**
-     * Возвращает активный RPC-клиент или мгновенно создает новое подключение (SingleFlight).
-     */
     open suspend fun getActiveClient(): RpcClient {
-        // Fast-path без блокировки мьютекса: если сокет уже подключен и активен
         val current = rpcClient
-        if (current != null &&
-            (current as? CoroutineScope)?.isActive != false &&
-            _connectionState.value is RpcConnectionState.Connected
-        ) {
+        if (current != null && isClientConnected(current, mutableConnectionState.value)) {
             return current
         }
-
         return mutex.withLock {
             val existing = rpcClient
-            val isAlive = existing != null &&
-                (existing as? CoroutineScope)?.isActive != false &&
-                _connectionState.value is RpcConnectionState.Connected
-
-            if (isAlive) {
+            if (existing != null && isClientConnected(existing, mutableConnectionState.value)) {
                 return@withLock existing
             }
-
             if (existing != null) {
-                closeClient(existing)
+                safelyCloseRpcClient(existing, logger)
                 rpcClient = null
             }
+            connectAndAuthenticateLocked()
+        }
+    }
 
-            _connectionState.value = RpcConnectionState.Connecting
-            val client: RpcClient
-            try {
-                client = createRpcClient()
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                logger.e(e) { "🔴 Failed to open WebSocket connection: ${e.message}" }
-                _connectionState.value = RpcConnectionState.Error(e.message ?: "Connection error")
-                throw e
-            }
+    private suspend fun connectAndAuthenticateLocked(): RpcClient {
+        mutableConnectionState.value = RpcConnectionState.Connecting
+        val client = try {
+            createRpcClient()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logger.e(e) { "🔴 Failed to open WebSocket connection: ${e.message}" }
+            mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Connection error")
+            throw e
+        }
 
-            val token = tokenStorage.cachedToken
-            if (!token.isNullOrBlank()) {
-                _connectionState.value = RpcConnectionState.Authenticating
-                logger.d { "Token found locally. Authenticating inside channel..." }
-                try {
-                    val authService = client.withService<AuthRpcService>()
-                    val authResponse = authService.authenticate(token)
-                    if (authResponse == null || !authResponse.success) {
-                        logger.w { "Token rejected by server as invalid. Clearing stored token." }
-                        tokenStorage.clearToken()
-                    } else {
-                        tokenStorage.saveToken(
-                            token = token,
-                            role = authResponse.role,
-                            userId = authResponse.userId,
-                            username = authResponse.username
-                        )
-                        logger.d { "Channel successfully authenticated!" }
-                    }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    logger.w(e) { "Transient network error during authentication: ${e.message}. Keeping stored token." }
-                    closeClient(client)
-                    _connectionState.value = RpcConnectionState.Error(e.message ?: "Auth error")
-                    throw e
-                }
+        val hasToken = authenticateIfStoredToken(client)
+        attachCompletionHook(client)
+
+        val old = rpcClient
+        rpcClient = client
+        if (old != null && old !== client) {
+            safelyCloseRpcClient(old, logger)
+        }
+        mutableConnectionState.value = RpcConnectionState.Connected
+        logger.i { "🟢 RPC Connection ESTABLISHED and READY! (hasToken=$hasToken)" }
+        return client
+    }
+
+    private suspend fun authenticateIfStoredToken(client: RpcClient): Boolean {
+        val token = tokenStorage.cachedToken
+        if (token.isNullOrBlank()) {
+            logger.d { "Connected as guest (anonymous RPC channel)." }
+            return false
+        }
+        mutableConnectionState.value = RpcConnectionState.Authenticating
+        logger.d { "Token found locally. Authenticating inside channel..." }
+        try {
+            val authResponse = client.withService<AuthRpcService>().authenticate(token)
+            if (authResponse == null || !authResponse.success) {
+                logger.w { "Token rejected by server as invalid. Clearing stored token." }
+                tokenStorage.clearToken()
             } else {
-                logger.d { "Connected as guest (anonymous RPC channel)." }
+                tokenStorage.saveToken(
+                    token = token,
+                    role = authResponse.role,
+                    userId = authResponse.userId,
+                    username = authResponse.username
+                )
+                logger.d { "Channel successfully authenticated!" }
             }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logger.w(e) { "Transient network error during auth: ${e.message}. Keeping stored token." }
+            safelyCloseRpcClient(client, logger)
+            mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Auth error")
+            throw e
+        }
+        return true
+    }
 
-            // Автоматический сброс rpcClient при закрытии корутинного скоупа сокета
-            if (client is CoroutineScope) {
-                client.coroutineContext.job.invokeOnCompletion { cause ->
-                    scope.launch {
-                        mutex.withLock {
-                            if (rpcClient === client) {
-                                logger.w { "Active RPC client closed (${cause?.message ?: "normal"}). Resetting rpcClient." }
-                                rpcClient = null
-                                _connectionState.value = RpcConnectionState.Idle
-                            }
-                        }
+    private fun attachCompletionHook(client: RpcClient) {
+        if (client !is CoroutineScope) return
+        client.coroutineContext.job.invokeOnCompletion { cause ->
+            scope.launch {
+                mutex.withLock {
+                    if (rpcClient === client) {
+                        val reason = cause?.message ?: "normal"
+                        logger.w { "Active RPC client closed ($reason). Resetting rpcClient." }
+                        rpcClient = null
+                        mutableConnectionState.value = RpcConnectionState.Idle
                     }
                 }
             }
-
-            val old = rpcClient
-            rpcClient = client
-            if (old != null && old !== client) {
-                closeClient(old)
-            }
-
-            _connectionState.value = RpcConnectionState.Connected
-            logger.i { "🟢 RPC Connection ESTABLISHED and READY! (hasToken=${!token.isNullOrBlank()})" }
-            client
         }
     }
 
@@ -180,31 +176,11 @@ open class RpcConnectionManager(
         }
     }
 
-    fun forceReconnect() {
-        logger.d { "🔄 Forcing full socket reconnect..." }
-        triggerInstantReconnect()
-    }
-
-    fun onAppForeground() {
-        logger.d { "📱 App entered FOREGROUND -> forcing instant reconnect..." }
-        triggerInstantReconnect()
-    }
-
-    fun onNetworkAvailable() {
-        logger.d { "📶 Network AVAILABLE -> forcing instant reconnect..." }
-        triggerInstantReconnect()
-    }
-
-    fun notifyStreamFailure(e: Throwable) {
-        logger.w(e) { "⚠️ Stream failure reported: ${e.message}. Invalidating dead connection and triggering reconnect..." }
-        triggerInstantReconnect()
-    }
-
     fun invalidate() {
         val old = rpcClient
         rpcClient = null
-        _connectionState.value = RpcConnectionState.Idle
-        closeClient(old)
+        mutableConnectionState.value = RpcConnectionState.Idle
+        safelyCloseRpcClient(old, logger)
     }
 
     fun clearConnection() {
@@ -217,23 +193,44 @@ open class RpcConnectionManager(
             url(serverUrl)
             rpcConfig {
                 serialization {
-                    json(Json {
-                        serializersModule = SduiClientSerializersModule
-                        ignoreUnknownKeys = true
-                        classDiscriminator = "type"
-                    })
+                    json(
+                        Json {
+                            serializersModule = SduiClientSerializersModule
+                            ignoreUnknownKeys = true
+                            classDiscriminator = "type"
+                        }
+                    )
                 }
             }
         }
     }
 
-    private fun closeClient(client: RpcClient?) {
-        if (client == null) return
-        try {
-            if (client is AutoCloseable) client.close()
-            (client as? KrpcClient)?.close()
-        } catch (e: Exception) {
-            logger.w(e) { "Failed to close RPC client: ${e.message}" }
-        }
+}
+
+private fun isClientConnected(client: RpcClient?, state: RpcConnectionState): Boolean =
+    client != null &&
+        (client as? CoroutineScope)?.isActive != false &&
+        state is RpcConnectionState.Connected
+
+fun RpcConnectionManager.forceReconnect() = triggerInstantReconnect()
+
+fun RpcConnectionManager.onAppForeground() = triggerInstantReconnect()
+
+fun RpcConnectionManager.onNetworkAvailable() = triggerInstantReconnect()
+
+fun RpcConnectionManager.notifyStreamFailure(e: Throwable) {
+    AppLogging.logger("RpcConnectionManager").w(e) {
+        "⚠️ Stream failure reported: ${e.message}. Reconnecting..."
+    }
+    triggerInstantReconnect()
+}
+
+private fun safelyCloseRpcClient(client: RpcClient?, logger: org.ensodai.avalonmediacard.contract.logging.AppLogger) {
+    if (client == null) return
+    try {
+        if (client is AutoCloseable) client.close()
+        (client as? KrpcClient)?.close()
+    } catch (e: Exception) {
+        logger.w(e) { "Failed to close RPC client: ${e.message}" }
     }
 }

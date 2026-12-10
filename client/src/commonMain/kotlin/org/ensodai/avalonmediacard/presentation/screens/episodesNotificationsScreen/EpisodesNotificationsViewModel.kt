@@ -5,17 +5,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import org.ensodai.avalonmediacard.contract.model.MediaStatus
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.ActionResult
-import org.ensodai.avalonmediacard.contract.slot.MarkNotificationsReadCommand
-import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
-import org.ensodai.avalonmediacard.contract.slot.SetStatusCommand
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
-import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
@@ -37,6 +33,7 @@ class EpisodesNotificationsViewModel(
     private val appSettingsStorage: AppSettingsStorage
 ) : SduiViewModel<EpisodesNotificationsViewState>(EpisodesNotificationsViewState()) {
 
+    private val logger = AppLogging.logger("EpisodesNotificationsViewModel")
     private var streamJob: Job? = null
 
     init {
@@ -70,45 +67,46 @@ class EpisodesNotificationsViewModel(
         streamJob = viewModelScope.launch {
             try {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
-
                 streamScreenSlots(Screen.EpisodesNotifications).collect { event ->
                     when (event) {
-                        is ScreenStreamEvent.Layout -> {
-                            val feedNode = event.nodes.firstOrNull { it.slotId == SlotId.EpisodesFeed }
-                            if (feedNode != null) {
-                                updateViewState { state ->
-                                    val currentSlot = state.feedSlot
-                                    if (currentSlot == null || currentSlot.nodeId != feedNode.nodeId) {
-                                        state.copy(
-                                            feedSlot = SduiSlot(feedNode.nodeId, currentSlot?.state ?: SlotUiState(isLoading = true))
-                                        )
-                                    } else {
-                                        state
-                                    }
-                                }
-                            }
-                        }
-                        is ScreenStreamEvent.Update -> {
-                            val update = event.update
-                            val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
-                            slotMap[update.nodeId] = update
-
-                            updateViewState { state ->
-                                val slot = currentSlotsMap.extractSlot<SlotData.EpisodesFeed>(
-                                    SlotId.EpisodesFeed,
-                                    oldSlot = state.feedSlot
-                                )
-                                state.copy(
-                                    feedSlot = slot ?: state.feedSlot
-                                )
-                            }
-                        }
+                        is ScreenStreamEvent.Layout -> handleLayoutEvent(event)
+                        is ScreenStreamEvent.Update -> handleUpdateEvent(event.update, currentSlotsMap)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                e.printStackTrace()
+                logger.w(e) { "Failed to load episodes notifications slots" }
             }
+        }
+    }
+
+    private fun handleLayoutEvent(event: ScreenStreamEvent.Layout) {
+        val feedNode = event.nodes.firstOrNull { it.slotId == SlotId.EpisodesFeed } ?: return
+        updateViewState { state ->
+            val currentSlot = state.feedSlot
+            if (currentSlot == null || currentSlot.nodeId != feedNode.nodeId) {
+                val slotState = currentSlot?.state ?: SlotUiState(isLoading = true)
+                state.copy(feedSlot = SduiSlot(feedNode.nodeId, slotState))
+            } else {
+                state
+            }
+        }
+    }
+
+    private fun handleUpdateEvent(
+        update: SlotUpdate,
+        currentSlotsMap: MutableMap<SlotId, MutableMap<String, SlotUpdate>>
+    ) {
+        val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
+        slotMap[update.nodeId] = update
+
+        updateViewState { state ->
+            val slot = currentSlotsMap.extractSlot<SlotData.EpisodesFeed>(
+                SlotId.EpisodesFeed,
+                oldSlot = state.feedSlot
+            )
+            state.copy(feedSlot = slot ?: state.feedSlot)
         }
     }
 
@@ -121,154 +119,18 @@ class EpisodesNotificationsViewModel(
             return ActionResult.NoOp
         }
 
-        when (action) {
-            is ToggleEpisodeWatchedCommand -> {
-                updateViewState { current ->
-                    val feedData = current.feedSlot?.state?.data ?: return@updateViewState current
-                    var unreadDelta = 0
-                    var recentUnreadDelta = 0
-                    var unwatchedDelta = 0
-                    val updatedSections = feedData.sections.map { section ->
-                        val isRecentSection = section.sectionId == "today" || section.sectionId == "this_week"
-                        section.copy(
-                            episodes = section.episodes.map { ep ->
-                                if (ep.mediaKey == action.key &&
-                                    ep.seasonNumber == action.seasonNumber &&
-                                    ep.episodeNumber == action.episodeNumber
-                                ) {
-                                    val wasUnread = ep.isNew
-                                    if (action.isWatched) {
-                                        if (wasUnread) {
-                                            unreadDelta--
-                                            if (isRecentSection) recentUnreadDelta--
-                                        }
-                                        if (!ep.isWatched) unwatchedDelta--
-                                    } else {
-                                        if (ep.isWatched) unwatchedDelta++
-                                    }
-                                    ep.copy(
-                                        isWatched = action.isWatched,
-                                        isNew = if (action.isWatched) false else ep.isNew,
-                                        markWatchedAction = ToggleEpisodeWatchedCommand(
-                                            key = action.key,
-                                            seasonNumber = action.seasonNumber,
-                                            episodeNumber = action.episodeNumber,
-                                            isWatched = !action.isWatched
-                                        )
-                                    )
-                                } else {
-                                    ep
-                                }
-                            }
-                        )
-                    }
-                    val newUnreadCount = (feedData.totalUnreadCount + unreadDelta).coerceAtLeast(0)
-                    val newRecentUnreadCount = (feedData.recentUnreadCount + recentUnreadDelta).coerceAtLeast(0)
-                    val newUnwatchedCount = (feedData.unwatchedCount + unwatchedDelta).coerceAtLeast(0)
-                    current.copy(
-                        feedSlot = current.feedSlot.copy(
-                            state = current.feedSlot.state.copy(
-                                data = feedData.copy(
-                                    sections = updatedSections,
-                                    totalUnreadCount = newUnreadCount,
-                                    recentUnreadCount = newRecentUnreadCount,
-                                    unwatchedCount = newUnwatchedCount
-                                )
-                            )
-                        )
+        updateViewState { current ->
+            val slot = current.feedSlot
+            val feedData = slot?.state?.data
+            if (slot == null || feedData == null) {
+                current
+            } else {
+                current.copy(
+                    feedSlot = slot.copy(
+                        state = slot.state.copy(data = feedData.applyOptimisticAction(action))
                     )
-                }
+                )
             }
-
-            is RateEpisodeCommand -> {
-                updateViewState { current ->
-                    val feedData = current.feedSlot?.state?.data ?: return@updateViewState current
-                    val updatedSections = feedData.sections.map { section ->
-                        section.copy(
-                            episodes = section.episodes.map { ep ->
-                                if (ep.mediaKey == action.key &&
-                                    ep.seasonNumber == action.seasonNumber &&
-                                    ep.episodeNumber == action.episodeNumber
-                                ) {
-                                    ep.copy(userRating = action.rating)
-                                } else {
-                                    ep
-                                }
-                            }
-                        )
-                    }
-                    current.copy(
-                        feedSlot = current.feedSlot.copy(
-                            state = current.feedSlot.state.copy(
-                                data = feedData.copy(sections = updatedSections)
-                            )
-                        )
-                    )
-                }
-            }
-
-            is SetStatusCommand -> {
-                updateViewState { current ->
-                    val feedData = current.feedSlot?.state?.data ?: return@updateViewState current
-                    val isCompleted = action.status == MediaStatus.COMPLETED
-                    var unreadDelta = 0
-                    val updatedSections = feedData.sections.map { section ->
-                        section.copy(
-                            episodes = section.episodes.map { ep ->
-                                if (ep.mediaKey == action.key) {
-                                    val wasUnread = ep.isNew
-                                    if (isCompleted && wasUnread) {
-                                        unreadDelta--
-                                    }
-                                    ep.copy(
-                                        isWatched = isCompleted,
-                                        isNew = if (isCompleted) false else ep.isNew
-                                    )
-                                } else {
-                                    ep
-                                }
-                            }
-                        )
-                    }
-                    val newUnreadCount = (feedData.totalUnreadCount + unreadDelta).coerceAtLeast(0)
-                    current.copy(
-                        feedSlot = current.feedSlot.copy(
-                            state = current.feedSlot.state.copy(
-                                data = feedData.copy(
-                                    sections = updatedSections,
-                                    totalUnreadCount = newUnreadCount
-                                )
-                            )
-                        )
-                    )
-                }
-            }
-
-            is MarkNotificationsReadCommand -> {
-                updateViewState { current ->
-                    val feedData = current.feedSlot?.state?.data ?: return@updateViewState current
-                    val updatedSections = feedData.sections.map { section ->
-                        section.copy(
-                            episodes = section.episodes.map { ep ->
-                                ep.copy(isNew = false)
-                            }
-                        )
-                    }
-                    current.copy(
-                        feedSlot = current.feedSlot.copy(
-                            state = current.feedSlot.state.copy(
-                                data = feedData.copy(
-                                    sections = updatedSections,
-                                    totalUnreadCount = 0,
-                                    recentUnreadCount = 0
-                                )
-                            )
-                        )
-                    )
-                }
-            }
-
-            else -> {}
         }
 
         updateViewState { it.copy(loadingActions = it.loadingActions + action) }

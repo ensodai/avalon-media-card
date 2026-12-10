@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.plugins.traktmetadata.domain
 
 import app.moviebase.trakt.Trakt
+import app.moviebase.trakt.model.TraktComment
+import app.moviebase.trakt.model.TraktCommentSort
 import app.moviebase.trakt.model.TraktIdType
 import app.moviebase.trakt.model.TraktSearchType
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
@@ -8,6 +10,8 @@ import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.slot.CommentItem
+
+private const val DATE_PREFIX_LENGTH = 10
 
 interface TraktMetadataRepository {
     suspend fun getComments(key: MediaKey, page: Int = 1, limit: Int = 10): List<CommentItem>
@@ -37,35 +41,25 @@ class TraktMetadataRepositoryImpl(
             val traktId = result.ids?.trakt?.toString() ?: return@suspendRunCatching emptyList()
 
             val rawComments = if (key.type == EntityType.MOVIE) {
-                trakt.movies.getComments(
-                    traktId,
-                    sort = app.moviebase.trakt.model.TraktCommentSort.LIKES,
-                    page = page,
-                    limit = limit
-                )
+                trakt.movies.getComments(traktId, sort = TraktCommentSort.LIKES, page = page, limit = limit)
             } else {
-                trakt.shows.getComments(
-                    traktId,
-                    sort = app.moviebase.trakt.model.TraktCommentSort.LIKES,
-                    page = page,
-                    limit = limit
-                )
+                trakt.shows.getComments(traktId, sort = TraktCommentSort.LIKES, page = page, limit = limit)
             }
 
-            rawComments.items.map { comment ->
-                CommentItem(
-                    id = comment.id.toString(),
-                    authorName = comment.displayUserName ?: "Аноним",
-                    authorAvatarUrl = comment.imagePath,
-                    commentText = comment.comment,
-                    likesCount = comment.likes ?: 0,
-                    isSpoiler = comment.spoiler,
-                    dateText = comment.createdAt?.toString()?.take(10), // Просто ГГГГ-ММ-ДД
-                    userRating = comment.userStats?.rating
-                )
-            }
+            rawComments.items.map { it.toCommentItem() }
         }.getOrElse { error ->
             context.logger.error("Failed to fetch comments from Trakt for media ${key.id}", error)
             emptyList()
         }
+
+    private fun TraktComment.toCommentItem(): CommentItem = CommentItem(
+        id = id.toString(),
+        authorName = displayUserName ?: "Аноним",
+        authorAvatarUrl = imagePath,
+        commentText = comment,
+        likesCount = likes ?: 0,
+        isSpoiler = spoiler,
+        dateText = createdAt?.toString()?.take(DATE_PREFIX_LENGTH),
+        userRating = userStats?.rating
+    )
 }

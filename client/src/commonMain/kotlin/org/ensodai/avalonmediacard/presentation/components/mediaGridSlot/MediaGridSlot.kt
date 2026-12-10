@@ -1,21 +1,22 @@
 package org.ensodai.avalonmediacard.presentation.components.mediaGridSlot
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -25,7 +26,17 @@ import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.components.MediaGridCard
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
+
+private const val ERROR_PADDING_H_DP = 16
+private const val ERROR_PADDING_V_DP = 8
+private const val PREFETCH_THRESHOLD = 12
+private const val DEFAULT_PLACEHOLDER_COUNT = 12
+private const val GRID_MIN_CELL_DP = 140
+private const val GRID_PADDING_H_DP = 24
+private const val GRID_PADDING_V_DP = 16
+private const val GRID_SPACING_DP = 16
 
 @Composable
 fun MediaGridSlot(
@@ -36,15 +47,17 @@ fun MediaGridSlot(
     autoFocusFirstItem: Boolean = true
 ) {
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = onAction,
-            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = ERROR_PADDING_H_DP.dp, vertical = ERROR_PADDING_V_DP.dp)
         )
         return
     }
-    
+
     val component = state.data ?: SlotData.Grid(id = "skeleton", title = "", items = emptyList())
     MediaGridSlotInternal(
         component = component,
@@ -56,6 +69,7 @@ fun MediaGridSlot(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun MediaGridSlotInternal(
     component: SlotData.Grid,
@@ -67,68 +81,120 @@ private fun MediaGridSlotInternal(
 ) {
     val gridState = rememberLazyGridState()
     val firstItemRequester = remember { FocusRequester() }
-
     val loadMoreAction = if (isLoading) null else component.loadMoreAction
+
     if (loadMoreAction != null) {
-        val triggeredActions = remember { mutableSetOf<String>() }
-        LaunchedEffect(gridState, loadMoreAction) {
-            androidx.compose.runtime.snapshotFlow { gridState.layoutInfo }
-                .collect { layoutInfo ->
-                    val totalItems = layoutInfo.totalItemsCount
-                    val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    if (totalItems > 0 && lastVisibleIndex >= totalItems - 12) {
-                        val actionKey = "${loadMoreAction.toString()}_$totalItems"
-                        if (triggeredActions.add(actionKey)) {
-                            onAction(loadMoreAction)
-                        }
-                    }
-                }
-        }
+        MediaGridSlotPaginationEffect(gridState, loadMoreAction, onAction)
     }
 
+    MediaGridSlotGrid(
+        component = component,
+        isLoading = isLoading,
+        gridState = gridState,
+        firstItemRequester = firstItemRequester,
+        expectedItemsCount = expectedItemsCount,
+        autoFocusFirstItem = autoFocusFirstItem,
+        onAction = onAction,
+        modifier = modifier
+    )
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun MediaGridSlotGrid(
+    component: SlotData.Grid,
+    isLoading: Boolean,
+    gridState: LazyGridState,
+    firstItemRequester: FocusRequester,
+    expectedItemsCount: Int?,
+    autoFocusFirstItem: Boolean,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier
+) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 140.dp),
+        columns = GridCells.Adaptive(minSize = GRID_MIN_CELL_DP.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 24.dp,
-            end = 24.dp,
-            top = 16.dp,
-            bottom = 16.dp
+        contentPadding = PaddingValues(
+            start = GRID_PADDING_H_DP.dp,
+            end = GRID_PADDING_H_DP.dp,
+            top = GRID_PADDING_V_DP.dp,
+            bottom = GRID_PADDING_V_DP.dp
         ),
         state = gridState,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(GRID_SPACING_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(GRID_SPACING_DP.dp)
     ) {
         if (isLoading && component.items.isEmpty()) {
-            val count = expectedItemsCount ?: 12
-            items(count) {
-                MediaGridCard(
-                    item = MovieCarouselItem(
-                        key = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, "mock"),
-                        title = ""
-                    ),
-                    isLoading = true,
-                    onAction = {}
-                )
-            }
+            renderMediaGridPlaceholders(expectedItemsCount ?: DEFAULT_PLACEHOLDER_COUNT)
         } else {
-            itemsIndexed(
-                items = component.items,
-                key = { index, item -> "${item.key.type.name.lowercase()}:${item.key.id}_${component.id}_$index" }
-            ) { index, item ->
-                MediaGridCard(
-                    item = item,
-                    isLoading = false,
-                    index = index,
-                    onAction = onAction,
-                    modifier = if (index == 0 && autoFocusFirstItem) {
-                        Modifier.initialFocus(
-                            focusRequester = firstItemRequester,
-                            enabled = true
-                        )
-                    } else Modifier
-                )
-            }
+            renderMediaGridItems(
+                component = component,
+                firstItemRequester = firstItemRequester,
+                autoFocusFirstItem = autoFocusFirstItem,
+                onAction = onAction
+            )
         }
+    }
+}
+
+private fun LazyGridScope.renderMediaGridPlaceholders(count: Int) {
+    items(count) {
+        MediaGridCard(
+            item = MovieCarouselItem(
+                key = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, "mock"),
+                title = ""
+            ),
+            isLoading = true,
+            onAction = {}
+        )
+    }
+}
+
+private fun LazyGridScope.renderMediaGridItems(
+    component: SlotData.Grid,
+    firstItemRequester: FocusRequester,
+    autoFocusFirstItem: Boolean,
+    onAction: (Action) -> Unit
+) {
+    itemsIndexed(
+        items = component.items,
+        key = { index, item ->
+            "${item.key.type.name.lowercase()}:${item.key.id}_${component.id}_$index"
+        }
+    ) { index, item ->
+        val focusModifier = if (index == 0 && autoFocusFirstItem) {
+            Modifier.initialFocus(focusRequester = firstItemRequester, enabled = true)
+        } else {
+            Modifier
+        }
+        MediaGridCard(
+            item = item,
+            isLoading = false,
+            index = index,
+            onAction = onAction,
+            modifier = focusModifier
+        )
+    }
+}
+
+@Composable
+private fun MediaGridSlotPaginationEffect(
+    gridState: LazyGridState,
+    loadMoreAction: Action,
+    onAction: (Action) -> Unit
+) {
+    val triggeredActions = remember { mutableSetOf<String>() }
+    LaunchedEffect(gridState, loadMoreAction) {
+        snapshotFlow { gridState.layoutInfo }
+            .collect { layoutInfo ->
+                val totalItems = layoutInfo.totalItemsCount
+                val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                if (totalItems > 0 && lastVisibleIndex >= totalItems - PREFETCH_THRESHOLD) {
+                    val actionKey = "${loadMoreAction}_$totalItems"
+                    if (triggeredActions.add(actionKey)) {
+                        onAction(loadMoreAction)
+                    }
+                }
+            }
     }
 }

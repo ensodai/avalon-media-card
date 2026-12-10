@@ -26,6 +26,7 @@ import avalonmediacard.client.generated.resources.stats_library_title
 import org.ensodai.avalonmediacard.contract.model.LibraryStatsDto
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserMediaFilter
+import org.ensodai.avalonmediacard.contract.ui.navigation.Navigation
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonBentoCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
@@ -33,6 +34,9 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
 import org.jetbrains.compose.resources.stringResource
+
+private const val CARD_MIN_HEIGHT_DP = 160
+private const val SEGMENT_FONT_SIZE_SP = 11
 
 internal enum class LibraryStatsMode {
     SHOWS,
@@ -81,74 +85,92 @@ fun LibraryCountersCard(
     libraryStats: LibraryStatsDto,
     modifier: Modifier = Modifier
 ) {
-    val navigation = LocalNavigation.current
-    val showsTabName = stringResource(Res.string.stats_library_tab_shows)
-    val moviesTabName = stringResource(Res.string.stats_library_tab_movies)
-
     var selectedMode by remember { mutableStateOf(LibraryStatsMode.SHOWS) }
     var hoveredCategory by remember { mutableStateOf<ShowStatusCategory?>(null) }
 
+    AvalonBentoCard(
+        title = stringResource(Res.string.stats_library_title),
+        modifier = modifier.defaultMinSize(minHeight = CARD_MIN_HEIGHT_DP.dp),
+        contentPadding = 24.dp
+    ) {
+        LibraryCountersContent(
+            libraryStats = libraryStats,
+            selectedMode = selectedMode,
+            hoveredCategory = hoveredCategory,
+            onModeChange = { mode ->
+                selectedMode = mode
+                hoveredCategory = null
+            },
+            onHoverChange = { hoveredCategory = it },
+            spacerWeightModifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun LibraryCountersContent(
+    libraryStats: LibraryStatsDto,
+    selectedMode: LibraryStatsMode,
+    hoveredCategory: ShowStatusCategory?,
+    onModeChange: (LibraryStatsMode) -> Unit,
+    onHoverChange: (ShowStatusCategory?) -> Unit,
+    spacerWeightModifier: Modifier
+) {
+    val navigation = LocalNavigation.current
+    val showsTabName = stringResource(Res.string.stats_library_tab_shows)
+    val moviesTabName = stringResource(Res.string.stats_library_tab_movies)
     val metrics = remember(libraryStats, selectedMode) {
         resolveLibraryModeMetrics(libraryStats, selectedMode)
     }
     val currentTypeName = if (selectedMode == LibraryStatsMode.SHOWS) showsTabName else moviesTabName
 
-    AvalonBentoCard(
-        title = stringResource(Res.string.stats_library_title),
-        modifier = modifier.defaultMinSize(minHeight = 160.dp),
-        contentPadding = 24.dp
-    ) {
-        LibraryKpiRow(
-            libraryStats = libraryStats,
-            selectedMode = selectedMode,
-            onSelectMovies = {
-                selectedMode = LibraryStatsMode.MOVIES
-                hoveredCategory = null
-                navigation.navigateTo(Screen.UserMediaList(UserMediaFilter.ByType(MediaType.MOVIE), moviesTabName))
-            },
-            onSelectShows = {
-                selectedMode = LibraryStatsMode.SHOWS
-                hoveredCategory = null
-                navigation.navigateTo(Screen.UserMediaList(UserMediaFilter.ByType(MediaType.TV), showsTabName))
-            }
-        )
+    LibraryCountersKpiSection(
+        libraryStats = libraryStats,
+        selectedMode = selectedMode,
+        moviesTabName = moviesTabName,
+        showsTabName = showsTabName,
+        navigation = navigation,
+        onModeChange = onModeChange
+    )
+    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = spacerWeightModifier)
+    LibraryBacklogSectionHeader(selectedMode = selectedMode, onModeChange = onModeChange)
+    Spacer(modifier = Modifier.height(8.dp))
+    BacklogBar(metrics = metrics, hoveredCategory = hoveredCategory, onHoverChange = onHoverChange)
+    Spacer(modifier = Modifier.height(10.dp))
+    LibraryStatusGrid(
+        metrics = metrics,
+        currentTypeName = currentTypeName,
+        hoveredCategory = hoveredCategory,
+        onHoverChange = onHoverChange,
+        onNavigateStatus = { status, listTitle ->
+            val filter = UserMediaFilter.ByStatus(metrics.mediaType, status)
+            navigation.navigateTo(Screen.UserMediaList(filter = filter, title = listTitle))
+        }
+    )
+}
 
-        Spacer(modifier = Modifier.height(20.dp))
-        Spacer(modifier = Modifier.weight(1f))
-
-        LibraryBacklogSectionHeader(
-            selectedMode = selectedMode,
-            onModeChange = { mode ->
-                selectedMode = mode
-                hoveredCategory = null
-            }
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        BacklogBar(
-            metrics = metrics,
-            hoveredCategory = hoveredCategory,
-            onHoverChange = { hoveredCategory = it }
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        LibraryStatusGrid(
-            metrics = metrics,
-            currentTypeName = currentTypeName,
-            hoveredCategory = hoveredCategory,
-            onHoverChange = { hoveredCategory = it },
-            onNavigateStatus = { status, listTitle ->
-                navigation.navigateTo(
-                    Screen.UserMediaList(
-                        filter = UserMediaFilter.ByStatus(metrics.mediaType, status),
-                        title = listTitle
-                    )
-                )
-            }
-        )
-    }
+@Composable
+private fun LibraryCountersKpiSection(
+    libraryStats: LibraryStatsDto,
+    selectedMode: LibraryStatsMode,
+    moviesTabName: String,
+    showsTabName: String,
+    navigation: Navigation,
+    onModeChange: (LibraryStatsMode) -> Unit
+) {
+    LibraryKpiRow(
+        libraryStats = libraryStats,
+        selectedMode = selectedMode,
+        onSelectMovies = {
+            onModeChange(LibraryStatsMode.MOVIES)
+            navigation.navigateTo(Screen.UserMediaList(UserMediaFilter.ByType(MediaType.MOVIE), moviesTabName))
+        },
+        onSelectShows = {
+            onModeChange(LibraryStatsMode.SHOWS)
+            navigation.navigateTo(Screen.UserMediaList(UserMediaFilter.ByType(MediaType.TV), showsTabName))
+        }
+    )
 }
 
 @Composable
@@ -173,7 +195,6 @@ private fun LibraryBacklogSectionHeader(
             style = AvalonTheme.typography.uiLabel,
             color = colors.textSecondary
         )
-
         AvalonSegmentedControl(
             items = listOf(LibraryStatsMode.MOVIES, LibraryStatsMode.SHOWS),
             selectedItem = selectedMode,
@@ -187,7 +208,7 @@ private fun LibraryBacklogSectionHeader(
                 BasicText(
                     text = stringResource(labelRes),
                     style = AvalonTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = SEGMENT_FONT_SIZE_SP.sp,
                         color = if (mode == selectedMode) colors.textPrimary else colors.textSecondary,
                         fontWeight = if (mode == selectedMode) FontWeight.SemiBold else FontWeight.Medium
                     )

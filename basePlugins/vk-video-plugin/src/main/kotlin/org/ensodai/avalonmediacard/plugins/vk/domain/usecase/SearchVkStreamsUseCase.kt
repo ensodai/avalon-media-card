@@ -1,5 +1,8 @@
 package org.ensodai.avalonmediacard.plugins.vk.domain.usecase
 
+import kotlin.math.abs
+import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
@@ -8,8 +11,6 @@ import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.plugins.vk.VkPlugin
 import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoItem
 import org.ensodai.avalonmediacard.plugins.vk.domain.repository.VkRepository
-import kotlin.math.abs
-import kotlin.uuid.Uuid
 
 /**
  * Executes high-precision discovery of full movie streams from VK Video.
@@ -27,117 +28,120 @@ class SearchVkStreamsUseCase(
         "фильм о фильме", "нарезка", "отрывок", "фрагмент", "сериал", "сезон", "серия"
     )
 
+    private val seriesKeywords = listOf("сезон", "серия", "все серии")
+
+    private companion object {
+        const val MAX_COLLECTED_VIDEOS = 25
+        const val DURATION_DIFF_TOLERANCE = 0.20
+        const val MIN_MATCH_DURATION_SEC = 2700
+        const val MIN_FALLBACK_DURATION_SEC = 3600
+        const val SECONDS_PER_MINUTE = 60
+        const val YEAR_PREFIX_LENGTH = 4
+    }
+
     suspend fun execute(
         key: MediaKey,
         season: Int?,
         episode: Int?,
         userId: Uuid?
     ): List<MediaStream> {
-        // Strictly movies only: VK Video is completely disabled for TV and Anime series
-        if (key.type != EntityType.MOVIE) {
-            return emptyList()
+        if (key.type != EntityType.MOVIE) return emptyList()
+
+        val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }
+            .onFailure { logger.warn("VK Video: Failed to fetch metadata for $key: ${it.message}") }
+            .getOrNull()
+
+        val mainTitle = metadata?.title?.trim().orEmpty()
+        return if (mainTitle.isBlank()) {
+            emptyList()
+        } else {
+            val origTitle = metadata?.originalTitle?.trim()
+            val releaseYear = metadata?.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull()
+            searchMovies(mainTitle, origTitle, releaseYear, metadata?.runtime)
         }
-
-        val metadata = try {
-            context.catalog.getMediaDetails(key)
-        } catch (e: Exception) {
-            logger.warn("VK Video: Failed to fetch metadata for $key: ${e.message}")
-            null
-        }
-
-        val mainTitle = metadata?.title?.trim() ?: ""
-        val origTitle = metadata?.originalTitle?.trim()
-        val releaseYear = metadata?.releaseDate?.take(4)?.toIntOrNull()
-        val durationMinutes = metadata?.runtime
-
-        if (mainTitle.isBlank()) {
-            return emptyList()
-        }
-
-        return searchMovies(key, mainTitle, origTitle, releaseYear, durationMinutes)
     }
 
     private suspend fun searchMovies(
-        key: MediaKey,
         mainTitle: String,
         origTitle: String?,
         releaseYear: Int?,
         durationMinutes: Int?
     ): List<MediaStream> {
-        val queries = mutableListOf<String>()
-        if (releaseYear != null) {
-            queries.add("$mainTitle $releaseYear")
-        }
-        queries.add(mainTitle)
-        if (!origTitle.isNullOrBlank() && !origTitle.equals(mainTitle, ignoreCase = true)) {
-            if (releaseYear != null) {
-                queries.add("$origTitle $releaseYear")
-            }
-            queries.add(origTitle)
-        }
-
+        val queries = buildSearchQueries(mainTitle, origTitle, releaseYear)
         logger.info("VK Video: Searching movies for '$mainTitle' (queries=$queries)")
 
-        val collectedVideos = mutableMapOf<String, VkVideoItem>()
-        for (q in queries.distinct()) {
-            val results = repository.search(q)
-            for (item in results) {
-                val uniqueKey = "${item.ownerId}_${item.id}"
-                if (!collectedVideos.containsKey(uniqueKey)) {
-                    collectedVideos[uniqueKey] = item
-                }
-            }
-            if (collectedVideos.size >= 25) break
-        }
-
-        val targetRuntimeSec = durationMinutes?.let { it * 60 }
-        val streams = mutableListOf<MediaStream>()
-
-        for ((_, video) in collectedVideos) {
-            val titleLower = video.title.lowercase()
-
-            // Filter stop words
-            if (stopWords.any { titleLower.contains(it) }) continue
-
-            // Filter out explicit series titles
-            if (titleLower.contains("сезон") || titleLower.contains("серия") || titleLower.contains("все серии")) continue
-
-            // Runtime filter (min 45 min / 2700s, or +/- 20% of TMDB runtime)
-            val duration = video.durationSeconds
-            if (targetRuntimeSec != null && targetRuntimeSec > 0) {
-                val diffRatio = abs(duration - targetRuntimeSec) / targetRuntimeSec.toDouble()
-                if (diffRatio > 0.20 || duration < 2700) continue
-            } else {
-                if (duration < 3600) continue
-            }
-
-            val format = if (video.directUrl.contains(".mp4")) "MP4" else "HLS"
-            val streamType = if (video.directUrl.endsWith(".m3u8") || video.hlsUrl == video.directUrl) StreamType.Hls else StreamType.DirectUrl
-            val streamId = "vk_movie_${video.ownerId}_${video.id}"
-
-            val channelSubtitle = video.ownerName?.let { "Канал «$it» • ${video.bestQuality}" } ?: "VK Video • ${video.bestQuality}"
-
-            streams.add(
-                MediaStream(
-                    id = streamId,
-                    title = video.title,
-                    url = video.directUrl,
-                    type = streamType,
-                    quality = video.bestQuality,
-                    format = format,
-                    videoCodec = "H.264",
-                    sourceName = "VK Video",
-                    durationSeconds = video.durationSeconds,
-                    isMapped = true,
-                    episodeName = channelSubtitle,
-                    qualityVariants = video.qualities,
-                    subtitleTracks = video.subtitles,
-                    headers = VkPlugin.STREAM_HEADERS
-                )
-            )
-        }
+        val collectedVideos = collectCandidateVideos(queries)
+        val targetRuntimeSec = durationMinutes?.let { it * SECONDS_PER_MINUTE }
+        val streams = collectedVideos
+            .filter { isMatchingMovie(it, targetRuntimeSec) }
+            .map { toMediaStream(it) }
 
         logger.info("VK Video: Found ${streams.size} movie streams for '$mainTitle'")
         return streams
+    }
+
+    private fun buildSearchQueries(mainTitle: String, origTitle: String?, releaseYear: Int?): List<String> =
+        buildList {
+            if (releaseYear != null) add("$mainTitle $releaseYear")
+            add(mainTitle)
+            if (!origTitle.isNullOrBlank() && !origTitle.equals(mainTitle, ignoreCase = true)) {
+                if (releaseYear != null) add("$origTitle $releaseYear")
+                add(origTitle)
+            }
+        }.distinct()
+
+    private suspend fun collectCandidateVideos(queries: List<String>): List<VkVideoItem> {
+        val collected = linkedMapOf<String, VkVideoItem>()
+        for (query in queries) {
+            if (collected.size >= MAX_COLLECTED_VIDEOS) break
+            repository.search(query).forEach { item ->
+                val uniqueKey = "${item.ownerId}_${item.id}"
+                collected.putIfAbsent(uniqueKey, item)
+            }
+        }
+        return collected.values.toList()
+    }
+
+    private fun isMatchingMovie(video: VkVideoItem, targetRuntimeSec: Int?): Boolean {
+        val titleLower = video.title.lowercase()
+        val hasDisallowedWord = stopWords.any { titleLower.contains(it) } ||
+            seriesKeywords.any { titleLower.contains(it) }
+        if (hasDisallowedWord) return false
+
+        val duration = video.durationSeconds
+        return if (targetRuntimeSec != null && targetRuntimeSec > 0) {
+            val diffRatio = abs(duration - targetRuntimeSec) / targetRuntimeSec.toDouble()
+            diffRatio <= DURATION_DIFF_TOLERANCE && duration >= MIN_MATCH_DURATION_SEC
+        } else {
+            duration >= MIN_FALLBACK_DURATION_SEC
+        }
+    }
+
+    private fun toMediaStream(video: VkVideoItem): MediaStream {
+        val format = if (video.directUrl.contains(".mp4")) "MP4" else "HLS"
+        val streamType = if (video.directUrl.endsWith(".m3u8") || video.hlsUrl == video.directUrl) {
+            StreamType.Hls
+        } else {
+            StreamType.DirectUrl
+        }
+        val channelSubtitle = video.ownerName?.let { "Канал «$it» • ${video.bestQuality}" }
+            ?: "VK Video • ${video.bestQuality}"
+
+        return MediaStream(
+            id = "vk_movie_${video.ownerId}_${video.id}",
+            title = video.title,
+            url = video.directUrl,
+            type = streamType,
+            quality = video.bestQuality,
+            format = format,
+            videoCodec = "H.264",
+            sourceName = "VK Video",
+            durationSeconds = video.durationSeconds,
+            isMapped = true,
+            episodeName = channelSubtitle,
+            qualityVariants = video.qualities,
+            subtitleTracks = video.subtitles,
+            headers = VkPlugin.STREAM_HEADERS
+        )
     }
 }

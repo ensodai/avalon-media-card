@@ -2,33 +2,40 @@ package org.ensodai.avalonmediacard.presentation.core
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHost
-import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.ensodai.avalonmediacard.contract.slot.*
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
+import org.ensodai.avalonmediacard.contract.slot.ActionOpenUrl
+import org.ensodai.avalonmediacard.contract.slot.ActionPreparePlayer
+import org.ensodai.avalonmediacard.contract.slot.ActionResult
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.ui.navigation.Navigation
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHost
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHostState
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
+
+private val logger = AppLogging.logger("SduiCoordinator")
 
 val LocalExecutingAction = compositionLocalOf<Action?> { null }
 
 /**
  * Координатор для Server-Driven UI экранов.
  * Вьюмодель просто возвращает [ActionResult], а этот компонент решает, как его показать на экране.
- *
- * @param viewModel Вьюмодель экрана, унаследованная от [SduiViewModel].
- * @param content Компоуз-функция для отрисовки контента. В нее прокидывается коллбэк [dispatch], 
- * который нужно привязать к кликам по кнопкам и слотам на экране.
  */
 @Composable
 fun SduiCoordinator(
@@ -37,80 +44,25 @@ fun SduiCoordinator(
 ) {
     val navigation = LocalNavigation.current
     val uriHandler = LocalUriHandler.current
-
     val scope = rememberCoroutineScope()
-    var executingAction by remember { mutableStateOf<Action?>(null) }
+    val executingActionState = remember { mutableStateOf<Action?>(null) }
     val snackbarHostState = remember { AvalonSnackbarHostState() }
 
     val dispatch = remember(navigation, uriHandler, viewModel, scope, snackbarHostState) {
         { action: Action ->
-            when (action) {
-                is ActionNavigate -> navigation.navigateTo(action.screen)
-                is ActionOpenUrl -> uriHandler.openUri(action.url)
-                is ActionPreparePlayer -> {
-                    val handled = viewModel.handleLocalAction(action)
-                    if (!handled) {
-                        navigation.navigateTo(Screen.Details(action.key))
-                    }
-                }
-                is ServerAction -> {
-                    scope.launch {
-                        executingAction = action
-                        try {
-                            val result = viewModel.executeServerAction(action)
-                            when (result) {
-                                is ActionResult.Navigate -> navigation.navigateTo(result.screen)
-                                is ActionResult.ExecuteAction -> {
-                                    when (val act = result.action) {
-                                        is ActionNavigate -> navigation.navigateTo(act.screen)
-                                        is ActionOpenUrl -> uriHandler.openUri(act.url)
-                                        is ActionPreparePlayer -> {
-                                            val handled = viewModel.handleLocalAction(act)
-                                            if (!handled) {
-                                                navigation.navigateTo(Screen.Details(act.key))
-                                            }
-                                        }
-                                        else -> {
-                                            viewModel.handleLocalAction(act)
-                                        }
-                                    }
-                                }
-
-                                is ActionResult.ShowNotification -> {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(result.message)
-                                    }
-                                }
-
-                                is ActionResult.Error -> {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(result.message)
-                                    }
-                                }
-
-                                else -> {}
-                            }
-                        } catch (e: Exception) {
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            snackbarHostState.showSnackbar(e.message ?: "Action failed")
-                            println("ERROR: ${e.message}")
-                        } finally {
-                            if (executingAction == action) {
-                                executingAction = null
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    viewModel.handleLocalAction(action)
-                }
-            }
-            Unit
+            dispatchSduiAction(
+                action = action,
+                viewModel = viewModel,
+                navigation = navigation,
+                uriHandler = uriHandler,
+                scope = scope,
+                snackbarHostState = snackbarHostState,
+                executingActionState = executingActionState
+            )
         }
     }
 
-    CompositionLocalProvider(LocalExecutingAction provides executingAction) {
+    CompositionLocalProvider(LocalExecutingAction provides executingActionState.value) {
         Box(modifier = Modifier.fillMaxSize()) {
             content(dispatch)
             AvalonSnackbarHost(
@@ -118,5 +70,97 @@ fun SduiCoordinator(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun dispatchSduiAction(
+    action: Action,
+    viewModel: SduiViewModel<*>,
+    navigation: Navigation,
+    uriHandler: UriHandler,
+    scope: CoroutineScope,
+    snackbarHostState: AvalonSnackbarHostState,
+    executingActionState: MutableState<Action?>
+) {
+    if (action is ServerAction) {
+        scope.launch {
+            executeSduiServerAction(
+                action = action,
+                viewModel = viewModel,
+                navigation = navigation,
+                uriHandler = uriHandler,
+                scope = scope,
+                snackbarHostState = snackbarHostState,
+                executingActionState = executingActionState
+            )
+        }
+    } else {
+        handleClientAction(action, viewModel, navigation, uriHandler)
+    }
+}
+
+private fun handleClientAction(
+    action: Action,
+    viewModel: SduiViewModel<*>,
+    navigation: Navigation,
+    uriHandler: UriHandler
+) {
+    when (action) {
+        is ActionNavigate -> navigation.navigateTo(action.screen)
+        is ActionOpenUrl -> uriHandler.openUri(action.url)
+        is ActionPreparePlayer -> {
+            if (!viewModel.handleLocalAction(action)) {
+                navigation.navigateTo(Screen.Details(action.key))
+            }
+        }
+        else -> viewModel.handleLocalAction(action)
+    }
+}
+
+@Suppress("LongParameterList")
+private suspend fun executeSduiServerAction(
+    action: ServerAction,
+    viewModel: SduiViewModel<*>,
+    navigation: Navigation,
+    uriHandler: UriHandler,
+    scope: CoroutineScope,
+    snackbarHostState: AvalonSnackbarHostState,
+    executingActionState: MutableState<Action?>
+) {
+    executingActionState.value = action
+    try {
+        val result = viewModel.executeServerAction(action)
+        handleActionResult(result, viewModel, navigation, uriHandler, scope, snackbarHostState)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.w(e) { "Failed to execute SDUI server action: $action" }
+        snackbarHostState.showSnackbar(e.message ?: "Action failed")
+    } finally {
+        if (executingActionState.value == action) {
+            executingActionState.value = null
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun handleActionResult(
+    result: ActionResult,
+    viewModel: SduiViewModel<*>,
+    navigation: Navigation,
+    uriHandler: UriHandler,
+    scope: CoroutineScope,
+    snackbarHostState: AvalonSnackbarHostState
+) {
+    when (result) {
+        is ActionResult.Navigate -> navigation.navigateTo(result.screen)
+        is ActionResult.ExecuteAction ->
+            handleClientAction(result.action, viewModel, navigation, uriHandler)
+        is ActionResult.ShowNotification ->
+            scope.launch { snackbarHostState.showSnackbar(result.message) }
+        is ActionResult.Error ->
+            scope.launch { snackbarHostState.showSnackbar(result.message) }
+        else -> Unit
     }
 }

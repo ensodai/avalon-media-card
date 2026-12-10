@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.di
 
-import io.ktor.server.application.*
+import io.ktor.server.application.Application
+import io.ktor.server.application.install
 import org.koin.ktor.plugin.Koin
 import org.koin.ktor.plugin.KoinIsolated
 

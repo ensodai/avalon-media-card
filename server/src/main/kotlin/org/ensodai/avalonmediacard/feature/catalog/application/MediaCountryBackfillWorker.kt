@@ -68,9 +68,8 @@ class MediaCountryBackfillWorker(
         var emptyCount = 0
         var errorCount = 0
 
-        for (target in targets) {
+        for (target in targets.asSequence().filter { processedIds.add(it.mediaId) }) {
             if (!currentCoroutineContext().isActive) break
-            if (!processedIds.add(target.mediaId)) continue
 
             when (processTarget(target)) {
                 BackfillItemResult.UPDATED -> updatedCount++

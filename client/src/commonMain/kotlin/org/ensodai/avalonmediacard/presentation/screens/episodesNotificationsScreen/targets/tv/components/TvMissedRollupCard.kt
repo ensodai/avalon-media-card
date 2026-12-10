@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -18,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +35,18 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.MissedShowRollupItem
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
+
+private const val POSTER_ASPECT_RATIO = 2f / 3f
+private const val CONTAINER_BG_ALPHA = 0.2f
+private const val CONTAINER_BORDER_ALPHA = 0.3f
+private const val BUTTON_HOVER_SCALE = 1.04f
+private const val SECONDARY_BG_ALPHA = 0.6f
 
 /**
  * ТВ-карточка свернутой пачки пропущенных серий (Smart Rollup) с D-Pad навигацией.
@@ -53,161 +58,185 @@ fun TvMissedRollupCard(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val continueAction = rollup.continueAction
-    val openDetailsAction = rollup.openDetailsAction
-
+    val cardShape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f))
+            .clip(cardShape)
+            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = CONTAINER_BG_ALPHA))
             .border(
                 width = 1.dp,
-                color = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(16.dp)
+                color = AvalonTheme.colors.outlineVariant.copy(alpha = CONTAINER_BORDER_ALPHA),
+                shape = cardShape
             )
             .padding(12.dp)
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Мини-постер сериала
-        Box(
-            modifier = Modifier
-                .width(56.dp)
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(AvalonTheme.colors.surfaceVariant)
-        ) {
-            ShimmerImage(
-                model = rollup.showPosterUrl,
-                contentDescription = rollup.showTitle,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
+        TvRollupPoster(posterUrl = rollup.showPosterUrl, showTitle = rollup.showTitle)
         Spacer(modifier = Modifier.width(14.dp))
+        TvRollupDescription(rollup = rollup, modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.width(14.dp))
+        TvRollupActions(rollup = rollup, onAction = onAction)
+    }
+}
 
-        // Описание пачки
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvalonIcon(
-                    imageVector = Lucide.Folder,
-                    contentDescription = null,
-                    tint = AvalonTheme.colors.primary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                AvalonText(
-                    text = rollup.showTitle,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AvalonTheme.colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+@Composable
+private fun TvRollupPoster(
+    posterUrl: String?,
+    showTitle: String
+) {
+    Box(
+        modifier = Modifier
+            .width(56.dp)
+            .aspectRatio(POSTER_ASPECT_RATIO)
+            .clip(RoundedCornerShape(8.dp))
+            .background(AvalonTheme.colors.surfaceVariant)
+    ) {
+        ShimmerImage(
+            model = posterUrl,
+            contentDescription = showTitle,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
 
-            Spacer(modifier = Modifier.height(3.dp))
-
+@Composable
+private fun TvRollupDescription(
+    rollup: MissedShowRollupItem,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AvalonIcon(
+                imageVector = Lucide.Folder,
+                contentDescription = null,
+                tint = AvalonTheme.colors.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             AvalonText(
-                text = stringResource(
-                    Res.string.episodes_notifications_rollup_info,
-                    rollup.missedEpisodesCount,
-                    rollup.startSeason,
-                    rollup.startEpisode,
-                    rollup.endSeason,
-                    rollup.endEpisode
-                ),
-                fontSize = 12.sp,
-                color = AvalonTheme.colors.onSurfaceVariant,
+                text = rollup.showTitle,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = AvalonTheme.colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
+        Spacer(modifier = Modifier.height(3.dp))
+        AvalonText(
+            text = stringResource(
+                Res.string.episodes_notifications_rollup_info,
+                rollup.missedEpisodesCount,
+                rollup.startSeason,
+                rollup.startEpisode,
+                rollup.endSeason,
+                rollup.endEpisode
+            ),
+            fontSize = 12.sp,
+            color = AvalonTheme.colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
-        Spacer(modifier = Modifier.width(14.dp))
-
-        // Кнопки действий
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (continueAction != null) {
-                Row(
-                    modifier = Modifier
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 2.dp,
-                            activeBorderColor = Color.White,
-                            defaultBorderWidth = 0.dp,
-                            shape = RoundedCornerShape(8.dp),
-                            tiltEnabled = false,
-                            onClick = { onAction(continueAction) }
-                        )
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AvalonTheme.colors.primary)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Play,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onPrimary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AvalonText(
-                        text = stringResource(
-                            Res.string.episodes_notifications_rollup_start,
-                            rollup.startSeason,
-                            rollup.startEpisode
-                        ),
-                        color = AvalonTheme.colors.onPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            if (openDetailsAction != null) {
-                Row(
-                    modifier = Modifier
-                        .tvAndWebHoverEffect(
-                            scaleTarget = 1.04f,
-                            activeBorderWidth = 1.5.dp,
-                            activeBorderColor = AvalonTheme.colors.primary,
-                            defaultBorderWidth = 1.dp,
-                            defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(8.dp),
-                            tiltEnabled = false,
-                            onClick = { onAction(openDetailsAction) }
-                        )
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AvalonTheme.colors.surface.copy(alpha = 0.6f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    AvalonText(
-                        text = stringResource(Res.string.episodes_notifications_about_show),
-                        color = AvalonTheme.colors.onSurface,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    AvalonIcon(
-                        imageVector = Lucide.ChevronRight,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
+@Composable
+private fun TvRollupActions(
+    rollup: MissedShowRollupItem,
+    onAction: (Action) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        rollup.continueAction?.let { continueAction ->
+            TvRollupContinueButton(
+                startSeason = rollup.startSeason,
+                startEpisode = rollup.startEpisode,
+                onClick = { onAction(continueAction) }
+            )
         }
+        rollup.openDetailsAction?.let { openDetailsAction ->
+            TvRollupDetailsButton(onClick = { onAction(openDetailsAction) })
+        }
+    }
+}
+
+@Composable
+private fun TvRollupContinueButton(
+    startSeason: Int,
+    startEpisode: Int,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .tvAndWebHoverEffect(
+                scaleTarget = BUTTON_HOVER_SCALE,
+                activeBorderWidth = 2.dp,
+                activeBorderColor = Color.White,
+                defaultBorderWidth = 0.dp,
+                shape = shape,
+                tiltEnabled = false,
+                onClick = onClick
+            )
+            .clip(shape)
+            .background(AvalonTheme.colors.primary)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.Play,
+            contentDescription = null,
+            tint = AvalonTheme.colors.onPrimary,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_rollup_start, startSeason, startEpisode),
+            color = AvalonTheme.colors.onPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun TvRollupDetailsButton(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .tvAndWebHoverEffect(
+                scaleTarget = BUTTON_HOVER_SCALE,
+                activeBorderWidth = 1.5.dp,
+                activeBorderColor = AvalonTheme.colors.primary,
+                defaultBorderWidth = 1.dp,
+                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = CONTAINER_BORDER_ALPHA),
+                shape = shape,
+                tiltEnabled = false,
+                onClick = onClick
+            )
+            .clip(shape)
+            .background(AvalonTheme.colors.surface.copy(alpha = SECONDARY_BG_ALPHA))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        AvalonText(
+            text = stringResource(Res.string.episodes_notifications_about_show),
+            color = AvalonTheme.colors.onSurface,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        AvalonIcon(
+            imageVector = Lucide.ChevronRight,
+            contentDescription = null,
+            tint = AvalonTheme.colors.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
     }
 }

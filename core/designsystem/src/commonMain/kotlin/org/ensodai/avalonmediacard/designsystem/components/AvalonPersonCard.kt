@@ -67,46 +67,63 @@ fun AvalonPersonCard(
             )
             .padding(AvalonTheme.spacing.space8)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(avatarSize)
-                .clip(AvalonTheme.shapes.circle)
-                .background(colors.chartTrack)
-                .border(1.dp, colors.mediaHairline, AvalonTheme.shapes.circle)
-        ) {
-            if (avatarContent != null) {
-                avatarContent()
-            } else {
-                BasicText(
-                    text = initials,
-                    style = AvalonTheme.typography.uiLabel.copy(color = colors.textSecondary),
-                    maxLines = 1
-                )
-            }
-        }
-
+        PersonAvatarCircle(
+            avatarSize = avatarSize,
+            initials = initials,
+            avatarContent = avatarContent
+        )
         Spacer(Modifier.height(AvalonTheme.spacing.space8))
+        PersonCardLabels(name = name, role = role)
+    }
+}
 
+@Composable
+private fun PersonCardLabels(name: String, role: String) {
+    val colors = AvalonTheme.colors
+    BasicText(
+        text = name,
+        style = AvalonTheme.typography.cardTitle.copy(
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+    if (role.isNotBlank()) {
         BasicText(
-            text = name,
-            style = AvalonTheme.typography.cardTitle.copy(
-                color = colors.textPrimary,
+            text = role,
+            style = AvalonTheme.typography.metadata.copy(
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
 
-        if (role.isNotBlank()) {
+@Composable
+private fun PersonAvatarCircle(
+    avatarSize: Dp,
+    initials: String,
+    avatarContent: (@Composable BoxScope.() -> Unit)?
+) {
+    val colors = AvalonTheme.colors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(avatarSize)
+            .clip(AvalonTheme.shapes.circle)
+            .background(colors.chartTrack)
+            .border(1.dp, colors.mediaHairline, AvalonTheme.shapes.circle)
+    ) {
+        if (avatarContent != null) {
+            avatarContent()
+        } else {
             BasicText(
-                text = role,
-                style = AvalonTheme.typography.metadata.copy(
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = initials,
+                style = AvalonTheme.typography.uiLabel.copy(color = colors.textSecondary),
+                maxLines = 1
             )
         }
     }

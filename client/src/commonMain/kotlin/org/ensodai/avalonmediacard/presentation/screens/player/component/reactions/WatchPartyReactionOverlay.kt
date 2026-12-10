@@ -1,12 +1,10 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.reactions
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -18,10 +16,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.presentation.screens.player.model.WatchPartyReaction
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
+
+private const val MAX_ACTIVE_PARTICLES = 50
+private const val PARTICLE_DURATION_MS = 2300
+private const val POP_IN_END = 0.15f
+private const val SETTLE_END = 0.25f
+private const val SETTLE_SPAN = 0.10f
+private const val FADE_OUT_START = 0.70f
+private const val FADE_OUT_SPAN = 0.30f
+private const val POP_START_SCALE = 0.3f
+private const val POP_PEAK_MULTIPLIER = 1.15f
+private const val POP_OVERSHOOT_DELTA = 0.15f
 
 private class ReactionParticle(
     val id: Long,
@@ -61,8 +71,7 @@ fun WatchPartyReactionOverlay(
                 rotationDeg = (random.nextFloat() - 0.5f) * 24f,
                 targetScale = 1.0f + random.nextFloat() * 0.35f
             )
-            // Ограничиваем максимальное количество одновременных частиц, чтобы не забивать память при спаме
-            if (activeParticles.size > 50) {
+            if (activeParticles.size > MAX_ACTIVE_PARTICLES) {
                 activeParticles.removeAt(0)
             }
             activeParticles.add(particle)
@@ -77,9 +86,7 @@ fun WatchPartyReactionOverlay(
             key(particle.id) {
                 ReactionParticleItem(
                     particle = particle,
-                    onFinished = {
-                        activeParticles.removeAll { it.id == particle.id }
-                    }
+                    onFinished = { activeParticles.removeAll { it.id == particle.id } }
                 )
             }
         }
@@ -96,34 +103,14 @@ private fun ReactionParticleItem(
     LaunchedEffect(Unit) {
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 2300, easing = LinearEasing)
+            animationSpec = tween(durationMillis = PARTICLE_DURATION_MS, easing = LinearEasing)
         )
         onFinished()
     }
 
     val currentProgress = progress.value
-
-    // Траектория и эффекты:
-    // 1. Появление: быстрый pop-in (0f -> 0.15f)
-    val scale = when {
-        currentProgress < 0.15f -> {
-            val pop = currentProgress / 0.15f
-            0.3f + (particle.targetScale * 1.15f - 0.3f) * pop
-        }
-        currentProgress < 0.25f -> {
-            val settle = (currentProgress - 0.15f) / 0.10f
-            particle.targetScale * 1.15f - (particle.targetScale * 0.15f) * settle
-        }
-        else -> particle.targetScale
-    }
-
-    // 2. Плавный fade-out в финальной трети (0.7f -> 1.0f)
-    val alpha = when {
-        currentProgress < 0.70f -> 1.0f
-        else -> (1.0f - (currentProgress - 0.70f) / 0.30f).coerceIn(0f, 1f)
-    }
-
-    // 3. Синусоидальное покачивание по горизонтали
+    val scale = calculateParticleScale(currentProgress, particle.targetScale)
+    val alpha = calculateParticleAlpha(currentProgress)
     val swayPx = sin(currentProgress * 2f * PI.toFloat() * particle.swayCycles)
 
     Box(
@@ -140,9 +127,24 @@ private fun ReactionParticleItem(
             rotationZ = particle.rotationDeg * currentProgress
         }
     ) {
-        AvalonText(
-            text = particle.emoji,
-            fontSize = 32.sp
-        )
+        AvalonText(text = particle.emoji, fontSize = 32.sp)
     }
+}
+
+private fun calculateParticleScale(progress: Float, targetScale: Float): Float = when {
+    progress < POP_IN_END -> {
+        val pop = progress / POP_IN_END
+        POP_START_SCALE + (targetScale * POP_PEAK_MULTIPLIER - POP_START_SCALE) * pop
+    }
+    progress < SETTLE_END -> {
+        val settle = (progress - POP_IN_END) / SETTLE_SPAN
+        targetScale * POP_PEAK_MULTIPLIER - (targetScale * POP_OVERSHOOT_DELTA) * settle
+    }
+    else -> targetScale
+}
+
+private fun calculateParticleAlpha(progress: Float): Float = if (progress < FADE_OUT_START) {
+    1.0f
+} else {
+    (1.0f - (progress - FADE_OUT_START) / FADE_OUT_SPAN).coerceIn(0f, 1f)
 }

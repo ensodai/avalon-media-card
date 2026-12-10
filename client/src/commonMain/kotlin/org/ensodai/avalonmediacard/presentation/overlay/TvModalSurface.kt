@@ -6,16 +6,25 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -27,6 +36,8 @@ import androidx.compose.ui.window.PopupProperties
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvFocusManagerProvider
+
+private const val DEFAULT_SCRIM_ALPHA = 0.85f
 
 /**
  * Универсальный провайдер нулевого смещения для полноэкранных попапов.
@@ -49,15 +60,8 @@ val LocalModalDismiss = compositionLocalOf<() -> Unit> { { } }
 
 /**
  * Единый архитектурный хост модальных поверхностей и диалогов на TV и Web.
- * Инкапсулирует:
- * 1. Полноэкранный слой [Popup] с нулевым смещением;
- * 2. 2D-навигацию стрелками пульта/клавиатуры через [TvFocusManagerProvider];
- * 3. Перехват аппаратных клавиш Back/Escape для закрытия;
- * 4. Захват фокуса через [LaunchedEffect] после монтирования Popup FocusOwner в Wasm;
- * 5. Изоляцию D-Pad навигации внутри диалога через [focusProperties];
- * 6. Автоматическое восстановление фокуса на вызывающий элемент ([callerFocusRequester]) при закрытии
- *    (как при вызове [safeDismiss], так и страховочно через [DisposableEffect.onDispose]).
  */
+@Suppress("LongParameterList")
 @Composable
 fun TvModalSurface(
     modifier: Modifier = Modifier,
@@ -65,7 +69,7 @@ fun TvModalSurface(
     onDismissRequest: () -> Unit,
     callerFocusRequester: FocusRequester? = null,
     initialFocusRequester: FocusRequester? = null,
-    scrimColor: Color = Color.Black.copy(alpha = 0.85f),
+    scrimColor: Color = Color.Black.copy(alpha = DEFAULT_SCRIM_ALPHA),
     contentAlignment: Alignment = Alignment.Center,
     dismissOnClickOutside: Boolean = true,
     content: @Composable BoxScope.() -> Unit
@@ -73,14 +77,12 @@ fun TvModalSurface(
     if (!isOpen) return
 
     val contentFocusRequester = LocalContentFocusRequester.current
-
-    fun safeDismiss() {
+    val safeDismiss: () -> Unit = {
         val targetRequester = callerFocusRequester ?: contentFocusRequester
         targetRequester.safeRequestFocus()
         onDismissRequest()
     }
 
-    // Страховочный возврат фокуса при любом закрытии модального слоя (включая смену isOpen из ViewModel)
     DisposableEffect(Unit) {
         onDispose {
             val targetRequester = callerFocusRequester ?: contentFocusRequester
@@ -95,59 +97,110 @@ fun TvModalSurface(
             dismissOnClickOutside = false,
             clippingEnabled = false
         ),
-        onDismissRequest = { safeDismiss() }
+        onDismissRequest = safeDismiss
     ) {
-        TvFocusManagerProvider {
-            CompositionLocalProvider(LocalModalDismiss provides ::safeDismiss) {
-                val modalContainerRequester = remember { FocusRequester() }
+        TvModalPopupBody(
+            modifier = modifier,
+            initialFocusRequester = initialFocusRequester,
+            scrimColor = scrimColor,
+            contentAlignment = contentAlignment,
+            dismissOnClickOutside = dismissOnClickOutside,
+            onSafeDismiss = safeDismiss,
+            content = content
+        )
+    }
+}
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(scrimColor)
-                        .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && (event.key == Key.Back || event.key == Key.Escape)) {
-                                safeDismiss()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                        .pointerInput(dismissOnClickOutside) {
-                            detectTapGestures {
-                                if (dismissOnClickOutside) {
-                                    safeDismiss()
-                                }
-                            }
-                        },
-                    contentAlignment = contentAlignment
-                ) {
-                    Box(
-                        modifier = modifier
-                            .pointerInput(Unit) { detectTapGestures { } } // Защита от прокликивания на scrim из тела контента без захвата фокуса
-                            .focusRequester(modalContainerRequester)
-                            .focusProperties {
-                                onExit = {
-                                    cancelFocusChange()
-                                }
-                            }
-                            .then(
-                                if (initialFocusRequester != null) {
-                                    Modifier.focusRestorer(initialFocusRequester)
-                                } else {
-                                    Modifier.focusRestorer()
-                                }
-                            )
-                            .focusGroup(),
-                        content = content
-                    )
-                }
-
-                LaunchedEffect(Unit) {
-                    val target = initialFocusRequester ?: modalContainerRequester
-                    target.safeRequestFocus()
-                }
+@Suppress("LongParameterList")
+@Composable
+private fun TvModalPopupBody(
+    modifier: Modifier,
+    initialFocusRequester: FocusRequester?,
+    scrimColor: Color,
+    contentAlignment: Alignment,
+    dismissOnClickOutside: Boolean,
+    onSafeDismiss: () -> Unit,
+    content: @Composable BoxScope.() -> Unit
+) {
+    TvFocusManagerProvider {
+        CompositionLocalProvider(LocalModalDismiss provides onSafeDismiss) {
+            val modalContainerRequester = remember { FocusRequester() }
+            TvModalScrimBox(
+                scrimColor = scrimColor,
+                contentAlignment = contentAlignment,
+                dismissOnClickOutside = dismissOnClickOutside,
+                onSafeDismiss = onSafeDismiss
+            ) {
+                TvModalContentBox(
+                    modifier = modifier,
+                    modalContainerRequester = modalContainerRequester,
+                    initialFocusRequester = initialFocusRequester,
+                    content = content
+                )
+            }
+            LaunchedEffect(Unit) {
+                val target = initialFocusRequester ?: modalContainerRequester
+                target.safeRequestFocus()
             }
         }
+    }
+}
+
+@Composable
+private fun TvModalScrimBox(
+    scrimColor: Color,
+    contentAlignment: Alignment,
+    dismissOnClickOutside: Boolean,
+    onSafeDismiss: () -> Unit,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(scrimColor)
+            .onPreviewKeyEvent { event -> handleModalDismissKey(event, onSafeDismiss) }
+            .pointerInput(dismissOnClickOutside) {
+                detectTapGestures {
+                    if (dismissOnClickOutside) {
+                        onSafeDismiss()
+                    }
+                }
+            },
+        contentAlignment = contentAlignment,
+        content = content
+    )
+}
+
+@Composable
+private fun TvModalContentBox(
+    modifier: Modifier,
+    modalContainerRequester: FocusRequester,
+    initialFocusRequester: FocusRequester?,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val restorerModifier = if (initialFocusRequester != null) {
+        Modifier.focusRestorer(initialFocusRequester)
+    } else {
+        Modifier.focusRestorer()
+    }
+    Box(
+        modifier = modifier
+            // Защита от прокликивания на scrim из тела контента без захвата фокуса
+            .pointerInput(Unit) { detectTapGestures { } }
+            .focusRequester(modalContainerRequester)
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .then(restorerModifier)
+            .focusGroup(),
+        content = content
+    )
+}
+
+private fun handleModalDismissKey(event: KeyEvent, onSafeDismiss: () -> Unit): Boolean {
+    val isDismissKey = event.key == Key.Back || event.key == Key.Escape
+    return if (event.type == KeyEventType.KeyDown && isDismissKey) {
+        onSafeDismiss()
+        true
+    } else {
+        false
     }
 }

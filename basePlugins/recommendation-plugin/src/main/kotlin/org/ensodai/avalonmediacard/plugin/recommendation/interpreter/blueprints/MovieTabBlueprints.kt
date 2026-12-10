@@ -10,6 +10,9 @@ import kotlin.time.Clock
  * Содержит 15 спек-блоков по спецификации исследования №10
  */
 
+private val EXCLUDED_MAINSTREAM_STUDIOS = setOf("420", "2", "174")
+private const val DEFAULT_INDIE_STUDIO_ID = "41077"
+
 // 1. Продолжить просмотр (Фильмы)
 val MovieContinueWatchingBlueprint = blueprint("MOVIE_CONTINUE_WATCHING") {
     condition { context.continueWatchingKeys.isNotEmpty() }
@@ -32,7 +35,11 @@ val MovieTopGenreHeroBlueprint = blueprint("MOVIE_TOP_GENRE_HERO") {
     score { 1.0 }
     val currentDate = Clock.System.now().toString().substringBefore("T")
     segment {
-        title = if (genreName.isNotBlank()) t("blueprint.movie_top_genre_hero.title", genreName) else t("blueprint.movie_top_genre_hero.title_fallback")
+        title = if (genreName.isNotBlank()) {
+            t("blueprint.movie_top_genre_hero.title", genreName)
+        } else {
+            t("blueprint.movie_top_genre_hero.title_fallback")
+        }
         subtitle = t("blueprint.movie_top_genre_hero.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.HERO
@@ -51,7 +58,11 @@ val MovieBecauseYouWatchedBlueprint = blueprint("MOVIE_BECAUSE_YOU_WATCHED") {
     val movieTitle = context.lastWatchedTitle
     score { 0.95 }
     segment {
-        title = if (movieTitle != null) t("blueprint.movie_because_you_watched.title", movieTitle) else t("blueprint.movie_because_you_watched.title_fallback")
+        title = if (movieTitle != null) {
+            t("blueprint.movie_because_you_watched.title", movieTitle)
+        } else {
+            t("blueprint.movie_because_you_watched.title_fallback")
+        }
         subtitle = t("blueprint.movie_because_you_watched.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.CAROUSEL_POSTERS
@@ -80,13 +91,20 @@ val MovieMindbenderBlueprint = blueprint("MOVIE_MINDBENDER") {
 // 5. Эстетика любимой студии
 val MovieStudioAestheticBlueprint = blueprint("MOVIE_STUDIO_AESTHETIC") {
     val candidateCompany = context.affinityVector.companyWeights.maxByOrNull { it.value }?.key
-    val topCompany =
-        if (candidateCompany == null || candidateCompany == "420" || candidateCompany == "2" || candidateCompany == "174") "41077" else candidateCompany
-    val companyName = context.topCompanyName ?: if (topCompany == "41077") "A24" else null
+    val topCompany = if (candidateCompany == null || candidateCompany in EXCLUDED_MAINSTREAM_STUDIOS) {
+        DEFAULT_INDIE_STUDIO_ID
+    } else {
+        candidateCompany
+    }
+    val companyName = context.topCompanyName ?: if (topCompany == DEFAULT_INDIE_STUDIO_ID) "A24" else null
     condition { true }
     score { 0.80 }
     segment {
-        title = if (companyName != null) t("blueprint.movie_studio_aesthetic.title", companyName) else t("blueprint.movie_studio_aesthetic.title_fallback")
+        title = if (companyName != null) {
+            t("blueprint.movie_studio_aesthetic.title", companyName)
+        } else {
+            t("blueprint.movie_studio_aesthetic.title_fallback")
+        }
         subtitle = t("blueprint.movie_studio_aesthetic.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.CAROUSEL_BACKDROPS
@@ -105,7 +123,11 @@ val MovieTopActorBlueprint = blueprint("MOVIE_TOP_ACTOR") {
     condition { true }
     score { 0.78 }
     segment {
-        title = if (actorName != null) t("blueprint.movie_top_actor.title", actorName) else t("blueprint.movie_top_actor.title_fallback")
+        title = if (actorName != null) {
+            t("blueprint.movie_top_actor.title", actorName)
+        } else {
+            t("blueprint.movie_top_actor.title_fallback")
+        }
         subtitle = t("blueprint.movie_top_actor.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.CAROUSEL_POSTERS
@@ -124,7 +146,11 @@ val MovieTopDirectorBlueprint = blueprint("MOVIE_TOP_DIRECTOR") {
     condition { true }
     score { 0.75 }
     segment {
-        title = if (directorName != null) t("blueprint.movie_top_director.title", directorName) else t("blueprint.movie_top_director.title_fallback")
+        title = if (directorName != null) {
+            t("blueprint.movie_top_director.title", directorName)
+        } else {
+            t("blueprint.movie_top_director.title_fallback")
+        }
         subtitle = t("blueprint.movie_top_director.subtitle")
         type = EntityType.MOVIE
         layout = SectionType.CAROUSEL_POSTERS

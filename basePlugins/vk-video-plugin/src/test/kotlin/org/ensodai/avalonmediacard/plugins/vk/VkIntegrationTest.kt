@@ -26,31 +26,14 @@ class VkIntegrationTest {
     @Test
     fun testRepositoryMappingWith4KAndSubtitles() = runBlocking {
         val client = HttpClient(CIO)
-        val apiClient = VkApiClient(client, testLogger)
-        val repo = VkRepositoryImpl(apiClient)
+        VkRepositoryImpl(VkApiClient(client, testLogger))
+        val videoDto = buildSample4KVideoDto()
 
-        val videoDto = VkVideoDto(
-            id = 123456L,
-            ownerId = 7890L,
-            title = "Интерстеллар 2014 4K UHD",
-            description = "Фильм Кристофера Нолана",
-            duration = 10140L,
-            files = VkVideoFilesDto(
-                mp4_2160 = "https://vkvideo.ru/video_2160.mp4",
-                mp4_1080 = "https://vkvideo.ru/video_1080.mp4",
-                mp4_720 = "https://vkvideo.ru/video_720.mp4"
-            ),
-            subtitles = listOf(
-                VkSubtitleDto(lang = "rus", title = "Русские", url = "https://vkvideo.ru/subs_ru.vtt")
-            ),
-            ownerName = "CinemaClub"
+        val qualities = listOfNotNull(
+            videoDto.files?.mp42160?.let { VideoQuality("2160p (4K)", it) },
+            videoDto.files?.mp41080?.let { VideoQuality("1080p", it) },
+            videoDto.files?.mp4720?.let { VideoQuality("720p", it) }
         )
-
-        val qualities = mutableListOf<VideoQuality>()
-        videoDto.files?.mp4_2160?.let { qualities.add(VideoQuality("2160p (4K)", it)) }
-        videoDto.files?.mp4_1080?.let { qualities.add(VideoQuality("1080p", it)) }
-        videoDto.files?.mp4_720?.let { qualities.add(VideoQuality("720p", it)) }
-
         assertEquals(3, qualities.size)
         assertEquals("2160p (4K)", qualities.first().label)
         assertEquals("https://vkvideo.ru/video_2160.mp4", qualities.first().url)
@@ -70,9 +53,25 @@ class VkIntegrationTest {
         assertEquals(1, subtitles.size)
         assertEquals("Русские", subtitles.first().name)
         assertEquals("https://vkvideo.ru/subs_ru.vtt", subtitles.first().url)
-
         client.close()
     }
+
+    private fun buildSample4KVideoDto(): VkVideoDto = VkVideoDto(
+        id = 123456L,
+        ownerId = 7890L,
+        title = "Интерстеллар 2014 4K UHD",
+        description = "Фильм Кристофера Нолана",
+        duration = 10140L,
+        files = VkVideoFilesDto(
+            mp42160 = "https://vkvideo.ru/video_2160.mp4",
+            mp41080 = "https://vkvideo.ru/video_1080.mp4",
+            mp4720 = "https://vkvideo.ru/video_720.mp4"
+        ),
+        subtitles = listOf(
+            VkSubtitleDto(lang = "rus", title = "Русские", url = "https://vkvideo.ru/subs_ru.vtt")
+        ),
+        ownerName = "CinemaClub"
+    )
 
     @Test
     fun testEpisodeMatcherOnVkTitles() {
@@ -150,10 +149,10 @@ class VkIntegrationTest {
         val files = first.files
         if (files != null) {
             println("Доступные форматы файлов:")
-            files.mp4_2160?.let { println("  - 4K (2160p): $it") }
-            files.mp4_1440?.let { println("  - 2K (1440p): $it") }
-            files.mp4_1080?.let { println("  - 1080p: $it") }
-            files.mp4_720?.let { println("  - 720p: $it") }
+            files.mp42160?.let { println("  - 4K (2160p): $it") }
+            files.mp41440?.let { println("  - 2K (1440p): $it") }
+            files.mp41080?.let { println("  - 1080p: $it") }
+            files.mp4720?.let { println("  - 720p: $it") }
             files.hls?.let { println("  - HLS: $it") }
         }
 

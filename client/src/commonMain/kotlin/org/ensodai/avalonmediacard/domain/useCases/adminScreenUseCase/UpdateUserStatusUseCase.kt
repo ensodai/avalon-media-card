@@ -2,11 +2,11 @@ package org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase
 
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserStatus
-import org.ensodai.avalonmediacard.data.repository.AdminRepository
+import org.ensodai.avalonmediacard.data.repository.AdminUsersRepository
 import org.koin.core.annotation.Single
 
 @Single
-class UpdateUserStatusUseCase(private val adminRepository: AdminRepository) {
+class UpdateUserStatusUseCase(private val adminRepository: AdminUsersRepository) {
     suspend operator fun invoke(userId: UserId, status: UserStatus): Result<Unit> {
         return try {
             val response = adminRepository.updateUserStatus(userId, status)

@@ -14,6 +14,9 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
+private const val DEFAULT_LOCAL_TORRSERVER = "http://127.0.0.1:8090"
+private const val PING_TIMEOUT_MS = 5_000L
+private val MAGNET_BTIH_REGEX = Regex("xt=urn:btih:([a-zA-Z0-9]+)", RegexOption.IGNORE_CASE)
 
 @Single
 class TorrServerKeepAlivePinger(
@@ -24,40 +27,46 @@ class TorrServerKeepAlivePinger(
     private val logger = LoggerFactory.getLogger(TorrServerKeepAlivePinger::class.java)
 
     suspend fun getTorrServerHost(userId: Uuid?): String {
-        if (userId != null) {
-            val userUse = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver")?.toBooleanStrictOrNull() ?: false
-            if (userUse) {
-                val userHost = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_host")
-                if (!userHost.isNullOrBlank()) {
-                    return userHost.trimEnd('/')
-                }
-            }
-        }
-        val allowSharedTorr = systemSettingsRepository.getSetting("torrserver_share_with_users")?.toBooleanStrictOrNull() ?: false
-        if (allowSharedTorr) {
-            val globalHost = systemSettingsRepository.getSetting("torrserver_host")
-                ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_host")
-            if (!globalHost.isNullOrBlank()) {
-                return globalHost.trimEnd('/')
-            }
-        }
-        val envHost = System.getenv("TORRSERVER_HOST")?.takeIf { it.isNotBlank() }
-        if (envHost != null) {
-            return envHost.trimEnd('/')
-        }
-        val localSetting = systemSettingsRepository.getSetting("torrserver_host")
-            ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_host")
-        if (!localSetting.isNullOrBlank()) {
-            return localSetting.trimEnd('/')
-        }
-        return "http://127.0.0.1:8090"
+        val personalHost = loadPersonalHost(userId)
+        val sharedHost = loadSharedHostIfAllowed()
+        val envHost = System.getenv("TORRSERVER_HOST")?.takeIf { it.isNotBlank() }?.trimEnd('/')
+        val localHost = loadFallbackGlobalHost()
+        return personalHost ?: sharedHost ?: envHost ?: localHost ?: DEFAULT_LOCAL_TORRSERVER
     }
 
+    private suspend fun isPersonalTorrServerEnabled(userId: Uuid): Boolean =
+        userIntegrationSettingsRepository
+            .getSetting(userId, "torrserver-plugin", "use_torrserver")
+            ?.toBooleanStrictOrNull() == true
+
+    private suspend fun loadPersonalHost(userId: Uuid?): String? =
+        if (userId != null && isPersonalTorrServerEnabled(userId)) {
+            userIntegrationSettingsRepository
+                .getSetting(userId, "torrserver-plugin", "torrserver_host")
+                ?.takeIf { it.isNotBlank() }
+                ?.trimEnd('/')
+        } else {
+            null
+        }
+
+    private suspend fun loadSharedHostIfAllowed(): String? {
+        val allowShared = systemSettingsRepository
+            .getSetting("torrserver_share_with_users")
+            ?.toBooleanStrictOrNull()
+            ?: false
+        return if (allowShared) loadFallbackGlobalHost() else null
+    }
+
+    private suspend fun loadFallbackGlobalHost(): String? =
+        (systemSettingsRepository.getSetting("torrserver_host")
+            ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_host"))
+            ?.takeIf { it.isNotBlank() }
+            ?.trimEnd('/')
+
     suspend fun getAuthHeader(userId: Uuid?): String? {
-        val (login, pass) = if (userId != null && userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver")?.toBooleanStrictOrNull() == true) {
-            val l = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_login")
-            val p = userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_password")
-            l to p
+        val (login, pass) = if (userId != null && isPersonalTorrServerEnabled(userId)) {
+            userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_login") to
+                userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "torrserver_password")
         } else {
             val l = systemSettingsRepository.getSetting("torrserver_login")
                 ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_login")
@@ -65,73 +74,83 @@ class TorrServerKeepAlivePinger(
                 ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:torrserver_password")
             l to p
         }
-
-        if (!login.isNullOrBlank() && !pass.isNullOrBlank()) {
-            return "Basic " + Base64.getEncoder().encodeToString("$login:$pass".toByteArray())
+        return if (!login.isNullOrBlank() && !pass.isNullOrBlank()) {
+            "Basic " + Base64.getEncoder().encodeToString("$login:$pass".toByteArray())
+        } else {
+            null
         }
-        return null
     }
 
     suspend fun ping(hash: String, userId: Uuid?, isGst: Boolean? = null): Boolean {
         if (hash.isBlank()) return false
-        val cleanHash = if (hash.startsWith("magnet:", ignoreCase = true)) {
-            val match = Regex("xt=urn:btih:([a-zA-Z0-9]+)", RegexOption.IGNORE_CASE).find(hash)
-            match?.groupValues?.get(1) ?: hash
-        } else {
-            hash
-        }
-
+        val cleanHash = extractInfoHash(hash)
         return try {
             val host = getTorrServerHost(userId)
             val auth = getAuthHeader(userId)
-            val statUrl = "$host/stream/video.mp4?link=$cleanHash&stat"
-
-            val statResponse = httpClient.get(statUrl) {
-                if (auth != null) {
-                    header(HttpHeaders.Authorization, auth)
-                }
+            val statResponse = httpClient.get("$host/stream/video.mp4?link=$cleanHash&stat") {
+                if (auth != null) header(HttpHeaders.Authorization, auth)
                 timeout {
-                    requestTimeoutMillis = 5000L
-                    connectTimeoutMillis = 5000L
-                    socketTimeoutMillis = 5000L
+                    requestTimeoutMillis = PING_TIMEOUT_MS
+                    connectTimeoutMillis = PING_TIMEOUT_MS
+                    socketTimeoutMillis = PING_TIMEOUT_MS
                 }
             }
-
-            val shouldPingGst = isGst ?: run {
-                val userUseGst = if (userId != null) {
-                    userIntegrationSettingsRepository.getSetting(userId, "torrserver-plugin", "use_torrserver_gst")?.toBooleanStrictOrNull()
-                } else null
-                userUseGst ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:use_torrserver_gst")?.toBooleanStrictOrNull() ?: true
-            }
-
+            val shouldPingGst = resolveShouldPingGst(userId, isGst)
             if (shouldPingGst) {
-                try {
-                    val gstUrl = "$host/gst/$cleanHash/heartbeat"
-                    httpClient.get(gstUrl) {
-                        if (auth != null) {
-                            header(HttpHeaders.Authorization, auth)
-                        }
-                        timeout {
-                            requestTimeoutMillis = 5000L
-                            connectTimeoutMillis = 5000L
-                            socketTimeoutMillis = 5000L
-                        }
-                    }
-                } catch (e: Exception) {
-                    logger.debug("[TorrServerKeepAlive] GST heartbeat ping failed for hash={}: {}", cleanHash, e.message)
-                }
+                pingGstHeartbeat(host, cleanHash, auth)
             }
-
-            if (statResponse.status == HttpStatusCode.OK) {
-                logger.debug("[TorrServerKeepAlive] Ping OK for hash={} on {} (gst={})", cleanHash, host, shouldPingGst)
-                true
-            } else {
-                logger.warn("[TorrServerKeepAlive] Ping non-OK ({}) for hash={} on {}", statResponse.status, cleanHash, host)
-                false
-            }
+            logPingResult(statResponse.status, cleanHash, host, shouldPingGst)
         } catch (e: Exception) {
             logger.warn("[TorrServerKeepAlive] Ping failed for hash={}: {}", cleanHash, e.message)
             false
         }
     }
+
+    private suspend fun resolveShouldPingGst(userId: Uuid?, explicitIsGst: Boolean?): Boolean {
+        if (explicitIsGst != null) return explicitIsGst
+        val userUseGst = userId?.let {
+            userIntegrationSettingsRepository
+                .getSetting(it, "torrserver-plugin", "use_torrserver_gst")
+                ?.toBooleanStrictOrNull()
+        }
+        return userUseGst
+            ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:use_torrserver_gst")
+                ?.toBooleanStrictOrNull()
+            ?: true
+    }
+
+    private suspend fun pingGstHeartbeat(host: String, cleanHash: String, auth: String?) {
+        try {
+            httpClient.get("$host/gst/$cleanHash/heartbeat") {
+                if (auth != null) header(HttpHeaders.Authorization, auth)
+                timeout {
+                    requestTimeoutMillis = PING_TIMEOUT_MS
+                    connectTimeoutMillis = PING_TIMEOUT_MS
+                    socketTimeoutMillis = PING_TIMEOUT_MS
+                }
+            }
+        } catch (e: Exception) {
+            logger.debug("[TorrServerKeepAlive] GST heartbeat ping failed for hash={}: {}", cleanHash, e.message)
+        }
+    }
+
+    private fun logPingResult(
+        status: HttpStatusCode,
+        cleanHash: String,
+        host: String,
+        shouldPingGst: Boolean
+    ): Boolean = if (status == HttpStatusCode.OK) {
+        logger.debug("[TorrServerKeepAlive] Ping OK for hash={} on {} (gst={})", cleanHash, host, shouldPingGst)
+        true
+    } else {
+        logger.warn("[TorrServerKeepAlive] Ping non-OK ({}) for hash={} on {}", status, cleanHash, host)
+        false
+    }
 }
+
+private fun extractInfoHash(hash: String): String =
+    if (hash.startsWith("magnet:", ignoreCase = true)) {
+        MAGNET_BTIH_REGEX.find(hash)?.groupValues?.get(1) ?: hash
+    } else {
+        hash
+    }

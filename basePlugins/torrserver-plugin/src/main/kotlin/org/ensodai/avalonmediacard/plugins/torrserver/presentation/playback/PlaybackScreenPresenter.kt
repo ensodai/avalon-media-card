@@ -5,7 +5,12 @@ import kotlinx.coroutines.flow.map
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.ScreenSlots
-import org.ensodai.avalonmediacard.contract.slot.*
+import org.ensodai.avalonmediacard.contract.slot.LayoutNode
+import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.contract.slot.SlotId
+import org.ensodai.avalonmediacard.contract.slot.SlotState
+import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import kotlin.uuid.Uuid
 
 class PlaybackScreenPresenter(

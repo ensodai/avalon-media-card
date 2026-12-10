@@ -18,7 +18,7 @@ application {
 }
 
 koinCompiler {
-    userLogs = true
+    userLogs = false
     debugLogs = false
     unsafeDslChecks = false
 }
@@ -72,6 +72,7 @@ dependencies {
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
+        allWarningsAsErrors.set(true)
         freeCompilerArgs.add("-opt-in=kotlin.uuid.ExperimentalUuidApi")
     }
 }

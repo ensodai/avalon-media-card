@@ -49,12 +49,12 @@ class ClientSyncControllerTest {
             duration = initialDuration
         )
 
-        val _isBufferingFlow = MutableStateFlow(false)
-        override val isBufferingFlow: StateFlow<Boolean> get() = _isBufferingFlow.asStateFlow()
+        private val mutableIsBufferingFlow = MutableStateFlow(false)
+        override val isBufferingFlow: StateFlow<Boolean> get() = mutableIsBufferingFlow.asStateFlow()
 
         fun setBuffering(buffering: Boolean) {
             state.isBuffering = buffering
-            _isBufferingFlow.value = buffering
+            mutableIsBufferingFlow.value = buffering
         }
 
         var lastSeekTime: Double? = null
@@ -668,8 +668,7 @@ class ClientSyncControllerTest {
     fun testEventDrivenBufferingReportsImmediately() = runTest {
         val rpc = TestWatchPartyRpcService()
         val player = TestPlaybackController(initialTime = 0.0, initialDuration = 100.0)
-        player._isBufferingFlow.value = true
-        player.state.isBuffering = true
+        player.setBuffering(true)
 
         val clockSync = ClockSyncService(rpc)
         val currentTime = Instant.fromEpochMilliseconds(2000)
@@ -707,8 +706,7 @@ class ClientSyncControllerTest {
     fun testMediaReadyWhileRoomPausedEnforcesPauseAndAlignsPosition() = runTest {
         val rpc = TestWatchPartyRpcService()
         val player = TestPlaybackController(initialTime = 0.0, initialPlaying = false, initialDuration = 0.0)
-        player._isBufferingFlow.value = true
-        player.state.isBuffering = true
+        player.setBuffering(true)
 
         val clockSync = ClockSyncService(rpc)
         val currentTime = Instant.fromEpochMilliseconds(2000)

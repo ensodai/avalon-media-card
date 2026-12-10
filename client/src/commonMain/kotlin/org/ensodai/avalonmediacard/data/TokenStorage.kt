@@ -131,30 +131,30 @@ class TokenStorage(private val dataStore: DataStore<Preferences>) {
     }
 
     private fun normalizeServerUrl(input: String): String {
-        var url = input.trim()
-        if (url.isEmpty()) return url
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return trimmed
 
-        if (!url.startsWith("ws://") && !url.startsWith("wss://") && !url.startsWith("http://") && !url.startsWith("https://")) {
-            val isLocal = url.startsWith("localhost") ||
-                url.startsWith("127.") ||
-                url.startsWith("10.") ||
-                url.startsWith("192.168.") ||
-                url.startsWith("172.") ||
-                url.contains(".local") ||
-                url.contains(":")
-            url = if (isLocal) "ws://$url" else "wss://$url"
+        val withScheme = ensureWebSocketScheme(trimmed)
+        return appendRpcSuffix(withScheme)
+    }
+
+    private fun ensureWebSocketScheme(url: String): String {
+        val hasScheme = listOf("ws://", "wss://", "http://", "https://").any { url.startsWith(it) }
+        val prefixed = if (hasScheme) {
+            url
+        } else {
+            val localPrefixes = listOf("localhost", "127.", "10.", "192.168.", "172.")
+            val isLocal = localPrefixes.any { url.startsWith(it) } || url.contains(".local") || url.contains(":")
+            if (isLocal) "ws://$url" else "wss://$url"
         }
-        url = url.replaceFirst("http://", "ws://").replaceFirst("https://", "wss://")
+        return prefixed.replaceFirst("http://", "ws://").replaceFirst("https://", "wss://")
+    }
 
-        if (url.endsWith("/api")) {
-            url += "/rpc"
-        } else if (url.endsWith("/api/")) {
-            url += "rpc"
-        } else if (!url.endsWith("/rpc") && !url.contains("/api")) {
-            url = url.trimEnd('/') + "/api/rpc"
-        }
-
-        return url
+    private fun appendRpcSuffix(url: String): String = when {
+        url.endsWith("/api") -> "$url/rpc"
+        url.endsWith("/api/") -> "${url}rpc"
+        !url.endsWith("/rpc") && !url.contains("/api") -> "${url.trimEnd('/')}/api/rpc"
+        else -> url
     }
 
     suspend fun clearToken() {

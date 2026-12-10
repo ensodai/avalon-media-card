@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.ensodai.avalonmediacard.feature.sync.application.processors
 
 import kotlin.uuid.Uuid
@@ -8,7 +10,6 @@ import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.slf4j.LoggerFactory
-
 
 @Deprecated("Unused Trakt sync processor; disabled and excluded from Koin DI.")
 class HistorySyncProcessor(
@@ -25,113 +26,116 @@ class HistorySyncProcessor(
         if (!context.settings.syncHistory) return emptyList()
 
         val historyToPush = mutableListOf<ExternalHistoryItem>()
-        val userId = context.userId
+        reconcileMoviesHistory(context, localMovies, externalHistory, historyToPush)
+        reconcileEpisodesHistory(context, localEpisodes, externalHistory, historyToPush)
+        importExternalMoviesHistory(context.userId, localMovies, externalHistory)
+        return historyToPush
+    }
 
-        // 1. Синхронизация просмотров фильмов
+    private suspend fun reconcileMoviesHistory(
+        context: SyncContext,
+        localMovies: List<UserMovieItem>,
+        externalHistory: List<ExternalHistoryItem>,
+        historyToPush: MutableList<ExternalHistoryItem>
+    ) {
         localMovies.filter { it.mediaType == MediaType.MOVIE }.forEach { localMovie ->
             val extHistory = externalHistory.find {
-                it.tmdbId == localMovie.mediaId.toIntOrNull() &&
-                        it.mediaType == MediaType.MOVIE
+                it.tmdbId == localMovie.mediaId.toIntOrNull() && it.mediaType == MediaType.MOVIE
             }
-
             if (extHistory != null) {
-                // Фильм просмотрен и там, и там
                 if (localMovie.status != MediaStatus.COMPLETED) {
-                    logger.info("Movie ${localMovie.mediaId} is watched on Trakt. Marking COMPLETED locally.")
+                    logger.info("Movie {} is watched on Trakt. Marking COMPLETED locally.", localMovie.mediaId)
                     userMovieRepository.updateUserMovie(
-                        localMovie.copy(
-                            status = MediaStatus.COMPLETED,
-                            lastWatchedAt = extHistory.watchedAt
-                        )
+                        localMovie.copy(status = MediaStatus.COMPLETED, lastWatchedAt = extHistory.watchedAt)
                     )
-                } else if (context.isFirstSync) {
-                    // Конфликт дат при первой синхронизации: сравниваем время
-                    val localTime = localMovie.lastWatchedAt
-                    val extTime = extHistory.watchedAt
-                    if (localTime > extTime) {
-                        logger.info("Local watch date is newer for movie ${localMovie.mediaId}. Pushing history.")
-                        historyToPush.add(
-                            ExternalHistoryItem(
-                                tmdbId = localMovie.mediaId.toIntOrNull() ?: 0,
-                                mediaType = MediaType.MOVIE,
-                                watchedAt = localTime
-                            )
-                        )
-                    }
-                }
-            } else {
-                // Просмотрено локально, но нет на Trakt
-                if (localMovie.status == MediaStatus.COMPLETED) {
-                    logger.info("Movie ${localMovie.mediaId} is COMPLETED locally but not on Trakt. Pushing history.")
+                } else if (context.isFirstSync && localMovie.lastWatchedAt > extHistory.watchedAt) {
+                    logger.info("Local watch date newer for movie {}. Pushing history.", localMovie.mediaId)
                     historyToPush.add(
                         ExternalHistoryItem(
-                            tmdbId = localMovie.mediaId.toIntOrNull() ?: 0,
-                            mediaType = MediaType.MOVIE,
-                            watchedAt = localMovie.lastWatchedAt
+                            localMovie.mediaId.toIntOrNull() ?: 0,
+                            MediaType.MOVIE,
+                            localMovie.lastWatchedAt
                         )
                     )
                 }
+            } else if (localMovie.status == MediaStatus.COMPLETED) {
+                logger.info("Movie {} is COMPLETED locally. Pushing history.", localMovie.mediaId)
+                historyToPush.add(
+                    ExternalHistoryItem(
+                        localMovie.mediaId.toIntOrNull() ?: 0,
+                        MediaType.MOVIE,
+                        localMovie.lastWatchedAt
+                    )
+                )
             }
         }
+    }
 
-        // 2. Синхронизация просмотров серий (эпизодов)
-        localEpisodes.forEach { localEpisode ->
-            val extHistory = externalHistory.find {
-                it.tmdbId == localEpisode.mediaId.toIntOrNull() &&
-                        it.mediaType == MediaType.TV &&
-                        it.season == localEpisode.season &&
-                        it.episode == localEpisode.episode
+    private suspend fun reconcileEpisodesHistory(
+        context: SyncContext,
+        localEpisodes: List<UserEpisodeItem>,
+        externalHistory: List<ExternalHistoryItem>,
+        historyToPush: MutableList<ExternalHistoryItem>
+    ) {
+        localEpisodes.forEach { ep ->
+            reconcileSingleEpisodeHistory(context, ep, externalHistory, historyToPush)
+        }
+    }
+
+    private suspend fun reconcileSingleEpisodeHistory(
+        context: SyncContext,
+        ep: UserEpisodeItem,
+        externalHistory: List<ExternalHistoryItem>,
+        historyToPush: MutableList<ExternalHistoryItem>
+    ) {
+        val ext = findExternalEpisodeMatch(ep, externalHistory)
+        when {
+            ext != null && !ep.isWatched -> {
+                logger.info("Episode {} S{}E{} watched on Trakt. Marking local.", ep.mediaId, ep.season, ep.episode)
+                userMovieRepository.updateUserEpisode(ep.copy(isWatched = true, lastWatchedAt = ext.watchedAt))
             }
-
-            if (extHistory != null) {
-                if (!localEpisode.isWatched) {
-                    logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is watched on Trakt. Marking watched locally.")
-                    userMovieRepository.updateUserEpisode(
-                        localEpisode.copy(
-                            isWatched = true,
-                            lastWatchedAt = extHistory.watchedAt
-                        )
+            shouldPushEpisode(ext, context.isFirstSync, ep) -> {
+                historyToPush.add(
+                    ExternalHistoryItem(
+                        ep.mediaId.toIntOrNull() ?: 0,
+                        MediaType.TV,
+                        ep.lastWatchedAt,
+                        ep.season,
+                        ep.episode
                     )
-                } else if (context.isFirstSync) {
-                    val localTime = localEpisode.lastWatchedAt
-                    val extTime = extHistory.watchedAt
-                    if (localTime > extTime) {
-                        logger.info("Local watch date is newer for episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode}. Pushing history.")
-                        historyToPush.add(
-                            ExternalHistoryItem(
-                                tmdbId = localEpisode.mediaId.toIntOrNull() ?: 0,
-                                mediaType = MediaType.TV,
-                                watchedAt = localTime,
-                                season = localEpisode.season,
-                                episode = localEpisode.episode
-                            )
-                        )
-                    }
-                }
-            } else {
-                if (localEpisode.isWatched) {
-                    logger.info("Episode ${localEpisode.mediaId} S${localEpisode.season}E${localEpisode.episode} is watched locally. Pushing history.")
-                    historyToPush.add(
-                        ExternalHistoryItem(
-                            tmdbId = localEpisode.mediaId.toIntOrNull() ?: 0,
-                            mediaType = MediaType.TV,
-                            watchedAt = localEpisode.lastWatchedAt,
-                            season = localEpisode.season,
-                            episode = localEpisode.episode
-                        )
-                    )
-                }
+                )
             }
         }
+    }
 
-        // 3. Импортируем внешние просмотры фильмов, которых нет локально
+    private fun findExternalEpisodeMatch(
+        ep: UserEpisodeItem,
+        externalHistory: List<ExternalHistoryItem>
+    ): ExternalHistoryItem? {
+        val epTmdbId = ep.mediaId.toIntOrNull()
+        return externalHistory.find {
+            it.tmdbId == epTmdbId && it.mediaType == MediaType.TV &&
+                it.season == ep.season && it.episode == ep.episode
+        }
+    }
+
+    private fun shouldPushEpisode(
+        ext: ExternalHistoryItem?,
+        isFirstSync: Boolean,
+        ep: UserEpisodeItem
+    ): Boolean = ext == null || (isFirstSync && ep.lastWatchedAt > ext.watchedAt)
+
+    private suspend fun importExternalMoviesHistory(
+        userId: Uuid,
+        localMovies: List<UserMovieItem>,
+        externalHistory: List<ExternalHistoryItem>
+    ) {
         externalHistory.filter { it.mediaType == MediaType.MOVIE }.forEach { extHistory ->
-            val localMovie = localMovies.find {
-                it.mediaId == extHistory.tmdbId.toString() &&
-                        it.mediaType == MediaType.MOVIE
+            val exists = localMovies.any {
+                it.mediaId == extHistory.tmdbId.toString() && it.mediaType == MediaType.MOVIE
             }
-            if (localMovie == null) {
-                logger.info("Importing external watch history for new movie ${extHistory.tmdbId}")
+            if (!exists) {
+                logger.info("Importing external watch history for new movie {}", extHistory.tmdbId)
                 userMovieRepository.updateUserMovie(
                     UserMovieItem(
                         id = Uuid.random(),
@@ -148,7 +152,5 @@ class HistorySyncProcessor(
                 )
             }
         }
-
-        return historyToPush
     }
 }

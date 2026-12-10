@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.yield
+import org.ensodai.avalonmediacard.designsystem.interaction.safeMoveFocus
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.overlay.FullscreenPopupPositionProvider
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvFocusManagerProvider
@@ -108,8 +110,7 @@ fun AvalonTvRightDrawerHost(
 
     LaunchedEffect(state.isOpen) {
         if (!state.isOpen) {
-            val caller = getBestCaller()
-            runCatching { caller.requestFocus() }
+            getBestCaller().safeRequestFocus()
         }
     }
 
@@ -226,9 +227,8 @@ fun AvalonTvRightDrawerHost(
                                         LaunchedEffect(screen.key) {
                                             yield()
                                             val target = screen.initialFocusRequester ?: screenFocusRequester
-                                            val isFocused = runCatching { target.requestFocus() }.isSuccess
-                                            if (!isFocused) {
-                                                runCatching { focusManager.moveFocus(FocusDirection.Enter) }
+                                            if (!target.safeRequestFocus()) {
+                                                focusManager.safeMoveFocus(FocusDirection.Enter)
                                             }
                                         }
 

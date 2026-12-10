@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.ensodai.avalonmediacard.contract.model.EntityType
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.model.MediaType
@@ -67,7 +68,7 @@ fun WatchRoomsScreen(
                     ),
                     onClose = {
                         isPlayerOpen = false
-                        runCatching { contentFocusRequester.requestFocus() }
+                        contentFocusRequester.safeRequestFocus()
                     },
                     onReturnToLobby = { roomId ->
                         isPlayerOpen = false
@@ -153,7 +154,7 @@ fun WatchRoomsScreen(
                                 ),
                                 onClose = {
                                     isPlayerOpen = false
-                                    runCatching { contentFocusRequester.requestFocus() }
+                                    contentFocusRequester.safeRequestFocus()
                                 },
                                 onReturnToLobby = { retRoomId ->
                                     isPlayerOpen = false

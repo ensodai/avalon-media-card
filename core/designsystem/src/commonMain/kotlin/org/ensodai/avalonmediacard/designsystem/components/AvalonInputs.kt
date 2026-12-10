@@ -252,7 +252,7 @@ fun AvalonStarRating(
                         text = "$effectiveRating",
                         style = AvalonTheme.typography.uiLabel.copy(
                             color = colors.accentGold,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     )
                 } else {

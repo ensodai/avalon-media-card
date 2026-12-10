@@ -6,6 +6,7 @@ package org.ensodai.avalonmediacard.data
 import kotlinx.browser.document
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
 import org.khronos.webgl.Int8Array
@@ -16,7 +17,7 @@ import org.w3c.files.File
 import org.w3c.files.FileReader
 import org.w3c.files.get
 
-private val uploadScope = CoroutineScope(Dispatchers.Main)
+private val uploadScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
 actual fun selectAndUploadPlugin(onResult: (Boolean, String) -> Unit) {
     val input = document.createElement("input") as HTMLInputElement

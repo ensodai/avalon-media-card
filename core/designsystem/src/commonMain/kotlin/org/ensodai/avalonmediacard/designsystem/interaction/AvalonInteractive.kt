@@ -1,11 +1,11 @@
 package org.ensodai.avalonmediacard.designsystem.interaction
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,18 +14,12 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -34,17 +28,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -53,102 +39,37 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonColors
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonElevation
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonElevation
 import kotlin.time.Duration.Companion.milliseconds
 
-enum class AvalonInputModality {
-    Pointer,   // Mouse / Trackpad on Web/Desktop
-    Keyboard,  // Tab / Arrows navigation on PC
-    TvDpad,    // 10-foot remote control on TV
-    Touch      // Mobile touch screen
-}
+private const val TV_PRESS_SCALE = 0.96f
+private const val POINTER_PRESS_SCALE = 0.98f
+private const val TV_PRESS_BUFFER_CAPACITY = 10
+private const val TV_PRESS_RELEASE_DELAY_MS = 100
+private const val PRESS_SCALE_ANIM_MS = 50
+private const val BG_ANIM_MS = 120
+private const val BORDER_ANIM_MS = 100
+private const val CAMERA_DISTANCE_FACTOR = 12f
 
-enum class AvalonInteractiveRole(
-    val tvScale: Float,
-    val isMediaCard: Boolean = false
-) {
-    Control(tvScale = 1.06f),
-    PrimaryCta(tvScale = 1.06f),
-    NavItem(tvScale = 1.04f),
-    Tab(tvScale = 1.04f),
-    Card(tvScale = 1.04f),
-    Row(tvScale = 1.02f),
-    MediaWide(tvScale = 1.06f, isMediaCard = true),
-    MediaPoster(tvScale = 1.08f, isMediaCard = true)
-}
-
-@Immutable
-data class AvalonSurfaceColors(
-    val default: Color = Color.Transparent,
-    val hover: Color = Color.Unspecified,
-    val pressed: Color = Color.Unspecified
+private data class InteractiveFlags(
+    val modality: AvalonInputModality,
+    val isMouseHovered: Boolean,
+    val isKeyboardFocused: Boolean,
+    val isTvActive: Boolean,
+    val isPressed: Boolean,
+    val isActive: Boolean
 )
 
-@Stable
-class AvalonInputModalityState(initial: AvalonInputModality) {
-    var modality: AvalonInputModality by mutableStateOf(initial)
-        internal set
-}
-
-val LocalAvalonInputModalityState = staticCompositionLocalOf {
-    AvalonInputModalityState(AvalonInputModality.Pointer)
-}
-
-@Composable
-fun AvalonInputModalityProvider(
-    isTv: Boolean,
-    content: @Composable () -> Unit
-) {
-    val state = remember(isTv) {
-        AvalonInputModalityState(if (isTv) AvalonInputModality.TvDpad else AvalonInputModality.Pointer)
-    }
-
-    CompositionLocalProvider(LocalAvalonInputModalityState provides state) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onPreviewKeyEvent { event ->
-                    if (!isTv && event.type == KeyEventType.KeyDown && event.key.isAvalonNavigationKey()) {
-                        if (state.modality != AvalonInputModality.Keyboard) {
-                            state.modality = AvalonInputModality.Keyboard
-                        }
-                    }
-                    false
-                }
-                .pointerInput(isTv) {
-                    if (!isTv) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val pointerType = event.changes.firstOrNull()?.type
-                                when {
-                                    event.type == PointerEventType.Press && pointerType == PointerType.Touch -> {
-                                        state.modality = AvalonInputModality.Touch
-                                    }
-                                    pointerType == PointerType.Mouse && (
-                                        event.type == PointerEventType.Press ||
-                                        (event.type == PointerEventType.Move && state.modality == AvalonInputModality.Touch)
-                                    ) -> {
-                                        state.modality = AvalonInputModality.Pointer
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-        ) {
-            content()
-        }
-    }
-}
-
-private fun Key.isAvalonNavigationKey(): Boolean = when (this) {
-    Key.Tab, Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight,
-    Key.MoveHome, Key.MoveEnd, Key.PageUp, Key.PageDown -> true
-    else -> false
-}
+private data class InteractiveAnimationState(
+    val scale: Float,
+    val bgColor: Color,
+    val borderWidth: Dp,
+    val borderColor: Color
+)
 
 /**
  * Universal interactive modifier for Core UI.
@@ -167,178 +88,169 @@ fun Modifier.avalonInteractive(
 ): Modifier = composed {
     val density = LocalDensity.current
     val isTv = AvalonTheme.isTv
-    val modalityState = LocalAvalonInputModalityState.current
+    val modality = if (isTv) AvalonInputModality.TvDpad else LocalAvalonInputModalityState.current.modality
     val colors = LocalAvalonColors.current
     val elevation = LocalAvalonElevation.current
 
     var isFocused by remember { mutableStateOf(false) }
-    var isHovered by remember { mutableStateOf(false) }
     var tvPressed by remember { mutableStateOf(false) }
+    val effectiveSource = interactionSource ?: remember { MutableInteractionSource() }
+    val isItemPressed by effectiveSource.collectIsPressedAsState()
+    val isItemHovered by effectiveSource.collectIsHoveredAsState()
 
-    val effectiveInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val isItemPressed by effectiveInteractionSource.collectIsPressedAsState()
-    val isItemHovered by effectiveInteractionSource.collectIsHoveredAsState()
-
-    val modality = if (isTv) AvalonInputModality.TvDpad else modalityState.modality
-
-    val isMouseHovered = (isHovered || isItemHovered) && (modality == AvalonInputModality.Pointer)
-    val isKeyboardFocused = isFocused && (modality == AvalonInputModality.Keyboard)
-    val isTvActive = (isFocused || isHovered || isItemHovered) && (modality == AvalonInputModality.TvDpad)
-
-    val isPressed = isItemPressed || tvPressed
-    val isActive = isMouseHovered || isKeyboardFocused || isTvActive
-
-    val tvPressEvents = remember { MutableSharedFlow<Boolean>(extraBufferCapacity = 10) }
+    val flags = buildInteractiveFlags(modality, isFocused, isItemHovered, isItemPressed, tvPressed)
+    val tvPressEvents = remember { MutableSharedFlow<Boolean>(extraBufferCapacity = TV_PRESS_BUFFER_CAPACITY) }
 
     LaunchedEffect(Unit) {
         tvPressEvents.collectLatest { pressed ->
-            if (pressed) {
-                tvPressed = true
-            } else {
-                delay(100.milliseconds)
-                tvPressed = false
-            }
+            if (!pressed) delay(TV_PRESS_RELEASE_DELAY_MS.milliseconds)
+            tvPressed = pressed
         }
     }
+    LaunchedEffect(flags.isActive) { onStateChange?.invoke(flags.isActive) }
 
-    LaunchedEffect(isActive) {
-        onStateChange?.invoke(isActive)
-    }
+    val anim = rememberInteractiveAnimation(flags, role, baseBorder, surfaceColors, colors, elevation)
+    this
+        .zIndex(if (flags.isActive) 1f else 0f)
+        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+        .onPreviewKeyEvent { event -> handleActivationKeyEvent(event, enabled, onClick, tvPressEvents) }
+        .focusable(enabled = enabled)
+        .pointerHoverIcon(if (onClick != null && enabled) PointerIcon.Hand else PointerIcon.Default, true)
+        .clickableIfEnabled(enabled, onClick, effectiveSource, semanticRole)
+        .hoverable(interactionSource = effectiveSource, enabled = enabled)
+        .focusProperties { canFocus = enabled }
+        .interactiveVisualLayer(shape, anim, density.density)
+}
 
-    val targetScale = when {
-        isPressed && modality == AvalonInputModality.TvDpad -> 0.96f
-        isPressed -> 0.98f
-        isTvActive -> role.tvScale
-        else -> 1.0f
-    }
-
-    // Tonal Surface Elevation: on Web/Mouse we elevate background, borders only on Media cards or when baseBorder specified
-    val targetBorderWidth: Dp = when {
-        isTvActive -> elevation.focusBorderWidth // 2.dp White on TV
-        isKeyboardFocused -> elevation.focusBorderWidth // 2.dp White on Keyboard
-        isMouseHovered && role.isMediaCard -> elevation.borderWidth // Hairline border on media cards
-        isMouseHovered && baseBorder != null -> baseBorder.width
-        baseBorder != null -> baseBorder.width
-        else -> 0.dp
-    }
-
-    val targetBorderColor: Color = when {
-        isTvActive -> colors.borderFocus
-        isKeyboardFocused -> colors.borderFocus
-        isMouseHovered && role.isMediaCard -> colors.borderStrong
-        isMouseHovered && baseBorder != null -> colors.borderStrong
-        baseBorder != null -> colors.borderSubtle
-        else -> Color.Transparent
-    }
-
-    val targetHoverBg = when {
-        surfaceColors.hover != Color.Unspecified -> surfaceColors.hover
-        role == AvalonInteractiveRole.Row -> colors.bgElevated
-        role == AvalonInteractiveRole.Card -> colors.bgOverlay
-        else -> colors.stateLayerHover
-    }
-
-    // Protect against non-premultiplied sRGB interpolation artifact where interpolating to Color.Transparent
-    // (which has RGB = 0, 0, 0) dips into dark black before fading out.
-    // When resting color is transparent, use the hover color with alpha = 0 so RGB remains identical!
-    val effectiveDefaultBg = when {
-        surfaceColors.default == Color.Transparent || surfaceColors.default == Color.Unspecified -> {
-            targetHoverBg.copy(alpha = 0f)
-        }
-        surfaceColors.default.alpha == 0f -> {
-            targetHoverBg.copy(alpha = 0f)
-        }
-        else -> surfaceColors.default
-    }
-
-    val targetBgColor: Color = when {
-        isPressed -> {
-            if (surfaceColors.pressed != Color.Unspecified) surfaceColors.pressed
-            else if (isMouseHovered) targetHoverBg
-            else effectiveDefaultBg
-        }
-        isMouseHovered -> targetHoverBg
-        else -> effectiveDefaultBg
-    }
+@Composable
+private fun rememberInteractiveAnimation(
+    flags: InteractiveFlags,
+    role: AvalonInteractiveRole,
+    baseBorder: BorderStroke?,
+    surfaceColors: AvalonSurfaceColors,
+    colors: AvalonColors,
+    elevation: AvalonElevation
+): InteractiveAnimationState {
+    val targetScale = resolveTargetScale(flags, role)
+    val (targetBorderWidth, targetBorderColor) = resolveTargetBorder(flags, role, baseBorder, colors, elevation)
+    val targetBgColor = resolveTargetBgColor(flags, role, surfaceColors, colors)
 
     val scale by animateFloatAsState(
         targetValue = targetScale,
-        animationSpec = if (isPressed) tween(50) else spring(),
+        animationSpec = if (flags.isPressed) tween(PRESS_SCALE_ANIM_MS) else spring(),
         label = "avalon_scale"
     )
+    val bg by animateColorAsState(targetBgColor, tween(BG_ANIM_MS), label = "avalon_bg")
+    val borderWidth by animateDpAsState(targetBorderWidth, tween(BORDER_ANIM_MS), label = "avalon_border_w")
+    val borderColor by animateColorAsState(targetBorderColor, tween(BORDER_ANIM_MS), label = "avalon_border_c")
+    return InteractiveAnimationState(scale, bg, borderWidth, borderColor)
+}
 
-    val animatedBg by animateColorAsState(
-        targetValue = targetBgColor,
-        animationSpec = tween(120),
-        label = "avalon_bg"
+private fun Modifier.clickableIfEnabled(
+    enabled: Boolean,
+    onClick: (() -> Unit)?,
+    interactionSource: MutableInteractionSource,
+    semanticRole: Role?
+): Modifier = if (enabled && onClick != null) {
+    clickable(
+        interactionSource = interactionSource,
+        indication = null,
+        enabled = true,
+        role = semanticRole,
+        onClick = onClick
     )
-
-    val animatedBorderWidth by animateDpAsState(
-        targetValue = targetBorderWidth,
-        animationSpec = tween(100),
-        label = "avalon_border_w"
-    )
-
-    val animatedBorderColor by animateColorAsState(
-        targetValue = targetBorderColor,
-        animationSpec = tween(100),
-        label = "avalon_border_c"
-    )
-
+} else {
     this
-        .zIndex(if (isActive) 1f else 0f)
-        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-        .onPreviewKeyEvent { event ->
-            if (enabled && (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)) {
-                when (event.type) {
-                    KeyEventType.KeyDown -> {
-                        if (onClick != null) {
-                            tvPressEvents.tryEmit(true)
-                            return@onPreviewKeyEvent true
-                        }
-                    }
-                    KeyEventType.KeyUp -> {
-                        if (onClick != null) {
-                            tvPressEvents.tryEmit(false)
-                            onClick.invoke()
-                            return@onPreviewKeyEvent true
-                        }
-                    }
-                }
-            }
-            false
-        }
-        .focusable(enabled = enabled)
-        .pointerHoverIcon(
-            if (onClick != null && enabled) PointerIcon.Hand else PointerIcon.Default,
-            overrideDescendants = true
-        )
-        .then(
-            if (enabled && onClick != null) {
-                Modifier.clickable(
-                    interactionSource = effectiveInteractionSource,
-                    indication = null,
-                    enabled = true,
-                    role = semanticRole,
-                    onClick = onClick
-                )
-            } else Modifier
-        )
-        .hoverable(
-            interactionSource = effectiveInteractionSource,
-            enabled = enabled
-        )
-        .focusProperties { canFocus = enabled }
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            cameraDistance = 12f * density.density
-        }
-        .then(
-            if (animatedBorderWidth > 0.dp && animatedBorderColor != Color.Transparent) {
-                Modifier.border(animatedBorderWidth, animatedBorderColor, shape)
-            } else Modifier
-        )
-        .background(animatedBg, shape)
-        .clip(shape)
+}
+
+private fun Modifier.interactiveVisualLayer(
+    shape: Shape,
+    anim: InteractiveAnimationState,
+    densityScale: Float
+): Modifier {
+    val withScale = graphicsLayer {
+        scaleX = anim.scale
+        scaleY = anim.scale
+        cameraDistance = CAMERA_DISTANCE_FACTOR * densityScale
+    }
+    val withBorder = if (anim.borderWidth > 0.dp && anim.borderColor != Color.Transparent) {
+        withScale.border(anim.borderWidth, anim.borderColor, shape)
+    } else {
+        withScale
+    }
+    return withBorder.background(anim.bgColor, shape).clip(shape)
+}
+
+private fun buildInteractiveFlags(
+    modality: AvalonInputModality,
+    isFocused: Boolean,
+    isItemHovered: Boolean,
+    isItemPressed: Boolean,
+    tvPressed: Boolean
+): InteractiveFlags {
+    val isMouseHovered = isItemHovered && modality == AvalonInputModality.Pointer
+    val isKeyboardFocused = isFocused && modality == AvalonInputModality.Keyboard
+    val isTvActive = (isFocused || isItemHovered) && modality == AvalonInputModality.TvDpad
+    return InteractiveFlags(
+        modality = modality,
+        isMouseHovered = isMouseHovered,
+        isKeyboardFocused = isKeyboardFocused,
+        isTvActive = isTvActive,
+        isPressed = isItemPressed || tvPressed,
+        isActive = isMouseHovered || isKeyboardFocused || isTvActive
+    )
+}
+
+private fun resolveTargetScale(flags: InteractiveFlags, role: AvalonInteractiveRole): Float = when {
+    flags.isPressed && flags.modality == AvalonInputModality.TvDpad -> TV_PRESS_SCALE
+    flags.isPressed -> POINTER_PRESS_SCALE
+    flags.isTvActive -> role.tvScale
+    else -> 1.0f
+}
+
+private fun resolveTargetBorder(
+    flags: InteractiveFlags,
+    role: AvalonInteractiveRole,
+    baseBorder: BorderStroke?,
+    colors: AvalonColors,
+    elevation: AvalonElevation
+): Pair<Dp, Color> = when {
+    flags.isTvActive || flags.isKeyboardFocused -> elevation.focusBorderWidth to colors.borderFocus
+    flags.isMouseHovered && role.isMediaCard -> elevation.borderWidth to colors.borderStrong
+    flags.isMouseHovered && baseBorder != null -> baseBorder.width to colors.borderStrong
+    baseBorder != null -> baseBorder.width to colors.borderSubtle
+    else -> 0.dp to Color.Transparent
+}
+
+private fun resolveTargetBgColor(
+    flags: InteractiveFlags,
+    role: AvalonInteractiveRole,
+    surfaceColors: AvalonSurfaceColors,
+    colors: AvalonColors
+): Color {
+    val hoverBg = resolveHoverBg(role, surfaceColors, colors)
+    val defaultBg = resolveDefaultBg(surfaceColors.default, hoverBg)
+    return when {
+        flags.isPressed && surfaceColors.pressed != Color.Unspecified -> surfaceColors.pressed
+        flags.isMouseHovered -> hoverBg
+        else -> defaultBg
+    }
+}
+
+private fun resolveHoverBg(
+    role: AvalonInteractiveRole,
+    surfaceColors: AvalonSurfaceColors,
+    colors: AvalonColors
+): Color = when {
+    surfaceColors.hover != Color.Unspecified -> surfaceColors.hover
+    role == AvalonInteractiveRole.Row -> colors.bgElevated
+    role == AvalonInteractiveRole.Card -> colors.bgOverlay
+    else -> colors.stateLayerHover
+}
+
+private fun resolveDefaultBg(rawDefault: Color, hoverBg: Color): Color {
+    val isTransparent = rawDefault == Color.Transparent ||
+        rawDefault == Color.Unspecified ||
+        rawDefault.alpha == 0f
+    return if (isTransparent) hoverBg.copy(alpha = 0f) else rawDefault
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPong
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
@@ -94,15 +95,15 @@ class ClientSyncControllerTest {
     }
 
     private class TestWatchPartyRpcService : WatchPartyRpcService {
-        val sentCommands = mutableListOf<Pair<Uuid, RoomPlaybackCommand>>()
+        val sentCommands = mutableListOf<Pair<WatchRoomId, RoomPlaybackCommand>>()
         val roomEventsFlow = MutableSharedFlow<WatchRoomEvent>(extraBufferCapacity = 16)
 
-        override suspend fun sendPlaybackCommand(roomId: Uuid, command: RoomPlaybackCommand): Boolean {
+        override suspend fun sendPlaybackCommand(roomId: WatchRoomId, command: RoomPlaybackCommand): Boolean {
             sentCommands.add(roomId to command)
             return true
         }
 
-        override fun streamRoomEvents(roomId: Uuid): Flow<WatchRoomEvent> = roomEventsFlow
+        override fun streamRoomEvents(roomId: WatchRoomId): Flow<WatchRoomEvent> = roomEventsFlow
 
         override suspend fun syncClock(ping: ClockSyncPing): ClockSyncPong = ClockSyncPong(
             clientSendTime = ping.clientSendTime,
@@ -111,20 +112,20 @@ class ClientSyncControllerTest {
         )
         override suspend fun createRoom(request: CreateRoomRequest): WatchRoomDto = TODO()
         override suspend fun joinRoomByPin(pin: String): JoinRoomResult = TODO()
-        override suspend fun joinRoomById(roomId: Uuid): JoinRoomResult = TODO()
+        override suspend fun joinRoomById(roomId: WatchRoomId): JoinRoomResult = TODO()
         override suspend fun getSavedRoomsForMedia(mediaId: String): List<WatchRoomSummaryDto> = TODO()
         override fun streamSavedRoomsForMedia(mediaId: String): Flow<List<WatchRoomSummaryDto>> = kotlinx.coroutines.flow.emptyFlow()
         override suspend fun getUserRooms(): List<WatchRoomSummaryDto> = TODO()
-        override suspend fun leaveRoom(roomId: Uuid): Boolean = TODO()
-        override suspend fun closeRoom(roomId: Uuid): Boolean = TODO()
-        override fun streamLobbyState(roomId: Uuid): Flow<LobbyEvent> = TODO()
+        override suspend fun leaveRoom(roomId: WatchRoomId): Boolean = TODO()
+        override suspend fun closeRoom(roomId: WatchRoomId): Boolean = TODO()
+        override fun streamLobbyState(roomId: WatchRoomId): Flow<LobbyEvent> = TODO()
         override fun streamUserRooms(): Flow<List<WatchRoomSummaryDto>> = kotlinx.coroutines.flow.emptyFlow()
-        override suspend fun setLobbyStatus(roomId: Uuid, request: SetLobbyStatusRequest): Boolean = TODO()
-        override suspend fun triggerStartPlayback(roomId: Uuid): Boolean = TODO()
-        override suspend fun sendReaction(roomId: Uuid, emoji: String): Boolean = true
+        override suspend fun setLobbyStatus(roomId: WatchRoomId, request: SetLobbyStatusRequest): Boolean = TODO()
+        override suspend fun triggerStartPlayback(roomId: WatchRoomId): Boolean = TODO()
+        override suspend fun sendReaction(roomId: WatchRoomId, emoji: String): Boolean = true
         override suspend fun updateRoomSource(request: org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest): Boolean = TODO()
-        override suspend fun sendChatMessage(roomId: Uuid, text: String, playbackPositionMs: Long): Boolean = true
-        override suspend fun getRoomChatHistory(roomId: Uuid, season: Int?, episode: Int?): List<org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto> = emptyList()
+        override suspend fun sendChatMessage(roomId: WatchRoomId, text: String, playbackPositionMs: Long): Boolean = true
+        override suspend fun getRoomChatHistory(roomId: WatchRoomId, season: Int?, episode: Int?): List<org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto> = emptyList()
     }
 
     @Test
@@ -518,7 +519,7 @@ class ClientSyncControllerTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(1, rpc.sentCommands.size)
-            assertEquals(roomId, rpc.sentCommands[0].first)
+            assertEquals(WatchRoomId(roomId), rpc.sentCommands[0].first)
             val pauseCmd = rpc.sentCommands[0].second as RoomPlaybackCommand.Pause
             assertEquals(42_000L, pauseCmd.positionMs)
 

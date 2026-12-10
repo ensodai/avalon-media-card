@@ -12,6 +12,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -27,7 +29,7 @@ class AndroidPlaybackController(
     private val logger = AppLogging.logger("AndroidPlaybackController")
 
     private var progressJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main)
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var networkRetryCount = 0
     
     // Флаг для отслеживания ошибок (чтобы переключиться на MPV)
@@ -326,8 +328,10 @@ class AndroidPlaybackController(
         exoPlayer.playbackParameters = PlaybackParameters(clamped, 1.0f)
     }
 
-    fun release() {
+    override fun release() {
         stopProgressTracker()
+        scope.cancel()
+        super.release()
         exoPlayer.release() // Критично освобождать кодеки
     }
 }

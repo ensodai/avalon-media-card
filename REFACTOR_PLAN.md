@@ -115,15 +115,15 @@
 
 Цель: лёгкий, предсказуемый Compose UI по [`DESIGN.md`](DESIGN.md) без лагов на WasmJs и с надёжным фокусом на Android TV.
 
-- [ ] **`:core:designsystem`:**
-  - Вычистить `6` `runCatching`; разбить крупные файлы (`AvalonOverlays.kt` 635, `AvalonPrimitives.kt` 546, `AvalonControls.kt` 464, `AvalonButtons.kt` 422, `AvalonInteractive.kt` 345) по компонентам.
-  - Проверить все интерактивные компоненты на единый D-Pad фокус (`focusable()` / `focusRestorer()` в полках) и hover/pressed состояния.
-- [ ] **`:client`:**
-  - Настроить `compose_stability.conf` для стабильности моделей контракта, `Uuid` и `Instant`; снять Compose Stability Reports (`*-composables.txt`).
-  - Убрать `46` голых `runCatching` и `6` локальных `CoroutineScope(`.
-  - Вынести бизнес-логику и тяжёлые преобразования из `@Composable` в `ViewModel` / `Mapper`.
-  - Декомпозировать крупнейшие экраны/хендлеры (`WebTvSeasonsSection.kt` 1186, `AdminActionsHandler.kt` 1021, `AdminIntegrationsTab.kt` 847, `Sidebar.kt` 765, `MediaSourceCards.kt` 708 и остальные файлы `>300` строк).
-  - Перевести `*ViewModel` state на единый шаблон (`MutableStateFlow` -> `StateFlow` / Explicit Backing Fields при совместимости с Koin).
+- [x] **`:core:designsystem`:**
+  - Вычистить `6` `runCatching`; разбить крупные файлы (`AvalonOverlays.kt` -> `AvalonModalOverlays` + `AvalonMenus`, `AvalonPrimitives.kt` -> `AvalonTextAndIcon` + `AvalonSurfaceAndCard` + `AvalonFoundationControls`, `AvalonControls.kt` -> `AvalonTabsAndBadges` + `AvalonCarousel`, `AvalonButtons.kt` + `AvalonButtonTokens`, `AvalonInteractive.kt` + `AvalonInputModality`) по компонентам.
+  - Проверить все интерактивные компоненты на единый D-Pad фокус (`AvalonSwitch` переведён на `avalonInteractive`, `AvalonCarousel` использует `focusRestorer()` + `focusGroup()`, медиа-карточки и кнопки проверены).
+- [x] **`:client`:**
+  - Настроен `compose_stability.conf` для стабильности моделей контракта, `Uuid` и `Instant`; сняты и проинспектированы Compose Stability Reports (`*-composables.txt`).
+  - Убраны все `runCatching` (заменены на `safeRequestFocus()`) и локальные `CoroutineScope` приведены к `SupervisorJob()` + `release()` / отмене.
+  - Вынесена бизнес-логика и преобразования из `@Composable` в хелперы/ViewModel в рефакторинге UI-компонентов (включая `partitionSidebarItems`, `resolveLibraryModeMetrics`, `buildHeatmapWeekModels`).
+  - Декомпозированы крупнейшие экраны и хендлеры (`WebTvSeasonsSection.kt`, `AdminActionsHandler.kt`, `AdminIntegrationsTab.kt`, `Sidebar.kt`, `MediaSourceCards.kt`, `LibraryCountersCard.kt`, `ActivityHeatmapCard.kt`, `WebActionToolbar.kt`, `WatchPartyActionsHandler.kt`), `client-baseline.xml` сокращён с `1967` до `1451` `<ID>`.
+  - Все 21 экранных `*ViewModel` проверены и соответствуют единому шаблону `BaseViewModel` / `SduiViewModel` (`private val _viewState = MutableStateFlow` -> `val viewState: StateFlow<S>`).
 
 ---
 

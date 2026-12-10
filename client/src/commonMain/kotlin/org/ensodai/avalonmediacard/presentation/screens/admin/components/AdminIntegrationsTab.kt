@@ -1,34 +1,67 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonSwitch
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.composables.icons.lucide.*
-import avalonmediacard.client.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.admin_integrations_jackett_desc
+import avalonmediacard.client.generated.resources.admin_integrations_jackett_key
+import avalonmediacard.client.generated.resources.admin_integrations_jackett_provide_all
+import avalonmediacard.client.generated.resources.admin_integrations_jackett_provide_desc
+import avalonmediacard.client.generated.resources.admin_integrations_jackett_url_hint
+import avalonmediacard.client.generated.resources.admin_integrations_login_optional
+import avalonmediacard.client.generated.resources.admin_integrations_password_optional
+import avalonmediacard.client.generated.resources.admin_integrations_provide_all
+import avalonmediacard.client.generated.resources.admin_integrations_prowlarr_desc
+import avalonmediacard.client.generated.resources.admin_integrations_prowlarr_key
+import avalonmediacard.client.generated.resources.admin_integrations_prowlarr_provide_all
+import avalonmediacard.client.generated.resources.admin_integrations_prowlarr_provide_desc
+import avalonmediacard.client.generated.resources.admin_integrations_prowlarr_url_hint
+import avalonmediacard.client.generated.resources.admin_integrations_shared_desc
+import avalonmediacard.client.generated.resources.admin_integrations_shared_providers
+import avalonmediacard.client.generated.resources.admin_integrations_tmdb_desc
+import avalonmediacard.client.generated.resources.admin_integrations_tmdb_fallback_hint
+import avalonmediacard.client.generated.resources.admin_integrations_torrserver_desc
+import avalonmediacard.client.generated.resources.admin_integrations_torrserver_gst
+import avalonmediacard.client.generated.resources.admin_integrations_torrserver_gst_desc
+import avalonmediacard.client.generated.resources.admin_integrations_torrserver_provide_all
+import avalonmediacard.client.generated.resources.admin_integrations_torrserver_url_hint
+import com.composables.icons.lucide.Film
+import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.Key
+import com.composables.icons.lucide.KeyRound
+import com.composables.icons.lucide.Layers
+import com.composables.icons.lucide.Lock
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Server
+import com.composables.icons.lucide.User
+import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AdminIntegrationsTab(
@@ -39,12 +72,18 @@ fun AdminIntegrationsTab(
         actions.loadGlobalIntegrations()
     }
 
-    if (state.isIntegrationsLoading && state.tmdbReadTokenInput.isEmpty() && state.torrServerHostInput.isEmpty() && state.prowlarrUrlInput.isEmpty() && state.jackettUrlInput.isEmpty()) {
+    val isInitialLoading = state.isIntegrationsLoading &&
+        state.tmdbReadTokenInput.isEmpty() &&
+        state.torrServerHostInput.isEmpty() &&
+        state.prowlarrUrlInput.isEmpty() &&
+        state.jackettUrlInput.isEmpty()
+
+    if (isInitialLoading) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            AvalonCircularProgressIndicator(color = AvalonTheme.colors.primary)
+            AvalonCircularProgressIndicator(color = AvalonTheme.colors.accentPrimary)
         }
         return
     }
@@ -56,791 +95,224 @@ fun AdminIntegrationsTab(
             .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Info Banner
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f))
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                AvalonText(
-                    text = stringResource(Res.string.admin_integrations_shared_providers),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AvalonTheme.colors.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                AvalonText(
-                    text = stringResource(Res.string.admin_integrations_shared_desc),
-                    fontSize = 13.sp,
-                    color = AvalonTheme.colors.onSurfaceVariant
-                )
-            }
-        }
-
-        // TMDB Section Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f))
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Film,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    AvalonText(
-                        text = "TMDB (The Movie Database)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                }
-
-                val isTmdbConfigured = state.tmdbReadTokenInput.isNotBlank()
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isTmdbConfigured) Color(0xFF10B981).copy(alpha = 0.15f)
-                            else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .border(
-                            1.dp,
-                            if (isTmdbConfigured) Color(0xFF10B981).copy(alpha = 0.4f)
-                            else AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    AvalonText(
-                        text = if (isTmdbConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isTmdbConfigured) Color(0xFF10B981) else AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-            }
-
-            AvalonText(
-                text = stringResource(Res.string.admin_integrations_tmdb_desc),
-                fontSize = 13.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
-            )
-
-            AvalonTextField(
-                value = state.tmdbReadTokenInput,
-                onValueChange = actions.onTmdbTokenChanged,
-                placeholder = "TMDB Read Access Token (v4)",
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.Key,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // TMDB Share Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.25f))
-                    .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_provide_all),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_tmdb_fallback_hint),
-                        fontSize = 12.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-                AvalonSwitch(
-                    checked = state.tmdbShareWithUsers,
-                    onCheckedChange = actions.onTmdbShareChanged
-                )
-            }
-
-            // TMDB Test connection row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state.tmdbTestResult != null) {
-                    val isSuccess = state.tmdbTestSuccess == true
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSuccess) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f))
-                            .border(1.dp, if (isSuccess) Color(0xFF10B981).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = if (isSuccess) Lucide.Check else Lucide.ShieldAlert,
-                            contentDescription = null,
-                            tint = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        AvalonText(
-                            text = state.tmdbTestResult,
-                            fontSize = 13.sp,
-                            color = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444)
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_test_connection),
-                        onClick = actions.onTestTmdbConnection,
-                        isLoading = state.isTmdbTesting,
-                        containerColor = AvalonTheme.colors.surfaceVariant,
-                        contentColor = AvalonTheme.colors.onSurface
-                    )
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_btn_save),
-                        onClick = actions.onSaveTmdbSettings,
-                        isLoading = state.isTmdbSaving
-                    )
-                }
-            }
-        }
-
-        // TorrServer Section Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f))
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Server,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    AvalonText(
-                        text = "TorrServer",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                }
-
-                val isTorrServerConfigured = state.torrServerHostInput.isNotBlank()
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isTorrServerConfigured) Color(0xFF10B981).copy(alpha = 0.15f)
-                            else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .border(
-                            1.dp,
-                            if (isTorrServerConfigured) Color(0xFF10B981).copy(alpha = 0.4f)
-                            else AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    AvalonText(
-                        text = if (isTorrServerConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isTorrServerConfigured) Color(0xFF10B981) else AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-            }
-
-            AvalonText(
-                text = stringResource(Res.string.admin_integrations_torrserver_desc),
-                fontSize = 13.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
-            )
-
-            AvalonTextField(
-                value = state.torrServerHostInput,
-                onValueChange = actions.onTorrServerHostChanged,
-                placeholder = stringResource(Res.string.admin_integrations_torrserver_url_hint),
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.Globe,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                AvalonTextField(
-                    value = state.torrServerLoginInput,
-                    onValueChange = actions.onTorrServerLoginChanged,
-                    placeholder = stringResource(Res.string.admin_integrations_login_optional),
-                    leadingIcon = {
-                        AvalonIcon(
-                            imageVector = Lucide.User,
-                            contentDescription = null,
-                            tint = AvalonTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-
-                AvalonTextField(
-                    value = state.torrServerPasswordInput,
-                    onValueChange = actions.onTorrServerPasswordChanged,
-                    placeholder = stringResource(Res.string.admin_integrations_password_optional),
-                    visualTransformation = PasswordVisualTransformation(),
-                    leadingIcon = {
-                        AvalonIcon(
-                            imageVector = Lucide.Lock,
-                            contentDescription = null,
-                            tint = AvalonTheme.colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // TorrServer Share Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.25f))
-                    .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_provide_all),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_torrserver_provide_all),
-                        fontSize = 12.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-                AvalonSwitch(
-                    checked = state.torrServerShareWithUsers,
-                    onCheckedChange = actions.onTorrServerShareChanged
-                )
-            }
-
-            // TorrServer GST Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.25f))
-                    .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_torrserver_gst),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_torrserver_gst_desc),
-                        fontSize = 12.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-                AvalonSwitch(
-                    checked = state.torrServerUseGst,
-                    onCheckedChange = actions.onTorrServerUseGstChanged
-                )
-            }
-
-            // TorrServer Test connection row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state.torrServerTestResult != null) {
-                    val isSuccess = state.torrServerTestSuccess == true
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSuccess) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f))
-                            .border(1.dp, if (isSuccess) Color(0xFF10B981).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = if (isSuccess) Lucide.Check else Lucide.ShieldAlert,
-                            contentDescription = null,
-                            tint = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        AvalonText(
-                            text = state.torrServerTestResult,
-                            fontSize = 13.sp,
-                            color = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444)
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_test_connection),
-                        onClick = actions.onTestTorrServerConnection,
-                        isLoading = state.isTorrServerTesting,
-                        containerColor = AvalonTheme.colors.surfaceVariant,
-                        contentColor = AvalonTheme.colors.onSurface
-                    )
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_btn_save),
-                        onClick = actions.onSaveTorrServerSettings,
-                        isLoading = state.isTorrServerSaving
-                    )
-                }
-            }
-        }
-
-        // Prowlarr Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(AvalonTheme.colors.surface)
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Search,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    AvalonText(
-                        text = "Prowlarr",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                }
-
-                val isProwlarrConfigured = state.prowlarrUrlInput.isNotBlank() && state.prowlarrApiKeyInput.isNotBlank()
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isProwlarrConfigured) Color(0xFF10B981).copy(alpha = 0.15f)
-                            else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .border(
-                            1.dp,
-                            if (isProwlarrConfigured) Color(0xFF10B981).copy(alpha = 0.4f)
-                            else AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    AvalonText(
-                        text = if (isProwlarrConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isProwlarrConfigured) Color(0xFF10B981) else AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-            }
-
-            AvalonText(
-                text = stringResource(Res.string.admin_integrations_prowlarr_desc),
-                fontSize = 13.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
-            )
-
-            AvalonTextField(
-                value = state.prowlarrUrlInput,
-                onValueChange = actions.onProwlarrUrlChanged,
-                placeholder = stringResource(Res.string.admin_integrations_prowlarr_url_hint),
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.Globe,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            AvalonTextField(
-                value = state.prowlarrApiKeyInput,
-                onValueChange = actions.onProwlarrApiKeyChanged,
-                placeholder = stringResource(Res.string.admin_integrations_prowlarr_key),
-                visualTransformation = PasswordVisualTransformation(),
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.KeyRound,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Prowlarr Share Switch
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.3f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_prowlarr_provide_all),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_prowlarr_provide_desc),
-                        fontSize = 12.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-                AvalonSwitch(
-                    checked = state.prowlarrShareWithUsers,
-                    onCheckedChange = actions.onProwlarrShareChanged
-                )
-            }
-
-            // Prowlarr Test connection row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state.prowlarrTestResult != null) {
-                    val isSuccess = state.prowlarrTestSuccess == true
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSuccess) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f))
-                            .border(1.dp, if (isSuccess) Color(0xFF10B981).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = if (isSuccess) Lucide.Check else Lucide.ShieldAlert,
-                            contentDescription = null,
-                            tint = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        AvalonText(
-                            text = state.prowlarrTestResult,
-                            fontSize = 13.sp,
-                            color = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444)
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_test_connection),
-                        onClick = actions.onTestProwlarrConnection,
-                        isLoading = state.isProwlarrTesting,
-                        containerColor = AvalonTheme.colors.surfaceVariant,
-                        contentColor = AvalonTheme.colors.onSurface
-                    )
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_btn_save),
-                        onClick = actions.onSaveProwlarrSettings,
-                        isLoading = state.isProwlarrSaving
-                    )
-                }
-            }
-        }
-
-        // Jackett Card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(AvalonTheme.colors.surface)
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AvalonIcon(
-                        imageVector = Lucide.Layers,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    AvalonText(
-                        text = "Jackett",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                }
-
-                val isJackettConfigured = state.jackettUrlInput.isNotBlank() && state.jackettApiKeyInput.isNotBlank()
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isJackettConfigured) Color(0xFF10B981).copy(alpha = 0.15f)
-                            else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .border(
-                            1.dp,
-                            if (isJackettConfigured) Color(0xFF10B981).copy(alpha = 0.4f)
-                            else AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    AvalonText(
-                        text = if (isJackettConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isJackettConfigured) Color(0xFF10B981) else AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-            }
-
-            AvalonText(
-                text = stringResource(Res.string.admin_integrations_jackett_desc),
-                fontSize = 13.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
-            )
-
-            AvalonTextField(
-                value = state.jackettUrlInput,
-                onValueChange = actions.onJackettUrlChanged,
-                placeholder = stringResource(Res.string.admin_integrations_jackett_url_hint),
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.Globe,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            AvalonTextField(
-                value = state.jackettApiKeyInput,
-                onValueChange = actions.onJackettApiKeyChanged,
-                placeholder = stringResource(Res.string.admin_integrations_jackett_key),
-                visualTransformation = PasswordVisualTransformation(),
-                leadingIcon = {
-                    AvalonIcon(
-                        imageVector = Lucide.KeyRound,
-                        contentDescription = null,
-                        tint = AvalonTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // Jackett Share Switch
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(AvalonTheme.colors.surfaceVariant.copy(alpha = 0.3f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_jackett_provide_all),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AvalonTheme.colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AvalonText(
-                        text = stringResource(Res.string.admin_integrations_jackett_provide_desc),
-                        fontSize = 12.sp,
-                        color = AvalonTheme.colors.onSurfaceVariant
-                    )
-                }
-                AvalonSwitch(
-                    checked = state.jackettShareWithUsers,
-                    onCheckedChange = actions.onJackettShareChanged
-                )
-            }
-
-            // Jackett Test connection row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state.jackettTestResult != null) {
-                    val isSuccess = state.jackettTestSuccess == true
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 16.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSuccess) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f))
-                            .border(1.dp, if (isSuccess) Color(0xFF10B981).copy(alpha = 0.4f) else Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AvalonIcon(
-                            imageVector = if (isSuccess) Lucide.Check else Lucide.ShieldAlert,
-                            contentDescription = null,
-                            tint = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        AvalonText(
-                            text = state.jackettTestResult,
-                            fontSize = 13.sp,
-                            color = if (isSuccess) Color(0xFF10B981) else Color(0xFFEF4444)
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_test_connection),
-                        onClick = actions.onTestJackettConnection,
-                        isLoading = state.isJackettTesting,
-                        containerColor = AvalonTheme.colors.surfaceVariant,
-                        contentColor = AvalonTheme.colors.onSurface
-                    )
-                    AvalonButton(
-                        text = stringResource(Res.string.admin_integrations_btn_save),
-                        onClick = actions.onSaveJackettSettings,
-                        isLoading = state.isJackettSaving
-                    )
-                }
-            }
-        }
-
+        SharedProvidersBanner()
+        TmdbIntegrationSection(state = state, actions = actions)
+        TorrServerIntegrationSection(state = state, actions = actions)
+        ProwlarrIntegrationSection(state = state, actions = actions)
+        JackettIntegrationSection(state = state, actions = actions)
         Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
+@Composable
+private fun SharedProvidersBanner() {
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
 
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shapes.container)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, shapes.container)
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            AvalonText(
+                text = stringResource(Res.string.admin_integrations_shared_providers),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            AvalonText(
+                text = stringResource(Res.string.admin_integrations_shared_desc),
+                fontSize = 13.sp,
+                color = colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun TmdbIntegrationSection(
+    state: AdminViewState,
+    actions: AdminActions
+) {
+    AdminIntegrationProviderCard(
+        icon = Lucide.Film,
+        title = "TMDB (The Movie Database)",
+        description = stringResource(Res.string.admin_integrations_tmdb_desc),
+        isConfigured = state.tmdbReadTokenInput.isNotBlank(),
+        testResult = state.tmdbTestResult,
+        testSuccess = state.tmdbTestSuccess,
+        isTesting = state.isTmdbTesting,
+        isSaving = state.isTmdbSaving,
+        onTest = actions.onTestTmdbConnection,
+        onSave = actions.onSaveTmdbSettings
+    ) {
+        AvalonTextField(
+            value = state.tmdbReadTokenInput,
+            onValueChange = actions.onTmdbTokenChanged,
+            placeholder = "TMDB Read Access Token (v4)",
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.Key) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AdminIntegrationSwitchRow(
+            title = stringResource(Res.string.admin_integrations_provide_all),
+            description = stringResource(Res.string.admin_integrations_tmdb_fallback_hint),
+            checked = state.tmdbShareWithUsers,
+            onCheckedChange = actions.onTmdbShareChanged
+        )
+    }
+}
+
+@Composable
+private fun TorrServerIntegrationSection(
+    state: AdminViewState,
+    actions: AdminActions
+) {
+    AdminIntegrationProviderCard(
+        icon = Lucide.Server,
+        title = "TorrServer",
+        description = stringResource(Res.string.admin_integrations_torrserver_desc),
+        isConfigured = state.torrServerHostInput.isNotBlank(),
+        testResult = state.torrServerTestResult,
+        testSuccess = state.torrServerTestSuccess,
+        isTesting = state.isTorrServerTesting,
+        isSaving = state.isTorrServerSaving,
+        onTest = actions.onTestTorrServerConnection,
+        onSave = actions.onSaveTorrServerSettings
+    ) {
+        AvalonTextField(
+            value = state.torrServerHostInput,
+            onValueChange = actions.onTorrServerHostChanged,
+            placeholder = stringResource(Res.string.admin_integrations_torrserver_url_hint),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.Globe) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        TorrServerCredentialsRow(state = state, actions = actions)
+        AdminIntegrationSwitchRow(
+            title = stringResource(Res.string.admin_integrations_provide_all),
+            description = stringResource(Res.string.admin_integrations_torrserver_provide_all),
+            checked = state.torrServerShareWithUsers,
+            onCheckedChange = actions.onTorrServerShareChanged
+        )
+        AdminIntegrationSwitchRow(
+            title = stringResource(Res.string.admin_integrations_torrserver_gst),
+            description = stringResource(Res.string.admin_integrations_torrserver_gst_desc),
+            checked = state.torrServerUseGst,
+            onCheckedChange = actions.onTorrServerUseGstChanged
+        )
+    }
+}
+
+@Composable
+private fun TorrServerCredentialsRow(
+    state: AdminViewState,
+    actions: AdminActions
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        AvalonTextField(
+            value = state.torrServerLoginInput,
+            onValueChange = actions.onTorrServerLoginChanged,
+            placeholder = stringResource(Res.string.admin_integrations_login_optional),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.User) },
+            modifier = Modifier.weight(1f)
+        )
+        AvalonTextField(
+            value = state.torrServerPasswordInput,
+            onValueChange = actions.onTorrServerPasswordChanged,
+            placeholder = stringResource(Res.string.admin_integrations_password_optional),
+            visualTransformation = PasswordVisualTransformation(),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.Lock) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ProwlarrIntegrationSection(
+    state: AdminViewState,
+    actions: AdminActions
+) {
+    AdminIntegrationProviderCard(
+        icon = Lucide.Search,
+        title = "Prowlarr",
+        description = stringResource(Res.string.admin_integrations_prowlarr_desc),
+        isConfigured = state.prowlarrUrlInput.isNotBlank() && state.prowlarrApiKeyInput.isNotBlank(),
+        testResult = state.prowlarrTestResult,
+        testSuccess = state.prowlarrTestSuccess,
+        isTesting = state.isProwlarrTesting,
+        isSaving = state.isProwlarrSaving,
+        onTest = actions.onTestProwlarrConnection,
+        onSave = actions.onSaveProwlarrSettings
+    ) {
+        AvalonTextField(
+            value = state.prowlarrUrlInput,
+            onValueChange = actions.onProwlarrUrlChanged,
+            placeholder = stringResource(Res.string.admin_integrations_prowlarr_url_hint),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.Globe) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AvalonTextField(
+            value = state.prowlarrApiKeyInput,
+            onValueChange = actions.onProwlarrApiKeyChanged,
+            placeholder = stringResource(Res.string.admin_integrations_prowlarr_key),
+            visualTransformation = PasswordVisualTransformation(),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.KeyRound) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AdminIntegrationSwitchRow(
+            title = stringResource(Res.string.admin_integrations_prowlarr_provide_all),
+            description = stringResource(Res.string.admin_integrations_prowlarr_provide_desc),
+            checked = state.prowlarrShareWithUsers,
+            onCheckedChange = actions.onProwlarrShareChanged
+        )
+    }
+}
+
+@Composable
+private fun JackettIntegrationSection(
+    state: AdminViewState,
+    actions: AdminActions
+) {
+    AdminIntegrationProviderCard(
+        icon = Lucide.Layers,
+        title = "Jackett",
+        description = stringResource(Res.string.admin_integrations_jackett_desc),
+        isConfigured = state.jackettUrlInput.isNotBlank() && state.jackettApiKeyInput.isNotBlank(),
+        testResult = state.jackettTestResult,
+        testSuccess = state.jackettTestSuccess,
+        isTesting = state.isJackettTesting,
+        isSaving = state.isJackettSaving,
+        onTest = actions.onTestJackettConnection,
+        onSave = actions.onSaveJackettSettings
+    ) {
+        AvalonTextField(
+            value = state.jackettUrlInput,
+            onValueChange = actions.onJackettUrlChanged,
+            placeholder = stringResource(Res.string.admin_integrations_jackett_url_hint),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.Globe) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AvalonTextField(
+            value = state.jackettApiKeyInput,
+            onValueChange = actions.onJackettApiKeyChanged,
+            placeholder = stringResource(Res.string.admin_integrations_jackett_key),
+            visualTransformation = PasswordVisualTransformation(),
+            leadingIcon = { AdminFieldLeadingIcon(Lucide.KeyRound) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AdminIntegrationSwitchRow(
+            title = stringResource(Res.string.admin_integrations_jackett_provide_all),
+            description = stringResource(Res.string.admin_integrations_jackett_provide_desc),
+            checked = state.jackettShareWithUsers,
+            onCheckedChange = actions.onJackettShareChanged
+        )
+    }
+}

@@ -11,6 +11,7 @@ import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.rpc.withService
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 import kotlin.test.Test
@@ -44,7 +45,7 @@ class TriggerWatchPartyE2E {
             println("Login completed. Result type: ${loginRes::class.simpleName}")
             
             val watchPartyService = rpc.withService<WatchPartyRpcService>()
-            val roomId = Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2")
+            val roomId = WatchRoomId(Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2"))
             println("Triggering playback for room $roomId...")
             
             val result = watchPartyService.triggerStartPlayback(roomId)

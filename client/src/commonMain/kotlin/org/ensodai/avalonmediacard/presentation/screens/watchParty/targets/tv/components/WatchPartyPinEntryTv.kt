@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -61,9 +62,7 @@ fun WatchPartyPinEntryTv(
     val firstButtonFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        runCatching {
-            firstButtonFocusRequester.requestFocus()
-        }
+        firstButtonFocusRequester.safeRequestFocus()
     }
 
     val onAppendDigit: (String) -> Unit = { digit ->

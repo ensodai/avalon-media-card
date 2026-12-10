@@ -777,13 +777,14 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         }
     }
 
-    fun release() {
+    override fun release() {
         if (isDisposed) return
         isDisposed = true
         renderSignal.close()
         eventJob?.cancel()
         renderJob?.cancel()
         scope.cancel()
+        super.release()
 
         val ctx = renderContext
         if (ctx != null) {

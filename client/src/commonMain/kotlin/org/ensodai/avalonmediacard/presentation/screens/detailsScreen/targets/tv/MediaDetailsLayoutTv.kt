@@ -42,6 +42,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalRootOverlay
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
@@ -102,15 +103,15 @@ fun MediaDetailsLayoutTv(
         logger.d { "🎬 [DETAILS] LaunchedEffect(isPlayerOpen=$isPlayerOpen)" }
         if (!isPlayerOpen) {
             logger.d { "🎬 [DETAILS] Экран деталей открыт / плеер закрыт -> запрашиваем buttonsFocusRequester.requestFocus()..." }
-            val res = runCatching { buttonsFocusRequester.requestFocus() }
-            logger.d { "🎬 [DETAILS] buttonsFocusRequester.requestFocus() результат: ${res.isSuccess}" }
+            val focused = buttonsFocusRequester.safeRequestFocus()
+            logger.d { "🎬 [DETAILS] buttonsFocusRequester.requestFocus() результат: $focused" }
         }
     }
 
     LaunchedEffect(hasButtons) {
         if (hasButtons && !isPlayerOpen) {
-            val res = runCatching { buttonsFocusRequester.requestFocus() }
-            logger.d { "🎬 [DETAILS] Подстраховка hasButtons -> результат: ${res.isSuccess}" }
+            val focused = buttonsFocusRequester.safeRequestFocus()
+            logger.d { "🎬 [DETAILS] Подстраховка hasButtons -> результат: $focused" }
         }
     }
 

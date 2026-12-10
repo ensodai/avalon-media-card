@@ -32,6 +32,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusProperties
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 
 private val logger = AppLogging.logger("MediaDetailsLayout")
 
@@ -139,7 +140,7 @@ fun MediaDetailsLayoutTv(
 
     LaunchedEffect(isPlayerOpen) {
         if (!isPlayerOpen) {
-            runCatching { buttonsFocusRequester.requestFocus() }
+            buttonsFocusRequester.safeRequestFocus()
         }
     }
 

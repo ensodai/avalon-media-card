@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvFocusManagerProvider
 
@@ -75,7 +76,7 @@ fun TvModalSurface(
 
     fun safeDismiss() {
         val targetRequester = callerFocusRequester ?: contentFocusRequester
-        runCatching { targetRequester.requestFocus() }
+        targetRequester.safeRequestFocus()
         onDismissRequest()
     }
 
@@ -83,7 +84,7 @@ fun TvModalSurface(
     DisposableEffect(Unit) {
         onDispose {
             val targetRequester = callerFocusRequester ?: contentFocusRequester
-            runCatching { targetRequester.requestFocus() }
+            targetRequester.safeRequestFocus()
         }
     }
 
@@ -144,7 +145,7 @@ fun TvModalSurface(
 
                 LaunchedEffect(Unit) {
                     val target = initialFocusRequester ?: modalContainerRequester
-                    runCatching { target.requestFocus() }
+                    target.safeRequestFocus()
                 }
             }
         }

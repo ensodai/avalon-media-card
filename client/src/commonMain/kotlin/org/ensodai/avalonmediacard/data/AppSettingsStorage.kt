@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -16,6 +17,7 @@ enum class UiModeOverride {
 }
 
 class AppSettingsStorage(private val dataStore: DataStore<Preferences>) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val defaultPlayerKey = stringPreferencesKey("default_player_engine")
     private val uiModeOverrideKey = stringPreferencesKey("ui_mode_override")
     private val appLanguageKey = stringPreferencesKey("app_language")
@@ -46,15 +48,15 @@ class AppSettingsStorage(private val dataStore: DataStore<Preferences>) {
     }
 
     init {
-        CoroutineScope(Dispatchers.Main).launch {
+        scope.launch {
             dataStore.data.collect { prefs ->
-                val playerStr = prefs[defaultPlayerKey] ?: "MEDIA3"
-                val player = runCatching { PlayerEngine.valueOf(playerStr) }.getOrDefault(PlayerEngine.MEDIA3)
+                val playerStr = prefs[defaultPlayerKey]
+                val player = PlayerEngine.entries.firstOrNull { it.name == playerStr } ?: PlayerEngine.MEDIA3
                 cachedDefaultPlayer = player
                 _defaultPlayer.value = player
 
-                val modeStr = prefs[uiModeOverrideKey] ?: "AUTO"
-                val mode = runCatching { UiModeOverride.valueOf(modeStr) }.getOrDefault(UiModeOverride.AUTO)
+                val modeStr = prefs[uiModeOverrideKey]
+                val mode = UiModeOverride.entries.firstOrNull { it.name == modeStr } ?: UiModeOverride.AUTO
                 cachedUiModeOverride = mode
                 _uiModeOverride.value = mode
 

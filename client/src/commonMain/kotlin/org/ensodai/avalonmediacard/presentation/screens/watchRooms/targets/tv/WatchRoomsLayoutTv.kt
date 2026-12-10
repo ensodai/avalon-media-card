@@ -43,6 +43,7 @@ import avalonmediacard.client.generated.resources.watch_rooms_history_empty
 import avalonmediacard.client.generated.resources.watch_rooms_history_title
 import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.WatchRoomsActions
 import org.ensodai.avalonmediacard.presentation.screens.watchRooms.components.WatchRoomSummaryCard
 import org.ensodai.avalonmediacard.presentation.screens.watchRooms.components.WatchRoomSummaryCardSkeleton
@@ -78,23 +79,14 @@ fun WatchRoomsLayoutTv(
 
     LaunchedEffect(state.rooms.size, isPlayerOpen) {
         if (!isPlayerOpen) {
-            val success = runCatching {
-                if (focusedIndex == -1 || state.rooms.isEmpty()) {
-                    headerButtonFocusRequester.requestFocus()
-                } else {
-                    restoreFocusRequester.requestFocus()
-                }
-            }.isSuccess
-
-            if (!success) {
+            val target = if (focusedIndex == -1 || state.rooms.isEmpty()) {
+                headerButtonFocusRequester
+            } else {
+                restoreFocusRequester
+            }
+            if (!target.safeRequestFocus()) {
                 delay(50)
-                runCatching {
-                    if (focusedIndex == -1 || state.rooms.isEmpty()) {
-                        headerButtonFocusRequester.requestFocus()
-                    } else {
-                        restoreFocusRequester.requestFocus()
-                    }
-                }
+                target.safeRequestFocus()
             }
         }
     }

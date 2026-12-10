@@ -59,7 +59,7 @@ fun PlayerViewModel.onSendChatMessage() {
 
     val roomId = viewState.value.watchRoomId ?: return
     val currentUid = viewState.value.currentUserId ?: ""
-    val myUserUuid = runCatching { Uuid.parse(currentUid) }.getOrDefault(Uuid.NIL)
+    val myUserUuid = Uuid.parseOrNull(currentUid) ?: Uuid.NIL
     val myUsername = viewState.value.watchRoomParticipants.find { it.userId.toString() == currentUid }?.username ?: ""
 
     val posMs = ((activeController?.state?.currentTime ?: viewState.value.currentTime) * 1000.0).toLong().coerceAtLeast(0L)

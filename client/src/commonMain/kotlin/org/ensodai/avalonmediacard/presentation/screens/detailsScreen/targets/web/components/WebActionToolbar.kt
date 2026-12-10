@@ -1,65 +1,63 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import avalonmediacard.client.generated.resources.*
-import com.composables.icons.lucide.*
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_btn_watch_online
+import avalonmediacard.client.generated.resources.details_rating_my
+import avalonmediacard.client.generated.resources.details_rating_rate
+import avalonmediacard.client.generated.resources.details_sources_select
+import avalonmediacard.client.generated.resources.details_status_add
+import avalonmediacard.client.generated.resources.settings_title
+import avalonmediacard.client.generated.resources.watch_party_title
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.Eye
+import com.composables.icons.lucide.HardDrive
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.Users
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
+import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.IconType
+import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.contract.slot.ButtonItem
-import org.ensodai.avalonmediacard.contract.slot.IconType
-import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.contract.slot.withParameter
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.IconManager
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenuItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
-import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.collectionButtonsSlot.SecondaryActionButton
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.statusAndRatingSlot.DefaultStatusOptionList
 import org.jetbrains.compose.resources.stringResource
+
+private const val TOOLBAR_FADE_MS = 300
+private const val MENU_OFFSET_DP = 46
 
 @Composable
 fun WebActionToolbar(
@@ -74,152 +72,121 @@ fun WebActionToolbar(
 ) {
     Crossfade(
         targetState = isLoading,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        animationSpec = tween(TOOLBAR_FADE_MS, easing = FastOutSlowInEasing),
         modifier = modifier
     ) { loading ->
         if (loading) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Play button skeleton
-                Box(
-                    modifier = Modifier
-                        .width(160.dp)
-                        .height(44.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-                // Custom list button skeleton
-                Box(
-                    modifier = Modifier
-                        .width(110.dp)
-                        .height(40.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-                // Favorite heart skeleton
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-                // Divider
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(AvalonTheme.colors.borderSubtle)
-                )
-                // Status dropdown skeleton
-                Box(
-                    modifier = Modifier
-                        .width(110.dp)
-                        .height(40.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-                // Rating dropdown skeleton
-                Box(
-                    modifier = Modifier
-                        .width(90.dp)
-                        .height(40.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-                // Settings button skeleton
-                if (onOpenWatchParty != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                    )
-                }
-            }
+            WebActionToolbarSkeleton(showSettingsSlot = onOpenWatchParty != null)
         } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // 1. Primary Play Button
-                val primaryBtn = playButtons?.buttons?.firstOrNull()
-                val playLabel = primaryBtn?.label?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.details_btn_watch_online)
-                
-                AvalonButton(
-                    text = playLabel,
-                    onClick = { primaryBtn?.action?.let { onAction(it) } },
-                    variant = AvalonButtonVariant.Primary,
-                    size = AvalonButtonSize.Hero,
-                    leadingIcon = {
-                        AvalonIcon(
-                            imageVector = Lucide.Play,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                )
-
-                // 2. Custom List Dropdown Button (+ В списки ∨)
-                val customListBtn = collectionButtons?.buttons?.find { it.customLists != null || it.createListActionTemplate != null }
-                if (customListBtn != null) {
-                    WebCustomListButton(
-                        button = customListBtn,
-                        onAction = onAction
-                    )
-                }
-
-                // 3. Favorite / Secondary Action Buttons
-                val favoriteBtn = collectionButtons?.buttons?.find { it.customLists == null && it.createListActionTemplate == null }
-                if (favoriteBtn != null) {
-                    val isFavorite = favoriteBtn.icon == IconType.HEART_FILLED
-                    val icon = IconManager.getIcon(favoriteBtn.icon)
-                    val tint = if (isFavorite) Color(0xFFE91E63) else AvalonTheme.colors.textPrimary
-                    AvalonIconButton(
-                        onClick = { favoriteBtn.action?.let { onAction(it) } },
-                        contentDescription = "Favorite",
-                        variant = AvalonButtonVariant.Secondary,
-                        size = AvalonButtonSize.Standard
-                    ) {
-                        AvalonIcon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // Divider between main player actions and tracking actions
-                if (userActions != null || onOpenWatchParty != null || onRequestOtherSource != null) {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .width(1.dp)
-                            .height(20.dp)
-                            .background(Color.White.copy(alpha = 0.15f))
-                    )
-                }
-
-                // 4. Status Dropdown (👁 Смотрю ∨)
-                if (userActions != null) {
-                    WebStatusDropdown(
-                        userActions = userActions,
-                        onAction = onAction
-                    )
-
-                    // 5. Rating Dropdown (★ Оценка ∨)
-                    WebRatingDropdown(
-                        userActions = userActions,
-                        onAction = onAction
-                    )
-                }
-
-                // 6. Settings Dropdown (Шестеренка: совместный просмотр, выбор источника и др.)
-                if (onOpenWatchParty != null || onRequestOtherSource != null) {
-                    WebSettingsMenuButton(
-                        onOpenWatchParty = onOpenWatchParty,
-                        onRequestOtherSource = onRequestOtherSource
-                    )
-                }
-            }
+            WebActionToolbarRow(
+                playButtons = playButtons,
+                collectionButtons = collectionButtons,
+                userActions = userActions,
+                onAction = onAction,
+                onRequestOtherSource = onRequestOtherSource,
+                onOpenWatchParty = onOpenWatchParty
+            )
         }
+    }
+}
+
+@Composable
+private fun WebActionToolbarSkeleton(showSettingsSlot: Boolean) {
+    val shape = AvalonTheme.shapes.control
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.width(160.dp).height(44.dp).shimmerPlaceholder(true, shape))
+        Box(Modifier.width(110.dp).height(40.dp).shimmerPlaceholder(true, shape))
+        Box(Modifier.size(40.dp).shimmerPlaceholder(true, shape))
+        Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(AvalonTheme.colors.borderSubtle))
+        Box(Modifier.width(110.dp).height(40.dp).shimmerPlaceholder(true, shape))
+        Box(Modifier.width(90.dp).height(40.dp).shimmerPlaceholder(true, shape))
+        if (showSettingsSlot) {
+            Box(Modifier.size(40.dp).shimmerPlaceholder(true, shape))
+        }
+    }
+}
+
+@Composable
+private fun WebActionToolbarRow(
+    playButtons: SlotData.ButtonGroup?,
+    collectionButtons: SlotData.ButtonGroup?,
+    userActions: SlotData.UserActions?,
+    onAction: (Action) -> Unit,
+    onRequestOtherSource: (() -> Unit)?,
+    onOpenWatchParty: (() -> Unit)?
+) {
+    val buttons = collectionButtons?.buttons.orEmpty()
+    val customListBtn = buttons.find { it.customLists != null || it.createListActionTemplate != null }
+    val favoriteBtn = buttons.find { it.customLists == null && it.createListActionTemplate == null }
+    val hasSecondarySection = userActions != null || onOpenWatchParty != null || onRequestOtherSource != null
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PrimaryWatchButton(primaryBtn = playButtons?.buttons?.firstOrNull(), onAction = onAction)
+        customListBtn?.let { WebCustomListButton(button = it, onAction = onAction) }
+        favoriteBtn?.let { FavoriteToolbarButton(button = it, onAction = onAction) }
+        if (hasSecondarySection) {
+            Box(
+                Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(AvalonTheme.colors.borderSubtle)
+            )
+            WebToolbarSecondaryActions(userActions, onAction, onOpenWatchParty, onRequestOtherSource)
+        }
+    }
+}
+
+@Composable
+private fun PrimaryWatchButton(
+    primaryBtn: org.ensodai.avalonmediacard.contract.slot.ButtonItem?,
+    onAction: (Action) -> Unit
+) {
+    val playLabel = primaryBtn?.label?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.details_btn_watch_online)
+    AvalonButton(
+        text = playLabel,
+        onClick = { primaryBtn?.action?.let(onAction) },
+        variant = AvalonButtonVariant.Primary,
+        size = AvalonButtonSize.Hero,
+        leadingIcon = { AvalonIcon(Lucide.Play, contentDescription = null, modifier = Modifier.size(18.dp)) }
+    )
+}
+
+@Composable
+private fun WebToolbarSecondaryActions(
+    userActions: SlotData.UserActions?,
+    onAction: (Action) -> Unit,
+    onOpenWatchParty: (() -> Unit)?,
+    onRequestOtherSource: (() -> Unit)?
+) {
+    if (userActions != null) {
+        WebStatusDropdown(userActions = userActions, onAction = onAction)
+        WebRatingDropdown(userActions = userActions, onAction = onAction)
+    }
+    if (onOpenWatchParty != null || onRequestOtherSource != null) {
+        WebSettingsMenuButton(onOpenWatchParty = onOpenWatchParty, onRequestOtherSource = onRequestOtherSource)
+    }
+}
+
+@Composable
+private fun FavoriteToolbarButton(
+    button: org.ensodai.avalonmediacard.contract.slot.ButtonItem,
+    onAction: (Action) -> Unit
+) {
+    val isFavorite = button.icon == IconType.HEART_FILLED
+    val tint = if (isFavorite) AvalonTheme.colors.statusDanger else AvalonTheme.colors.textPrimary
+    AvalonIconButton(
+        onClick = { button.action?.let(onAction) },
+        contentDescription = "Favorite",
+        variant = AvalonButtonVariant.Secondary,
+        size = AvalonButtonSize.Standard
+    ) {
+        AvalonIcon(
+            imageVector = IconManager.getIcon(button.icon),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -245,258 +212,30 @@ private fun WebSettingsMenuButton(
                 modifier = Modifier.size(18.dp)
             )
         }
-
         if (expanded) {
             AvalonDropdownMenu(
-                expanded = expanded,
+                expanded = true,
                 alignment = Alignment.TopStart,
-                offset = IntOffset(0, with(density) { 46.dp.roundToPx() }),
+                offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
                 onDismissRequest = { expanded = false }
             ) {
-                if (onOpenWatchParty != null) {
+                onOpenWatchParty?.let { openParty ->
                     AvalonDropdownMenuItem(
                         text = stringResource(Res.string.watch_party_title),
                         icon = Lucide.Users,
                         textColor = AvalonTheme.colors.textPrimary,
                         iconColor = AvalonTheme.colors.accentPrimary,
-                        onClick = {
-                            expanded = false
-                            onOpenWatchParty()
-                        }
+                        onClick = { expanded = false; openParty() }
                     )
                 }
-
-                if (onRequestOtherSource != null) {
+                onRequestOtherSource?.let { selectSource ->
                     AvalonDropdownMenuItem(
                         text = stringResource(Res.string.details_sources_select),
                         icon = Lucide.HardDrive,
                         textColor = AvalonTheme.colors.textPrimary,
                         iconColor = AvalonTheme.colors.accentPrimary,
-                        onClick = {
-                            expanded = false
-                            onRequestOtherSource()
-                        }
+                        onClick = { expanded = false; selectSource() }
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WebCustomListButton(
-    button: ButtonItem,
-    onAction: (Action) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var isCreatingList by remember { mutableStateOf(false) }
-    var listName by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-
-    val submitNewList = {
-        if (listName.isNotBlank()) {
-            val template = button.createListActionTemplate
-            if (template != null) {
-                onAction(template.withParameter("listName", listName))
-            }
-            isCreatingList = false
-            listName = ""
-        }
-    }
-
-    LaunchedEffect(isCreatingList) {
-        if (isCreatingList) {
-            focusRequester.requestFocus()
-        }
-    }
-
-    Box {
-        AvalonButton(
-            onClick = { expanded = true },
-            text = stringResource(Res.string.details_custom_lists),
-            leadingIcon = {
-                AvalonIcon(
-                    imageVector = Lucide.Plus,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-            },
-            trailingIcon = {
-                AvalonIcon(
-                    imageVector = Lucide.ChevronDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = AvalonTheme.colors.textMuted
-                )
-            },
-            variant = AvalonButtonVariant.Secondary,
-            size = AvalonButtonSize.Standard
-        )
-
-        if (expanded) {
-            val density = LocalDensity.current
-            AvalonDropdownMenu(
-                expanded = expanded,
-                alignment = Alignment.TopStart,
-                offset = IntOffset(0, with(density) { 50.dp.roundToPx() }),
-                onDismissRequest = {
-                    expanded = false
-                    isCreatingList = false
-                    listName = ""
-                },
-                width = 300.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 260.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    button.customLists?.forEach { list ->
-                        var isItemHovered by remember { mutableStateOf(false) }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .pointerHoverIcon(PointerIcon.Hand)
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            when (event.type) {
-                                                PointerEventType.Enter -> isItemHovered = true
-                                                PointerEventType.Exit -> isItemHovered = false
-                                            }
-                                        }
-                                    }
-                                }
-                                .background(if (isItemHovered) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-                                .clickable { onAction(list.toggleAction) }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            AvalonText(
-                                text = list.name,
-                                color = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f),
-                                fontSize = 14.sp,
-                                fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
-                            )
-                            if (list.isAdded) {
-                                AvalonIcon(
-                                    imageVector = Lucide.Check,
-                                    contentDescription = "Added",
-                                    tint = AvalonTheme.colors.accentPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (button.createListActionTemplate != null) {
-                    if (button.customLists?.isNotEmpty() == true) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(Color.White.copy(alpha = 0.1f))
-                        )
-                    }
-
-                    if (isCreatingList) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            var isInputFocused by remember { mutableStateOf(false) }
-
-                            BasicTextField(
-                                value = listName,
-                                onValueChange = { listName = it },
-                                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                                singleLine = true,
-                                cursorBrush = SolidColor(AvalonTheme.colors.accentPrimary),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { submitNewList() }),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .focusRequester(focusRequester)
-                                    .onFocusChanged { isInputFocused = it.isFocused }
-                                    .onPreviewKeyEvent { event ->
-                                        if ((event.key == Key.Enter || event.key == Key.NumPadEnter) && event.type == KeyEventType.KeyDown) {
-                                            submitNewList()
-                                            true
-                                        } else false
-                                    }
-                                    .background(
-                                        color = if (isInputFocused) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f),
-                                        shape = RoundedCornerShape(6.dp)
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (isInputFocused) AvalonTheme.colors.accentPrimary else Color.Transparent,
-                                        shape = RoundedCornerShape(6.dp)
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                decorationBox = { innerTextField ->
-                                    if (listName.isEmpty()) {
-                                        AvalonText(
-                                            stringResource(Res.string.details_custom_list_name_placeholder),
-                                            color = Color.White.copy(alpha = 0.5f),
-                                            fontSize = 14.sp
-                                        )
-                                    }
-                                    innerTextField()
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AvalonIcon(
-                                imageVector = Lucide.Check,
-                                contentDescription = stringResource(Res.string.common_save),
-                                tint = if (listName.isNotBlank()) AvalonTheme.colors.accentPrimary else Color.White.copy(alpha = 0.3f),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .pointerHoverIcon(if (listName.isNotBlank()) PointerIcon.Hand else PointerIcon.Default)
-                                    .clickable(enabled = listName.isNotBlank()) { submitNewList() }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            AvalonIcon(
-                                imageVector = Lucide.X,
-                                contentDescription = stringResource(Res.string.common_cancel),
-                                tint = Color.White.copy(alpha = 0.5f),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .pointerHoverIcon(PointerIcon.Hand)
-                                    .clickable {
-                                        isCreatingList = false
-                                        listName = ""
-                                    }
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .pointerHoverIcon(PointerIcon.Hand)
-                                .clickable { isCreatingList = true }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AvalonIcon(
-                                imageVector = Lucide.Plus,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            AvalonText(
-                                text = stringResource(Res.string.details_custom_list_create),
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -509,25 +248,16 @@ private fun WebStatusDropdown(
     onAction: (Action) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val currentStatusOption = DefaultStatusOptionList.find { it.status == userActions.currentStatus }
-    val label = if (currentStatusOption != null) {
-        stringResource(currentStatusOption.labelRes)
-    } else {
-        stringResource(Res.string.details_status_add)
-    }
-    val iconTint = if (currentStatusOption != null) AvalonTheme.colors.accentPrimary else Color.White.copy(alpha = 0.7f)
+    val currentOption = DefaultStatusOptionList.find { it.status == userActions.currentStatus }
+    val label = stringResource(currentOption?.labelRes ?: Res.string.details_status_add)
+    val iconTint = if (currentOption != null) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textSecondary
 
     Box {
         AvalonButton(
             onClick = { expanded = true },
             text = label,
             leadingIcon = {
-                AvalonIcon(
-                    imageVector = Lucide.Eye,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(15.dp)
-                )
+                AvalonIcon(Lucide.Eye, contentDescription = null, tint = iconTint, modifier = Modifier.size(15.dp))
             },
             trailingIcon = {
                 AvalonIcon(
@@ -540,32 +270,40 @@ private fun WebStatusDropdown(
             variant = AvalonButtonVariant.Secondary,
             size = AvalonButtonSize.Standard
         )
-
         if (expanded) {
-            val density = LocalDensity.current
-            AvalonDropdownMenu(
-                expanded = expanded,
-                alignment = Alignment.TopStart,
-                offset = IntOffset(0, with(density) { 46.dp.roundToPx() }),
-                onDismissRequest = { expanded = false }
-            ) {
-                DefaultStatusOptionList.forEach { option ->
-                    val isSelected = userActions.currentStatus == option.status
-                    val optionLabel = stringResource(option.labelRes)
-                    AvalonDropdownMenuItem(
-                        text = optionLabel,
-                        icon = if (isSelected) Lucide.Check else null,
-                        textColor = if (isSelected) AvalonTheme.colors.accentPrimary else Color.White,
-                        iconColor = if (isSelected) AvalonTheme.colors.accentPrimary else Color.White,
-                        onClick = {
-                            val newStatus = if (isSelected) MediaStatus.NONE else option.status
-                            val action = userActions.statusOptions[newStatus]
-                            if (action != null) onAction(action)
-                            expanded = false
-                        }
-                    )
+            StatusOptionsMenu(userActions = userActions, onAction = onAction, onDismiss = { expanded = false })
+        }
+    }
+}
+
+@Composable
+private fun StatusOptionsMenu(
+    userActions: SlotData.UserActions,
+    onAction: (Action) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val density = LocalDensity.current
+    val colors = AvalonTheme.colors
+    AvalonDropdownMenu(
+        expanded = true,
+        alignment = Alignment.TopStart,
+        offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
+        onDismissRequest = onDismiss
+    ) {
+        DefaultStatusOptionList.forEach { option ->
+            val isSelected = userActions.currentStatus == option.status
+            val tint = if (isSelected) colors.accentPrimary else colors.textPrimary
+            AvalonDropdownMenuItem(
+                text = stringResource(option.labelRes),
+                icon = if (isSelected) Lucide.Check else null,
+                textColor = tint,
+                iconColor = tint,
+                onClick = {
+                    val newStatus = if (isSelected) MediaStatus.NONE else option.status
+                    userActions.statusOptions[newStatus]?.let(onAction)
+                    onDismiss()
                 }
-            }
+            )
         }
     }
 }
@@ -589,12 +327,7 @@ private fun WebRatingDropdown(
             onClick = { expanded = true },
             text = label,
             leadingIcon = {
-                AvalonIcon(
-                    imageVector = Lucide.Star,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(15.dp)
-                )
+                AvalonIcon(Lucide.Star, contentDescription = null, tint = iconTint, modifier = Modifier.size(15.dp))
             },
             trailingIcon = {
                 AvalonIcon(
@@ -607,18 +340,16 @@ private fun WebRatingDropdown(
             variant = AvalonButtonVariant.Secondary,
             size = AvalonButtonSize.Standard
         )
-
         if (expanded) {
             val density = LocalDensity.current
             EpisodeRatingPopup(
                 currentRating = currentRating,
                 maxRating = userActions.maxRating,
                 alignment = Alignment.TopStart,
-                offset = IntOffset(0, with(density) { 46.dp.roundToPx() }),
+                offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
                 onDismiss = { expanded = false },
                 onRate = { rating ->
-                    val action = userActions.ratingOptions[rating]
-                    if (action != null) onAction(action)
+                    userActions.ratingOptions[rating]?.let(onAction)
                     expanded = false
                 }
             )

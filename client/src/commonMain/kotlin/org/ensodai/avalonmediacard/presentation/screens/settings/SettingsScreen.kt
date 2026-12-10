@@ -36,6 +36,7 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonD
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPopupAnchorSide
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSideAnchorPopupPositionProvider
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerState
@@ -69,7 +70,7 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
 
     LaunchedEffect(Unit) {
-        runCatching { appLanguageFocusRequester.requestFocus() }
+        appLanguageFocusRequester.safeRequestFocus()
     }
 
     val selectedAppLanguageText = getSettingsLanguageLabel(state.uiLocale, isMediaOption = false)

@@ -25,6 +25,7 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
 import org.ensodai.avalonmediacard.contract.auth.RegisterRequest
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
@@ -145,28 +146,26 @@ fun App() {
                             }
                         },
                         onLoginClick = { username, password, url ->
-                            runCatching {
+                            suspendRunCatching {
                                 tokenStorage.saveServerUrl(url)
                                 connectionManager.clearConnection()
-                                authRpcService.login(LoginRequest(username, password))
-                            }.mapCatching { response ->
+                                val response = authRpcService.login(LoginRequest(username, password))
                                 if (response.success && !response.token.isNullOrBlank()) {
                                     response
                                 } else {
-                                    throw Exception(response.error ?: "Login failed")
+                                    throw IllegalStateException(response.error ?: "Login failed")
                                 }
                             }
                         },
                         onRegisterClick = { username, password, url ->
-                            runCatching {
+                            suspendRunCatching {
                                 tokenStorage.saveServerUrl(url)
                                 connectionManager.clearConnection()
-                                authRpcService.register(RegisterRequest(username, password))
-                            }.mapCatching { response ->
+                                val response = authRpcService.register(RegisterRequest(username, password))
                                 if (response.success && !response.token.isNullOrBlank()) {
                                     response
                                 } else {
-                                    throw Exception(response.error ?: "Registration failed")
+                                    throw IllegalStateException(response.error ?: "Registration failed")
                                 }
                             }
                         }

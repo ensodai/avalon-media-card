@@ -167,6 +167,14 @@ koinCompiler {
     strictSafety = true
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("config/compose/compose_stability.conf")
+    )
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
+}
+
 compose.resources {
     packageOfResClass = "avalonmediacard.client.generated.resources"
     generateResClass = always

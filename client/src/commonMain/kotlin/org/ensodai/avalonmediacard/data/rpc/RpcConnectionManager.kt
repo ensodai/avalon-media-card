@@ -24,6 +24,7 @@ import kotlinx.rpc.krpc.ktor.client.rpcConfig
 import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.rpc.withService
 import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
 import org.ensodai.avalonmediacard.data.TokenStorage
@@ -56,7 +57,7 @@ open class RpcConnectionManager(
 
     init {
         scope.launch {
-            runCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }
         }
     }
 
@@ -161,7 +162,7 @@ open class RpcConnectionManager(
     fun start() {
         logger.d { "🚀 Start called -> warming up connection..." }
         scope.launch {
-            runCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }
         }
     }
 
@@ -175,7 +176,7 @@ open class RpcConnectionManager(
         invalidate()
         reconnectSignal.tryEmit(Unit)
         scope.launch {
-            runCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }
         }
     }
 

@@ -20,6 +20,7 @@ import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.rpc.withService
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
@@ -59,7 +60,7 @@ class TrueSyncStressTestSuite {
             installKrpc()
         }
 
-        val roomId = Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2")
+        val roomId = WatchRoomId(Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2"))
 
         try {
             val rpc = client.rpc {

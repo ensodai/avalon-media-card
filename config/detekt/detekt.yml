@@ -60,3 +60,10 @@ style:
         reason: 'Inject kotlin.time.Clock instead of System.currentTimeMillis() (see CODESTYLE.md).'
       - value: 'org.jetbrains.exposed.v1.jdbc.transactions.TransactionsKt.newSuspendedTransaction'
         reason: 'Use withContext(dispatchers.dbRead/dbWrite) { suspendTransaction { ... } } (see CODESTYLE.md).'
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - 'Composable'

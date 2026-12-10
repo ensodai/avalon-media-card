@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onPlaced
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 
 private val logger = AppLogging.logger("FocusTracker")
 
@@ -55,7 +56,7 @@ fun Modifier.initialFocus(
                 if (!hasRequested) {
                     hasRequested = true
                     logger.d { "🚀 [INITIAL_FOCUS] Запрашиваем первичный фокус" }
-                    runCatching { focusRequester.requestFocus() }
+                    focusRequester.safeRequestFocus()
                 }
             }
     } else {

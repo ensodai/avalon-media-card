@@ -66,7 +66,13 @@ class TripleBufferPool(val width: Int, val height: Int) {
         if (isReleased) return
         isReleased = true
         synchronized(swapLock) {
-            bitmaps.forEach { runCatching { it.close() } }
+            bitmaps.forEach { bitmap ->
+                try {
+                    bitmap.close()
+                } catch (_: RuntimeException) {
+                    // Best-effort native bitmap cleanup on teardown.
+                }
+            }
         }
     }
 }

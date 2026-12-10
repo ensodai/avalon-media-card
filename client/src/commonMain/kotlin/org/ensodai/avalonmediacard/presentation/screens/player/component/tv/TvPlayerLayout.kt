@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.core.PlaybackController
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.focusDomain
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerState
@@ -115,7 +116,7 @@ fun TvPlayerLayout(
     LaunchedEffect(showReactionsBar) {
         if (showReactionsBar) {
             delay(50.milliseconds)
-            runCatching { reactionFirstItemFocusRequester.requestFocus() }
+            reactionFirstItemFocusRequester.safeRequestFocus()
         }
     }
 
@@ -135,7 +136,7 @@ fun TvPlayerLayout(
         } else if (wasDrawerOpen) {
             wasDrawerOpen = false
             wakeUpUi()
-            runCatching { settingsButtonFocusRequester.requestFocus() }
+            settingsButtonFocusRequester.safeRequestFocus()
         }
     }
 
@@ -144,9 +145,9 @@ fun TvPlayerLayout(
     // Когда UI скрыт -> фокус на mainInputFocusRequester для перехвата любых кнопок пульта
     LaunchedEffect(isUiVisible) {
         if (isUiVisible) {
-            runCatching { playPauseFocusRequester.requestFocus() }
+            playPauseFocusRequester.safeRequestFocus()
         } else {
-            runCatching { mainInputFocusRequester.requestFocus() }
+            mainInputFocusRequester.safeRequestFocus()
         }
     }
 
@@ -164,7 +165,7 @@ fun TvPlayerLayout(
             onCloseParticipants = { actions.onToggleParticipantsPanel() },
             onCloseReactions = {
                 showReactionsBar = false
-                runCatching { smileButtonFocusRequester.requestFocus() }
+                smileButtonFocusRequester.safeRequestFocus()
             },
             onWakeUpUi = { wakeUpUi() },
             onHideUi = { isUiVisible = false },
@@ -338,7 +339,7 @@ fun TvPlayerLayout(
                                             firstItemFocusRequester = reactionFirstItemFocusRequester,
                                             onDismissRequest = {
                                                 showReactionsBar = false
-                                                runCatching { smileButtonFocusRequester.requestFocus() }
+                                                smileButtonFocusRequester.safeRequestFocus()
                                             },
                                             onSendReaction = { emoji ->
                                                 wakeUpUi()

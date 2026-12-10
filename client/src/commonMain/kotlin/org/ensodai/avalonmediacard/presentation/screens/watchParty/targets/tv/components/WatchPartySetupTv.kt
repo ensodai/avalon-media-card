@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,9 +71,7 @@ fun WatchPartySetupTv(
     val initialFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        runCatching {
-            initialFocusRequester.requestFocus()
-        }
+        initialFocusRequester.safeRequestFocus()
     }
 
     val defaultTitle = if (state.mediaTitle.isNotBlank()) {

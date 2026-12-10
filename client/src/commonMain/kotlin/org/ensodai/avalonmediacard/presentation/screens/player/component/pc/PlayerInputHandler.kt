@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import org.ensodai.avalonmediacard.core.PlaybackController
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
 
 @Composable
@@ -28,13 +29,13 @@ fun PlayerInputHandler(
 ) {
     LaunchedEffect(Unit) {
         if (!isChatInputFocused) {
-            runCatching { focusRequester.requestFocus() }
+            focusRequester.safeRequestFocus()
         }
     }
 
     LaunchedEffect(showUiOverlay) {
         if (!isChatInputFocused) {
-            runCatching { focusRequester.requestFocus() }
+            focusRequester.safeRequestFocus()
         }
     }
 
@@ -178,7 +179,7 @@ fun PlayerInputHandler(
                             val position = event.changes.first().position
                             onMouseMoved(position.x, position.y)
                         } else if (event.type == PointerEventType.Press) {
-                            runCatching { focusRequester.requestFocus() }
+                            focusRequester.safeRequestFocus()
                         }
                     }
                 }

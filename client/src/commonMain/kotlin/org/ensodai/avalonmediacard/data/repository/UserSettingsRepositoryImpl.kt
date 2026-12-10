@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
@@ -19,14 +20,14 @@ class UserSettingsRepositoryImpl(
         get() = appSettingsStorage.cachedLanguage
 
     override suspend fun getUserSettings(): UserSettingsDto {
-        return runCatching {
+        return suspendRunCatching {
             userSettingsRpcService.getUserSettings()
         }.getOrDefault(UserSettingsDto(uiLocale = appSettingsStorage.cachedLanguage))
     }
 
     override suspend fun updateUserSettings(settings: UserSettingsDto): Boolean {
         appSettingsStorage.saveLanguage(settings.uiLocale)
-        return runCatching {
+        return suspendRunCatching {
             userSettingsRpcService.updateUserSettings(settings)
         }.getOrDefault(false)
     }

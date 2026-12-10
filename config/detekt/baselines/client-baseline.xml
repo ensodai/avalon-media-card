@@ -3,9 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ClassNaming:MpegtsInterop.wasmJs.kt:mpegts : JsAny</ID>
-    <ID>ComplexCondition:AdminIntegrationsTab.kt:state.isIntegrationsLoading &amp;&amp; state.tmdbReadTokenInput.isEmpty() &amp;&amp; state.torrServerHostInput.isEmpty() &amp;&amp; state.prowlarrUrlInput.isEmpty() &amp;&amp; state.jackettUrlInput.isEmpty()</ID>
     <ID>ComplexCondition:EpisodeListPanel.kt:progress != null &amp;&amp; duration != null &amp;&amp; duration > 0 &amp;&amp; !source.isWatched</ID>
-    <ID>ComplexCondition:MediaSourceCards.kt:!item.quality.isNullOrEmpty() || item.format != null || item.videoCodec != null || item.audioCodec != null || item.isHdr || item.sourceName.isNotBlank()</ID>
     <ID>ComplexCondition:MpvVideoSurface.kt:videoWidth > 0f &amp;&amp; videoHeight > 0f &amp;&amp; canvasWidth > 0f &amp;&amp; canvasHeight > 0f</ID>
     <ID>ComplexCondition:PlayerCenterOverlays.kt:isTouch &amp;&amp; seekTrigger > 0L &amp;&amp; seekDirection != null &amp;&amp; accumulatedSeconds > 0</ID>
     <ID>ComplexCondition:PlayerViewModel.kt:PlayerViewModel$(s.isPlaying || s.status == PlaybackStatus.PLAYING) &amp;&amp; s.currentTime > 0.0 &amp;&amp; s.duration > 0.0</ID>
@@ -14,12 +12,7 @@
     <ID>ComplexCondition:TvAndWebHoverEffect.kt:focusEnabled &amp;&amp; (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)</ID>
     <ID>ComplexCondition:TvBottomEpisodeShelf.kt:!hasInitialScrolled &amp;&amp; (currentStreamId.isNotBlank() || !currentUrl.isNullOrBlank()) &amp;&amp; seasonEpisodes.isNotEmpty()</ID>
     <ID>ComplexCondition:TvPlayerLayout.kt:isUiVisible &amp;&amp; controller.state.isPlaying &amp;&amp; !tvDrawerState.isOpen &amp;&amp; !isShelfExpanded &amp;&amp; !state.chatState.isInputFocused &amp;&amp; !state.isParticipantsPanelVisible &amp;&amp; !showReactionsBar</ID>
-    <ID>ComplexCondition:WebTvSeasonsSection.kt:rating != null &amp;&amp; rating > 0.0 &amp;&amp; (userRating == null || userRating &lt;= 0)</ID>
     <ID>ComplexCondition:onEpisodeInteractions.kt:a.seasonNumber != null &amp;&amp; b.seasonNumber != null &amp;&amp; a.episodeNumber != null &amp;&amp; b.episodeNumber != null</ID>
-    <ID>CyclomaticComplexMethod:ActivityHeatmapCard.kt:@Composable fun ActivityHeatmapCard</ID>
-    <ID>CyclomaticComplexMethod:ActivityHeatmapCard.kt:@Composable private fun getMonthLabel: String</ID>
-    <ID>CyclomaticComplexMethod:ActivityHeatmapCard.kt:private fun getHeatmapCellColor: Color</ID>
-    <ID>CyclomaticComplexMethod:AdminIntegrationsTab.kt:@Composable fun AdminIntegrationsTab</ID>
     <ID>CyclomaticComplexMethod:AdminScreen.kt:@Composable fun AdminScreen</ID>
     <ID>CyclomaticComplexMethod:AdminSystemTab.kt:@Composable fun AdminSystemTab</ID>
     <ID>CyclomaticComplexMethod:AdminUsersTab.kt:@Composable fun AdminUsersTab</ID>
@@ -64,8 +57,6 @@
     <ID>CyclomaticComplexMethod:IconManager.kt:IconManager$fun getIcon: ImageVector</ID>
     <ID>CyclomaticComplexMethod:IntegrationCard.kt:@Composable private fun IntegrationCardInternal</ID>
     <ID>CyclomaticComplexMethod:IntegrationCard.kt:@Composable private fun TextFieldRow</ID>
-    <ID>CyclomaticComplexMethod:LibraryCountersCard.kt:@Composable fun LibraryCountersCard</ID>
-    <ID>CyclomaticComplexMethod:LibraryCountersCard.kt:@Composable private fun StatusTag</ID>
     <ID>CyclomaticComplexMethod:LoginScreen.kt:@Composable fun LoginScreen</ID>
     <ID>CyclomaticComplexMethod:MainAppContent.kt:@Composable fun MainAppContent</ID>
     <ID>CyclomaticComplexMethod:MediaDescriptionSlotContent.kt:@Composable fun MediaDescriptionSlotContent</ID>
@@ -73,11 +64,6 @@
     <ID>CyclomaticComplexMethod:MediaGridCard.kt:@Composable fun MediaGridCard</ID>
     <ID>CyclomaticComplexMethod:MediaGridSlot.kt:@Composable private fun MediaGridSlotInternal</ID>
     <ID>CyclomaticComplexMethod:MediaListContent.kt:@Composable fun MediaListContent</ID>
-    <ID>CyclomaticComplexMethod:MediaSourceCards.kt:@Composable internal fun MappedEpisodeCard</ID>
-    <ID>CyclomaticComplexMethod:MediaSourceCards.kt:@Composable internal fun SeasonGroupSourceCard</ID>
-    <ID>CyclomaticComplexMethod:MediaSourceCards.kt:@Composable internal fun SourceTab</ID>
-    <ID>CyclomaticComplexMethod:MediaSourceCards.kt:@Composable internal fun SubFilterChip</ID>
-    <ID>CyclomaticComplexMethod:MediaSourceCards.kt:@Composable internal fun TorrentSourceCard</ID>
     <ID>CyclomaticComplexMethod:MediaSourceUiItem.kt:fun MediaStream.toSourceUiItem: MediaSourceUiItem</ID>
     <ID>CyclomaticComplexMethod:MediaSourcesActionsHandler.kt:fun MediaSourcesViewModel.onItemClick</ID>
     <ID>CyclomaticComplexMethod:MediaSourcesActionsHandler.kt:fun MediaSourcesViewModel.onUploadTorrentFile</ID>
@@ -117,11 +103,6 @@
     <ID>CyclomaticComplexMethod:SduiCoordinator.kt:@Composable fun SduiCoordinator</ID>
     <ID>CyclomaticComplexMethod:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
     <ID>CyclomaticComplexMethod:ShowGroupCard.kt:@Composable fun ShowGroupCard</ID>
-    <ID>CyclomaticComplexMethod:Sidebar.kt:@Composable fun SidebarActionItem</ID>
-    <ID>CyclomaticComplexMethod:Sidebar.kt:@Composable fun SidebarCustomListsToggle</ID>
-    <ID>CyclomaticComplexMethod:Sidebar.kt:@Composable fun SidebarMenuItem</ID>
-    <ID>CyclomaticComplexMethod:Sidebar.kt:@Composable fun getLocalizedSidebarTitle: String</ID>
-    <ID>CyclomaticComplexMethod:Sidebar.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun Sidebar</ID>
     <ID>CyclomaticComplexMethod:SidebarItemView.kt:@Composable fun SidebarItemView</ID>
     <ID>CyclomaticComplexMethod:StatusAndRatingSlotContent.kt:@Composable fun RatingDropdownButton</ID>
     <ID>CyclomaticComplexMethod:StatusAndRatingSlotContent.kt:@Composable fun StatusDropdownButton</ID>
@@ -158,11 +139,6 @@
     <ID>CyclomaticComplexMethod:VttSubtitleFetcher.kt:VttSubtitleFetcher$private fun parseVttContent: List&lt;SubtitleCue></ID>
     <ID>CyclomaticComplexMethod:WasmStreamEngineFactory.kt:WasmStreamEngineFactory$fun create: WasmStreamEngine?</ID>
     <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.initialize</ID>
-    <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onCreateRoom</ID>
-    <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onJoinById</ID>
-    <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onJoinByPin</ID>
-    <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onSelectSource</ID>
-    <ID>CyclomaticComplexMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.subscribeToLobbyState</ID>
     <ID>CyclomaticComplexMethod:WatchPartyChatMessageItem.kt:@Composable fun WatchPartyChatMessageItem</ID>
     <ID>CyclomaticComplexMethod:WatchPartyChatPanel.kt:@Composable fun WatchPartyChatPanel</ID>
     <ID>CyclomaticComplexMethod:WatchPartyEntryStep.kt:@Composable fun WatchPartyEntryStep</ID>
@@ -179,14 +155,8 @@
     <ID>CyclomaticComplexMethod:WatchRoomSummaryCard.kt:@Composable fun WatchRoomSummaryCard</ID>
     <ID>CyclomaticComplexMethod:WatchRoomsLayoutTv.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class) @Composable fun WatchRoomsLayoutTv</ID>
     <ID>CyclomaticComplexMethod:WatchRoomsScreen.kt:@Composable fun WatchRoomsScreen</ID>
-    <ID>CyclomaticComplexMethod:WebActionToolbar.kt:@Composable fun WebActionToolbar</ID>
-    <ID>CyclomaticComplexMethod:WebActionToolbar.kt:@Composable private fun WebCustomListButton</ID>
-    <ID>CyclomaticComplexMethod:WebActionToolbar.kt:@Composable private fun WebStatusDropdown</ID>
     <ID>CyclomaticComplexMethod:WebHeroSection.kt:@Composable fun WebHeroSection</ID>
     <ID>CyclomaticComplexMethod:WebMetaLine.kt:@Composable fun WebMetaLine</ID>
-    <ID>CyclomaticComplexMethod:WebTvSeasonsSection.kt:@Composable fun WebTvSeasonsSection</ID>
-    <ID>CyclomaticComplexMethod:WebTvSeasonsSection.kt:@Composable private fun WebEpisodeGridCard</ID>
-    <ID>CyclomaticComplexMethod:WebTvSeasonsSection.kt:@Composable private fun WebSeasonSidebarItem</ID>
     <ID>CyclomaticComplexMethod:onProgressUpdate.kt:fun PlayerViewModel.onProgressUpdate</ID>
     <ID>CyclomaticComplexMethod:persistProgress.kt:fun PlayerViewModel.persistProgress</ID>
     <ID>EmptyFunctionBlock:AppUpdateManager.android.kt:AndroidNoOpAppUpdateManager${}</ID>
@@ -196,136 +166,6 @@
     <ID>EmptyFunctionBlock:Platform.android.kt:{}</ID>
     <ID>EmptyFunctionBlock:Platform.jvm.kt:{}</ID>
     <ID>ForbiddenComment:TvSeasonsSelector.kt:// TODO: В будущем здесь можно проверять статус сезона (например: activeSeason.isWatched).</ID>
-    <ID>FunctionNaming:ActivityHeatmapCard.kt:@Composable fun ActivityHeatmapCard</ID>
-    <ID>FunctionNaming:AdminIntegrationsTab.kt:@Composable fun AdminIntegrationsTab</ID>
-    <ID>FunctionNaming:AdminScreen.kt:@Composable fun AdminScreen</ID>
-    <ID>FunctionNaming:AdminSystemTab.kt:@Composable fun AdminSystemTab</ID>
-    <ID>FunctionNaming:AdminSystemTab.kt:@Composable private fun MetricCard</ID>
-    <ID>FunctionNaming:AdminUsersTab.kt:@Composable fun AdminUsersTab</ID>
-    <ID>FunctionNaming:AdminUsersTab.kt:@Composable private fun AdminActionButton</ID>
-    <ID>FunctionNaming:App.kt:@Composable fun App</ID>
-    <ID>FunctionNaming:ArchetypeCard.kt:@Composable fun ArchetypeCard</ID>
-    <ID>FunctionNaming:AvalonBackHandler.android.kt:@Composable actual fun AvalonBackHandler</ID>
-    <ID>FunctionNaming:AvalonBackHandler.jvm.kt:@Composable actual fun AvalonBackHandler</ID>
-    <ID>FunctionNaming:AvalonBackHandler.kt:@Composable expect fun AvalonBackHandler</ID>
-    <ID>FunctionNaming:AvalonBackHandler.wasmJs.kt:@Composable actual fun AvalonBackHandler</ID>
-    <ID>FunctionNaming:AvalonButton.kt:@Composable fun AvalonButton</ID>
-    <ID>FunctionNaming:AvalonDropdownMenu.kt:@Composable fun AvalonDropdownMenu</ID>
-    <ID>FunctionNaming:AvalonDropdownMenu.kt:@Composable fun AvalonDropdownMenuItem</ID>
-    <ID>FunctionNaming:AvalonNavHost.kt:@Composable fun &lt;T : NavKey> AvalonNavHost</ID>
-    <ID>FunctionNaming:AvalonTextField.kt:@Composable fun AvalonTextField</ID>
-    <ID>FunctionNaming:AvalonTvDrawerItem.kt:@Composable fun AvalonTvDrawerItem</ID>
-    <ID>FunctionNaming:AvalonTvRightDrawerHost.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun AvalonTvRightDrawerHost</ID>
-    <ID>FunctionNaming:BackdropImageSlot.kt:@Composable fun BackdropImageSlot</ID>
-    <ID>FunctionNaming:BackdropsCarouselWidget.kt:@Composable fun BackdropsCarouselWidget</ID>
-    <ID>FunctionNaming:BackdropsCarouselWidget.kt:@Composable private fun BackdropCard</ID>
-    <ID>FunctionNaming:CarouselNavigationZone.kt:@Composable fun BoxScope.CarouselNavigationZone</ID>
-    <ID>FunctionNaming:CarouselsSlot.kt:@Composable fun CarouselsSlot</ID>
-    <ID>FunctionNaming:CastSlot.kt:@Composable fun CastSlot</ID>
-    <ID>FunctionNaming:CastSlotContent.kt:@Composable fun CastSlotContent</ID>
-    <ID>FunctionNaming:CastSlotContent.kt:@Composable private fun ActorCard</ID>
-    <ID>FunctionNaming:CastSlotContent.kt:@Composable private fun ActorSkeletonCard</ID>
-    <ID>FunctionNaming:CollectionButtonsSlot.kt:@Composable fun CollectionButtonsSlot</ID>
-    <ID>FunctionNaming:CollectionButtonsSlotContent.kt:@Composable fun CollectionButtonsSlotContent</ID>
-    <ID>FunctionNaming:CommentsSlot.kt:@Composable fun CommentsSlot</ID>
-    <ID>FunctionNaming:CommentsSlotContent.kt:@Composable fun CommentsSlotContent</ID>
-    <ID>FunctionNaming:CommentsSlotContent.kt:@Composable private fun CommentCard</ID>
-    <ID>FunctionNaming:CommentsSlotContent.kt:@Composable private fun CommentSkeletonCard</ID>
-    <ID>FunctionNaming:ContinueWatchingSlot.kt:@Composable fun ContinueWatchingSlot</ID>
-    <ID>FunctionNaming:ContinueWatchingSlotContent.kt:@Composable fun ContinueWatchingSlotContent</ID>
-    <ID>FunctionNaming:CountryGeographyCard.kt:@Composable fun CountryGeographyCard</ID>
-    <ID>FunctionNaming:CountryGeographyCard.kt:@Composable private fun CountryRow</ID>
-    <ID>FunctionNaming:CriticsRatingsSlot.kt:@Composable fun CriticsRatingsSlot</ID>
-    <ID>FunctionNaming:CriticsRatingsSlotContent.kt:@Composable fun CriticsRatingsSlotContent</ID>
-    <ID>FunctionNaming:CustomListContent.kt:@Composable fun CustomListContent</ID>
-    <ID>FunctionNaming:CustomListDropdownButton.kt:@Composable fun CustomListDropdownButton</ID>
-    <ID>FunctionNaming:CustomListScreen.kt:@Composable fun CustomListScreen</ID>
-    <ID>FunctionNaming:CustomListsDropdownMenu.kt:@Composable fun CustomListsDropdownMenu</ID>
-    <ID>FunctionNaming:DashboardContent.kt:@Composable fun DashboardContent</ID>
-    <ID>FunctionNaming:DashboardScreen.kt:@Composable fun DashboardScreen</ID>
-    <ID>FunctionNaming:DayActivityDrawerScreen.kt:@Composable private fun DayActivityItemCard</ID>
-    <ID>FunctionNaming:DayActivityDrawerScreen.kt:@Composable private fun DaySummaryCard</ID>
-    <ID>FunctionNaming:DecadesCard.kt:@Composable fun DecadesCard</ID>
-    <ID>FunctionNaming:DemoScreen.kt:@Composable fun DemoScreen</ID>
-    <ID>FunctionNaming:DetailsScreen.kt:@Composable fun DetailsScreen</ID>
-    <ID>FunctionNaming:DetailsScreenContent.kt:@Composable fun DetailsContent</ID>
-    <ID>FunctionNaming:DeviceTarget.kt:@Composable fun AdaptiveLayout</ID>
-    <ID>FunctionNaming:DeviceTarget.kt:@Composable fun ProvideAdaptiveTvDensity</ID>
-    <ID>FunctionNaming:DynamicScreen.kt:@Composable fun DynamicScreen</ID>
-    <ID>FunctionNaming:DynamicScreenContent.kt:@Composable fun DynamicContent</ID>
-    <ID>FunctionNaming:EpisodeCard.kt:@Composable fun EpisodeCard</ID>
-    <ID>FunctionNaming:EpisodeDetailsDialog.kt:@Composable fun EpisodeDetailsDialog</ID>
-    <ID>FunctionNaming:EpisodeListPanel.kt:@Composable fun EpisodesShimmer</ID>
-    <ID>FunctionNaming:EpisodeListPanel.kt:@Composable fun PlayerEpisodeCard</ID>
-    <ID>FunctionNaming:EpisodeListPanel.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun EpisodeListPanel</ID>
-    <ID>FunctionNaming:EpisodeRatingPopup.kt:@Composable fun EpisodeRatingPopup</ID>
-    <ID>FunctionNaming:EpisodesNotificationsContent.kt:@Composable fun EpisodesNotificationsContent</ID>
-    <ID>FunctionNaming:EpisodesNotificationsEmptyState.kt:@Composable fun EpisodesNotificationsEmptyState</ID>
-    <ID>FunctionNaming:EpisodesNotificationsHeader.kt:@Composable fun EpisodesNotificationsHeader</ID>
-    <ID>FunctionNaming:EpisodesNotificationsLayoutTv.kt:@Composable fun EpisodesNotificationsLayoutTv</ID>
-    <ID>FunctionNaming:EpisodesNotificationsLayoutWeb.kt:@Composable fun EpisodesNotificationsLayoutWeb</ID>
-    <ID>FunctionNaming:EpisodesNotificationsScreen.kt:@Composable fun EpisodesNotificationsScreen</ID>
-    <ID>FunctionNaming:ExplorationWidget.kt:@Composable fun ExplorationWidget</ID>
-    <ID>FunctionNaming:ExplorationWidget.kt:@Composable private fun ExplorationCard</ID>
-    <ID>FunctionNaming:GenreDnaCard.kt:@Composable fun GenreDnaCard</ID>
-    <ID>FunctionNaming:GenreDnaCard.kt:@Composable private fun GenreRow</ID>
-    <ID>FunctionNaming:HeroBannerWidget.kt:@Composable fun HeroBannerWidget</ID>
-    <ID>FunctionNaming:HeroBannerWidget.kt:@Composable private fun HeroBannerSkeleton</ID>
-    <ID>FunctionNaming:HeroTimeCard.kt:@Composable fun HeroTimeCard</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable fun IntegrationCard</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable private fun InfoFieldRow</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable private fun IntegrationCardInternal</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable private fun StatusBadge</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable private fun TextFieldRow</ID>
-    <ID>FunctionNaming:IntegrationCard.kt:@Composable private fun ToggleFieldRow</ID>
-    <ID>FunctionNaming:IntegrationsContent.kt:@Composable fun IntegrationsContent</ID>
-    <ID>FunctionNaming:IntegrationsScreen.kt:@Composable fun IntegrationsScreen</ID>
-    <ID>FunctionNaming:LibraryCountersCard.kt:@Composable fun LibraryCountersCard</ID>
-    <ID>FunctionNaming:LibraryCountersCard.kt:@Composable private fun BacklogBar</ID>
-    <ID>FunctionNaming:LibraryCountersCard.kt:@Composable private fun BacklogSegment</ID>
-    <ID>FunctionNaming:LibraryCountersCard.kt:@Composable private fun KpiPill</ID>
-    <ID>FunctionNaming:LibraryCountersCard.kt:@Composable private fun StatusTag</ID>
-    <ID>FunctionNaming:LoginScreen.kt:@Composable fun LoginScreen</ID>
-    <ID>FunctionNaming:MainAppContent.kt:@Composable fun MainAppContent</ID>
-    <ID>FunctionNaming:MediaDescriptionSlot.kt:@Composable fun MediaDescriptionSlot</ID>
-    <ID>FunctionNaming:MediaDescriptionSlotContent.kt:@Composable fun MediaDescriptionSlotContent</ID>
-    <ID>FunctionNaming:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayout</ID>
-    <ID>FunctionNaming:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayoutWeb</ID>
-    <ID>FunctionNaming:MediaDetailsLayout.kt:@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class) @Composable fun MediaDetailsLayoutTv</ID>
-    <ID>FunctionNaming:MediaDetailsLayoutMobile.kt:@Composable fun MediaDetailsLayoutMobile</ID>
-    <ID>FunctionNaming:MediaDetailsLayoutTv.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class) @Composable fun MediaDetailsLayoutTv</ID>
-    <ID>FunctionNaming:MediaDetailsLayoutWeb.kt:@Composable fun MediaDetailsLayoutWeb</ID>
-    <ID>FunctionNaming:MediaGridCard.kt:@Composable fun MediaGridCard</ID>
-    <ID>FunctionNaming:MediaGridSlot.kt:@Composable fun MediaGridSlot</ID>
-    <ID>FunctionNaming:MediaGridSlot.kt:@Composable private fun MediaGridSlotInternal</ID>
-    <ID>FunctionNaming:MediaListContent.kt:@Composable fun MediaListContent</ID>
-    <ID>FunctionNaming:MediaListScreen.kt:@Composable fun MediaListScreen</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun MappedEpisodeCard</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun MetadataBadge</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun MovieSourceCard</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun QualityPill</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun SeasonGroupSourceCard</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun SingleEpisodeSourceCard</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun SourceTab</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun SubFilterChip</ID>
-    <ID>FunctionNaming:MediaSourceCards.kt:@Composable internal fun TorrentSourceCard</ID>
-    <ID>FunctionNaming:MediaSourcesLayoutTv.kt:@Composable fun MediaSourcesLayoutTv</ID>
-    <ID>FunctionNaming:MediaSourcesLayoutWeb.kt:@Composable fun MediaSourcesLayoutWeb</ID>
-    <ID>FunctionNaming:MediaSourcesScreen.kt:@Composable fun MediaSourcesScreen</ID>
-    <ID>FunctionNaming:MediaSourcesSlot.kt:@Composable fun MediaSourcesSlot</ID>
-    <ID>FunctionNaming:MetadataPill.kt:@Deprecated("Migrated to AvalonMetaLine in :core:designsystem") @Composable fun MetadataPill</ID>
-    <ID>FunctionNaming:MetadataSlot.kt:@Composable fun MetadataSlot</ID>
-    <ID>FunctionNaming:MetadataSlotContent.kt:@Composable fun MetadataSlotContent</ID>
-    <ID>FunctionNaming:MilestonesDialog.kt:@Composable fun MilestonesDialog</ID>
-    <ID>FunctionNaming:MissedShowRollupCard.kt:@Composable fun MissedShowRollupCard</ID>
-    <ID>FunctionNaming:MovieCarousel.kt:@Composable fun MovieCarousel</ID>
-    <ID>FunctionNaming:MovieCarousel.kt:@Composable private fun CarouselHeader</ID>
-    <ID>FunctionNaming:MovieCarousel.kt:@Composable private fun MovieCard</ID>
-    <ID>FunctionNaming:MovieCarousel.kt:@Composable private fun MovieCarouselInternal</ID>
-    <ID>FunctionNaming:MovieCarousel.kt:@Composable private fun MovieSkeletonCard</ID>
-    <ID>FunctionNaming:MovieNotificationCard.kt:@Composable fun MovieNotificationCard</ID>
-    <ID>FunctionNaming:MoviesContent.kt:@Composable fun MoviesContent</ID>
-    <ID>FunctionNaming:MoviesScreen.kt:@Composable fun MoviesScreen</ID>
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_command: Int</ID>
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_command_string: Int</ID>
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_create: Pointer?</ID>
@@ -349,204 +189,6 @@
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_terminate_destroy</ID>
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_unobserve_property: Int</ID>
     <ID>FunctionNaming:MpvNative.kt:MpvNative$fun mpv_wait_event: MpvEvent.ByReference?</ID>
-    <ID>FunctionNaming:MpvVideoSurface.kt:@Composable fun MpvVideoSurface</ID>
-    <ID>FunctionNaming:MyCollectionContent.kt:@Composable fun MyCollectionContent</ID>
-    <ID>FunctionNaming:MyCollectionScreen.kt:@Composable fun MyCollectionScreen</ID>
-    <ID>FunctionNaming:OnboardingBannerWidget.kt:@Composable fun OnboardingBannerWidget</ID>
-    <ID>FunctionNaming:OutlinedActionButton.kt:@Deprecated("Migrated to AvalonButton in :core:designsystem") @Composable fun OutlinedActionButton</ID>
-    <ID>FunctionNaming:ParticipantPlayerItem.kt:@Composable fun ParticipantPlaybackStatusRow</ID>
-    <ID>FunctionNaming:ParticipantPlayerItem.kt:@Composable fun ParticipantPlayerItem</ID>
-    <ID>FunctionNaming:PersonContent.kt:@Composable fun PersonContent</ID>
-    <ID>FunctionNaming:PersonContent.kt:@Composable private fun PersonBioSection</ID>
-    <ID>FunctionNaming:PersonContent.kt:@Composable private fun PersonCreditsSection</ID>
-    <ID>FunctionNaming:PersonContent.kt:@Composable private fun PersonHeaderDesktop</ID>
-    <ID>FunctionNaming:PersonContent.kt:@Composable private fun PersonHeaderMobile</ID>
-    <ID>FunctionNaming:PersonScreen.kt:@Composable fun PersonScreen</ID>
-    <ID>FunctionNaming:Platform.android.kt:@Composable actual fun SystemFullscreenHandler</ID>
-    <ID>FunctionNaming:Platform.android.kt:@OptIn(UnstableApi::class) @Composable actual fun VideoPlayer</ID>
-    <ID>FunctionNaming:Platform.jvm.kt:@Composable actual fun SystemFullscreenHandler</ID>
-    <ID>FunctionNaming:Platform.jvm.kt:@Composable actual fun VideoPlayer</ID>
-    <ID>FunctionNaming:Platform.kt:@Composable expect fun SystemFullscreenHandler</ID>
-    <ID>FunctionNaming:Platform.kt:@Composable expect fun VideoPlayer</ID>
-    <ID>FunctionNaming:Platform.wasmJs.kt:@Composable actual fun SystemFullscreenHandler</ID>
-    <ID>FunctionNaming:Platform.wasmJs.kt:@Composable actual fun VideoPlayer</ID>
-    <ID>FunctionNaming:Platform.wasmJs.kt:@Composable fun VideoUnderlay</ID>
-    <ID>FunctionNaming:PlayButtonsSlot.kt:@Composable fun PlayButtonsSlot</ID>
-    <ID>FunctionNaming:PlayButtonsSlotContent.kt:@Composable fun PlayButtonsSlotContent</ID>
-    <ID>FunctionNaming:PlayerBottomBar.kt:@Composable fun PlayerBottomBar</ID>
-    <ID>FunctionNaming:PlayerCenterOverlays.kt:@Composable fun PlayerCenterOverlays</ID>
-    <ID>FunctionNaming:PlayerInputHandler.kt:@Composable fun PlayerInputHandler</ID>
-    <ID>FunctionNaming:PlayerIsland.kt:@Composable fun PlayerIslandActionButton</ID>
-    <ID>FunctionNaming:PlayerIsland.kt:@Composable fun PlayerIslandContainer</ID>
-    <ID>FunctionNaming:PlayerIsland.kt:@Composable fun PlayerIslandDynamicButton</ID>
-    <ID>FunctionNaming:PlayerIsland.kt:@Composable fun PlayerIslandIconButton</ID>
-    <ID>FunctionNaming:PlayerIsland.kt:@Composable fun PlayerIslandTitle</ID>
-    <ID>FunctionNaming:PlayerLifecycleHandler.kt:@Composable fun PlayerLifecycleHandler</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Composable fun MockVideoSurface</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Composable fun PlayerPreviewTheme</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Preview(name = "Desktop/Web Landscape", widthDp = 1440, heightDp = 900, showBackground = true) @Composable fun DesktopPlayerPreview</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Preview(name = "Mobile Portrait - Movie", widthDp = 390, heightDp = 844, showBackground = true) @Composable fun MobilePortraitMoviePreview</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Preview(name = "Mobile Portrait - Series", widthDp = 390, heightDp = 844, showBackground = true) @Composable fun MobilePortraitSeriesPreview</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Preview(name = "TV Landscape - Movie", widthDp = 1280, heightDp = 720, showBackground = true) @Composable fun TvPlayerLandscapeMoviePreview</ID>
-    <ID>FunctionNaming:PlayerPreview.kt:@Preview(name = "TV Landscape - Series (Shelf)", widthDp = 1280, heightDp = 720, showBackground = true) @Composable fun TvPlayerLandscapeSeriesPreview</ID>
-    <ID>FunctionNaming:PlayerRightPanels.kt:@Composable fun BoxScope.PlayerRightPanelOverlay</ID>
-    <ID>FunctionNaming:PlayerScreen.kt:@Composable fun PlayerScreen</ID>
-    <ID>FunctionNaming:PlayerSectionSlot.kt:@Composable fun PlayerSectionSlot</ID>
-    <ID>FunctionNaming:PlayerTopBar.kt:@Composable fun PlayerTopBar</ID>
-    <ID>FunctionNaming:PluginProxyConfigPanel.kt:@Composable fun PluginProxyConfigPanel</ID>
-    <ID>FunctionNaming:PluginProxyDialog.kt:@Composable fun PluginProxyDialog</ID>
-    <ID>FunctionNaming:PluginProxyDisabledView.kt:@Composable fun PluginProxyDisabledView</ID>
-    <ID>FunctionNaming:PluginProxyFormFields.kt:@Composable fun PluginProxyFormFields</ID>
-    <ID>FunctionNaming:PluginProxyListItem.kt:@Composable fun PluginProxyListItem</ID>
-    <ID>FunctionNaming:PluginProxyStatusBanners.kt:@Composable fun PluginProxyStatusBanners</ID>
-    <ID>FunctionNaming:PosterImageSlot.kt:@Composable fun PosterImageSlot</ID>
-    <ID>FunctionNaming:PremiumSeekBar.kt:@Composable fun PremiumSeekBar</ID>
-    <ID>FunctionNaming:PrimaryActionButton.kt:@Deprecated("Migrated to AvalonButton in :core:designsystem") @Composable fun PrimaryActionButton</ID>
-    <ID>FunctionNaming:ProxyProtocolSelector.kt:@Composable fun ProxyProtocolSelector</ID>
-    <ID>FunctionNaming:ProxyProtocolSelector.kt:@Composable fun ProxyTypeButton</ID>
-    <ID>FunctionNaming:RatingDistributionCard.kt:@Composable fun RatingDistributionCard</ID>
-    <ID>FunctionNaming:RatingPill.kt:@Composable fun RatingPill</ID>
-    <ID>FunctionNaming:SduiCoordinator.kt:@Composable fun SduiCoordinator</ID>
-    <ID>FunctionNaming:SearchContent.kt:@Composable fun SearchContent</ID>
-    <ID>FunctionNaming:SearchScreen.kt:@Composable fun SearchScreen</ID>
-    <ID>FunctionNaming:SecondaryActionButton.kt:@Composable fun SecondaryActionButton</ID>
-    <ID>FunctionNaming:SettingsScreen.kt:@Composable fun SettingsScreen</ID>
-    <ID>FunctionNaming:SettingsScreen.kt:@Composable private fun SettingsLanguageDropdown</ID>
-    <ID>FunctionNaming:SettingsScreen.kt:@Composable private fun SettingsRowItem</ID>
-    <ID>FunctionNaming:SettingsScreen.kt:@Composable private fun UiModeSegmentedSelector</ID>
-    <ID>FunctionNaming:ShimmerImage.kt:@Composable fun ShimmerImage</ID>
-    <ID>FunctionNaming:ShowGroupCard.kt:@Composable fun ShowGroupCard</ID>
-    <ID>FunctionNaming:ShowGroupCardSkeleton.kt:@Composable fun ShowGroupCardSkeleton</ID>
-    <ID>FunctionNaming:Sidebar.kt:@Composable fun SidebarActionItem</ID>
-    <ID>FunctionNaming:Sidebar.kt:@Composable fun SidebarCustomListsToggle</ID>
-    <ID>FunctionNaming:Sidebar.kt:@Composable fun SidebarMenuItem</ID>
-    <ID>FunctionNaming:Sidebar.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun Sidebar</ID>
-    <ID>FunctionNaming:SidebarItemView.kt:@Composable fun SidebarItemView</ID>
-    <ID>FunctionNaming:SlotErrorCard.kt:@Composable fun SlotErrorCard</ID>
-    <ID>FunctionNaming:StatsBentoGrid.kt:@Composable fun StatsBentoGrid</ID>
-    <ID>FunctionNaming:StatsHeader.kt:@Composable fun StatsHeader</ID>
-    <ID>FunctionNaming:StatsScreen.kt:@Composable fun StatsScreen</ID>
-    <ID>FunctionNaming:StatsStates.kt:@Composable fun StatsErrorState</ID>
-    <ID>FunctionNaming:StatsStates.kt:@Composable fun StatsLoadingState</ID>
-    <ID>FunctionNaming:StatusAndRatingSlot.kt:@Composable fun StatusAndRatingSlot</ID>
-    <ID>FunctionNaming:StatusAndRatingSlotContent.kt:@Composable fun RatingDropdownButton</ID>
-    <ID>FunctionNaming:StatusAndRatingSlotContent.kt:@Composable fun StatusAndRatingSlotContent</ID>
-    <ID>FunctionNaming:StatusAndRatingSlotContent.kt:@Composable fun StatusDropdownButton</ID>
-    <ID>FunctionNaming:SyncStatusSlot.kt:@Composable fun SyncStatusSlot</ID>
-    <ID>FunctionNaming:SyncStatusSlotContent.kt:@Composable fun SyncStatusSlotContent</ID>
-    <ID>FunctionNaming:TelemetryExtensions.kt:@Composable fun TrackCarouselImpressions</ID>
-    <ID>FunctionNaming:TelemetryExtensions.kt:@Composable fun TrackPageView</ID>
-    <ID>FunctionNaming:TelemetryExtensions.kt:@Composable fun TrackScrollDepth</ID>
-    <ID>FunctionNaming:TextSlot.kt:@Composable fun TextSlot</ID>
-    <ID>FunctionNaming:TitleSlot.kt:@Composable fun TitleSlot</ID>
-    <ID>FunctionNaming:TitleSlotContent.kt:@Composable fun TitleSlotContent</ID>
-    <ID>FunctionNaming:TopPeopleCard.kt:@Composable fun TopPeopleCard</ID>
-    <ID>FunctionNaming:TopPeopleCard.kt:@Composable private fun PeopleList</ID>
-    <ID>FunctionNaming:TopPeopleCard.kt:@Composable private fun PersonRow</ID>
-    <ID>FunctionNaming:TopPeopleCard.kt:@Composable private fun SectionHeader</ID>
-    <ID>FunctionNaming:TorrentInspectorSection.kt:@Composable fun TorrentInspectorSection</ID>
-    <ID>FunctionNaming:TorrentInspectorSection.kt:@Composable private fun SmallNumberInput</ID>
-    <ID>FunctionNaming:TorrentInspectorSection.kt:@Composable private fun TorrentInspectorFileRow</ID>
-    <ID>FunctionNaming:TrendsContent.kt:@Composable fun TrendsContent</ID>
-    <ID>FunctionNaming:TrendsScreen.kt:@Composable fun TrendsScreen</ID>
-    <ID>FunctionNaming:TvBottomEpisodeShelf.kt:@Composable fun TvBottomEpisodeShelf</ID>
-    <ID>FunctionNaming:TvBottomEpisodeShelf.kt:@Composable private fun SeasonDividerCard</ID>
-    <ID>FunctionNaming:TvBottomEpisodeShelf.kt:@Composable private fun TvEpisodeCard</ID>
-    <ID>FunctionNaming:TvDrawerLegacyBridge.kt:@Composable fun TvDrawerEffect</ID>
-    <ID>FunctionNaming:TvDrawerScreen.kt:TvDrawerScreen$@Composable fun Content</ID>
-    <ID>FunctionNaming:TvEpisodeActionsDialog.kt:@Composable internal fun TvActionItem</ID>
-    <ID>FunctionNaming:TvEpisodeActionsDialog.kt:@Composable internal fun TvEpisodeActionsDialog</ID>
-    <ID>FunctionNaming:TvEpisodeActionsDrawer.kt:@Composable fun TvEpisodeActionsDrawer</ID>
-    <ID>FunctionNaming:TvEpisodeCard.kt:@Composable internal fun TvEpisodeCard</ID>
-    <ID>FunctionNaming:TvEpisodeCard.kt:@Composable internal fun TvEpisodeCardSkeleton</ID>
-    <ID>FunctionNaming:TvEpisodeDetailsDrawer.kt:@Composable internal fun TvEpisodeDetailsDrawer</ID>
-    <ID>FunctionNaming:TvEpisodeRatingPopup.kt:@Composable fun TvEpisodeRatingPopup</ID>
-    <ID>FunctionNaming:TvEpisodeShelfExpander.kt:@Composable fun TvEpisodeShelfExpander</ID>
-    <ID>FunctionNaming:TvIconButton.kt:@Composable fun TvIconButton</ID>
-    <ID>FunctionNaming:TvMissedRollupCard.kt:@Composable fun TvMissedRollupCard</ID>
-    <ID>FunctionNaming:TvModalSurface.kt:@Composable fun TvModalSurface</ID>
-    <ID>FunctionNaming:TvMovieNotificationCard.kt:@Composable fun TvMovieNotificationCard</ID>
-    <ID>FunctionNaming:TvNotificationEpisodeCard.kt:@Composable fun TvNotificationEpisodeCard</ID>
-    <ID>FunctionNaming:TvNotificationEpisodeCard.kt:@Composable fun TvNotificationEpisodeCardSkeleton</ID>
-    <ID>FunctionNaming:TvNotificationsHeader.kt:@Composable fun TvNotificationsHeader</ID>
-    <ID>FunctionNaming:TvNotificationsHeader.kt:@Composable private fun TvFilterTab</ID>
-    <ID>FunctionNaming:TvPivotBringIntoViewSpec.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun TvEdgeGatedFocusProvider</ID>
-    <ID>FunctionNaming:TvPivotBringIntoViewSpec.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun TvFocusManagerProvider</ID>
-    <ID>FunctionNaming:TvPivotBringIntoViewSpec.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun TvHorizontalFocusProvider</ID>
-    <ID>FunctionNaming:TvPlayerCenterControls.kt:@Composable fun TvPlayerCenterControls</ID>
-    <ID>FunctionNaming:TvPlayerInputHandler.kt:@Composable fun TvPlayerInputHandler</ID>
-    <ID>FunctionNaming:TvPlayerLayout.kt:@Composable fun TvPlayerLayout</ID>
-    <ID>FunctionNaming:TvPlayerTopBar.kt:@Composable fun TvPlayerTopBar</ID>
-    <ID>FunctionNaming:TvSeasonPickerDrawer.kt:@Composable internal fun TvSeasonPickerDrawer</ID>
-    <ID>FunctionNaming:TvSeasonsSelector.kt:@Composable fun EpisodeListItem</ID>
-    <ID>FunctionNaming:TvSeasonsSelector.kt:@Composable fun TvSeasonsSlotContent</ID>
-    <ID>FunctionNaming:TvSeasonsSelector.kt:@Composable private fun EpisodeListItemSkeleton</ID>
-    <ID>FunctionNaming:TvSeasonsSelector.kt:@Composable private fun MarkSeasonAsWatchedButton</ID>
-    <ID>FunctionNaming:TvSeasonsSelector.kt:@Composable private fun SeasonTabSkeleton</ID>
-    <ID>FunctionNaming:TvSeasonsSlot.kt:@Composable fun TvSeasonsSlot</ID>
-    <ID>FunctionNaming:TvShowShelf.kt:@Composable fun TvShowShelf</ID>
-    <ID>FunctionNaming:TvShowsContent.kt:@Composable fun TvShowsContent</ID>
-    <ID>FunctionNaming:TvShowsScreen.kt:@Composable fun TvShowsScreen</ID>
-    <ID>FunctionNaming:TvTvSeasonsSection.kt:@Composable fun TvTvSeasonsSection</ID>
-    <ID>FunctionNaming:TvTvSeasonsSection.kt:@Composable private fun TvEpisodeInfoBanner</ID>
-    <ID>FunctionNaming:TvTvSeasonsSection.kt:@Composable private fun TvSeasonsHeader</ID>
-    <ID>FunctionNaming:UnifiedVideoPlayer.kt:@Composable fun UnifiedVideoPlayer</ID>
-    <ID>FunctionNaming:UnifiedVideoPlayerLayout.kt:@Composable fun UnifiedVideoPlayerLayout</ID>
-    <ID>FunctionNaming:UpdateBannerOverlay.kt:@Composable fun UpdateBannerOverlay</ID>
-    <ID>FunctionNaming:UserMediaListScreen.kt:@Composable fun UserMediaListScreen</ID>
-    <ID>FunctionNaming:VolumeControl.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun VolumeControl</ID>
-    <ID>FunctionNaming:WatchPartyChatInput.kt:@Composable fun WatchPartyChatInput</ID>
-    <ID>FunctionNaming:WatchPartyChatMessageItem.kt:@Composable fun WatchPartyChatMessageItem</ID>
-    <ID>FunctionNaming:WatchPartyChatPanel.kt:@Composable fun WatchPartyChatPanel</ID>
-    <ID>FunctionNaming:WatchPartyEntryStep.kt:@Composable fun WatchPartyEntryStep</ID>
-    <ID>FunctionNaming:WatchPartyHeader.kt:@Composable fun WatchPartyHeader</ID>
-    <ID>FunctionNaming:WatchPartyIntentSelector.kt:@Composable fun WatchPartyIntentSelector</ID>
-    <ID>FunctionNaming:WatchPartyIntentSelectorTv.kt:@Composable fun WatchPartyIntentSelectorTv</ID>
-    <ID>FunctionNaming:WatchPartyLayoutTv.kt:@Composable fun WatchPartyLayoutTv</ID>
-    <ID>FunctionNaming:WatchPartyLayoutWeb.kt:@Composable fun WatchPartyLayoutWeb</ID>
-    <ID>FunctionNaming:WatchPartyLobbyBottomBar.kt:@Composable fun WatchPartyLobbyBottomBar</ID>
-    <ID>FunctionNaming:WatchPartyLobbyStep.kt:@Composable fun WatchPartyLobbyStep</ID>
-    <ID>FunctionNaming:WatchPartyLobbyTv.kt:@Composable fun WatchPartyLobbyTv</ID>
-    <ID>FunctionNaming:WatchPartyMediaHeaderCard.kt:@Composable fun WatchPartyMediaHeaderCard</ID>
-    <ID>FunctionNaming:WatchPartyMediaHeroCard.kt:@Composable fun WatchPartyMediaHeroCard</ID>
-    <ID>FunctionNaming:WatchPartyParticipantItem.kt:@Composable fun WatchPartyParticipantItem</ID>
-    <ID>FunctionNaming:WatchPartyParticipantsList.kt:@Composable fun WatchPartyParticipantsList</ID>
-    <ID>FunctionNaming:WatchPartyParticipantsPanel.kt:@Composable fun WatchPartyParticipantsPanel</ID>
-    <ID>FunctionNaming:WatchPartyPinCard.kt:@Composable fun WatchPartyPinCard</ID>
-    <ID>FunctionNaming:WatchPartyPinEntryTv.kt:@Composable fun WatchPartyPinEntryTv</ID>
-    <ID>FunctionNaming:WatchPartyReactionOverlay.kt:@Composable fun WatchPartyReactionOverlay</ID>
-    <ID>FunctionNaming:WatchPartyReactionOverlay.kt:@Composable private fun ReactionParticleItem</ID>
-    <ID>FunctionNaming:WatchPartyReactionsBar.kt:@Composable fun WatchPartyReactionsBar</ID>
-    <ID>FunctionNaming:WatchPartyReactionsBar.kt:@Composable fun WatchPartyReactionsControl</ID>
-    <ID>FunctionNaming:WatchPartyReadinessBanner.kt:@Composable fun WatchPartyReadinessBanner</ID>
-    <ID>FunctionNaming:WatchPartyReadyToggle.kt:@Composable fun WatchPartyReadyToggle</ID>
-    <ID>FunctionNaming:WatchPartyScreen.kt:@Composable fun WatchPartyScreen</ID>
-    <ID>FunctionNaming:WatchPartySetupStep.kt:@Composable fun WatchPartySetupStep</ID>
-    <ID>FunctionNaming:WatchPartySetupTv.kt:@Composable fun WatchPartySetupTv</ID>
-    <ID>FunctionNaming:WatchRoomSummaryCard.kt:@Composable fun WatchRoomSummaryCard</ID>
-    <ID>FunctionNaming:WatchRoomSummaryCard.kt:@Composable private fun ParticipantMiniAvatar</ID>
-    <ID>FunctionNaming:WatchRoomSummaryCardSkeleton.kt:@Composable fun WatchRoomSummaryCardSkeleton</ID>
-    <ID>FunctionNaming:WatchRoomsActionCard.kt:@Composable fun WatchRoomsActionCard</ID>
-    <ID>FunctionNaming:WatchRoomsHeader.kt:@Composable fun WatchRoomsHeader</ID>
-    <ID>FunctionNaming:WatchRoomsLayoutTv.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class) @Composable fun WatchRoomsLayoutTv</ID>
-    <ID>FunctionNaming:WatchRoomsLayoutWeb.kt:@Composable fun WatchRoomsLayoutWeb</ID>
-    <ID>FunctionNaming:WatchRoomsScreen.kt:@Composable fun WatchRoomsScreen</ID>
-    <ID>FunctionNaming:WebActionToolbar.kt:@Composable fun WebActionToolbar</ID>
-    <ID>FunctionNaming:WebActionToolbar.kt:@Composable private fun WebCustomListButton</ID>
-    <ID>FunctionNaming:WebActionToolbar.kt:@Composable private fun WebRatingDropdown</ID>
-    <ID>FunctionNaming:WebActionToolbar.kt:@Composable private fun WebSettingsMenuButton</ID>
-    <ID>FunctionNaming:WebActionToolbar.kt:@Composable private fun WebStatusDropdown</ID>
-    <ID>FunctionNaming:WebCastSection.kt:@Composable fun WebCastSection</ID>
-    <ID>FunctionNaming:WebCastSection.kt:@Composable private fun WebActorCard</ID>
-    <ID>FunctionNaming:WebCastSection.kt:@Composable private fun WebActorSkeletonCard</ID>
-    <ID>FunctionNaming:WebHeroSection.kt:@Composable fun WebHeroSection</ID>
-    <ID>FunctionNaming:WebMetaLine.kt:@Composable fun WebMetaLine</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable fun WebTvSeasonsSection</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable private fun WebEpisodeGridCard</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable private fun WebEpisodeGridSkeletonCard</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable private fun WebEpisodesGridSkeleton</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable private fun WebMarkSeasonButton</ID>
-    <ID>FunctionNaming:WebTvSeasonsSection.kt:@Composable private fun WebSeasonSidebarItem</ID>
     <ID>FunctionParameterNaming:MpvNative.kt:MpvNative$cb_ctx: Pointer?</ID>
     <ID>FunctionParameterNaming:MpvNative.kt:MpvNative$min_level: String</ID>
     <ID>FunctionParameterNaming:MpvNative.kt:MpvNative$registered_reply_userdata: Long</ID>
@@ -557,15 +199,6 @@
     <ID>LargeClass:DetailsViewModel.kt:DetailsViewModel : SduiViewModel</ID>
     <ID>LargeClass:MpvPlaybackController.kt:MpvPlaybackController : CommonPlaybackController</ID>
     <ID>LargeClass:PlayerViewModel.kt:PlayerViewModel : BaseViewModel</ID>
-    <ID>LongMethod:ActivityHeatmapCard.kt:@Composable fun ActivityHeatmapCard</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.saveGlobalIntegrations</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.savePluginProxy</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.testJackettConnection</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.testPluginProxy</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.testProwlarrConnection</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.testTmdbConnection</ID>
-    <ID>LongMethod:AdminActionsHandler.kt:fun AdminViewModel.testTorrServerConnection</ID>
-    <ID>LongMethod:AdminIntegrationsTab.kt:@Composable fun AdminIntegrationsTab</ID>
     <ID>LongMethod:AdminScreen.kt:@Composable fun AdminScreen</ID>
     <ID>LongMethod:AdminSystemTab.kt:@Composable fun AdminSystemTab</ID>
     <ID>LongMethod:AdminUsersTab.kt:@Composable fun AdminUsersTab</ID>
@@ -628,9 +261,6 @@
     <ID>LongMethod:IntegrationCard.kt:@Composable private fun StatusBadge</ID>
     <ID>LongMethod:IntegrationCard.kt:@Composable private fun TextFieldRow</ID>
     <ID>LongMethod:LibraryCountersCard.kt:@Composable fun LibraryCountersCard</ID>
-    <ID>LongMethod:LibraryCountersCard.kt:@Composable private fun BacklogBar</ID>
-    <ID>LongMethod:LibraryCountersCard.kt:@Composable private fun KpiPill</ID>
-    <ID>LongMethod:LibraryCountersCard.kt:@Composable private fun StatusTag</ID>
     <ID>LongMethod:LoginScreen.kt:@Composable fun LoginScreen</ID>
     <ID>LongMethod:MainAppContent.kt:@Composable fun MainAppContent</ID>
     <ID>LongMethod:MediaDescriptionSlotContent.kt:@Composable fun MediaDescriptionSlotContent</ID>
@@ -644,13 +274,6 @@
     <ID>LongMethod:MediaGridCard.kt:@Composable fun MediaGridCard</ID>
     <ID>LongMethod:MediaGridSlot.kt:@Composable private fun MediaGridSlotInternal</ID>
     <ID>LongMethod:MediaListContent.kt:@Composable fun MediaListContent</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun MappedEpisodeCard</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun MovieSourceCard</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun SeasonGroupSourceCard</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun SingleEpisodeSourceCard</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun SourceTab</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun SubFilterChip</ID>
-    <ID>LongMethod:MediaSourceCards.kt:@Composable internal fun TorrentSourceCard</ID>
     <ID>LongMethod:MediaSourceUiItem.kt:fun MediaStream.toSourceUiItem: MediaSourceUiItem</ID>
     <ID>LongMethod:MediaSourcesActionsHandler.kt:fun MediaSourcesViewModel.onItemClick</ID>
     <ID>LongMethod:MediaSourcesActionsHandler.kt:fun MediaSourcesViewModel.onUploadTorrentFile</ID>
@@ -715,9 +338,6 @@
     <ID>LongMethod:ShimmerImage.kt:@Composable fun ShimmerImage</ID>
     <ID>LongMethod:ShowGroupCard.kt:@Composable fun ShowGroupCard</ID>
     <ID>LongMethod:ShowGroupCardSkeleton.kt:@Composable fun ShowGroupCardSkeleton</ID>
-    <ID>LongMethod:Sidebar.kt:@Composable fun SidebarActionItem</ID>
-    <ID>LongMethod:Sidebar.kt:@Composable fun SidebarCustomListsToggle</ID>
-    <ID>LongMethod:Sidebar.kt:@Composable fun SidebarMenuItem</ID>
     <ID>LongMethod:Sidebar.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun Sidebar</ID>
     <ID>LongMethod:SlotErrorCard.kt:@Composable fun SlotErrorCard</ID>
     <ID>LongMethod:StatsBentoGrid.kt:@Composable fun StatsBentoGrid</ID>
@@ -765,13 +385,6 @@
     <ID>LongMethod:UniversalSubtitleParser.kt:UniversalSubtitleParser$fun parseSrtOrVtt: List&lt;SubtitleCue></ID>
     <ID>LongMethod:UpdateBannerOverlay.kt:@Composable fun UpdateBannerOverlay</ID>
     <ID>LongMethod:VolumeControl.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun VolumeControl</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.initialize</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onCreateRoom</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onJoinById</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onJoinByPin</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onLeaveRoom</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.onSelectSource</ID>
-    <ID>LongMethod:WatchPartyActionsHandler.kt:fun WatchPartyViewModel.subscribeToLobbyState</ID>
     <ID>LongMethod:WatchPartyChatInput.kt:@Composable fun WatchPartyChatInput</ID>
     <ID>LongMethod:WatchPartyChatMessageItem.kt:@Composable fun WatchPartyChatMessageItem</ID>
     <ID>LongMethod:WatchPartyChatPanel.kt:@Composable fun WatchPartyChatPanel</ID>
@@ -803,43 +416,17 @@
     <ID>LongMethod:WatchRoomsLayoutTv.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class) @Composable fun WatchRoomsLayoutTv</ID>
     <ID>LongMethod:WatchRoomsLayoutWeb.kt:@Composable fun WatchRoomsLayoutWeb</ID>
     <ID>LongMethod:WatchRoomsScreen.kt:@Composable fun WatchRoomsScreen</ID>
-    <ID>LongMethod:WebActionToolbar.kt:@Composable fun WebActionToolbar</ID>
-    <ID>LongMethod:WebActionToolbar.kt:@Composable private fun WebCustomListButton</ID>
     <ID>LongMethod:WebActionToolbar.kt:@Composable private fun WebRatingDropdown</ID>
     <ID>LongMethod:WebActionToolbar.kt:@Composable private fun WebSettingsMenuButton</ID>
-    <ID>LongMethod:WebActionToolbar.kt:@Composable private fun WebStatusDropdown</ID>
     <ID>LongMethod:WebCastSection.kt:@Composable fun WebCastSection</ID>
     <ID>LongMethod:WebHeroSection.kt:@Composable fun WebHeroSection</ID>
     <ID>LongMethod:WebMetaLine.kt:@Composable fun WebMetaLine</ID>
-    <ID>LongMethod:WebTvSeasonsSection.kt:@Composable fun WebTvSeasonsSection</ID>
-    <ID>LongMethod:WebTvSeasonsSection.kt:@Composable private fun WebEpisodeGridCard</ID>
-    <ID>LongMethod:WebTvSeasonsSection.kt:@Composable private fun WebEpisodeGridSkeletonCard</ID>
-    <ID>LongMethod:WebTvSeasonsSection.kt:@Composable private fun WebSeasonSidebarItem</ID>
     <ID>LongMethod:onChatActions.kt:fun PlayerViewModel.onSendChatMessage</ID>
     <ID>LongMethod:persistProgress.kt:fun PlayerViewModel.persistProgress</ID>
     <ID>LoopWithTooManyJumpStatements:AssSubtitleParser.kt:AssSubtitleParser$for</ID>
     <ID>LoopWithTooManyJumpStatements:DesktopMpvPlaybackController.kt:DesktopMpvPlaybackController$for</ID>
     <ID>LoopWithTooManyJumpStatements:MpvPlaybackController.kt:MpvPlaybackController$for</ID>
     <ID>LoopWithTooManyJumpStatements:UniversalSubtitleParser.kt:UniversalSubtitleParser$while</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:0xFF383840</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:0xFFA1A1AA</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:10</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:11</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:120</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:210</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:3</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:4</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:45</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:5</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:6</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:6.0</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:7</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:7.5</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:8</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:8.5</ID>
-    <ID>MagicNumber:ActivityHeatmapCard.kt:9</ID>
-    <ID>MagicNumber:AdminIntegrationsTab.kt:0xFF10B981</ID>
-    <ID>MagicNumber:AdminIntegrationsTab.kt:0xFFEF4444</ID>
     <ID>MagicNumber:AdminSystemTab.kt:0xFF10B981</ID>
     <ID>MagicNumber:AdminUsersTab.kt:0xFF10B981</ID>
     <ID>MagicNumber:AdminUsersTab.kt:0xFFEF4444</ID>
@@ -950,11 +537,6 @@
     <ID>MagicNumber:MediaGridCard.kt:40L</ID>
     <ID>MagicNumber:MediaGridSlot.kt:12</ID>
     <ID>MagicNumber:MediaListContent.kt:12</ID>
-    <ID>MagicNumber:MediaSourceCards.kt:0xFF1A1A2E</ID>
-    <ID>MagicNumber:MediaSourceCards.kt:0xFF4CAF50</ID>
-    <ID>MagicNumber:MediaSourceCards.kt:10</ID>
-    <ID>MagicNumber:MediaSourceCards.kt:10.0</ID>
-    <ID>MagicNumber:MediaSourceCards.kt:1024</ID>
     <ID>MagicNumber:MediaSourcesLayoutTv.kt:4</ID>
     <ID>MagicNumber:MetadataSlotContent.kt:300</ID>
     <ID>MagicNumber:MissedShowRollupCard.kt:3f</ID>
@@ -1018,10 +600,6 @@
     <ID>MagicNumber:ShowGroupCardSkeleton.kt:16f</ID>
     <ID>MagicNumber:ShowGroupCardSkeleton.kt:3</ID>
     <ID>MagicNumber:ShowGroupCardSkeleton.kt:9f</ID>
-    <ID>MagicNumber:Sidebar.kt:0.01f</ID>
-    <ID>MagicNumber:Sidebar.kt:0xFFDC2626</ID>
-    <ID>MagicNumber:Sidebar.kt:150</ID>
-    <ID>MagicNumber:Sidebar.kt:200</ID>
     <ID>MagicNumber:SyncStatusSlotContent.kt:0xFF4CAF50</ID>
     <ID>MagicNumber:TopPeopleCard.kt:5</ID>
     <ID>MagicNumber:TorrentInspectorSection.kt:0xFF4CAF50</ID>
@@ -1073,7 +651,6 @@
     <ID>MagicNumber:VttSubtitleFetcher.kt:VttSubtitleFetcher$3</ID>
     <ID>MagicNumber:VttSubtitleFetcher.kt:VttSubtitleFetcher$3600</ID>
     <ID>MagicNumber:VttSubtitleFetcher.kt:VttSubtitleFetcher$60</ID>
-    <ID>MagicNumber:WatchPartyActionsHandler.kt:6</ID>
     <ID>MagicNumber:WatchPartyChatMessageItem.kt:0xFFD97706</ID>
     <ID>MagicNumber:WatchPartyChatMessageItem.kt:0xFFFBBF24</ID>
     <ID>MagicNumber:WatchPartyChatMessageItem.kt:0xFFFDE68A</ID>
@@ -1122,7 +699,6 @@
     <ID>MagicNumber:WatchRoomSummaryCardSkeleton.kt:3</ID>
     <ID>MagicNumber:WatchRoomSummaryCardSkeleton.kt:6</ID>
     <ID>MagicNumber:WatchRoomsLayoutTv.kt:50</ID>
-    <ID>MagicNumber:WebActionToolbar.kt:300</ID>
     <ID>MagicNumber:WebCastSection.kt:7</ID>
     <ID>MagicNumber:WebHeroSection.kt:0.03f</ID>
     <ID>MagicNumber:WebHeroSection.kt:0.08f</ID>
@@ -1134,18 +710,6 @@
     <ID>MagicNumber:WebHeroSection.kt:300</ID>
     <ID>MagicNumber:WebHeroSection.kt:750f</ID>
     <ID>MagicNumber:WebMetaLine.kt:300</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:0.40f</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:0.60f</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:0.75f</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:0.95f</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:11</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:16f</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:19</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:3</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:4</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:5</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:50</ID>
-    <ID>MagicNumber:WebTvSeasonsSection.kt:9f</ID>
     <ID>MagicNumber:onPlayPause.kt:250</ID>
     <ID>MatchingDeclarationName:AppUpdateManager.android.kt:AndroidNoOpAppUpdateManager : AppUpdateManager</ID>
     <ID>MatchingDeclarationName:AppUpdateManager.jvm.kt:JvmNoOpAppUpdateManager : AppUpdateManager</ID>
@@ -1155,22 +719,6 @@
     <ID>MatchingDeclarationName:PlayerPreview.kt:MockPlaybackController : PlaybackController</ID>
     <ID>MatchingDeclarationName:StatusAndRatingSlotContent.kt:StatusOptionRes</ID>
     <ID>MatchingDeclarationName:TvPlayerLayout.kt:TvShelfState</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:.</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:// В режиме RATINGS базовые дни уже золотые, поэтому активный день загорается чистым фарфоровым белым (chartBarPeak).</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:// В режиме VOLUME активный день подсвечивается теплым золотом (accentGold) для мгновенного контраста.</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:color = if (mode == lensMode) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:if (lensMode == HeatmapLensMode.VOLUME) colors.accentGold else colors.chartBarPeak</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:text = "$peakFormatted\u202F${stringResource(Res.string.stats_heatmap_hours_suffix)} ${stringResource(Res.string.stats_heatmap_peak_day).lowercase()}"</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:text = "${heatmap.currentStreakDays}\u202F${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_current_streak).lowercase()}"</ID>
-    <ID>MaxLineLength:ActivityHeatmapCard.kt:text = "${heatmap.totalActiveDays}\u202F${stringResource(Res.string.stats_heatmap_days_suffix)} ${stringResource(Res.string.stats_heatmap_active_days).lowercase()}"</ID>
-    <ID>MaxLineLength:AdminActionsHandler.kt:pluginProxyTestResult = res.error ?: (if (res.success) "Прокси успешно проверен" else "Ошибка подключения")</ID>
-    <ID>MaxLineLength:AdminActionsHandler.kt:updateViewState { it.copy(torrServerPasswordInput = password, torrServerTestResult = null, torrServerTestSuccess = null) }</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:.</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:if</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:text = if (isJackettConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set)</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:text = if (isProwlarrConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set)</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:text = if (isTmdbConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set)</ID>
-    <ID>MaxLineLength:AdminIntegrationsTab.kt:text = if (isTorrServerConfigured) stringResource(Res.string.admin_integrations_configured) else stringResource(Res.string.admin_integrations_not_set)</ID>
     <ID>MaxLineLength:AdminScreen.kt:targetValue = if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.onSurfaceVariant</ID>
     <ID>MaxLineLength:AdminScreen.kt:targetValue = if (isSelected) AvalonTheme.colors.primary else AvalonTheme.colors.surfaceVariant.copy(alpha = 0.3f)</ID>
     <ID>MaxLineLength:AdminScreen.kt:val borderColor = if (isSelected) Color.Transparent else AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f)</ID>
@@ -1185,7 +733,6 @@
     <ID>MaxLineLength:AdminUsersTab.kt:text = if (isCreateUserExpanded) stringResource(Res.string.admin_users_btn_hide_form) else stringResource(Res.string.admin_users_btn_new_user)</ID>
     <ID>MaxLineLength:AdminUsersTab.kt:text = if (isFrozen) stringResource(Res.string.admin_users_unfreeze) else stringResource(Res.string.admin_users_freeze)</ID>
     <ID>MaxLineLength:AdminUsersTab.kt:text = stringResource(Res.string.admin_users_count_summary, state.users.size, adminCount, state.users.size - adminCount)</ID>
-    <ID>MaxLineLength:AdminUsersTab.kt:val isCurrentUser = (user.id == state.currentUserId) || (state.currentUsername != null &amp;&amp; user.username.equals(state.currentUsername, ignoreCase = true))</ID>
     <ID>MaxLineLength:AdminViewModel.kt:AdminViewModel$onResetUserPassword = { userId, newPassword -> onResetUserPassword(userId, newPassword, resetUserPasswordUseCase) }</ID>
     <ID>MaxLineLength:AdminViewModel.kt:AdminViewModel$onUserStatusChange = { userId, status -> onUserStatusChange(userId, status, updateUserStatusUseCase, getUsersUseCase) }</ID>
     <ID>MaxLineLength:AdminViewModel.kt:AdminViewModel$saveGlobalIntegrations = { saveGlobalIntegrations(updateGlobalIntegrationSettingsUseCase, manifestRepository, appSettingsStorage) }</ID>
@@ -1314,12 +861,6 @@
     <ID>MaxLineLength:MediaDetailsLayoutTv.kt:onSelectSource: ((providerId: String, sourceId: String, seasonNumber: Int?, episodeNumber: Int?, onComplete: () -> Unit) -> Unit)? = null</ID>
     <ID>MaxLineLength:MediaDetailsLayoutWeb.kt:onSelectSource: ((providerId: String, sourceId: String, seasonNumber: Int?, episodeNumber: Int?, onComplete: () -> Unit) -> Unit)? = null</ID>
     <ID>MaxLineLength:MediaListViewModel.kt:MediaListViewModel$grids</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:AvalonText(text = quality, color = Color.White, fontSize = if (isTv) 14.sp else 11.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:Row</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:if</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:if (item.sourceName.isNotBlank()) MetadataBadge(item.sourceName, colors.textSecondary, isTv = isTv)</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:item.episodesTotal != null &amp;&amp; item.episodesTotal > 0 &amp;&amp; item.episodesCount >= item.episodesTotal</ID>
-    <ID>MaxLineLength:MediaSourceCards.kt:stringResource(Res.string.details_sources_found_episodes_of, item.episodesCount, item.episodesTotal)</ID>
     <ID>MaxLineLength:MediaSourceUiItem.kt:SingleEpisodeSourceUiItem$override val id: String = stream.id.ifBlank { stream.url.ifBlank { "${title}_${seasonNumber}_${episodeNumber}_${channel}" } }</ID>
     <ID>MaxLineLength:MediaSourceUiItem.kt:channel = episodeName ?: (if (seasonNumber != null &amp;&amp; episodeNumber != null) "S${seasonNumber}E${episodeNumber}" else null)</ID>
     <ID>MaxLineLength:MediaSourcesLayoutTv.kt:.</ID>
@@ -1437,19 +978,11 @@
     <ID>MaxLineLength:ShowGroupCard.kt:else -> stringResource(Res.string.episodes_notifications_seasons_prefix, seasons.joinToString(", "))</ID>
     <ID>MaxLineLength:ShowGroupCard.kt:seasons.size == 1 -> stringResource(Res.string.episodes_notifications_season_prefix, seasons.first())</ID>
     <ID>MaxLineLength:ShowGroupCard.kt:tint = if (isShowHovered) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textMuted</ID>
-    <ID>MaxLineLength:Sidebar.kt:color</ID>
-    <ID>MaxLineLength:Sidebar.kt:modifier = if (isSelected) Modifier.focusRequester(selectedItemFocusRequester) else Modifier</ID>
-    <ID>MaxLineLength:Sidebar.kt:sidebarItems.filter { (it.group >= 2 || it.itemId.startsWith("custom_list_")) &amp;&amp; it.type != SidebarItemType.DIVIDER }</ID>
-    <ID>MaxLineLength:Sidebar.kt:sidebarItems.filter { it.group != 0 &amp;&amp; !it.itemId.startsWith("custom_list_") &amp;&amp; it.group &lt; 2 &amp;&amp; it.type != SidebarItemType.DIVIDER }</ID>
-    <ID>MaxLineLength:Sidebar.kt:val contentColor = if (isHovered || (isFocused &amp;&amp; isFocusHighlightEnabled)) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted</ID>
-    <ID>MaxLineLength:Sidebar.kt:val contentColor = if (isHovered || (isFocused &amp;&amp; isFocusHighlightEnabled)) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textSecondary</ID>
-    <ID>MaxLineLength:Sidebar.kt:val positionProvider = rememberSideAnchorPopupPositionProvider(preferredSide = AvalonPopupAnchorSide.RIGHT)</ID>
     <ID>MaxLineLength:StatusAndRatingSlotContent.kt:iconColor = if (isSelected) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textPrimary</ID>
     <ID>MaxLineLength:StatusAndRatingSlotContent.kt:textColor = if (isSelected) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textPrimary</ID>
     <ID>MaxLineLength:StatusAndRatingSlotContent.kt:val iconTint = if (currentStatusOption != null) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textSecondary</ID>
     <ID>MaxLineLength:TitleSlotContent.kt:if</ID>
     <ID>MaxLineLength:TokenStorage.kt:TokenStorage$if</ID>
-    <ID>MaxLineLength:TokenStorage.kt:TokenStorage$val role = prefs[userRoleKey]?.let { roleName -> runCatching { UserRole.valueOf(roleName) }.getOrNull() }</ID>
     <ID>MaxLineLength:TorrentInspectorSection.kt:AvalonIcon(Lucide.Info, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(if (isTv) 28.dp else 22.dp))</ID>
     <ID>MaxLineLength:TorrentInspectorSection.kt:AvalonText(text = placeholder, color = Color.White.copy(alpha = 0.3f), fontSize = if (isTv) 16.sp else 14.sp)</ID>
     <ID>MaxLineLength:TorrentInspectorSection.kt:contentPadding = PaddingValues(horizontal = if (isTv) 16.dp else 12.dp, vertical = if (isTv) 8.dp else 6.dp)</ID>
@@ -1504,11 +1037,6 @@
     <ID>MaxLineLength:WasmStreamEngineFactory.kt:WasmStreamEngineFactory$(url.contains(".m3u8", ignoreCase = true) || url.contains("m3u8", ignoreCase = true) || url.contains("playlist.m3u8", ignoreCase = true)) &amp;&amp; Hls.isSupported()</ID>
     <ID>MaxLineLength:WasmStreamEngineFactory.kt:WasmStreamEngineFactory$(url.contains(".ts", ignoreCase = true) || url.contains("format=ts", ignoreCase = true)) &amp;&amp; mpegts.isSupported()</ID>
     <ID>MaxLineLength:WatchPartyActions.kt:WatchPartyActions$val onSelectSource: (sourceType: String, sourceId: String, sourceName: String, seasonNumber: Int?, episodeNumber: Int?) -> Unit</ID>
-    <ID>MaxLineLength:WatchPartyActionsHandler.kt:?:</ID>
-    <ID>MaxLineLength:WatchPartyActionsHandler.kt:myIntent = if (isMe) (if (event.participant.isReady) event.participant.intent else null) else it.myIntent</ID>
-    <ID>MaxLineLength:WatchPartyActionsHandler.kt:participantsMap = if (isDifferentMedia || initialStep == WatchPartyStep.SETUP) emptyMap() else it.participantsMap</ID>
-    <ID>MaxLineLength:WatchPartyActionsHandler.kt:val</ID>
-    <ID>MaxLineLength:WatchPartyActionsHandler.kt:val isMovie = viewState.value.mediaKey?.type == EntityType.MOVIE || viewState.value.activeRoom?.mediaType == MediaType.MOVIE</ID>
     <ID>MaxLineLength:WatchPartyChatInput.kt:activeBorderColor = if (canSend) AvalonTheme.colors.borderFocus else AvalonTheme.colors.borderSubtle</ID>
     <ID>MaxLineLength:WatchPartyChatPanel.kt:activeBorderWidth = if (isExpanded) AvalonTheme.elevation.borderWidth else AvalonTheme.elevation.focusBorderWidth</ID>
     <ID>MaxLineLength:WatchPartyEntryStep.kt:.</ID>
@@ -1539,27 +1067,8 @@
     <ID>MaxLineLength:WatchRoomsLayoutTv.kt:.</ID>
     <ID>MaxLineLength:WatchRoomsLayoutTv.kt:&lt;no name provided>$// верхняя граница равна высоте зоны шапки (~26% экрана), чтобы «Смотрим вместе» оставалась полностью видимой</ID>
     <ID>MaxLineLength:WatchRoomsScreen.kt:startPositionSeconds = if (startPositionSeconds > 0L) startPositionSeconds else activeRoom?.lastPositionSeconds</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:.</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:color = if (isInputFocused) AvalonTheme.colors.accentPrimary else Color.Transparent</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:color = if (isInputFocused) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f)</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:if</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:tint = if (listName.isNotBlank()) AvalonTheme.colors.accentPrimary else Color.White.copy(alpha = 0.3f)</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:val customListBtn = collectionButtons?.buttons?.find { it.customLists != null || it.createListActionTemplate != null }</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:val favoriteBtn = collectionButtons?.buttons?.find { it.customLists == null &amp;&amp; it.createListActionTemplate == null }</ID>
-    <ID>MaxLineLength:WebActionToolbar.kt:val playLabel = primaryBtn?.label?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.details_btn_watch_online)</ID>
     <ID>MaxLineLength:WebMetaLine.kt:"идет", "ongoing", "returning series" -> stringResource(Res.string.details_meta_status_ongoing)</ID>
     <ID>MaxLineLength:WebMetaLine.kt:"отменен", "canceled", "cancelled" -> stringResource(Res.string.details_meta_status_canceled)</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:activeTouchEpisodeId = if (activeTouchEpisodeId == epId) null else epId</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:onAction(RateEpisodeCommand(playAct.key, seasonNumber, episode.episodeNumber, rating))</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:text = if (isWatched) stringResource(Res.string.details_seasons_unmark_btn) else stringResource(Res.string.details_seasons_mark_btn)</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val epId = ep.id.ifBlank { "${component.selectedSeasonNumber}_${ep.episodeNumber}" }</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val episodesText = if (totalEpisodes > 0) " · " + stringResource(episodeRes, totalEpisodes) else ""</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val isEpisodesLoading = isLoading || activeSeasonContent?.isLoading == true || (activeSeasonContent == null &amp;&amp; component.seasons.isNotEmpty())</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val pageEpisodes = if (start &lt; episodes.size) episodes.subList(start, end) else emptyList()</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val playAct = episode.playAction as? org.ensodai.avalonmediacard.contract.slot.ActionPreparePlayer</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val specialsText = if (hasSpecials &amp;&amp; regularSeasons.isNotEmpty()) " · " + stringResource(Res.string.details_seasons_specials) else ""</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val totalEpisodes = if (regularSeasons.isNotEmpty()) totalRegularEpisodes else component.seasons.sumOf { it.episodeCount }</ID>
-    <ID>MaxLineLength:WebTvSeasonsSection.kt:val watchIconTint = if (isWatched) colors.statusLive else if (isWatchHovered) colors.textPrimary else colors.textSecondary</ID>
     <ID>MaxLineLength:onChatActions.kt:val posMs = ((activeController?.state?.currentTime ?: viewState.value.currentTime) * 1000.0).toLong().coerceAtLeast(0L)</ID>
     <ID>MaxLineLength:onEpisodeInteractions.kt:logger.d { "onToggleEpisodeWatched: mediaKey=$mediaKey, isMovie=$isMovie, newWatched=$newWatched, epId=${episode.canonicalId}" }</ID>
     <ID>MaxLineLength:onProgressUpdate.kt:if</ID>
@@ -1644,9 +1153,6 @@
     <ID>TooGenericExceptionCaught:MpvNative.kt:MpvNative.Companion.LibC.Companion$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:RpcCallExecutor.kt:RpcCallExecutor$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:persistProgress.kt:e: Throwable</ID>
-    <ID>TooGenericExceptionThrown:App.kt:throw Exception(response.error ?: "Login failed")</ID>
-    <ID>TooGenericExceptionThrown:App.kt:throw Exception(response.error ?: "Registration failed")</ID>
-    <ID>TooManyFunctions:AdminActionsHandler.kt:org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActionsHandler.kt</ID>
     <ID>TooManyFunctions:AdminRepository.kt:AdminRepository</ID>
     <ID>TooManyFunctions:AndroidPlaybackController.kt:AndroidPlaybackController : CommonPlaybackController</ID>
     <ID>TooManyFunctions:ClientModule.kt:AppClientModule</ID>
@@ -1680,12 +1186,6 @@
     <ID>VariableNaming:MpvNative.kt:MpvNative.MpvEventEndFile$@JvmField var playlist_insert_num_entries: Int = 0</ID>
     <ID>VariableNaming:MpvNative.kt:MpvNative.MpvEventLogMessage$@JvmField var log_level: Int = 0</ID>
     <ID>VariableNaming:RpcConnectionManager.kt:RpcConnectionManager$protected val _connectionState = MutableStateFlow&lt;RpcConnectionState>(RpcConnectionState.Idle)</ID>
-    <ID>WildcardImport:ActivityHeatmapCard.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:AdminActionsHandler.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:AdminActionsHandler.kt:import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.*</ID>
-    <ID>WildcardImport:AdminIntegrationsTab.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:AdminIntegrationsTab.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:AdminIntegrationsTab.kt:import com.composables.icons.lucide.*</ID>
     <ID>WildcardImport:AdminScreen.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:AdminScreen.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:AdminSystemTab.kt:import androidx.compose.foundation.layout.*</ID>
@@ -1757,7 +1257,6 @@
     <ID>WildcardImport:IntegrationsContent.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:IntegrationsContent.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:IntegrationsViewModel.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
-    <ID>WildcardImport:LibraryCountersCard.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:LoginScreen.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:LoginScreen.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:LoginScreen.kt:import avalonmediacard.client.generated.resources.*</ID>
@@ -1842,10 +1341,6 @@
     <ID>WildcardImport:SettingsViewModel.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:Shimmer.kt:import androidx.compose.animation.core.*</ID>
     <ID>WildcardImport:ShowGroupCard.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:Sidebar.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:Sidebar.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:Sidebar.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:Sidebar.kt:import com.composables.icons.lucide.*</ID>
     <ID>WildcardImport:SidebarItemView.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:SidebarItemView.kt:import com.composables.icons.lucide.*</ID>
     <ID>WildcardImport:SlotErrorCard.kt:import androidx.compose.foundation.layout.*</ID>
@@ -1912,7 +1407,6 @@
     <ID>WildcardImport:VolumeControl.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:VolumeControl.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:VolumeControl.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:WatchPartyActionsHandler.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:WatchPartyChatInput.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:WatchPartyChatMessageItem.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:WatchPartyChatPanel.kt:import avalonmediacard.client.generated.resources.*</ID>
@@ -1955,19 +1449,9 @@
     <ID>WildcardImport:WatchRoomsActionCard.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:WatchRoomsHeader.kt:import avalonmediacard.client.generated.resources.*</ID>
     <ID>WildcardImport:WatchRoomsViewModel.kt:import org.ensodai.avalonmediacard.presentation.screens.watchRooms.action.*</ID>
-    <ID>WildcardImport:WebActionToolbar.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:WebActionToolbar.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:WebActionToolbar.kt:import androidx.compose.ui.input.key.*</ID>
-    <ID>WildcardImport:WebActionToolbar.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:WebActionToolbar.kt:import com.composables.icons.lucide.*</ID>
     <ID>WildcardImport:WebCastSection.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:WebCastSection.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:WebHeroSection.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:WebMetaLine.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:WebTvSeasonsSection.kt:import androidx.compose.animation.*</ID>
-    <ID>WildcardImport:WebTvSeasonsSection.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:WebTvSeasonsSection.kt:import androidx.compose.runtime.*</ID>
-    <ID>WildcardImport:WebTvSeasonsSection.kt:import avalonmediacard.client.generated.resources.*</ID>
-    <ID>WildcardImport:WebTvSeasonsSection.kt:import com.composables.icons.lucide.*</ID>
   </CurrentIssues>
 </SmellBaseline>

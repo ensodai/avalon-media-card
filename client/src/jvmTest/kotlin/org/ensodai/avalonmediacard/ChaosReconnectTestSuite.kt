@@ -18,6 +18,7 @@ import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.rpc.withService
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
@@ -37,7 +38,7 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 class ChaosReconnectTestSuite {
 
-    private val roomId = Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2")
+    private val roomId = WatchRoomId(Uuid.parse("51ecc142-499e-463a-aec1-7851bbdfa7c2"))
     private val signalDir = run {
         val userDir = File(System.getProperty("user.dir", ".")).canonicalFile
         val root = if (userDir.name == "client") userDir.parentFile else userDir

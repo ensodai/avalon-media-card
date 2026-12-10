@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.JoinRoomResult
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
@@ -45,7 +46,7 @@ class WatchPartyRepositoryImpl(
 
     override suspend fun createRoom(request: CreateRoomRequest): WatchRoomDto {
         val room = rpcService.createRoom(request)
-        runCatching { refreshUserRooms() }
+        suspendRunCatching { refreshUserRooms() }
         return room
     }
 
@@ -66,13 +67,13 @@ class WatchPartyRepositoryImpl(
 
     override suspend fun leaveRoom(roomId: Uuid): Boolean {
         val result = rpcService.leaveRoom(WatchRoomId(roomId))
-        if (result) runCatching { refreshUserRooms() }
+        if (result) suspendRunCatching { refreshUserRooms() }
         return result
     }
 
     override suspend fun closeRoom(roomId: Uuid): Boolean {
         val result = rpcService.closeRoom(WatchRoomId(roomId))
-        if (result) runCatching { refreshUserRooms() }
+        if (result) suspendRunCatching { refreshUserRooms() }
         return result
     }
 

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.UserRole
 
 class TokenStorage(private val dataStore: DataStore<Preferences>) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val tokenKey = stringPreferencesKey("jwt_token")
     private val serverUrlKey = stringPreferencesKey("server_url")
     private val userRoleKey = stringPreferencesKey("user_role")
@@ -53,11 +55,13 @@ class TokenStorage(private val dataStore: DataStore<Preferences>) {
         private set
 
     init {
-        CoroutineScope(Dispatchers.Main).launch {
+        scope.launch {
             dataStore.data.collect { prefs ->
                 val token = prefs[tokenKey]
                 val url = prefs[serverUrlKey]
-                val role = prefs[userRoleKey]?.let { roleName -> runCatching { UserRole.valueOf(roleName) }.getOrNull() }
+                val role = prefs[userRoleKey]?.let { roleName ->
+                    UserRole.entries.firstOrNull { it.name == roleName }
+                }
                 val uid = prefs[userIdKey]
                 val uname = prefs[usernameKey]
 

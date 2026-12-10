@@ -638,8 +638,9 @@ class MpvPlaybackController(
         }
     }
 
-    fun release() {
+    override fun release() {
         scope.cancel()
+        super.release()
         try {
             mpv.removeLogObserver(logObserver)
             mpv.removeObserver(eventObserver)

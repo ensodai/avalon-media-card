@@ -5,8 +5,12 @@ package org.ensodai.avalonmediacard.core
 private external fun getMetaBuildHashJs(): String
 
 actual fun getPlatformAppVersion(): String {
-    val buildHash = runCatching { getMetaBuildHashJs() }.getOrNull()
-    return if (!buildHash.isNullOrBlank() && buildHash != "dev-local") {
+    val buildHash = try {
+        getMetaBuildHashJs()
+    } catch (_: RuntimeException) {
+        ""
+    }
+    return if (buildHash.isNotBlank() && buildHash != "dev-local") {
         "${AppVersion.VERSION_NAME} ($buildHash)"
     } else {
         AppVersion.VERSION_NAME

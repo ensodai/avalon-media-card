@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.core.player.watchparty
 
 import kotlinx.coroutines.test.runTest
+import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPong
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 import kotlin.test.Test
@@ -21,22 +22,22 @@ class ClockSyncServiceTest {
             }
             override suspend fun createRoom(request: org.ensodai.avalonmediacard.contract.model.CreateRoomRequest): org.ensodai.avalonmediacard.contract.model.WatchRoomDto = TODO()
             override suspend fun joinRoomByPin(pin: String): org.ensodai.avalonmediacard.contract.model.JoinRoomResult = TODO()
-            override suspend fun joinRoomById(roomId: kotlin.uuid.Uuid): org.ensodai.avalonmediacard.contract.model.JoinRoomResult = TODO()
+            override suspend fun joinRoomById(roomId: WatchRoomId): org.ensodai.avalonmediacard.contract.model.JoinRoomResult = TODO()
             override suspend fun getSavedRoomsForMedia(mediaId: String): List<org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto> = TODO()
             override fun streamSavedRoomsForMedia(mediaId: String): kotlinx.coroutines.flow.Flow<List<org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto>> = kotlinx.coroutines.flow.emptyFlow()
             override suspend fun getUserRooms(): List<org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto> = TODO()
-            override suspend fun leaveRoom(roomId: kotlin.uuid.Uuid): Boolean = TODO()
-            override suspend fun closeRoom(roomId: kotlin.uuid.Uuid): Boolean = TODO()
-            override fun streamLobbyState(roomId: kotlin.uuid.Uuid): kotlinx.coroutines.flow.Flow<org.ensodai.avalonmediacard.contract.model.LobbyEvent> = TODO()
+            override suspend fun leaveRoom(roomId: WatchRoomId): Boolean = TODO()
+            override suspend fun closeRoom(roomId: WatchRoomId): Boolean = TODO()
+            override fun streamLobbyState(roomId: WatchRoomId): kotlinx.coroutines.flow.Flow<org.ensodai.avalonmediacard.contract.model.LobbyEvent> = TODO()
             override fun streamUserRooms(): kotlinx.coroutines.flow.Flow<List<org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto>> = kotlinx.coroutines.flow.emptyFlow()
-            override suspend fun setLobbyStatus(roomId: kotlin.uuid.Uuid, request: org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest): Boolean = TODO()
-            override suspend fun triggerStartPlayback(roomId: kotlin.uuid.Uuid): Boolean = TODO()
-            override fun streamRoomEvents(roomId: kotlin.uuid.Uuid): kotlinx.coroutines.flow.Flow<org.ensodai.avalonmediacard.contract.model.WatchRoomEvent> = TODO()
-            override suspend fun sendPlaybackCommand(roomId: kotlin.uuid.Uuid, command: org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand): Boolean = TODO()
-            override suspend fun sendReaction(roomId: kotlin.uuid.Uuid, emoji: String): Boolean = TODO()
+            override suspend fun setLobbyStatus(roomId: WatchRoomId, request: org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest): Boolean = TODO()
+            override suspend fun triggerStartPlayback(roomId: WatchRoomId): Boolean = TODO()
+            override fun streamRoomEvents(roomId: WatchRoomId): kotlinx.coroutines.flow.Flow<org.ensodai.avalonmediacard.contract.model.WatchRoomEvent> = TODO()
+            override suspend fun sendPlaybackCommand(roomId: WatchRoomId, command: org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand): Boolean = TODO()
+            override suspend fun sendReaction(roomId: WatchRoomId, emoji: String): Boolean = TODO()
             override suspend fun updateRoomSource(request: org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest): Boolean = TODO()
-            override suspend fun sendChatMessage(roomId: kotlin.uuid.Uuid, text: String, playbackPositionMs: Long): Boolean = TODO()
-            override suspend fun getRoomChatHistory(roomId: kotlin.uuid.Uuid, season: Int?, episode: Int?): List<org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto> = emptyList()
+            override suspend fun sendChatMessage(roomId: WatchRoomId, text: String, playbackPositionMs: Long): Boolean = TODO()
+            override suspend fun getRoomChatHistory(roomId: WatchRoomId, season: Int?, episode: Int?): List<org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto> = emptyList()
         }
     }
 

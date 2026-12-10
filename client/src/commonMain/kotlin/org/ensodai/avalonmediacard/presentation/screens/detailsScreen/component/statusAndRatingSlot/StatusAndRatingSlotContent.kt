@@ -25,6 +25,7 @@ import com.composables.icons.lucide.*
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenuItem
@@ -88,7 +89,7 @@ fun StatusDropdownButton(
 
     fun safeDismiss() {
         expanded = false
-        runCatching { buttonFocusRequester.requestFocus() }
+        buttonFocusRequester.safeRequestFocus()
     }
 
     Box {
@@ -220,7 +221,7 @@ fun RatingDropdownButton(
 
     fun safeDismiss() {
         expanded = false
-        runCatching { buttonFocusRequester.requestFocus() }
+        buttonFocusRequester.safeRequestFocus()
     }
 
     Box {

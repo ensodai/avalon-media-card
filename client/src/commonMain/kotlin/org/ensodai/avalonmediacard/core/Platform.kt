@@ -97,6 +97,7 @@ interface PlaybackController {
     val selectedSubtitleTrack: SubtitleTrack? get() = null
     fun selectSubtitleTrack(track: SubtitleTrack?) {}
     fun setTracks(audioTracks: List<AudioTrack>, subtitleTracks: List<SubtitleTrack>) {}
+    fun release() {}
 }
 
 @Composable

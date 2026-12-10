@@ -67,7 +67,7 @@ import kotlin.time.Clock
 private const val SWIPE_THRESHOLD_PX = 12f
 private const val DEFAULT_SHELF_HEIGHT_DP = 240
 
-internal class TvLayoutUiState {
+internal class TvLayoutStateHolder {
     var isUiVisible by mutableStateOf(true)
     var showReactionsBar by mutableStateOf(false)
     var shelfState by mutableStateOf(TvShelfState.COLLAPSED)
@@ -355,7 +355,7 @@ internal fun TvPlayerTopBarContent(
     state: PlayerViewState,
     actions: PlayerActions,
     controller: PlaybackController,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders
 ) {
     val tvDrawerState = LocalTvDrawerState.current

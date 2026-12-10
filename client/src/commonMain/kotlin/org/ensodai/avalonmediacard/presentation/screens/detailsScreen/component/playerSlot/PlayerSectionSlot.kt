@@ -9,10 +9,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalRootOverlay
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.viewState.DetailsViewState.PlayerState
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerScreen
@@ -124,6 +124,6 @@ private fun createErrorOverlay(
         modifier = modifier.fillMaxSize().background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
-        AvalonText(message, color = Color.Red, fontSize = 18.sp)
+        AvalonText(message, color = Color.Red, style = AvalonTheme.typography.sectionTitle)
     }
 }

@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_participants_label
 import org.ensodai.avalonmediacard.contract.model.EntityType
@@ -40,7 +39,6 @@ private const val BACKDROP_TOP_ALPHA = 0.70f
 private const val BACKDROP_MID_STOP = 0.50f
 private const val BACKDROP_MID_ALPHA = 0.85f
 private const val BACKDROP_BOTTOM_ALPHA = 0.98f
-private val BackdropBottomColor = Color(0xFF0F0F14)
 private const val RIGHT_COLUMN_WEIGHT = 1.3f
 
 private data class LobbyTvMediaInfo(
@@ -119,13 +117,14 @@ private fun LobbyTvBackdrop(backdropUrl: String?) {
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize()
     )
+    val backdropBottomColor = AvalonTheme.colors.bgCanvas
     Box(
         modifier = Modifier.fillMaxSize().background(
             Brush.verticalGradient(
                 colorStops = arrayOf(
                     0.0f to Color.Black.copy(alpha = BACKDROP_TOP_ALPHA),
                     BACKDROP_MID_STOP to Color.Black.copy(alpha = BACKDROP_MID_ALPHA),
-                    1.0f to BackdropBottomColor.copy(alpha = BACKDROP_BOTTOM_ALPHA)
+                    1.0f to backdropBottomColor.copy(alpha = BACKDROP_BOTTOM_ALPHA)
                 )
             )
         )
@@ -153,7 +152,7 @@ private fun LobbyTvTopBar(
             LobbyTvCloseButton(onClick = onClose)
             AvalonText(
                 text = roomTitle,
-                fontSize = 22.sp,
+                style = AvalonTheme.typography.kpiTile,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
@@ -210,10 +209,9 @@ private fun LobbyTvParticipantsColumn(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AvalonText(
             text = stringResource(Res.string.watch_party_participants_label, state.participants.size),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = 0.6f),
-            letterSpacing = 0.5.sp
+            color = Color.White.copy(alpha = 0.6f)
         )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),

@@ -8,18 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.WatchPartyIntentSelector
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.WatchPartyLobbyBottomBar
@@ -29,7 +27,6 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.c
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 
 private val WideBreakpoint = 660.dp
-private val LobbyNoticeColor = Color(0xFFFFB74D)
 private const val NOTICE_BG_ALPHA = 0.12f
 private const val RIGHT_COLUMN_WEIGHT = 1.05f
 
@@ -136,8 +133,8 @@ private fun LobbyStepNarrowColumn(
         state.systemNotice?.let { notice ->
             AvalonText(
                 text = notice,
-                fontSize = 12.sp,
-                color = LobbyNoticeColor,
+                style = AvalonTheme.typography.microCaption,
+                color = AvalonTheme.colors.statusWarn,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -172,17 +169,18 @@ private fun LobbyStepHeroCard(
 
 @Composable
 private fun LobbyStepNoticeBanner(notice: String) {
+    val warnColor = AvalonTheme.colors.statusWarn
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(LobbyNoticeColor.copy(alpha = NOTICE_BG_ALPHA))
+            .clip(AvalonTheme.shapes.control)
+            .background(warnColor.copy(alpha = NOTICE_BG_ALPHA))
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         AvalonText(
             text = notice,
-            fontSize = 12.sp,
-            color = LobbyNoticeColor,
+            style = AvalonTheme.typography.microCaption,
+            color = warnColor,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )

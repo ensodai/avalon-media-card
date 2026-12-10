@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_empty_desc
 import avalonmediacard.client.generated.resources.episodes_notifications_empty_title
@@ -103,7 +101,7 @@ private fun EmptyStateMessages() {
 private fun EmptyStateActionButton(onAction: (Action) -> Unit) {
     AvalonButton(
         onClick = { onAction(ActionNavigate(Screen.TvShows)) },
-        shape = RoundedCornerShape(12.dp),
+        shape = AvalonTheme.shapes.media,
         modifier = Modifier.height(44.dp)
     ) {
         AvalonIcon(
@@ -114,7 +112,7 @@ private fun EmptyStateActionButton(onAction: (Action) -> Unit) {
         Spacer(modifier = Modifier.size(8.dp))
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_go_to_tv_shows),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.SemiBold
         )
     }

@@ -739,4 +739,8 @@
     <string name="stats_month_gen_10">October</string>
     <string name="stats_month_gen_11">November</string>
     <string name="stats_month_gen_12">December</string>
+    <string name="stats_country_geography_title">Viewing Geography</string>
+    <string name="stats_country_empty">No production country data</string>
+    <string name="stats_country_show_all_fmt">Show all (%1$d)</string>
+    <string name="admin_plugin_proxy_host_example">127.0.0.1 or proxy.domain.com</string>
 </resources>

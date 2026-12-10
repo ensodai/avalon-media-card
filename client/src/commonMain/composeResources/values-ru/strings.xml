@@ -738,4 +738,8 @@
     <string name="stats_month_gen_10">октября</string>
     <string name="stats_month_gen_11">ноября</string>
     <string name="stats_month_gen_12">декабря</string>
+    <string name="stats_country_geography_title">География просмотров</string>
+    <string name="stats_country_empty">Нет данных о странах производства</string>
+    <string name="stats_country_show_all_fmt">Показать все (%1$d)</string>
+    <string name="admin_plugin_proxy_host_example">127.0.0.1 или proxy.domain.com</string>
 </resources>

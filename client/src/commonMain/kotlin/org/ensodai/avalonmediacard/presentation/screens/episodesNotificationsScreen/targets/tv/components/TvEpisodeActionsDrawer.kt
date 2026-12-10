@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +35,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_episodes_unmark_watched
 import avalonmediacard.client.generated.resources.details_rating_my
@@ -153,13 +151,13 @@ private fun TvEpisodeDrawerBadges(episode: NewEpisodeCardItem) {
         if (duration != null && duration > 0) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(AvalonTheme.shapes.micro)
                     .background(Color.White.copy(alpha = BADGE_BG_ALPHA))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 AvalonText(
                     text = stringResource(Res.string.player_duration_mins_single_fmt, duration),
-                    fontSize = 12.sp,
+                    style = AvalonTheme.typography.microCaption,
                     color = Color.White.copy(alpha = DURATION_TEXT_ALPHA)
                 )
             }
@@ -180,7 +178,7 @@ private fun TvDrawerVoteBadge(voteAverage: Double) {
     val starColor = Color(STAR_GOLD_HEX)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.White.copy(alpha = BADGE_BG_ALPHA))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -194,7 +192,7 @@ private fun TvDrawerVoteBadge(voteAverage: Double) {
         )
         AvalonText(
             text = formattedRating,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Bold,
             color = starColor
         )
@@ -206,7 +204,7 @@ private fun TvDrawerWatchedBadge() {
     val greenColor = Color(WATCHED_GREEN_HEX)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(greenColor.copy(alpha = WATCHED_BG_ALPHA))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +218,7 @@ private fun TvDrawerWatchedBadge() {
         )
         AvalonText(
             text = stringResource(Res.string.details_seasons_completed),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.SemiBold,
             color = greenColor
         )
@@ -292,7 +290,7 @@ private fun TvEpisodeOverviewBlock(overview: String?) {
     var isTextFocused by remember { mutableStateOf(false) }
     val bgAlpha = if (isTextFocused) OVERVIEW_BG_FOCUSED_ALPHA else OVERVIEW_BG_DEFAULT_ALPHA
     val borderColor = if (isTextFocused) AvalonTheme.colors.primary else Color.White.copy(alpha = BADGE_BG_ALPHA)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = AvalonTheme.shapes.media
 
     Box(
         modifier = Modifier
@@ -310,8 +308,7 @@ private fun TvEpisodeOverviewBlock(overview: String?) {
         AvalonText(
             text = overview?.takeIf { it.isNotBlank() }
                 ?: stringResource(Res.string.details_seasons_no_desc),
-            fontSize = 14.sp,
-            lineHeight = 22.sp,
+            style = AvalonTheme.typography.bodySynopsis,
             color = Color.White.copy(alpha = OVERVIEW_TEXT_ALPHA)
         )
     }

@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_host_badge
 import avalonmediacard.client.generated.resources.watch_party_intent_attentively
@@ -136,8 +135,7 @@ private fun ParticipantAvatar(username: String, visualState: ParticipantVisualSt
         ) {
             AvalonText(
                 text = username.take(1).uppercase(),
-                style = AvalonTheme.typography.uiLabel,
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.Bold,
                 color = visualState.avatarTextColor
             )
@@ -184,8 +182,7 @@ private fun ParticipantTextInfo(
         }
         AvalonText(
             text = if (participant.isReady) intentLabel else stringResource(Res.string.watch_party_participant_waiting),
-            style = typography.metadata,
-            fontSize = 11.sp,
+            style = typography.microCaption,
             color = if (participant.isOnline) colors.textSecondary else colors.textMuted
         )
     }

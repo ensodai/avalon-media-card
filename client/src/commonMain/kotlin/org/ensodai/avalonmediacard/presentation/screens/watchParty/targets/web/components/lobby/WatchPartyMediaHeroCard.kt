@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_meta_movie
 import avalonmediacard.client.generated.resources.watch_party_media_info_season_ep
@@ -196,7 +195,6 @@ private fun HeroSourceDetails(
         AvalonText(
             text = sourceProvider ?: stringResource(Res.string.watch_party_source_selected),
             style = AvalonTheme.typography.uiLabel,
-            fontSize = 13.sp,
             color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

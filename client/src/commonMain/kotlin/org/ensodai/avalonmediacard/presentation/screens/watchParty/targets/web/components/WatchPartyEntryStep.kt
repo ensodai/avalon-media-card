@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_active_rooms_title
 import avalonmediacard.client.generated.resources.watch_party_btn_create_room
@@ -48,6 +45,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -58,10 +56,6 @@ private const val PIN_LENGTH = 6
 private const val LIVE_ROW_BG_ALPHA = 0.08f
 private const val LIVE_BADGE_BG_ALPHA = 0.2f
 private const val LIVE_BADGE_BORDER_ALPHA = 0.4f
-private val EntryErrorColor = Color(0xFFFF5252)
-private val EntryLiveGreen = Color(0xFF4CAF50)
-private val EntryLiveLightGreen = Color(0xFF81C784)
-private val EntryJoinPurple = Color(0xFF6C63FF)
 
 @Composable
 fun WatchPartyEntryStep(
@@ -114,7 +108,6 @@ private fun CreateRoomEntryCard(onClick: () -> Unit) {
                 AvalonText(
                     text = stringResource(Res.string.watch_party_btn_create_room),
                     style = AvalonTheme.typography.uiLabel,
-                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
                 )
@@ -132,18 +125,19 @@ private fun PinJoinEntryCard(
     onPinChanged: (String) -> Unit,
     onJoinByPin: () -> Unit
 ) {
+    val cardShape = AvalonTheme.shapes.container
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(cardShape)
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), cardShape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_enter_pin_hint),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = 0.75f)
         )
@@ -153,7 +147,13 @@ private fun PinJoinEntryCard(
             onPinChanged = onPinChanged,
             onJoinByPin = onJoinByPin
         )
-        joinError?.let { error -> AvalonText(text = error, fontSize = 12.sp, color = EntryErrorColor) }
+        joinError?.let { error ->
+            AvalonText(
+                text = error,
+                style = AvalonTheme.typography.microCaption,
+                color = AvalonTheme.colors.statusDanger
+            )
+        }
     }
 }
 
@@ -197,7 +197,7 @@ private fun SavedRoomsSection(
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_active_rooms_title),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = 0.75f)
         )
@@ -214,18 +214,20 @@ private fun SavedRoomsSection(
 
 @Composable
 private fun SavedRoomRowItem(room: WatchRoomSummaryDto, onClick: () -> Unit) {
+    val liveColor = AvalonTheme.colors.statusLive
+    val rowShape = AvalonTheme.shapes.media
     val rowBg = if (room.isPlaying) {
-        EntryLiveGreen.copy(alpha = LIVE_ROW_BG_ALPHA)
+        liveColor.copy(alpha = LIVE_ROW_BG_ALPHA)
     } else {
         Color.White.copy(alpha = 0.04f)
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .tvAndWebHoverEffect(scaleTarget = 1.0f, shape = rowShape, onClick = onClick)
+            .clip(rowShape)
             .background(rowBg)
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, Color.White.copy(alpha = 0.08f), rowShape)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -234,42 +236,48 @@ private fun SavedRoomRowItem(room: WatchRoomSummaryDto, onClick: () -> Unit) {
             SavedRoomTitleRow(title = room.title, isPlaying = room.isPlaying)
             AvalonText(
                 text = resolveSavedRoomParticipantsLabel(room),
-                fontSize = 12.sp,
-                color = if (room.isPlaying) EntryLiveLightGreen else Color.White.copy(alpha = 0.6f)
+                style = AvalonTheme.typography.microCaption,
+                color = if (room.isPlaying) liveColor else Color.White.copy(alpha = 0.6f)
             )
         }
         AvalonText(
             text = stringResource(
                 if (room.isPlaying) Res.string.watch_party_btn_join_playback else Res.string.watch_party_btn_join
             ),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Bold,
-            color = if (room.isPlaying) EntryLiveGreen else EntryJoinPurple
+            color = if (room.isPlaying) liveColor else AvalonTheme.colors.accentWatchParty
         )
     }
 }
 
 @Composable
 private fun SavedRoomTitleRow(title: String, isPlaying: Boolean) {
+    val liveColor = AvalonTheme.colors.statusLive
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        AvalonText(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+        AvalonText(
+            text = title,
+            style = AvalonTheme.typography.uiLabel,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White
+        )
         if (isPlaying) {
-            val badgeShape = RoundedCornerShape(4.dp)
+            val badgeShape = AvalonTheme.shapes.micro
             Box(
                 modifier = Modifier
                     .clip(badgeShape)
-                    .background(EntryLiveGreen.copy(alpha = LIVE_BADGE_BG_ALPHA))
-                    .border(1.dp, EntryLiveGreen.copy(alpha = LIVE_BADGE_BORDER_ALPHA), badgeShape)
+                    .background(liveColor.copy(alpha = LIVE_BADGE_BG_ALPHA))
+                    .border(1.dp, liveColor.copy(alpha = LIVE_BADGE_BORDER_ALPHA), badgeShape)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 AvalonText(
                     text = stringResource(Res.string.watch_party_live_badge),
-                    fontSize = 10.sp,
+                    style = AvalonTheme.typography.microCaption,
                     fontWeight = FontWeight.Bold,
-                    color = EntryLiveGreen
+                    color = liveColor
                 )
             }
         }

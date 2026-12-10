@@ -16,10 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
 private const val ACTION_CARD_HOVER_SCALE = 1.01f
@@ -53,6 +54,7 @@ fun WatchRoomsActionCard(
             AvalonButton(
                 text = buttonText,
                 onClick = onClick,
+                variant = AvalonButtonVariant.Primary,
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -112,18 +112,15 @@ private fun TvDetailsFocusEffects(
     LaunchedEffect(isPlayerOpen) {
         logger.d { "🎬 [DETAILS] LaunchedEffect(isPlayerOpen=$isPlayerOpen)" }
         if (!isPlayerOpen) {
-            logger.d {
-                "🎬 [DETAILS] Экран деталей открыт / плеер закрыт -> " +
-                    "запрашиваем buttonsFocusRequester.requestFocus()..."
-            }
+            logger.d { "🎬 [DETAILS] Details opened / player closed -> requesting buttons focus" }
             val focused = buttonsFocusRequester.safeRequestFocus()
-            logger.d { "🎬 [DETAILS] buttonsFocusRequester.requestFocus() результат: $focused" }
+            logger.d { "🎬 [DETAILS] buttonsFocusRequester.requestFocus() result: $focused" }
         }
     }
     LaunchedEffect(hasButtons) {
         if (hasButtons && !isPlayerOpen) {
             val focused = buttonsFocusRequester.safeRequestFocus()
-            logger.d { "🎬 [DETAILS] Подстраховка hasButtons -> результат: $focused" }
+            logger.d { "🎬 [DETAILS] Fallback hasButtons focus result: $focused" }
         }
     }
 }

@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.statsScreen.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.common_collapse
+import avalonmediacard.client.generated.resources.stats_country_empty
+import avalonmediacard.client.generated.resources.stats_country_geography_title
+import avalonmediacard.client.generated.resources.stats_country_show_all_fmt
 import avalonmediacard.client.generated.resources.stats_genres_count_fmt
 import avalonmediacard.client.generated.resources.stats_genres_total_fmt
 import avalonmediacard.client.generated.resources.stats_library_list_title_fmt
@@ -44,6 +47,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonBentoCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
 import org.ensodai.avalonmediacard.presentation.utils.rememberResolvedCountryName
@@ -53,7 +57,6 @@ import kotlin.math.roundToInt
 private const val DEFAULT_VISIBLE_COUNTRIES = 6
 private const val MIN_BAR_FRACTION = 0.05f
 private const val DIMMED_BAR_ALPHA = 0.50f
-private const val CARD_TITLE = "География просмотров"
 
 private data class CountryRowVisualState(
     val name: String,
@@ -120,7 +123,7 @@ private fun CountryGeographyHeader(totalHits: Int) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         AvalonText(
-            text = CARD_TITLE,
+            text = stringResource(Res.string.stats_country_geography_title),
             style = AvalonTheme.typography.bentoTitle,
             color = colors.textSecondary
         )
@@ -148,7 +151,7 @@ private fun CountryGeographyBody(
     if (visibleCountries.isEmpty()) {
         Box(modifier = Modifier.padding(horizontal = 24.dp)) {
             AvalonText(
-                text = "Нет данных о странах производства",
+                text = stringResource(Res.string.stats_country_empty),
                 style = AvalonTheme.typography.bodyMedium,
                 color = AvalonTheme.colors.textSecondary
             )
@@ -175,13 +178,14 @@ private fun CountryGeographyList(
     onHoverChange: (Iso3166CountryCode?) -> Unit
 ) {
     val navigation = LocalNavigation.current
+    val cardTitle = stringResource(Res.string.stats_country_geography_title)
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         visibleCountries.forEachIndexed { index, country ->
             val countryName = rememberResolvedCountryName(country.countryCode.value)
-            val screenTitle = stringResource(Res.string.stats_library_list_title_fmt, CARD_TITLE, countryName)
+            val screenTitle = stringResource(Res.string.stats_library_list_title_fmt, cardTitle, countryName)
             val rowState = CountryRowVisualState(
                 name = countryName,
                 count = country.watchedCount,
@@ -212,15 +216,19 @@ private fun CountryExpandToggle(
     onToggleExpand: () -> Unit
 ) {
     Spacer(modifier = Modifier.height(8.dp))
+    val label = if (expanded) {
+        stringResource(Res.string.common_collapse)
+    } else {
+        stringResource(Res.string.stats_country_show_all_fmt, totalCount)
+    }
     AvalonText(
-        text = if (expanded) "Свернуть" else "Показать все ($totalCount)",
+        text = label,
         style = AvalonTheme.typography.uiLabel,
         fontWeight = FontWeight.Medium,
         color = AvalonTheme.colors.textSecondary,
         modifier = Modifier
             .padding(horizontal = 24.dp)
-            .clip(AvalonTheme.shapes.micro)
-            .clickable(onClick = onToggleExpand)
+            .avalonInteractive(shape = AvalonTheme.shapes.micro, onClick = onToggleExpand)
             .padding(vertical = 4.dp)
     )
 }

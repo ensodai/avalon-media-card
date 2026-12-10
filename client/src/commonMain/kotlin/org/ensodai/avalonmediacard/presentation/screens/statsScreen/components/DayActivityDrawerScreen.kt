@@ -35,7 +35,6 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.domain.repository.StatsRepository
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerNavigator
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerScreen
 import org.jetbrains.compose.resources.stringResource
@@ -48,12 +47,12 @@ import org.koin.compose.koinInject
 class DayActivityDrawerScreen(
     val date: String,
     val navigation: Navigation,
+    override val title: String = date,
+    override val subtitle: String? = null,
     override val callerFocusRequester: FocusRequester? = null
 ) : TvDrawerScreen {
 
     override val key: String = "day_activity_$date"
-    override val title: String = formatHumanDate(date)
-    override val subtitle: String? = "Хроника активности"
     override val icon: ImageVector = Lucide.Calendar
 
     @Composable

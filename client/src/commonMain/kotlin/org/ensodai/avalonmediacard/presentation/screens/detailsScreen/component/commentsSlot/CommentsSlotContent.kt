@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -28,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.slot.Action
@@ -62,12 +60,12 @@ fun CommentsSlotContent(
     ) {
         AvalonText(
             text = component.title,
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.SemiBold,
             color = if (isLoading) Color.Transparent else AvalonTheme.colors.onSurface,
             modifier = Modifier
                 .padding(horizontal = 40.dp, vertical = 4.dp)
-                .shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(16.dp))
         CommentsCarouselSection(
@@ -206,6 +204,6 @@ private fun CommentSkeletonCard() {
         modifier = Modifier
             .width(300.dp)
             .height(200.dp)
-            .shimmerPlaceholder(true, RoundedCornerShape(12.dp))
+            .shimmerPlaceholder(true, AvalonTheme.shapes.media)
     )
 }

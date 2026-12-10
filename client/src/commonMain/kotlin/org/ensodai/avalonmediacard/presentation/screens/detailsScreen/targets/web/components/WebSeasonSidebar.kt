@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_episodes_count_few_fmt
 import avalonmediacard.client.generated.resources.details_episodes_count_many_fmt
@@ -205,7 +203,7 @@ private fun WebSeasonSidebarItem(
                     .width(3.dp)
                     .height(20.dp)
                     .align(Alignment.CenterStart)
-                    .clip(RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp))
+                    .clip(AvalonTheme.shapes.micro)
                     .background(colors.accentPrimary)
             )
         }
@@ -240,7 +238,7 @@ private fun SeasonSidebarItemContent(season: SeasonItem, isSelected: Boolean) {
             AvalonText(
                 text = getSeasonDisplayName(season),
                 color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -283,7 +281,7 @@ private fun SeasonEpisodeCountBadge(count: Int, isSelected: Boolean) {
         AvalonText(
             text = "$count",
             color = if (isSelected) colors.textPrimary else colors.textSecondary.copy(alpha = MUTED_COUNT_ALPHA),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
         )
     }

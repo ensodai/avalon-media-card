@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.backdropImageSlot
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -9,6 +8,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 
@@ -44,7 +44,7 @@ fun BackdropImageSlot(
         contentDescription = null,
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Crop,
-        shape = RoundedCornerShape(16.dp),
+        shape = AvalonTheme.shapes.container,
         isLoading = state.isInitialLoading,
         errorBackground = Color.Black
     )

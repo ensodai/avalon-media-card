@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +47,7 @@ internal fun WebEpisodesGridSkeleton(modifier: Modifier = Modifier) {
 private fun WebEpisodeGridSkeletonCard(modifier: Modifier = Modifier) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val topRounded = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+    val topRounded = shapes.media
 
     Column(
         modifier = modifier

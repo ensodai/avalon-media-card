@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_status_my
 import avalonmediacard.client.generated.resources.details_status_remove
@@ -80,7 +79,7 @@ internal fun ActionTriggerButtonRow(
         AvalonText(
             text = label,
             color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.Medium
         )
         if (!isTvTarget) {

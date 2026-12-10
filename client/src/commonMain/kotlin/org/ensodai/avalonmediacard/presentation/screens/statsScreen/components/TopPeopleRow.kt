@@ -23,6 +23,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.stats_people_watched_count_fmt
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.User
@@ -35,17 +37,13 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
+import org.jetbrains.compose.resources.stringResource
 
 private const val AVATAR_SIZE_DP = 36
 private const val DIMMED_TEXT_ALPHA = 0.5f
 private const val DIMMED_COUNT_ALPHA = 0.4f
 private const val RATING_ROUND_FACTOR = 10
 private const val RATING_ROUND_DIVISOR = 10.0
-private const val PLURAL_BASE = 10
-private const val PLURAL_HUNDRED = 100
-private const val TEEN_START = 11
-private const val TEEN_END = 19
-private const val FEW_END = 4
 
 private data class PersonRowColors(
     val name: Color,
@@ -116,7 +114,7 @@ private fun PersonRowContent(
                 color = rowColors.name
             )
             AvalonText(
-                text = formatWatchedWorks(person.watchedCount),
+                text = stringResource(Res.string.stats_people_watched_count_fmt, person.watchedCount),
                 style = AvalonTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = rowColors.count
             )
@@ -227,16 +225,4 @@ private fun Modifier.personHoverTracker(
             }
         }
     }
-}
-
-private fun formatWatchedWorks(count: Int): String {
-    val rem10 = count % PLURAL_BASE
-    val rem100 = count % PLURAL_HUNDRED
-    val word = when {
-        rem100 in TEEN_START..TEEN_END -> "работ"
-        rem10 == 1 -> "работа"
-        rem10 in 2..FEW_END -> "работы"
-        else -> "работ"
-    }
-    return "$count $word просмотрено"
 }

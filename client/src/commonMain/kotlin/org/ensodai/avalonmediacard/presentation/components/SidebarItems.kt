@@ -2,11 +2,6 @@ package org.ensodai.avalonmediacard.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,17 +26,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_collapse
 import avalonmediacard.client.generated.resources.common_expand
@@ -80,7 +70,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInputModality
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.LocalAvalonInputModalityState
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
@@ -176,7 +169,7 @@ private fun BoxScope.SidebarSelectionIndicator(isSelected: Boolean, isMainGroup:
             .align(Alignment.CenterStart)
             .width(3.dp)
             .height(if (isMainGroup) 20.dp else 18.dp)
-            .clip(RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(AvalonTheme.colors.accentPrimary)
     )
 }
@@ -190,7 +183,7 @@ private fun RowScope.SidebarMenuItemText(
 ) {
     AvalonText(
         text = getLocalizedSidebarTitle(item),
-        fontSize = if (isMainGroup) 15.sp else 13.sp,
+        style = if (isMainGroup) AvalonTheme.typography.cardTitle else AvalonTheme.typography.metadata,
         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
         color = tint,
         maxLines = 1,
@@ -202,7 +195,7 @@ private fun RowScope.SidebarMenuItemText(
         Spacer(modifier = Modifier.width(6.dp))
         AvalonText(
             text = count.toString(),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Normal,
             color = AvalonTheme.colors.textMuted
         )
@@ -237,7 +230,7 @@ fun SidebarActionItem(
     ) { tint ->
         AvalonText(
             text = title,
-            fontSize = 15.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Medium,
             color = tint,
             maxLines = 1,
@@ -276,7 +269,7 @@ fun SidebarCustomListsToggle(
     ) { tint ->
         AvalonText(
             text = if (count > 0) "$label ($count)" else label,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
             color = tint,
             maxLines = 1,
@@ -298,26 +291,25 @@ private fun SidebarInteractiveRow(
     icon: @Composable (Color) -> Unit,
     trailingContent: @Composable RowScope.(Color) -> Unit
 ) {
-    val isTv = LocalDeviceTarget.current.isTv
-    val interactionSource = remember { MutableInteractionSource() }
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    var isFocused by remember { mutableStateOf(false) }
-
-    val highlightActive = isSelected || isHovered || (isFocused && isSidebarFocusHighlightEnabled(isTv))
-    val contentColor = if (highlightActive) AvalonTheme.colors.textPrimary else defaultTint
+    var isActive by remember { mutableStateOf(false) }
+    val contentColor = if (isSelected || isActive) AvalonTheme.colors.textPrimary else defaultTint
+    val surfaceColors = AvalonSurfaceColors(
+        default = if (isSelected) AvalonTheme.colors.bgElevated else Color.Transparent,
+        hover = if (isSelected) AvalonTheme.colors.bgElevated else AvalonTheme.colors.stateLayerHover
+    )
 
     Box(
-        modifier = sidebarRowBoxModifier(
-            modifier = modifier,
-            height = height,
-            isSelected = isSelected,
-            isHovered = isHovered,
-            isTvFocused = isTv && isFocused,
-            interactionSource = interactionSource,
-            enabled = enabled,
-            onFocusChanged = { isFocused = it },
-            onClick = onClick
-        )
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = AvalonTheme.shapes.control,
+                onClick = onClick,
+                enabled = enabled,
+                surfaceColors = surfaceColors,
+                onStateChange = { isActive = it }
+            )
     ) {
         leadingIndicator()
         SidebarInteractiveRowContent(
@@ -327,38 +319,6 @@ private fun SidebarInteractiveRow(
             trailingContent = trailingContent
         )
     }
-}
-
-@Composable
-private fun sidebarRowBoxModifier(
-    modifier: Modifier,
-    height: Dp,
-    isSelected: Boolean,
-    isHovered: Boolean,
-    isTvFocused: Boolean,
-    interactionSource: MutableInteractionSource,
-    enabled: Boolean,
-    onFocusChanged: (Boolean) -> Unit,
-    onClick: () -> Unit
-): Modifier {
-    val itemShape = AvalonTheme.shapes.control
-    val bgColor = when {
-        isSelected -> AvalonTheme.colors.bgElevated
-        isHovered -> AvalonTheme.colors.stateLayerHover
-        else -> Color.Transparent
-    }
-    val focusBorder = if (isTvFocused) Modifier.border(2.dp, AvalonTheme.colors.borderFocus, itemShape) else Modifier
-
-    return modifier
-        .fillMaxWidth()
-        .height(height)
-        .clip(itemShape)
-        .background(bgColor)
-        .then(focusBorder)
-        .hoverable(interactionSource)
-        .pointerHoverIcon(PointerIcon.Hand)
-        .onFocusChanged { onFocusChanged(it.isFocused) }
-        .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
 }
 
 @Composable

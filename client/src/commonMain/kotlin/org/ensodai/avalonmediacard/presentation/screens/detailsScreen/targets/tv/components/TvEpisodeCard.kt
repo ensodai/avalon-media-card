@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +32,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_sources_watch
+import avalonmediacard.client.generated.resources.episodes_dialog_watched
 import avalonmediacard.client.generated.resources.player_duration_mins_single_fmt
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Film
@@ -113,7 +114,7 @@ private fun TvEpisodeThumbnail(episode: EpisodeItem, isFocused: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(EPISODE_CARD_ASPECT_RATIO)
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+            .clip(AvalonTheme.shapes.media)
             .background(colors.bgCanvas),
         contentAlignment = Alignment.Center
     ) {
@@ -154,7 +155,7 @@ private fun TvEpisodePlayOverlay(visible: Boolean) {
             ) {
                 AvalonIcon(
                     imageVector = Lucide.Play,
-                    contentDescription = "Смотреть",
+                    contentDescription = stringResource(Res.string.details_sources_watch),
                     tint = colors.onAccentPrimary,
                     modifier = Modifier.size(22.dp).offset(x = 1.5.dp)
                 )
@@ -186,7 +187,7 @@ private fun BoxScope.TvEpisodeThumbnailBadges(episode: EpisodeItem) {
         ) {
             AvalonIcon(
                 imageVector = Lucide.Check,
-                contentDescription = "Просмотрено",
+                contentDescription = stringResource(Res.string.episodes_dialog_watched),
                 tint = colors.onAccentPrimary,
                 modifier = Modifier.size(14.dp)
             )
@@ -209,7 +210,7 @@ internal fun TvEpisodeCardSkeleton(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(EPISODE_CARD_ASPECT_RATIO)
-                .shimmerPlaceholder(true, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                .shimmerPlaceholder(true, shapes.media)
         )
         Spacer(modifier = Modifier.height(10.dp))
         Box(

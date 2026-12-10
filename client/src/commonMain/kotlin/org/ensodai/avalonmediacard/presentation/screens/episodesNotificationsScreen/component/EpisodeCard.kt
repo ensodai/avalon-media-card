@@ -1,16 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -20,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,10 +39,9 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val CARD_PRESS_SCALE = 0.98f
-private const val CARD_PRESS_ANIM_MS = 50
 private const val THUMB_ASPECT_RATIO = 16f / 9f
 private const val WATCHED_IMAGE_ALPHA = 0.65f
 private const val PLACEHOLDER_ICON_ALPHA = 0.35f
@@ -115,17 +103,11 @@ private fun EpisodeCardSurface(
     onCardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isCardHovered by interactionSource.collectIsHoveredAsState()
-    LaunchedEffect(isCardHovered) { if (!uiState.isTouch) onHoverChange(isCardHovered) }
-
     Column(
         modifier = modifier.episodeSurfaceStyle(
             isControlsVisible = uiState.isControlsVisible,
-            isPressed = isPressed,
             isTouch = uiState.isTouch,
-            interactionSource = interactionSource,
+            onHoverChange = onHoverChange,
             onCardClick = onCardClick
         )
     ) {
@@ -137,33 +119,32 @@ private fun EpisodeCardSurface(
 @Composable
 private fun Modifier.episodeSurfaceStyle(
     isControlsVisible: Boolean,
-    isPressed: Boolean,
     isTouch: Boolean,
-    interactionSource: MutableInteractionSource,
+    onHoverChange: (Boolean) -> Unit,
     onCardClick: () -> Unit
 ): Modifier {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val bgColor by animateColorAsState(if (isControlsVisible) colors.bgElevated else colors.bgSurface, label = "Bg")
-    val borderColor by animateColorAsState(
-        if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
-        label = "Border"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) CARD_PRESS_SCALE else 1.0f,
-        animationSpec = if (isPressed) tween(CARD_PRESS_ANIM_MS) else spring(),
-        label = "Scale"
-    )
     return this
         .fillMaxWidth()
         .padding(vertical = 4.dp)
-        .graphicsLayer { scaleX = scale; scaleY = scale }
-        .border(1.dp, borderColor, shapes.media)
         .clip(shapes.media)
-        .background(bgColor, shapes.media)
         .pointerHoverIcon(PointerIcon.Hand)
-        .hoverable(interactionSource = interactionSource, enabled = !isTouch)
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onCardClick)
+        .tvAndWebHoverEffect(
+            scaleTarget = 1.0f,
+            activeBorderWidth = 1.dp,
+            activeBorderColor = colors.borderStrong,
+            webHoverBorderWidth = 1.dp,
+            webHoverBorderColor = colors.borderStrong,
+            defaultBorderWidth = 1.dp,
+            defaultBorderColor = if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
+            defaultBgColor = if (isControlsVisible) colors.bgElevated else colors.bgSurface,
+            hoverBgColor = colors.bgElevated,
+            shape = shapes.media,
+            focusEnabled = !isTouch,
+            onClick = onCardClick,
+            onStateChange = { active -> if (!isTouch) onHoverChange(active) }
+        )
 }
 
 @Composable
@@ -178,7 +159,6 @@ private fun EpisodePreviewBox(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(THUMB_ASPECT_RATIO)
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             .background(colors.bgCanvas),
         contentAlignment = Alignment.Center
     ) {

@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsSc
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,13 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_about_movie
 import avalonmediacard.client.generated.resources.episodes_notifications_mark_watched
@@ -65,7 +63,7 @@ fun MovieNotificationCard(
         targetValue = if (isPosterHovered && item.playAction != null) 1f else 0f,
         label = "MoviePlayOverlayAlpha"
     )
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = AvalonTheme.shapes.container
 
     AvalonCard(
         shape = cardShape,
@@ -125,8 +123,7 @@ private fun MovieOverviewText(overview: String) {
     AvalonText(
         text = overview,
         style = AvalonTheme.typography.bodySmall.copy(
-            color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = OVERVIEW_ALPHA),
-            lineHeight = 17.sp
+            color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = OVERVIEW_ALPHA)
         ),
         maxLines = OVERVIEW_MAX_LINES,
         overflow = TextOverflow.Ellipsis
@@ -155,7 +152,16 @@ private fun MovieTitleHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .pointerHoverIcon(if (canOpenDetails) PointerIcon.Hand else PointerIcon.Default)
-                .clickable(enabled = canOpenDetails, onClick = onOpenDetails)
+                .tvAndWebHoverEffect(
+                    scaleTarget = 1.0f,
+                    shape = AvalonTheme.shapes.micro,
+                    activeBorderWidth = 0.dp,
+                    activeBorderColor = Color.Transparent,
+                    defaultBorderWidth = 0.dp,
+                    clickEnabled = canOpenDetails,
+                    focusEnabled = canOpenDetails,
+                    onClick = if (canOpenDetails) onOpenDetails else null
+                )
         )
         if (formattedDate != null) {
             AvalonText(
@@ -219,9 +225,8 @@ private fun MoviePlayActionButton(onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(6.dp))
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_watch_episode),
-            style = AvalonTheme.typography.uiLabel,
+            style = AvalonTheme.typography.microCaption,
             color = canvasColor,
-            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -250,9 +255,8 @@ private fun MovieSecondaryButton(
         }
         AvalonText(
             text = label,
-            style = AvalonTheme.typography.uiLabel,
+            style = AvalonTheme.typography.microCaption,
             color = AvalonTheme.colors.textPrimary,
-            fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
         if (trailingIcon != null) {

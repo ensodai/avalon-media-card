@@ -1,10 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +16,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
@@ -46,6 +45,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val PLURAL_MOD_10 = 10
@@ -109,18 +109,24 @@ private fun ShowGroupHeader(
     newCount: Int,
     onHeaderClick: (() -> Unit)?
 ) {
-    val showInteractionSource = remember { MutableInteractionSource() }
-    val isShowHovered by showInteractionSource.collectIsHoveredAsState()
+    var isShowHovered by remember { mutableStateOf(false) }
     val isClickable = onHeaderClick != null
 
     Row(
         modifier = Modifier
             .clip(AvalonTheme.shapes.control)
-            .hoverable(showInteractionSource)
             .pointerHoverIcon(if (isClickable) PointerIcon.Hand else PointerIcon.Default)
-            .clickable(interactionSource = showInteractionSource, indication = null, enabled = isClickable) {
-                onHeaderClick?.invoke()
-            }
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.0f,
+                shape = AvalonTheme.shapes.control,
+                activeBorderWidth = 0.dp,
+                activeBorderColor = Color.Transparent,
+                defaultBorderWidth = 0.dp,
+                clickEnabled = isClickable,
+                focusEnabled = isClickable,
+                onClick = onHeaderClick,
+                onStateChange = { isShowHovered = it }
+            )
             .padding(vertical = 4.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

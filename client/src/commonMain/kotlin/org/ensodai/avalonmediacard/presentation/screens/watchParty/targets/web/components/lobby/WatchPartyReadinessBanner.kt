@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_ready_counter_all
 import avalonmediacard.client.generated.resources.watch_party_ready_counter_waiting
@@ -64,8 +63,7 @@ fun WatchPartyReadinessBanner(
             } else {
                 stringResource(Res.string.watch_party_ready_counter_waiting, readyCount, totalCount)
             },
-            style = typography.uiLabel,
-            fontSize = 12.sp,
+            style = typography.microCaption,
             color = statusColor
         )
     }

@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.login_btn_have_account
 import avalonmediacard.client.generated.resources.login_btn_no_account
@@ -48,13 +47,14 @@ import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.auth.AuthResponse
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.components.CardDefaults
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.jetbrains.compose.resources.stringResource
 
 private val CONNECTION_KEYWORDS = listOf("ConnectException", "Connection refused", "ECONNREFUSED")
@@ -170,7 +170,7 @@ internal fun LoginFormCard(
         ) {
             AvalonText(
                 text = stringResource(titleRes),
-                fontSize = 28.sp,
+                style = AvalonTheme.typography.pageTitle,
                 fontWeight = FontWeight.Bold,
                 color = AvalonTheme.colors.onSurface
             )
@@ -178,7 +178,11 @@ internal fun LoginFormCard(
             LoginFormFields(fields = fields, callbacks = callbacks)
             if (error != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                AvalonText(text = error, color = AvalonTheme.colors.error, fontSize = 14.sp)
+                AvalonText(
+                    text = error,
+                    color = AvalonTheme.colors.error,
+                    style = AvalonTheme.typography.uiLabel
+                )
             }
             Spacer(modifier = Modifier.height(24.dp))
             LoginFormActions(
@@ -263,6 +267,7 @@ private fun LoginFormActions(
     AvalonButton(
         text = stringResource(submitRes),
         onClick = onSubmit,
+        variant = AvalonButtonVariant.Primary,
         isLoading = isLoading,
         modifier = Modifier.fillMaxWidth()
     )
@@ -270,9 +275,8 @@ private fun LoginFormActions(
     AvalonButton(
         text = stringResource(toggleRes),
         onClick = onToggleMode,
+        variant = AvalonButtonVariant.Ghost,
         enabled = !isLoading,
-        containerColor = Color.Transparent,
-        contentColor = AvalonTheme.colors.primary,
         modifier = Modifier.fillMaxWidth()
     )
 }

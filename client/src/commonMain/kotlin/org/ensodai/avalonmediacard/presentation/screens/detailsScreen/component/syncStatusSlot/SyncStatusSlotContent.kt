@@ -7,15 +7,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 
 private const val SYNC_OK_GREEN_HEX = 0xFF4CAF50
@@ -37,8 +36,8 @@ fun SyncStatusSlotContent(
         AvalonText(
             text = data.statusText,
             color = if (isLoading) Color.Transparent else Color.White.copy(alpha = 0.5f),
-            fontSize = 12.sp,
-            modifier = Modifier.shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+            style = AvalonTheme.typography.microCaption,
+            modifier = Modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
         )
     }
 }

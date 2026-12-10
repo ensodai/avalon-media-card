@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.details_cast_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.User
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +43,7 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
+import org.jetbrains.compose.resources.stringResource
 
 private const val WEB_CAST_SKELETON_COUNT = 7
 private const val WEB_CAST_FORWARD_STEP = 3
@@ -65,7 +68,7 @@ fun WebCastSection(
             .padding(vertical = 16.dp)
     ) {
         AvalonText(
-            text = castData.title.ifBlank { "В главных ролях" },
+            text = castData.title.ifBlank { stringResource(Res.string.details_cast_title) },
             style = AvalonTheme.typography.sectionTitle.copy(color = AvalonTheme.colors.textPrimary),
             modifier = Modifier.padding(bottom = AvalonTheme.spacing.space16)
         )

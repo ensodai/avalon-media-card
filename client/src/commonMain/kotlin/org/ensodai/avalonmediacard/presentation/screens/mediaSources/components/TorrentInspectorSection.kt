@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,10 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.details_inspector_episode
@@ -77,7 +74,7 @@ fun TorrentInspectorSection(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 40.dp)
-            .background(Color(INSPECTOR_BG_HEX).copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+            .background(Color(INSPECTOR_BG_HEX).copy(alpha = 0.8f), AvalonTheme.shapes.media)
             .padding(16.dp)
     }
 
@@ -89,7 +86,7 @@ fun TorrentInspectorSection(
         AvalonText(
             text = stringResource(Res.string.details_inspector_subtitle, component.torrentTitle),
             color = Color.White.copy(alpha = 0.7f),
-            fontSize = if (isTv) 16.sp else 14.sp
+            style = AvalonTheme.typography.uiLabel
         )
         LazyColumn(
             modifier = if (isTv) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
@@ -125,7 +122,7 @@ private fun TorrentInspectorHeader(
             AvalonText(
                 text = stringResource(Res.string.details_inspector_title),
                 color = Color.White,
-                fontSize = if (isTv) 22.sp else 18.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -165,7 +162,7 @@ private fun TorrentInspectorFileRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
+            .background(Color.White.copy(alpha = 0.05f), AvalonTheme.shapes.segmentThumb)
             .padding(if (isTv) 16.dp else 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -173,7 +170,7 @@ private fun TorrentInspectorFileRow(
         AvalonText(
             text = file.path.substringAfterLast('/'),
             color = Color.White,
-            fontSize = if (isTv) 15.sp else 13.sp,
+            style = AvalonTheme.typography.metadata,
             modifier = Modifier.weight(1f)
         )
         if (file.isVideo) {
@@ -182,7 +179,7 @@ private fun TorrentInspectorFileRow(
             AvalonText(
                 text = stringResource(Res.string.details_inspector_not_video),
                 color = Color.Gray,
-                fontSize = if (isTv) 14.sp else 12.sp
+                style = AvalonTheme.typography.microCaption
             )
         }
     }
@@ -256,7 +253,7 @@ private fun TorrentSaveMappingButton(
     ) {
         AvalonText(
             text = stringResource(labelRes),
-            fontSize = if (isTv) 14.sp else 12.sp
+            style = AvalonTheme.typography.microCaption
         )
     }
 }
@@ -291,16 +288,16 @@ private fun SmallNumberInput(
     placeholder: String,
     isTv: Boolean = false
 ) {
-    val fontSize = if (isTv) 16.sp else 14.sp
+    val textStyle = AvalonTheme.typography.uiLabel
     BasicTextField(
         value = value,
         onValueChange = { if (it.isEmpty() || it.all { c -> c.isDigit() }) onValueChange(it) },
-        textStyle = TextStyle(color = Color.White, fontSize = fontSize),
+        textStyle = textStyle.copy(color = Color.White),
         decorationBox = { innerTextField ->
             Box(
                 modifier = Modifier
                     .width(if (isTv) 72.dp else 60.dp)
-                    .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.1f), AvalonTheme.shapes.micro)
                     .padding(horizontal = 8.dp, vertical = if (isTv) 8.dp else 6.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -308,7 +305,7 @@ private fun SmallNumberInput(
                     AvalonText(
                         text = placeholder,
                         color = Color.White.copy(alpha = 0.3f),
-                        fontSize = fontSize
+                        style = textStyle
                     )
                 }
                 innerTextField()

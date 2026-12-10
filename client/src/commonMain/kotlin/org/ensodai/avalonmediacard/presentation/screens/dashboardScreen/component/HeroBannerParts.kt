@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -204,7 +204,7 @@ internal fun HeroBannerSkeleton(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(0.dp))
+                .shimmerPlaceholder(isLoading = true, shape = RectangleShape)
         )
         Box(
             modifier = Modifier
@@ -236,21 +236,21 @@ private fun BoxScope.HeroSkeletonInfoBlock() {
             modifier = Modifier
                 .width(140.dp)
                 .height(14.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(12.dp))
         Box(
             modifier = Modifier
                 .width(360.dp)
                 .height(36.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(6.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(10.dp))
         Box(
             modifier = Modifier
                 .width(480.dp)
                 .height(16.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
         )
     }
 }

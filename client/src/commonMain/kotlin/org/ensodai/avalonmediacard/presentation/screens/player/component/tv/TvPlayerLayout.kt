@@ -49,7 +49,7 @@ fun TvPlayerLayout(
     modifier: Modifier = Modifier
 ) {
     val tvDrawerState = LocalTvDrawerState.current
-    val uiState = remember { TvLayoutUiState() }
+    val uiState = remember { TvLayoutStateHolder() }
     val focusHolders = remember { TvPlayerFocusHolders() }
 
     TvPlayerFocusEffects(tvDrawerState, uiState, focusHolders)
@@ -68,7 +68,7 @@ private fun TvPlayerInputContainer(
     state: PlayerViewState,
     actions: PlayerActions,
     controller: PlaybackController,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders,
     modifier: Modifier,
     content: @Composable () -> Unit
@@ -101,7 +101,7 @@ private fun TvPlayerInputContainer(
 @Composable
 private fun TvPlayerFocusEffects(
     tvDrawerState: TvDrawerNavigator,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders
 ) {
     LaunchedEffect(uiState.showReactionsBar) {
@@ -131,7 +131,7 @@ private fun TvPlayerAutoHideEffect(
     state: PlayerViewState,
     controller: PlaybackController,
     tvDrawerState: TvDrawerNavigator,
-    uiState: TvLayoutUiState
+    uiState: TvLayoutStateHolder
 ) {
     LaunchedEffect(
         uiState.isUiVisible,
@@ -159,7 +159,7 @@ private fun TvPlayerStageContent(
     actions: PlayerActions,
     controller: PlaybackController,
     videoSurface: @Composable () -> Unit,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders
 ) {
     val dockCallbacks = remember(uiState) {
@@ -234,7 +234,7 @@ private fun BoxScope.TvPlayerTopBarOverlay(
     state: PlayerViewState,
     actions: PlayerActions,
     controller: PlaybackController,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders
 ) {
     AnimatedVisibility(
@@ -251,7 +251,7 @@ private fun BoxScope.TvPlayerTopBarOverlay(
 private fun BoxScope.TvPlayerAuxiliaryOverlays(
     state: PlayerViewState,
     actions: PlayerActions,
-    uiState: TvLayoutUiState,
+    uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders
 ) {
     val currentEpisode = state.currentEpisode

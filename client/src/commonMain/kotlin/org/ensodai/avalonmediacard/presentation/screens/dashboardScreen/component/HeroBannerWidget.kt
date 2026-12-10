@@ -19,7 +19,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -173,7 +173,7 @@ private fun Modifier.heroBannerBoxModifier(
         scaleTarget = 1.0f,
         activeBorderWidth = 0.dp,
         activeBorderColor = Color.Transparent,
-        shape = RoundedCornerShape(0.dp),
+        shape = RectangleShape,
         onClick = {
             val currentItem = items[pagerState.currentPage % items.size]
             onAction(ActionNavigate(Screen.Details(currentItem.key)))

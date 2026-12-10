@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.settings_subtitle
 import avalonmediacard.client.generated.resources.settings_title
@@ -101,14 +100,14 @@ private fun SettingsHeader() {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         AvalonText(
             text = stringResource(Res.string.settings_title),
-            fontSize = 28.sp,
+            style = AvalonTheme.typography.pageTitle,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.onBackground
         )
         Spacer(modifier = Modifier.height(4.dp))
         AvalonText(
             text = stringResource(Res.string.settings_subtitle),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             color = AvalonTheme.colors.onSurfaceVariant
         )
     }
@@ -119,7 +118,7 @@ private fun SettingsVersionFooter(modifier: Modifier = Modifier) {
     Spacer(modifier = Modifier.height(8.dp))
     AvalonText(
         text = "Avalon Media Card v${AppVersion.displayVersion}",
-        fontSize = 12.sp,
+        style = AvalonTheme.typography.microCaption,
         fontWeight = FontWeight.Normal,
         color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = VERSION_ALPHA),
         modifier = modifier

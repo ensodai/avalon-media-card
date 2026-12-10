@@ -33,7 +33,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_rooms_history_empty
 import avalonmediacard.client.generated.resources.watch_rooms_history_title
@@ -169,8 +168,6 @@ private fun WatchRoomsTvGrid(
             WatchRoomsHeader(
                 onJoinByPin = actions.onOpenConnectModal,
                 buttonFocusRequester = focusConfig.headerButtonFocusRequester,
-                titleFontSize = 32.sp,
-                subtitleFontSize = 16.sp,
                 modifier = Modifier.onFocusChanged { if (it.hasFocus) onHeaderFocus() }
             )
         }
@@ -259,7 +256,7 @@ private fun WatchRoomsTvEmptyState() {
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_rooms_history_empty),
-            fontSize = 16.sp,
+            style = AvalonTheme.typography.bodySynopsis,
             color = AvalonTheme.colors.onBackground.copy(alpha = EMPTY_TEXT_ALPHA)
         )
     }

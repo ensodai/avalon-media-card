@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_control_mode_democratic
 import avalonmediacard.client.generated.resources.watch_party_control_mode_host
@@ -43,16 +41,12 @@ import com.composables.icons.lucide.RefreshCw
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.formatSourceProviderTitle
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
-
-internal val WatchPartyPurple = Color(0xFF6C63FF)
-private val VerifiedGreen = Color(0xFF4CAF50)
-private val UnverifiedAmber = Color(0xFFFFB74D)
-private val UnverifiedOrangeBg = Color(0xFFFF9800)
 
 private data class PillVisualStyle(
     val accentColor: Color,
@@ -69,7 +63,7 @@ internal fun ControlModeSelector(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AvalonText(
             text = stringResource(Res.string.watch_party_control_mode_label),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = 0.75f)
         )
@@ -97,26 +91,28 @@ private fun ControlModeOptionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = if (isSelected) WatchPartyPurple.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f)
-    val borderColor = if (isSelected) WatchPartyPurple else Color.White.copy(alpha = 0.12f)
+    val accentColor = AvalonTheme.colors.accentWatchParty
+    val tileShape = AvalonTheme.shapes.control
+    val bgColor = if (isSelected) accentColor.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f)
+    val borderColor = if (isSelected) accentColor else Color.White.copy(alpha = 0.12f)
     Box(
         modifier = modifier
             .height(52.dp)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.04f,
-                shape = RoundedCornerShape(14.dp),
-                activeBorderColor = WatchPartyPurple,
+                shape = tileShape,
+                activeBorderColor = accentColor,
                 onClick = onClick
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(tileShape)
             .background(bgColor)
-            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(1.5.dp, borderColor, tileShape)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         AvalonText(
             text = label,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = Color.White
         )
@@ -129,18 +125,19 @@ internal fun SourceSelectionSection(
     actions: WatchPartyActions,
     initialFocusRequester: FocusRequester
 ) {
+    val sectionShape = AvalonTheme.shapes.container
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(sectionShape)
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), sectionShape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_source_label),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.SemiBold,
             color = Color.White
         )
@@ -157,6 +154,8 @@ private fun SelectSourcePromptButton(
     focusRequester: FocusRequester,
     onClick: () -> Unit
 ) {
+    val accentColor = AvalonTheme.colors.accentWatchParty
+    val buttonShape = AvalonTheme.shapes.control
     Row(
         modifier = Modifier
             .focusRequester(focusRequester)
@@ -164,22 +163,22 @@ private fun SelectSourcePromptButton(
             .height(52.dp)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.02f,
-                shape = RoundedCornerShape(14.dp),
-                activeBorderColor = WatchPartyPurple,
+                shape = buttonShape,
+                activeBorderColor = accentColor,
                 onClick = onClick
             )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(buttonShape)
             .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.15f), buttonShape)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        AvalonIcon(Lucide.HardDrive, null, tint = WatchPartyPurple, modifier = Modifier.size(18.dp))
+        AvalonIcon(Lucide.HardDrive, null, tint = accentColor, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(10.dp))
         AvalonText(
             text = stringResource(Res.string.watch_party_source_select_hint),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.SemiBold,
             color = Color.White
         )
@@ -188,8 +187,9 @@ private fun SelectSourcePromptButton(
 
 @Composable
 private fun SelectedSourceCardContent(state: WatchPartyViewState, actions: WatchPartyActions) {
+    val accentColor = AvalonTheme.colors.accentWatchParty
     val changePillStyle = PillVisualStyle(
-        accentColor = WatchPartyPurple,
+        accentColor = accentColor,
         bgColor = Color.White.copy(alpha = 0.1f),
         borderColor = Color.White.copy(alpha = 0.15f),
         contentColor = Color.White
@@ -198,7 +198,7 @@ private fun SelectedSourceCardContent(state: WatchPartyViewState, actions: Watch
         Column(modifier = Modifier.fillMaxWidth()) {
             AvalonText(
                 text = state.selectedSourceName ?: stringResource(Res.string.watch_party_source_selected),
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
@@ -207,9 +207,9 @@ private fun SelectedSourceCardContent(state: WatchPartyViewState, actions: Watch
             state.selectedSourceType?.let { sType ->
                 AvalonText(
                     text = formatSourceProviderTitle(sType) ?: sType.uppercase(),
-                    fontSize = 12.sp,
+                    style = AvalonTheme.typography.microCaption,
                     fontWeight = FontWeight.Bold,
-                    color = WatchPartyPurple
+                    color = accentColor
                 )
             }
         }
@@ -232,8 +232,7 @@ private fun SourceVerifyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isVerified) VerifiedGreen else UnverifiedAmber
-    val bgBase = if (isVerified) VerifiedGreen else UnverifiedOrangeBg
+    val accent = if (isVerified) AvalonTheme.colors.statusLive else AvalonTheme.colors.statusWarn
     val labelRes =
         if (isVerified) Res.string.watch_party_source_verified else Res.string.watch_party_source_test
     SourceActionPill(
@@ -241,8 +240,8 @@ private fun SourceVerifyButton(
         icon = if (isVerified) Lucide.Check else Lucide.Play,
         style = PillVisualStyle(
             accentColor = accent,
-            bgColor = bgBase.copy(alpha = 0.2f),
-            borderColor = bgBase.copy(alpha = 0.5f),
+            bgColor = accent.copy(alpha = 0.2f),
+            borderColor = accent.copy(alpha = 0.5f),
             contentColor = accent
         ),
         onClick = onClick,
@@ -258,18 +257,19 @@ private fun SourceActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val pillShape = AvalonTheme.shapes.media
     Row(
         modifier = modifier
             .height(44.dp)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.03f,
-                shape = RoundedCornerShape(12.dp),
+                shape = pillShape,
                 activeBorderColor = style.accentColor,
                 onClick = onClick
             )
-            .clip(RoundedCornerShape(12.dp))
+            .clip(pillShape)
             .background(style.bgColor)
-            .border(1.dp, style.borderColor, RoundedCornerShape(12.dp))
+            .border(1.dp, style.borderColor, pillShape)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -278,7 +278,7 @@ private fun SourceActionPill(
         Spacer(modifier = Modifier.width(6.dp))
         AvalonText(
             text = label,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.SemiBold,
             color = style.contentColor
         )

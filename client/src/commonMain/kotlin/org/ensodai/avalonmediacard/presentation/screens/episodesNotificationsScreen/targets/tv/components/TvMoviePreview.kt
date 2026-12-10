@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie
 import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie_new
@@ -60,7 +58,7 @@ internal fun TvMoviePreviewBox(
     onAction: (Action) -> Unit
 ) {
     val clickAction = item.playAction ?: item.openDetailsAction
-    val shape = RoundedCornerShape(12.dp)
+    val shape = AvalonTheme.shapes.media
     Box(
         modifier = Modifier
             .width(270.dp)
@@ -130,14 +128,14 @@ private fun TvMoviePremiereBadge(isNew: Boolean, modifier: Modifier = Modifier) 
     Box(
         modifier = modifier
             .padding(8.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(AvalonTheme.colors.primary)
             .padding(horizontal = 7.dp, vertical = 3.dp)
     ) {
         AvalonText(
             text = stringResource(badgeRes),
             color = AvalonTheme.colors.onPrimary,
-            fontSize = 10.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Bold
         )
     }
@@ -148,14 +146,14 @@ private fun TvMovieDurationBadge(durationMinutes: Int, modifier: Modifier = Modi
     Box(
         modifier = modifier
             .padding(8.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.Black.copy(alpha = DURATION_BG_ALPHA))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
             color = Color.White.copy(alpha = DURATION_TEXT_ALPHA),
-            fontSize = 10.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Medium
         )
     }

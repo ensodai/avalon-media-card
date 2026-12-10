@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_library_backlog_status
 import avalonmediacard.client.generated.resources.stats_library_movies_status
@@ -36,7 +35,6 @@ import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
 import org.jetbrains.compose.resources.stringResource
 
 private const val CARD_MIN_HEIGHT_DP = 160
-private const val SEGMENT_FONT_SIZE_SP = 11
 
 internal enum class LibraryStatsMode {
     SHOWS,
@@ -208,7 +206,6 @@ private fun LibraryBacklogSectionHeader(
                 BasicText(
                     text = stringResource(labelRes),
                     style = AvalonTheme.typography.labelSmall.copy(
-                        fontSize = SEGMENT_FONT_SIZE_SP.sp,
                         color = if (mode == selectedMode) colors.textPrimary else colors.textSecondary,
                         fontWeight = if (mode == selectedMode) FontWeight.SemiBold else FontWeight.Medium
                     )

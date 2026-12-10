@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,9 +31,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
+import avalonmediacard.client.generated.resources.common_delete
 import avalonmediacard.client.generated.resources.watch_party_btn_join
 import avalonmediacard.client.generated.resources.watch_party_enter_pin_hint
 import avalonmediacard.client.generated.resources.watch_rooms_btn_connect
@@ -52,7 +51,6 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.Wat
 import org.jetbrains.compose.resources.stringResource
 
 private const val PIN_LENGTH = 6
-private val PinErrorColor = Color(0xFFFF5252)
 
 private val KeyToDigitMap: Map<Key, String> = mapOf(
     Key.Zero to "0", Key.NumPad0 to "0",
@@ -170,12 +168,13 @@ private fun PinEntryCard(
     onJoinClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardShape = AvalonTheme.shapes.container
     Column(
         modifier = modifier
             .width(480.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(cardShape)
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
             .padding(horizontal = 32.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -185,8 +184,8 @@ private fun PinEntryCard(
         state.joinError?.let { error ->
             AvalonText(
                 text = error,
-                fontSize = 13.sp,
-                color = PinErrorColor,
+                style = AvalonTheme.typography.metadata,
+                color = AvalonTheme.colors.statusDanger,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
@@ -204,14 +203,14 @@ private fun PinEntryCard(
 private fun PinEntryHeader() {
     AvalonText(
         text = stringResource(Res.string.watch_rooms_btn_connect),
-        fontSize = 24.sp,
+        style = AvalonTheme.typography.pageTitle,
         fontWeight = FontWeight.Bold,
         color = Color.White,
         textAlign = TextAlign.Center
     )
     AvalonText(
         text = stringResource(Res.string.watch_party_enter_pin_hint),
-        fontSize = 14.sp,
+        style = AvalonTheme.typography.uiLabel,
         fontWeight = FontWeight.Medium,
         color = Color.White.copy(alpha = 0.65f),
         textAlign = TextAlign.Center
@@ -256,7 +255,7 @@ private fun PinDigitCell(digitChar: Char?, isActiveCell: Boolean) {
     ) {
         AvalonText(
             text = digitChar?.toString() ?: "•",
-            fontSize = if (digitChar != null) 28.sp else 22.sp,
+            style = if (digitChar != null) AvalonTheme.typography.kpiTile else AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = if (digitChar != null) Color.White else Color.White.copy(alpha = 0.25f)
         )
@@ -300,7 +299,7 @@ private fun PinNumpadButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val numpadShape = RoundedCornerShape(14.dp)
+    val numpadShape = AvalonTheme.shapes.control
     val isActionKey = keySymbol == "C" || keySymbol == "DEL"
     val bgAlpha = if (isActionKey) 0.05f else 0.09f
     Box(
@@ -321,14 +320,14 @@ private fun PinNumpadButton(
         if (keySymbol == "DEL") {
             AvalonIcon(
                 imageVector = Lucide.Delete,
-                contentDescription = "Удалить",
+                contentDescription = stringResource(Res.string.common_delete),
                 tint = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.size(20.dp)
             )
         } else {
             AvalonText(
                 text = keySymbol,
-                fontSize = if (isActionKey) 15.sp else 20.sp,
+                style = if (isActionKey) AvalonTheme.typography.uiLabel else AvalonTheme.typography.cardTitle,
                 fontWeight = if (isActionKey) FontWeight.SemiBold else FontWeight.Bold,
                 color = if (isActionKey) Color.White.copy(alpha = 0.7f) else Color.White
             )
@@ -370,7 +369,7 @@ private fun PinJoinButton(
         } else {
             AvalonText(
                 text = stringResource(Res.string.watch_party_btn_join),
-                fontSize = 16.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.Bold,
                 color = if (isJoinEnabled) Color.Black else Color.White.copy(alpha = 0.35f)
             )

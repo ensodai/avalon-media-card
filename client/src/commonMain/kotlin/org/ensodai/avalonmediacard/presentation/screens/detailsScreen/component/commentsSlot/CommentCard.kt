@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +32,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_comments_spoilers
 import com.composables.icons.lucide.EyeOff
@@ -125,15 +122,15 @@ private fun commentCardModifier(
             activeBorderColor = activeBorderColor,
             defaultBorderWidth = 1.dp,
             defaultBorderColor = defaultBorderColor,
-            shape = RoundedCornerShape(12.dp),
+            shape = AvalonTheme.shapes.media,
             clickEnabled = isClickable,
+            onClick = if (isClickable) onClick else null,
             onStateChange = onActiveChange
         )
         .animateContentSize()
         .width(if (expanded) 480.dp else 300.dp)
         .then(if (expanded) Modifier.wrapContentHeight() else Modifier.height(200.dp))
-        .background(backgroundColor, RoundedCornerShape(12.dp))
-        .then(if (isClickable) Modifier.clickable(onClick = onClick) else Modifier)
+        .background(backgroundColor, AvalonTheme.shapes.media)
         .padding(16.dp)
 }
 
@@ -177,7 +174,7 @@ private fun CommentCardHeader(
         Column(modifier = Modifier.weight(1f)) {
             AvalonText(
                 text = comment.authorName,
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.Bold,
                 color = authorTextColor,
                 maxLines = 1,
@@ -187,7 +184,7 @@ private fun CommentCardHeader(
             if (!date.isNullOrEmpty()) {
                 AvalonText(
                     text = date,
-                    fontSize = 11.sp,
+                    style = AvalonTheme.typography.microCaption,
                     color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = 0.7f)
                 )
             }
@@ -214,7 +211,7 @@ private fun CommentRatingAndLikes(
             )
             AvalonText(
                 text = comment.userRating.toString(),
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 fontWeight = FontWeight.SemiBold,
                 color = authorTextColor
             )
@@ -234,7 +231,7 @@ private fun CommentRatingAndLikes(
             )
             AvalonText(
                 text = comment.likesCount.toString(),
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 color = AvalonTheme.colors.onSurfaceVariant
             )
         }
@@ -255,8 +252,7 @@ private fun CommentCardBody(
     } else {
         AvalonText(
             text = comment.commentText,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            style = AvalonTheme.typography.metadata,
             color = commentTextColor,
             maxLines = if (expanded) Int.MAX_VALUE else COMMENT_COLLAPSED_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
@@ -273,8 +269,8 @@ private fun SpoilerWarningBanner(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(AvalonTheme.colors.statusDanger.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-            .border(1.dp, AvalonTheme.colors.statusDanger.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+            .background(AvalonTheme.colors.statusDanger.copy(alpha = 0.15f), AvalonTheme.shapes.segmentThumb)
+            .border(1.dp, AvalonTheme.colors.statusDanger.copy(alpha = 0.2f), AvalonTheme.shapes.segmentThumb)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -287,7 +283,7 @@ private fun SpoilerWarningBanner(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.width(8.dp))
         AvalonText(
             text = stringResource(Res.string.details_comments_spoilers),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             color = AvalonTheme.colors.statusDanger,
             fontWeight = FontWeight.Medium,
             maxLines = 1,

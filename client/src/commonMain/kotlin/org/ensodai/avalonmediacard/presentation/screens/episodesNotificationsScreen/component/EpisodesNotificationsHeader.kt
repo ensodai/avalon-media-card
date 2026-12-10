@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_filter_all
 import avalonmediacard.client.generated.resources.episodes_notifications_filter_recent
@@ -146,8 +145,7 @@ private fun NotificationsFilterControl(
             }
             AvalonText(
                 text = label,
-                style = AvalonTheme.typography.uiLabel,
-                fontSize = 13.sp
+                style = AvalonTheme.typography.uiLabel
             )
         }
     )

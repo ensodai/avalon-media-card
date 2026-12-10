@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonMetaLine
 import org.ensodai.avalonmediacard.designsystem.components.MetaSegment
 import org.ensodai.avalonmediacard.designsystem.components.StatusTone
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.utils.rememberResolvedCountryNames
 import org.jetbrains.compose.resources.stringResource
@@ -68,7 +68,7 @@ private fun MetadataLoadingShimmer() {
                 modifier = Modifier
                     .width(boxWidth)
                     .height(18.dp)
-                    .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
             )
         }
     }

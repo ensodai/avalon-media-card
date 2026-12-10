@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -31,7 +30,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.User
 import kotlinx.coroutines.CoroutineScope
@@ -74,12 +72,12 @@ fun CastSlotContent(
     ) {
         AvalonText(
             text = component.title,
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.SemiBold,
             color = if (isLoading) Color.Transparent else AvalonTheme.colors.onSurface,
             modifier = Modifier
                 .padding(horizontal = 40.dp, vertical = 4.dp)
-                .shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(16.dp))
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

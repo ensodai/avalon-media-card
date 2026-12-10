@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_integrations_configured
 import avalonmediacard.client.generated.resources.admin_integrations_not_set
@@ -49,11 +47,12 @@ import org.ensodai.avalonmediacard.contract.model.TitleDisplayMode
 import org.ensodai.avalonmediacard.data.AppLocales
 import org.ensodai.avalonmediacard.data.LanguageDescriptor
 import org.ensodai.avalonmediacard.data.UiModeOverride
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.ensodai.avalonmediacard.presentation.screens.settings.action.SettingsActions
 import org.ensodai.avalonmediacard.presentation.screens.settings.viewState.SettingsViewState
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +105,7 @@ private fun SettingsUiModeBlock(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AvalonText(
             text = stringResource(Res.string.settings_ui_mode),
-            fontSize = 15.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Medium,
             color = AvalonTheme.colors.onSurface
         )
@@ -209,7 +208,7 @@ internal fun SettingsTmdbCard(
         SettingsTmdbHeader(isConfigured = !state.tmdbReadToken.isNullOrBlank())
         AvalonText(
             text = stringResource(Res.string.settings_tmdb_token_description),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             color = AvalonTheme.colors.onSurfaceVariant
         )
         AvalonTextField(
@@ -241,12 +240,17 @@ private fun SettingsTmdbFooter(
         AvalonButton(
             text = stringResource(Res.string.settings_btn_save),
             onClick = onSaveClick,
+            variant = AvalonButtonVariant.Primary,
             isLoading = state.isLoading,
             modifier = Modifier.focusRequester(saveButtonFocusRequester)
         )
     }
-    state.error?.let { AvalonText(text = it, color = AvalonTheme.colors.error, fontSize = 13.sp) }
-    state.successMessage?.let { AvalonText(text = it, color = Color(CONFIGURED_GREEN_HEX), fontSize = 13.sp) }
+    state.error?.let {
+        AvalonText(text = it, color = AvalonTheme.colors.error, style = AvalonTheme.typography.metadata)
+    }
+    state.successMessage?.let {
+        AvalonText(text = it, color = Color(CONFIGURED_GREEN_HEX), style = AvalonTheme.typography.metadata)
+    }
 }
 
 @Composable
@@ -271,14 +275,14 @@ private fun SettingsTmdbHeader(isConfigured: Boolean) {
         SettingsSectionHeader(icon = Lucide.Key, title = stringResource(Res.string.settings_tmdb_token_title))
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(AvalonTheme.shapes.micro)
                 .background(badgeBg)
-                .border(1.dp, badgeBorder, RoundedCornerShape(6.dp))
+                .border(1.dp, badgeBorder, AvalonTheme.shapes.micro)
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
             AvalonText(
                 text = stringResource(labelRes),
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isConfigured) greenColor else AvalonTheme.colors.onSurfaceVariant
             )
@@ -288,7 +292,7 @@ private fun SettingsTmdbHeader(isConfigured: Boolean) {
 
 @Composable
 private fun SettingsCardContainer(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = AvalonTheme.shapes.container
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -315,7 +319,7 @@ private fun SettingsSectionHeader(icon: ImageVector, title: String) {
         )
         AvalonText(
             text = title,
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.onSurface
         )

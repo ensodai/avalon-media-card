@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_choose_intent_hint
 import avalonmediacard.client.generated.resources.watch_party_my_intent_label
@@ -30,7 +29,6 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.c
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.toLabelRes
 import org.jetbrains.compose.resources.stringResource
 
-private val ReadyIntentColor = Color(0xFF81C784)
 private const val INTENTS_PER_ROW = 3
 private const val HEADER_LABEL_ALPHA = 0.6f
 private const val NOT_READY_ALPHA = 0.45f
@@ -98,22 +96,21 @@ private fun IntentSelectorTvHeader(
                 if (hasActiveIntent) Res.string.watch_party_my_intent_label
                 else Res.string.watch_party_choose_intent_hint
             ),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = HEADER_LABEL_ALPHA),
-            letterSpacing = 0.5.sp
+            color = Color.White.copy(alpha = HEADER_LABEL_ALPHA)
         )
         if (hasActiveIntent) {
             AvalonText(
                 text = stringResource(selectedIntent.toLabelRes()),
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.SemiBold,
-                color = ReadyIntentColor
+                color = AvalonTheme.colors.statusLive
             )
         } else {
             AvalonText(
                 text = stringResource(Res.string.watch_party_ready_status_not_ready),
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 fontWeight = FontWeight.Medium,
                 color = Color.White.copy(alpha = NOT_READY_ALPHA)
             )
@@ -161,11 +158,11 @@ private fun IntentOptionTileTv(
 @Composable
 private fun IntentOptionContent(intent: WatchParticipantIntent, isSelected: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        AvalonText(text = intentToEmoji(intent), fontSize = 20.sp)
+        AvalonText(text = intentToEmoji(intent), style = AvalonTheme.typography.cardTitle)
         Spacer(modifier = Modifier.width(8.dp))
         AvalonText(
             text = stringResource(intent.toLabelRes()),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) Color.White else Color.White.copy(alpha = UNSELECTED_TEXT_ALPHA),
             maxLines = 1,

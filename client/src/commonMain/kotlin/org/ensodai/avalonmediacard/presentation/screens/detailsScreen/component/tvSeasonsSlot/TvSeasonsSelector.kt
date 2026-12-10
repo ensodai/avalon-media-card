@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_seasons_completed
@@ -71,11 +69,11 @@ fun TvSeasonsSlotContent(
     Column(modifier = modifier.fillMaxWidth()) {
         AvalonText(
             modifier = Modifier
-                .shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp),
             text = stringResource(Res.string.details_seasons_header),
-            fontSize = 20.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = if (isLoading) Color.Transparent else Color.White
         )
@@ -175,7 +173,7 @@ private fun SeasonEpisodesListSection(
             activeSeasonContent?.episodes.isNullOrEmpty() -> AvalonText(
                 text = stringResource(Res.string.details_seasons_not_available),
                 color = Color.White.copy(alpha = 0.5f),
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 modifier = Modifier.padding(vertical = 16.dp)
             )
             else -> SeasonEpisodesListItems(
@@ -220,10 +218,10 @@ private fun ShowAllEpisodesButton(totalCount: Int, onExpand: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 36.dp)
-            .tvAndWebHoverEffect(scaleTarget = 1.02f, shape = RoundedCornerShape(8.dp), onClick = onExpand)
-            .clip(RoundedCornerShape(8.dp))
+            .tvAndWebHoverEffect(scaleTarget = 1.02f, shape = AvalonTheme.shapes.segmentThumb, onClick = onExpand)
+            .clip(AvalonTheme.shapes.segmentThumb)
             .background(Color.White.copy(alpha = 0.05f))
-            .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.1f), AvalonTheme.shapes.segmentThumb)
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -231,7 +229,7 @@ private fun ShowAllEpisodesButton(totalCount: Int, onExpand: () -> Unit) {
             AvalonText(
                 text = stringResource(Res.string.details_seasons_show_all_fmt, totalCount),
                 color = Color.White,
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -311,10 +309,10 @@ private fun MarkSeasonWatchedChip(
 
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(scaleTarget = 1.05f, shape = RoundedCornerShape(8.dp), onClick = onClick)
-            .clip(RoundedCornerShape(8.dp))
+            .tvAndWebHoverEffect(scaleTarget = 1.05f, shape = AvalonTheme.shapes.segmentThumb, onClick = onClick)
+            .clip(AvalonTheme.shapes.segmentThumb)
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+            .border(1.dp, borderColor, AvalonTheme.shapes.segmentThumb)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -328,7 +326,7 @@ private fun MarkSeasonWatchedChip(
         AvalonText(
             text = stringResource(labelRes),
             color = textColor,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium
         )
     }
@@ -340,6 +338,6 @@ private fun SeasonTabSkeleton() {
         modifier = Modifier
             .width(100.dp)
             .height(40.dp)
-            .shimmerPlaceholder(true, RoundedCornerShape(8.dp))
+            .shimmerPlaceholder(true, AvalonTheme.shapes.segmentThumb)
     )
 }

@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_missed_title
 import org.ensodai.avalonmediacard.contract.slot.Action
@@ -217,7 +216,7 @@ private fun LazyListScope.tvSectionItems(
     item(key = "header_${section.sectionId}") {
         AvalonText(
             text = section.title.uppercase(),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.primary,
             letterSpacing = TextUnit(HEADER_LETTER_SPACING_SP, TextUnitType.Sp),
@@ -255,7 +254,7 @@ private fun LazyListScope.tvRollupSectionItems(
     item(key = "header_tv_missed_rollups") {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_missed_title).uppercase(),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Bold,
             color = Color.White.copy(alpha = MISSED_HEADER_ALPHA),
             letterSpacing = TextUnit(HEADER_LETTER_SPACING_SP, TextUnitType.Sp),

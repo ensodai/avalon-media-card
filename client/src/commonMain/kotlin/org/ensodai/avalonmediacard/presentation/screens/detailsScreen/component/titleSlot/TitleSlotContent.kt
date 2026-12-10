@@ -2,16 +2,15 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 
 private const val ORIGINAL_TITLE_PLACEHOLDER = "Original Title Placeholder"
@@ -26,10 +25,10 @@ fun TitleSlotContent(
     Column(modifier = modifier) {
         AvalonText(
             text = data.title,
-            fontSize = 32.sp,
+            style = AvalonTheme.typography.displayHero,
             fontWeight = FontWeight.ExtraBold,
             color = if (isLoading) Color.Transparent else Color.White,
-            modifier = Modifier.shimmerPlaceholder(isLoading, RoundedCornerShape(8.dp))
+            modifier = Modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.segmentThumb)
         )
         OriginalTitleSubtitle(
             originalTitle = data.originalTitle,
@@ -56,12 +55,12 @@ private fun OriginalTitleSubtitle(
     }
     AvalonText(
         text = titleText,
-        fontSize = 18.sp,
+        style = AvalonTheme.typography.sectionTitle,
         fontWeight = FontWeight.SemiBold,
         color = if (isLoading) Color.Transparent else Color.White.copy(alpha = 0.7f),
         modifier = Modifier
             .padding(top = 2.dp)
-            .shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+            .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
     )
 }
 
@@ -76,12 +75,12 @@ private fun TaglineSubtitle(tagline: String?, isLoading: Boolean) {
     }
     AvalonText(
         text = taglineText,
-        fontSize = 15.sp,
+        style = AvalonTheme.typography.bodySynopsis,
         fontStyle = FontStyle.Italic,
         fontWeight = FontWeight.Light,
         color = if (isLoading) Color.Transparent else Color.White.copy(alpha = 0.6f),
         modifier = Modifier
             .padding(top = 6.dp)
-            .shimmerPlaceholder(isLoading, RoundedCornerShape(4.dp))
+            .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
     )
 }

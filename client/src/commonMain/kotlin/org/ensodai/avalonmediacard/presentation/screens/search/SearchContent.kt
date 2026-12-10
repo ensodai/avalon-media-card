@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.search_btn
@@ -25,9 +27,10 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.mediaGridSlot.MediaGridSlot
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.ensodai.avalonmediacard.presentation.screens.search.viewState.SearchViewState
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,6 +81,8 @@ private fun SearchHeader(
     query: String,
     onQueryChange: (String) -> Unit
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.safeRequestFocus() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -87,7 +92,7 @@ private fun SearchHeader(
         AvalonTextField(
             value = query,
             onValueChange = onQueryChange,
-            initialFocus = true,
+            focusRequester = focusRequester,
             placeholder = stringResource(Res.string.search_placeholder),
             leadingIcon = {
                 AvalonIcon(

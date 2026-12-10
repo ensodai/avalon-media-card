@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -246,8 +245,8 @@ private fun WebHeroTitleBlock(
     ) { loading ->
         when {
             loading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.width(360.dp).height(44.dp).shimmerPlaceholder(true, RoundedCornerShape(8.dp)))
-                Box(Modifier.width(220.dp).height(18.dp).shimmerPlaceholder(true, RoundedCornerShape(4.dp)))
+                Box(Modifier.width(360.dp).height(44.dp).shimmerPlaceholder(true, AvalonTheme.shapes.segmentThumb))
+                Box(Modifier.width(220.dp).height(18.dp).shimmerPlaceholder(true, AvalonTheme.shapes.micro))
             }
             title.isNotBlank() -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AvalonText(
@@ -289,13 +288,13 @@ private fun WebHeroDescriptionBlock(
                     Modifier
                         .fillMaxWidth(SKELETON_DESC_LINE1_WIDTH)
                         .height(14.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                        .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
                 )
                 Box(
                     Modifier
                         .fillMaxWidth(SKELETON_DESC_LINE2_WIDTH)
                         .height(14.dp)
-                        .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                        .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
                 )
             }
             description.isNotBlank() -> Column(modifier = Modifier.padding(top = 20.dp)) {

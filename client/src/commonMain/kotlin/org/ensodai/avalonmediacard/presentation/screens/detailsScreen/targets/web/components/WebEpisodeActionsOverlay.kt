@@ -33,7 +33,9 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.episodes_dialog_mark_watched
+import avalonmediacard.client.generated.resources.episodes_dialog_watched
 import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Lucide
@@ -44,6 +46,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.jetbrains.compose.resources.stringResource
 
 private const val RATING_POPUP_OFFSET_Y = -50
 
@@ -100,12 +103,9 @@ private fun WatchPillButton(isWatched: Boolean, onClick: () -> Unit) {
         label = "WatchHoverBg"
     )
 
+    val watchLabelRes = if (isWatched) Res.string.episodes_dialog_watched else Res.string.episodes_dialog_mark_watched
     Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(hoverBg)
-            .pointerHoverIcon(PointerIcon.Hand)
+        modifier = Modifier.size(28.dp).clip(CircleShape).background(hoverBg).pointerHoverIcon(PointerIcon.Hand)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.0f,
                 shape = CircleShape,
@@ -119,7 +119,7 @@ private fun WatchPillButton(isWatched: Boolean, onClick: () -> Unit) {
     ) {
         AvalonIcon(
             imageVector = if (isWatched) Lucide.CheckCheck else Lucide.Eye,
-            contentDescription = if (isWatched) "Просмотрено" else "Отметить",
+            contentDescription = stringResource(watchLabelRes),
             tint = tint,
             modifier = Modifier.size(16.dp)
         )
@@ -193,7 +193,12 @@ private fun RatingPillRowContent(
         )
         if (hasRating) {
             Spacer(modifier = Modifier.width(3.dp))
-            AvalonText("$userRating", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.accentGold)
+            AvalonText(
+                text = "$userRating",
+                style = AvalonTheme.typography.microCaption,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.accentGold
+            )
         }
     }
 }

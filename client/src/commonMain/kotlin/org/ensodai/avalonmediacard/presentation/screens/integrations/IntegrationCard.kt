@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.LocalExecutingAction
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
@@ -144,7 +144,10 @@ private fun IntegrationCardHeader(
     val titleColor by animateColorAsState(if (isHovered) colors.accentPrimaryHover else colors.textPrimary)
     val descColor by animateColorAsState(if (isHovered) colors.textPrimary else colors.textSecondary)
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggleExpand).padding(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .avalonInteractive(shape = AvalonTheme.shapes.container, onClick = onToggleExpand)
+            .padding(20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

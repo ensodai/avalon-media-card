@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_next
 import avalonmediacard.client.generated.resources.common_previous
@@ -361,7 +360,7 @@ private fun WebEpisodesPagerPane(
                     AvalonText(
                         text = stringResource(Res.string.details_seasons_not_available),
                         color = AvalonTheme.colors.textSecondary,
-                        fontSize = 14.sp
+                        style = AvalonTheme.typography.uiLabel
                     )
                 }
                 else -> EpisodesGridPager(

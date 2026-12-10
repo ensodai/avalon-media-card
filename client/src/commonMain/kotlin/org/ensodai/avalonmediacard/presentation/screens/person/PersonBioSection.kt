@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.person
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_desc_collapse
 import avalonmediacard.client.generated.resources.details_desc_expand
@@ -44,7 +41,9 @@ private const val SKELETON_LINE_1_FRACTION = 0.9f
 private const val SKELETON_LINE_2_FRACTION = 0.75f
 private const val SKELETON_LINE_3_FRACTION = 0.5f
 
-private val wikiSuffixRegex = Regex("(@Википедия|@Wikipedia).*$", RegexOption.IGNORE_CASE)
+// Strips trailing localized or English Wikipedia attribution suffix
+private const val WIKI_RU_PATTERN = "@\u0412\u0438\u043a\u0438\u043f\u0435\u0434\u0438\u044f"
+private val wikiSuffixRegex = Regex("($WIKI_RU_PATTERN|@Wikipedia).*$", RegexOption.IGNORE_CASE)
 
 @Composable
 internal fun PersonBioSection(
@@ -79,11 +78,11 @@ private fun PersonBioTitle() {
             modifier = Modifier
                 .width(3.dp)
                 .height(18.dp)
-                .background(Color.White, RoundedCornerShape(2.dp))
+                .background(Color.White, AvalonTheme.shapes.micro)
         )
         AvalonText(
             text = stringResource(Res.string.person_biography),
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
@@ -127,34 +126,30 @@ private fun PersonBioContent(
     }
 }
 
+@Composable
 private fun Modifier.bioToggleModifier(
     canToggle: Boolean,
     isLoading: Boolean,
     onHoverChange: (Boolean) -> Unit,
     onToggle: () -> Unit
-): Modifier {
-    val base = this
-        .fillMaxWidth()
-        .tvAndWebHoverEffect(
-            scaleTarget = 1.0f,
-            activeBorderColor = Color.Transparent,
-            activeBorderWidth = 0.dp,
-            defaultBorderWidth = 0.dp,
-            shape = RoundedCornerShape(8.dp),
-            clickEnabled = canToggle,
-            onStateChange = onHoverChange
-        )
-        .clip(RoundedCornerShape(8.dp))
-    return if (canToggle) {
-        base.clickable(enabled = !isLoading, onClick = onToggle)
-    } else {
-        base
-    }
-}
+): Modifier = this
+    .fillMaxWidth()
+    .tvAndWebHoverEffect(
+        scaleTarget = 1.0f,
+        activeBorderColor = Color.Transparent,
+        activeBorderWidth = 0.dp,
+        defaultBorderWidth = 0.dp,
+        shape = AvalonTheme.shapes.segmentThumb,
+        clickEnabled = canToggle && !isLoading,
+        focusEnabled = canToggle,
+        onClick = if (canToggle) onToggle else null,
+        onStateChange = onHoverChange
+    )
+    .clip(AvalonTheme.shapes.segmentThumb)
 
 @Composable
 private fun PersonBioSkeleton() {
-    val lineShape = RoundedCornerShape(4.dp)
+    val lineShape = AvalonTheme.shapes.micro
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             modifier = Modifier
@@ -189,8 +184,7 @@ private fun PersonBioText(
     AvalonText(
         text = cleanedText,
         color = textColor,
-        fontSize = 15.sp,
-        lineHeight = 24.sp,
+        style = AvalonTheme.typography.bodySynopsis,
         maxLines = if (isExpanded) Int.MAX_VALUE else DEFAULT_BIO_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { result ->
@@ -206,7 +200,7 @@ private fun PersonBioText(
             text = stringResource(
                 if (isExpanded) Res.string.details_desc_collapse else Res.string.details_desc_expand
             ),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.primary.copy(alpha = if (isHovered) 1f else BIO_ACTION_ALPHA)
         )

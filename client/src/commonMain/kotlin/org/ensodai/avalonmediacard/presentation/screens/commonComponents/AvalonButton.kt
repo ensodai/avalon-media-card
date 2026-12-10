@@ -16,13 +16,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 private const val DEFAULT_HEIGHT_DP = 56
-private const val DEFAULT_FONT_SP = 18
 private const val DEFAULT_CORNER_DP = 24
 private const val COMPACT_HEIGHT_THRESHOLD_DP = 50
 private const val COMPACT_PADDING_H_DP = 16
@@ -43,7 +41,7 @@ fun AvalonButton(
     containerColor: Color = AvalonTheme.colors.primary,
     contentColor: Color = AvalonTheme.colors.onPrimary,
     height: Dp = DEFAULT_HEIGHT_DP.dp,
-    fontSize: TextUnit = DEFAULT_FONT_SP.sp,
+    fontSize: TextUnit = TextUnit.Unspecified,
     shape: Shape = RoundedCornerShape(DEFAULT_CORNER_DP.dp)
 ) {
     val isCompact = height < COMPACT_HEIGHT_THRESHOLD_DP.dp
@@ -69,10 +67,11 @@ fun AvalonButton(
                 strokeWidth = BORDER_WIDTH_DP.dp
             )
         } else {
+            val baseStyle = AvalonTheme.typography.sectionTitle
             AvalonText(
                 text = text,
                 color = if (enabled) contentColor else contentColor.copy(alpha = DISABLED_ALPHA),
-                fontSize = fontSize,
+                style = if (fontSize != TextUnit.Unspecified) baseStyle.copy(fontSize = fontSize) else baseStyle,
                 fontWeight = FontWeight.Bold
             )
         }

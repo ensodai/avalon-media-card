@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +42,7 @@ fun ShowGroupCardSkeleton(
 ) {
     val isTv = LocalDeviceTarget.current.isTv
     val cardWidth = if (isTv) 320.dp else 290.dp
-    val containerShape = RoundedCornerShape(16.dp)
+    val containerShape = AvalonTheme.shapes.container
 
     AvalonCard(
         shape = containerShape,
@@ -83,8 +82,8 @@ private fun SkeletonShowHeader() {
             modifier = Modifier
                 .width(90.dp)
                 .height(30.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(8.dp))
+                .clip(AvalonTheme.shapes.segmentThumb)
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.segmentThumb)
         )
     }
 }
@@ -96,8 +95,8 @@ private fun SkeletonShowTitleGroup(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .width(36.dp)
                 .height(52.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(6.dp))
+                .clip(AvalonTheme.shapes.micro)
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column {
@@ -105,14 +104,14 @@ private fun SkeletonShowTitleGroup(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .width(180.dp)
                     .height(18.dp)
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Box(
                 modifier = Modifier
                     .width(120.dp)
                     .height(12.dp)
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
             )
         }
     }
@@ -133,7 +132,7 @@ private fun SkeletonEpisodeRow(cardWidth: Dp) {
 
 @Composable
 private fun SkeletonEpisodeCard(cardWidth: Dp) {
-    val cardShape = RoundedCornerShape(12.dp)
+    val cardShape = AvalonTheme.shapes.media
     Box(
         modifier = Modifier
             .width(cardWidth)
@@ -147,22 +146,22 @@ private fun SkeletonEpisodeCard(cardWidth: Dp) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(EPISODE_THUMB_ASPECT_RATIO)
-                    .clip(RoundedCornerShape(8.dp))
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(8.dp))
+                    .clip(AvalonTheme.shapes.segmentThumb)
+                    .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.segmentThumb)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth(SKELETON_TITLE_WIDTH_FRACTION)
                     .height(14.dp)
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(11.dp)
-                    .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
             )
             Spacer(modifier = Modifier.height(12.dp))
             SkeletonEpisodeActions()
@@ -177,12 +176,12 @@ private fun SkeletonEpisodeActions() {
             modifier = Modifier
                 .weight(1f)
                 .height(28.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(8.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.segmentThumb)
         )
         Box(
             modifier = Modifier
                 .size(28.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(8.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.segmentThumb)
         )
     }
 }

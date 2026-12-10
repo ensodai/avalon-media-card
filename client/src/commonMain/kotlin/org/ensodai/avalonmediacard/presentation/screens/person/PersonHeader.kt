@@ -15,20 +15,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.person_unknown
 import com.composables.icons.lucide.Lucide
@@ -67,7 +66,7 @@ internal fun PersonHeaderDesktop(
             title = title,
             isLoading = isLoading,
             width = 220.dp,
-            cornerRadius = 16.dp
+            shape = AvalonTheme.shapes.container
         )
 
         PersonDesktopInfo(
@@ -104,19 +103,18 @@ internal fun PersonHeaderMobile(
             title = title,
             isLoading = isLoading,
             width = 160.dp,
-            cornerRadius = 14.dp
+            shape = AvalonTheme.shapes.media
         )
         PersonMobileName(title = title, isLoading = isLoading)
         if (!isLoading && !department.isNullOrBlank()) {
-            PersonDepartmentBadge(department, 10.dp, 4.dp, 12.sp)
+            PersonDepartmentBadge(department, 10.dp, 4.dp, AvalonTheme.typography.microCaption)
         }
         if (!isLoading && !tagline.isNullOrBlank()) {
             AvalonText(
                 text = tagline,
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 color = AvalonTheme.colors.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 18.sp
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -128,9 +126,8 @@ private fun PersonPortrait(
     title: String,
     isLoading: Boolean,
     width: Dp,
-    cornerRadius: Dp
+    shape: Shape
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = Modifier
             .width(width)
@@ -187,15 +184,14 @@ private fun PersonDesktopName(
                 modifier = Modifier
                     .width(360.dp)
                     .height(44.dp)
-                    .shimmerPlaceholder(true, RoundedCornerShape(8.dp))
+                    .shimmerPlaceholder(true, AvalonTheme.shapes.segmentThumb)
             )
         } else {
             AvalonText(
                 text = title.ifBlank { stringResource(Res.string.person_unknown) },
-                fontSize = 38.sp,
+                style = AvalonTheme.typography.displayHero,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
-                lineHeight = 44.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -213,14 +209,14 @@ private fun PersonDesktopDepartment(
             modifier = Modifier
                 .width(140.dp)
                 .height(28.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(6.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
     } else if (!department.isNullOrBlank()) {
         PersonDepartmentBadge(
             department = department,
             horizontalPadding = 12.dp,
             verticalPadding = 6.dp,
-            fontSize = 13.sp
+            textStyle = AvalonTheme.typography.metadata
         )
     }
 }
@@ -235,14 +231,13 @@ private fun PersonDesktopTagline(
             modifier = Modifier
                 .width(260.dp)
                 .height(20.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
     } else if (!tagline.isNullOrBlank()) {
         AvalonText(
             text = tagline,
-            fontSize = 15.sp,
-            color = AvalonTheme.colors.onSurfaceVariant,
-            lineHeight = 22.sp
+            style = AvalonTheme.typography.bodySynopsis,
+            color = AvalonTheme.colors.onSurfaceVariant
         )
     }
 }
@@ -257,16 +252,15 @@ private fun PersonMobileName(
             modifier = Modifier
                 .width(220.dp)
                 .height(30.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(6.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
     } else {
         AvalonText(
             text = title.ifBlank { stringResource(Res.string.person_unknown) },
-            fontSize = 24.sp,
+            style = AvalonTheme.typography.pageTitle,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            textAlign = TextAlign.Center,
-            lineHeight = 30.sp
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -276,11 +270,11 @@ private fun PersonDepartmentBadge(
     department: String,
     horizontalPadding: Dp,
     verticalPadding: Dp,
-    fontSize: TextUnit
+    textStyle: TextStyle
 ) {
     AvalonSurface(
         color = AvalonTheme.colors.surfaceVariant,
-        shape = RoundedCornerShape(6.dp),
+        shape = AvalonTheme.shapes.micro,
         border = BorderStroke(
             1.dp,
             AvalonTheme.colors.outline.copy(alpha = BADGE_BORDER_ALPHA)
@@ -289,7 +283,7 @@ private fun PersonDepartmentBadge(
         AvalonText(
             text = department,
             color = Color.White.copy(alpha = BADGE_TEXT_ALPHA),
-            fontSize = fontSize,
+            style = textStyle,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding)
         )

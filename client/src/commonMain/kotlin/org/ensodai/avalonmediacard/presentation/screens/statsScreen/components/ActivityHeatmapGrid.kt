@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.statsScreen.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,7 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -54,6 +54,7 @@ import avalonmediacard.client.generated.resources.stats_weekday_mon
 import avalonmediacard.client.generated.resources.stats_weekday_wed
 import org.ensodai.avalonmediacard.contract.model.HeatmapDayDto
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.StringResource
@@ -72,9 +73,6 @@ private const val VOLUME_TIER_3_MAX_MINUTES = 210
 private const val RATING_TIER_1_MIN = 6.0
 private const val RATING_TIER_2_MIN = 7.5
 private const val RATING_TIER_3_MIN = 8.5
-
-internal val HEATMAP_TIER_1_COLOR = Color(0xFF383840)
-internal val HEATMAP_TIER_3_COLOR = Color(0xFFA1A1AA)
 
 internal data class HeatmapWeekColumnModel(
     val weekIndex: Int,
@@ -251,16 +249,19 @@ private fun HeatmapDayCell(
     val animatedCellBg by animateColorAsState(targetColor)
     val animatedScale by animateFloatAsState(if (isHighlighted) ACTIVE_CELL_SCALE else 1f)
 
+    val cellShape = AvalonTheme.shapes.micro
+
     Box(
         modifier = Modifier
             .size(cellSize)
             .zIndex(if (isHighlighted) ACTIVE_Z_INDEX else 0f)
             .graphicsLayer { scaleX = animatedScale; scaleY = animatedScale }
-            .clip(RoundedCornerShape(3.dp))
+            .clip(cellShape)
             .background(animatedCellBg)
             .heatmapCellInteraction(
                 date = day.date,
                 hasActivity = hasActivity,
+                cellShape = cellShape,
                 isSelectedFocusTarget = isSelectedFocusTarget,
                 dayFocusRequester = dayFocusRequester,
                 onHoverEnter = onHoverEnter,
@@ -273,6 +274,7 @@ private fun HeatmapDayCell(
 private fun Modifier.heatmapCellInteraction(
     date: String,
     hasActivity: Boolean,
+    cellShape: Shape,
     isSelectedFocusTarget: Boolean,
     dayFocusRequester: FocusRequester,
     onHoverEnter: () -> Unit,
@@ -293,7 +295,7 @@ private fun Modifier.heatmapCellInteraction(
         }
     if (!hasActivity) return hoverModifier
     val focusMod = if (isSelectedFocusTarget) Modifier.focusRequester(dayFocusRequester) else Modifier
-    return hoverModifier.then(focusMod).clickable(onClick = onSelect)
+    return hoverModifier.then(focusMod).avalonInteractive(shape = cellShape, onClick = onSelect)
 }
 
 private fun resolveHighlightedCellColor(
@@ -319,16 +321,16 @@ internal fun getHeatmapCellColor(
 }
 
 private fun resolveVolumeCellColor(minutes: Long, colors: AvalonColors): Color = when {
-    minutes <= VOLUME_TIER_1_MAX_MINUTES -> HEATMAP_TIER_1_COLOR
+    minutes <= VOLUME_TIER_1_MAX_MINUTES -> heatmapTier1Color(colors)
     minutes <= VOLUME_TIER_2_MAX_MINUTES -> colors.chartBarDefault
-    minutes <= VOLUME_TIER_3_MAX_MINUTES -> HEATMAP_TIER_3_COLOR
+    minutes <= VOLUME_TIER_3_MAX_MINUTES -> heatmapTier3Color(colors)
     else -> colors.chartBarPeak
 }
 
 private fun resolveRatingsCellColor(rating: Double?, colors: AvalonColors): Color = when {
-    rating == null || rating < RATING_TIER_1_MIN -> HEATMAP_TIER_1_COLOR
+    rating == null || rating < RATING_TIER_1_MIN -> heatmapTier1Color(colors)
     rating < RATING_TIER_2_MIN -> colors.chartBarDefault
-    rating < RATING_TIER_3_MIN -> HEATMAP_TIER_3_COLOR
+    rating < RATING_TIER_3_MIN -> heatmapTier3Color(colors)
     else -> colors.accentGold
 }
 

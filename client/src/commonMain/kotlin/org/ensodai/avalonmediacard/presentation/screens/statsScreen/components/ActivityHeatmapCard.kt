@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.stats_day_activity_subtitle
 import avalonmediacard.client.generated.resources.stats_heatmap_active_days
 import avalonmediacard.client.generated.resources.stats_heatmap_current_streak
 import avalonmediacard.client.generated.resources.stats_heatmap_days_suffix
@@ -32,6 +33,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedContro
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDateWithMonths
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberLocalizedGenitiveMonthNames
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerState
 import org.jetbrains.compose.resources.stringResource
 
@@ -56,6 +59,8 @@ fun ActivityHeatmapCard(
     val navigation = LocalNavigation.current
 
     val weeks = remember(heatmap.days) { buildHeatmapWeekModels(heatmap.days) }
+    val monthNames = rememberLocalizedGenitiveMonthNames()
+    val drawerSubtitle = stringResource(Res.string.stats_day_activity_subtitle)
 
     AvalonBentoCard(modifier = modifier.fillMaxWidth(), contentPadding = 24.dp) {
         HeatmapCardHeader(
@@ -74,10 +79,9 @@ fun ActivityHeatmapCard(
             onHoverDay = { hoveredDay = it },
             onSelectDay = { date ->
                 selectedDayDate = date
-                tvDrawerState.open(
-                    DayActivityDrawerScreen(date, navigation, dayFocusRequester),
-                    caller = dayFocusRequester
-                )
+                val title = formatHumanDateWithMonths(date, monthNames)
+                val screen = DayActivityDrawerScreen(date, navigation, title, drawerSubtitle, dayFocusRequester)
+                tvDrawerState.open(screen, caller = dayFocusRequester)
             }
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -118,7 +122,8 @@ private fun HeatmapSummaryKpis(heatmap: ActivityHeatmapDto) {
     val hoursSuffix = stringResource(Res.string.stats_heatmap_hours_suffix)
 
     val activeDaysText =
-        "${heatmap.totalActiveDays}\u202F$daysSuffix ${stringResource(Res.string.stats_heatmap_active_days).lowercase()}"
+        "${heatmap.totalActiveDays}\u202F$daysSuffix " +
+            stringResource(Res.string.stats_heatmap_active_days).lowercase()
     val streakText =
         "${heatmap.currentStreakDays}\u202F$daysSuffix " +
             stringResource(Res.string.stats_heatmap_current_streak).lowercase()

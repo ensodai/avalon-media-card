@@ -15,9 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_rooms_btn_connect
 import avalonmediacard.client.generated.resources.watch_rooms_subtitle
@@ -36,37 +34,30 @@ private const val JOIN_BTN_TV_SCALE = 1.03f
 fun WatchRoomsHeader(
     onJoinByPin: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonFocusRequester: FocusRequester? = null,
-    titleFontSize: TextUnit = 28.sp,
-    subtitleFontSize: TextUnit = 14.sp
+    buttonFocusRequester: FocusRequester? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        WatchRoomsHeaderTitles(titleFontSize = titleFontSize, subtitleFontSize = subtitleFontSize)
+        WatchRoomsHeaderTitles()
         JoinByPinButton(onJoinByPin = onJoinByPin, buttonFocusRequester = buttonFocusRequester)
     }
 }
 
 @Composable
-private fun WatchRoomsHeaderTitles(
-    titleFontSize: TextUnit,
-    subtitleFontSize: TextUnit
-) {
+private fun WatchRoomsHeaderTitles() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         AvalonText(
             text = stringResource(Res.string.watch_rooms_title),
             style = AvalonTheme.typography.pageTitle,
-            fontSize = titleFontSize,
             fontWeight = FontWeight.SemiBold,
             color = AvalonTheme.colors.textPrimary
         )
         AvalonText(
             text = stringResource(Res.string.watch_rooms_subtitle),
             style = AvalonTheme.typography.metadata,
-            fontSize = subtitleFontSize,
             color = AvalonTheme.colors.textSecondary
         )
     }

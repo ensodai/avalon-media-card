@@ -1,8 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,7 +92,7 @@ private fun Modifier.tvEpisodeCardContainer(
     } else {
         AvalonTheme.colors.outlineVariant.copy(alpha = DEFAULT_BORDER_ALPHA)
     }
-    val cardShape = RoundedCornerShape(12.dp)
+    val cardShape = AvalonTheme.shapes.media
     return this
         .width(250.dp)
         .padding(vertical = 4.dp)
@@ -109,12 +105,12 @@ private fun Modifier.tvEpisodeCardContainer(
             defaultBorderColor = defaultBorderColor,
             shape = cardShape,
             tiltEnabled = false,
-            clickEnabled = false,
+            clickEnabled = true,
+            onClick = onClick,
             onStateChange = onFocusStateChange
         )
         .clip(cardShape)
         .background(AvalonTheme.colors.surface.copy(alpha = CARD_BG_ALPHA))
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
 }
 
 @Composable
@@ -192,7 +188,7 @@ private fun TvEpisodeCardMeta(
         if (episodePrefix.isNotBlank()) {
             AvalonText(
                 text = episodePrefix,
-                fontSize = 11.sp,
+                style = AvalonTheme.typography.monoTech,
                 fontWeight = FontWeight.Bold,
                 color = AvalonTheme.colors.primary.copy(alpha = if (isFocused) 1f else PREFIX_UNFOCUSED_ALPHA),
                 maxLines = 1,
@@ -202,7 +198,7 @@ private fun TvEpisodeCardMeta(
         }
         AvalonText(
             text = title,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.SemiBold,
             color = if (isFocused) Color.White else AvalonTheme.colors.onSurface.copy(alpha = TITLE_UNFOCUSED_ALPHA),
             maxLines = 1,
@@ -225,13 +221,14 @@ fun TvNotificationEpisodeCardSkeleton(
         modifier = modifier
             .width(250.dp)
             .padding(vertical = 4.dp)
-            .background(AvalonTheme.colors.surface.copy(alpha = SKELETON_BG_ALPHA), RoundedCornerShape(12.dp))
+            .clip(AvalonTheme.shapes.media)
+            .background(AvalonTheme.colors.surface.copy(alpha = SKELETON_BG_ALPHA), AvalonTheme.shapes.media)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(THUMB_ASPECT_RATIO)
-                .shimmerPlaceholder(true, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.media)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Box(
@@ -239,7 +236,7 @@ fun TvNotificationEpisodeCardSkeleton(
                 .padding(horizontal = 10.dp)
                 .fillMaxWidth(SKELETON_PREFIX_FRACTION)
                 .height(11.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Box(
@@ -247,7 +244,7 @@ fun TvNotificationEpisodeCardSkeleton(
                 .padding(horizontal = 10.dp)
                 .fillMaxWidth(SKELETON_TITLE_FRACTION)
                 .height(13.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(8.dp))
     }

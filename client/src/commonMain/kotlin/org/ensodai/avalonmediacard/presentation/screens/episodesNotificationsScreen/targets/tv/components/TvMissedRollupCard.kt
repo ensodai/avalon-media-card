@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_about_show
 import avalonmediacard.client.generated.resources.episodes_notifications_rollup_info
@@ -58,7 +56,7 @@ fun TvMissedRollupCard(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = AvalonTheme.shapes.container
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -90,7 +88,7 @@ private fun TvRollupPoster(
         modifier = Modifier
             .width(56.dp)
             .aspectRatio(POSTER_ASPECT_RATIO)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(AvalonTheme.shapes.segmentThumb)
             .background(AvalonTheme.colors.surfaceVariant)
     ) {
         ShimmerImage(
@@ -117,7 +115,7 @@ private fun TvRollupDescription(
             Spacer(modifier = Modifier.width(6.dp))
             AvalonText(
                 text = rollup.showTitle,
-                fontSize = 16.sp,
+                style = AvalonTheme.typography.cardTitle,
                 fontWeight = FontWeight.Bold,
                 color = AvalonTheme.colors.onSurface,
                 maxLines = 1,
@@ -134,7 +132,7 @@ private fun TvRollupDescription(
                 rollup.endSeason,
                 rollup.endEpisode
             ),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             color = AvalonTheme.colors.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -170,7 +168,7 @@ private fun TvRollupContinueButton(
     startEpisode: Int,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .tvAndWebHoverEffect(
@@ -198,7 +196,7 @@ private fun TvRollupContinueButton(
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_rollup_start, startSeason, startEpisode),
             color = AvalonTheme.colors.onPrimary,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -206,7 +204,7 @@ private fun TvRollupContinueButton(
 
 @Composable
 private fun TvRollupDetailsButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .tvAndWebHoverEffect(
@@ -228,7 +226,7 @@ private fun TvRollupDetailsButton(onClick: () -> Unit) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_about_show),
             color = AvalonTheme.colors.onSurface,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Medium
         )
         Spacer(modifier = Modifier.width(4.dp))

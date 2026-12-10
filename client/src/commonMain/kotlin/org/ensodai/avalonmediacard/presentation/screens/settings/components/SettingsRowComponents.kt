@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.settings_ui_mode_auto
 import avalonmediacard.client.generated.resources.settings_ui_mode_pc
@@ -116,7 +114,7 @@ private fun SettingsRowItem(
     onClick: () -> Unit,
     dropdownContent: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = AvalonTheme.shapes.media
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -145,9 +143,18 @@ private fun SettingsRowItem(
 @Composable
 private fun SettingsRowLabelColumn(title: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        AvalonText(text = title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = AvalonTheme.colors.onSurface)
+        AvalonText(
+            text = title,
+            style = AvalonTheme.typography.cardTitle,
+            fontWeight = FontWeight.Medium,
+            color = AvalonTheme.colors.onSurface
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        AvalonText(text = value, fontSize = 13.sp, color = AvalonTheme.colors.primary)
+        AvalonText(
+            text = value,
+            style = AvalonTheme.typography.metadata,
+            color = AvalonTheme.colors.primary
+        )
     }
 }
 
@@ -197,7 +204,7 @@ internal fun UiModeSegmentedSelector(
         Triple(UiModeOverride.TV, Res.string.settings_ui_mode_tv, Lucide.Tv),
         Triple(UiModeOverride.PC, Res.string.settings_ui_mode_pc, Lucide.Monitor)
     )
-    val shape = RoundedCornerShape(12.dp)
+    val shape = AvalonTheme.shapes.media
     val borderColor = AvalonTheme.colors.outlineVariant.copy(alpha = SEGMENT_BORDER_ALPHA)
     Row(
         modifier = modifier
@@ -229,15 +236,16 @@ private fun RowScope.UiModeOptionItem(
     onClick: () -> Unit
 ) {
     val contentColor = if (isSelected) Color.Black else AvalonTheme.colors.onSurfaceVariant
+    val thumbShape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .weight(1f)
             .then(if (isSelected) Modifier.focusRequester(focusRequester) else Modifier)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(thumbShape)
             .background(if (isSelected) Color.White else Color.Transparent)
             .tvAndWebHoverEffect(
                 scaleTarget = SEGMENT_HOVER_SCALE,
-                shape = RoundedCornerShape(8.dp),
+                shape = thumbShape,
                 clickEnabled = true,
                 onClick = onClick,
                 activeBorderColor = Color.White,
@@ -251,7 +259,7 @@ private fun RowScope.UiModeOptionItem(
         Spacer(modifier = Modifier.width(8.dp))
         AvalonText(
             text = stringResource(titleRes),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = contentColor
         )

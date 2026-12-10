@@ -314,6 +314,15 @@ internal fun Table.partyRole(name: String): Column<PartyRole> =
 - **WasmJs и `Dispatchers.IO`:** в `commonMain` клиента **MUST NOT** использоваться `Dispatchers.IO` (его нет на Wasm-таргете) — все диспетчеры инжектируются через `AppDispatchers` (`expect/actual`).
 - **ViewModel State:** разрешены Kotlin 2.4 Explicit Backing Fields (`val uiState: StateFlow<UiState> field = MutableStateFlow(...)`) при подтверждённой совместимости с Koin Compiler Plugin, либо `private val _uiState` + `.asStateFlow()`.
 
+### 6.4. Правила UI-слоя и контроль дизайн-системы (`Konsist` + `Detekt`)
+Чтобы экраны (`presentation/screens/**`, `presentation/components/**`) не расходились с дизайн-системой (`:core:designsystem`), в модуле `:architecture-tests` действуют автоматические проверки:
+- **Только компоненты `:core:designsystem`:** в UI-экранах **MUST NOT** импортироваться сырые Material3-компоненты (`androidx.compose.material3.Text`, `Button`, `OutlinedButton`, `TextButton`, `IconButton`, `TextField`, `OutlinedTextField`, `Switch`, `Checkbox`, `Surface`, `Card`), а также легаси-компоненты `commonComponents.AvalonButton` / `commonComponents.AvalonTextField` — вместо них используются `designsystem.components.*`.
+- **Токены дизайна вместо хардкода:** в `presentation/screens/**` и `presentation/components/**` **MUST NOT** встречаться `Color(0x...)`, `Color.White` / `Color.Black` (за исключением узкого allowlist для полноэкранного плеера и оверлеев), `RoundedCornerShape(...)` и ручные `fontSize = ...sp` — только `AvalonTheme.colors.*`, `AvalonTheme.shapes.*` и `AvalonTheme.typography.*`.
+- **Единая интерактивность (TV + Web + Mobile):** в `presentation/screens/**` **MUST NOT** использоваться голый `.clickable(...)` в обход `AvalonButton`, `avalonInteractive` или `tvAndWebHoverEffect` — иначе теряются TV D-Pad фокус и единый Web-hover.
+- **Локализация (без хардкода строк):** пользовательские строки (в том числе кириллица) в вызовах `AvalonText` / `AvalonButton` **MUST** приходить из ресурсов `stringResource(Res.string.*)` или DTO, а не зашиваться строковыми литералами.
+- **Изоляция `@Composable` от данных:** UI-файлы (кроме `*ViewModel` / `*ActionsHandler` / `*Screen` DI-обвязки) **MUST NOT** импортировать `Repository`, `UseCase` или `*RpcService`.
+- **Вложенность и размер:** контролируются через `Detekt` (`LongMethod: 40`, `NestedBlockDepth: 4`, `CyclomaticComplexMethod: 10`).
+
 ---
 
 ## 7. Корутины, Exposed 1.5 и SQLite/Flyway на сервере
@@ -414,5 +423,5 @@ public suspend inline fun <T> suspendRunCatching(crossinline block: suspend () -
 - [ ] Все изменения в таблицах `AllDatabaseTables` сопровождаются новой Flyway-миграцией `V<N+1>__...sql`.
 - [ ] Все JDBC-операции выполняются через `suspendTransaction` на изолированном DB-диспетчере без внешнего HTTP/RPC I/O внутри транзакции.
 - [ ] В `suspend`-функциях нет голого `runCatching` или пустых `catch (e: Exception)` без проброса `CancellationException`; ошибки `@Rpc` не передаются через JVM-исключения.
-- [ ] Код `commonMain` клиента компилируется под `wasmJs` (нет `Dispatchers.IO`), нет тяжёлой бизнес-логики внутри `@Composable`, интерактивные элементы поддерживают фокус/ховер.
+- [ ] Код `commonMain` клиента компилируется под `wasmJs` (нет `Dispatchers.IO`), нет тяжёлой бизнес-логики внутри `@Composable`, интерактивные элементы поддерживают фокус/ховер, и соблюдены UI-правила из секции 6.4 (`:architecture-tests:test`).
 - [ ] При изменении `avalon-media-card-core-contract` проверена совместимость клиента, сервера и всех плагинов (`./gradlew compileAll :server:build`).

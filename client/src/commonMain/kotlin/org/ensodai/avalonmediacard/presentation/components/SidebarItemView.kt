@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Folder
@@ -30,13 +28,13 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 private const val ROW_PADDING_V_DP = 12
 private const val ROW_PADDING_H_DP = 16
 private const val ICON_SIZE_DP = 20
 private const val ICON_SPACING_DP = 12
-private const val TITLE_FONT_SP = 16
 
 private val sidebarViewIconMap: Map<String, ImageVector> = mapOf(
     "home" to Lucide.House,
@@ -60,9 +58,10 @@ fun SidebarItemView(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable {
-                component.screen?.let { onAction(ActionNavigate(it)) }
-            }
+            .avalonInteractive(
+                shape = AvalonTheme.shapes.control,
+                onClick = { component.screen?.let { onAction(ActionNavigate(it)) } }
+            )
             .padding(vertical = ROW_PADDING_V_DP.dp, horizontal = ROW_PADDING_H_DP.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -78,7 +77,7 @@ fun SidebarItemView(
         }
         AvalonText(
             text = getLocalizedSidebarTitle(component),
-            fontSize = TITLE_FONT_SP.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Normal,
             color = AvalonTheme.colors.textSecondary
         )

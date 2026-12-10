@@ -10,14 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_day_activity_hours_mins_fmt
 import avalonmediacard.client.generated.resources.stats_day_activity_hours_only_fmt
@@ -167,9 +165,9 @@ private fun HeatmapLegend(lensMode: HeatmapLensMode) {
     val peakColor = if (lensMode == HeatmapLensMode.VOLUME) colors.chartBarPeak else colors.accentGold
     val legendColors = listOf(
         colors.chartTrack,
-        HEATMAP_TIER_1_COLOR,
+        heatmapTier1Color(colors),
         colors.chartBarDefault,
-        HEATMAP_TIER_3_COLOR,
+        heatmapTier3Color(colors),
         peakColor
     )
 
@@ -177,19 +175,17 @@ private fun HeatmapLegend(lensMode: HeatmapLensMode) {
         AvalonText(
             text = stringResource(Res.string.stats_heatmap_legend_less),
             style = AvalonTheme.typography.labelSmall,
-            color = colors.textSecondary,
-            fontSize = 10.sp
+            color = colors.textSecondary
         )
         Spacer(modifier = Modifier.width(2.dp))
         legendColors.forEach { swatchColor ->
-            Box(modifier = Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(swatchColor))
+            Box(modifier = Modifier.size(9.dp).clip(AvalonTheme.shapes.micro).background(swatchColor))
         }
         Spacer(modifier = Modifier.width(2.dp))
         AvalonText(
             text = stringResource(Res.string.stats_heatmap_legend_more),
             style = AvalonTheme.typography.labelSmall,
-            color = colors.textSecondary,
-            fontSize = 10.sp
+            color = colors.textSecondary
         )
     }
 }

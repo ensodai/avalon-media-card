@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +32,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_seasons_no_desc
 import avalonmediacard.client.generated.resources.player_duration_mins_single_fmt
@@ -112,10 +110,10 @@ private fun EpisodeRatingTrigger(userRating: Int?, onRate: (Int) -> Unit) {
             modifier = Modifier
                 .tvAndWebHoverEffect(
                     scaleTarget = 1.1f,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = AvalonTheme.shapes.segmentThumb,
                     onClick = { isRatingPopupExpanded = true }
                 )
-                .clip(RoundedCornerShape(8.dp))
+                .clip(AvalonTheme.shapes.segmentThumb)
                 .padding(4.dp)
         ) {
             AvalonIcon(Lucide.Star, null, tint = starColor, modifier = Modifier.size(20.dp))
@@ -124,7 +122,7 @@ private fun EpisodeRatingTrigger(userRating: Int?, onRate: (Int) -> Unit) {
                 AvalonText(
                     text = userRating.toString(),
                     color = ratingStarColor,
-                    fontSize = 12.sp,
+                    style = AvalonTheme.typography.microCaption,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -164,13 +162,13 @@ internal fun EpisodeCardContent(
                 activeBorderColor = Color.White.copy(alpha = 0.2f),
                 defaultBorderWidth = 1.dp,
                 defaultBorderColor = Color.Transparent,
-                shape = RoundedCornerShape(12.dp),
+                shape = AvalonTheme.shapes.media,
                 onStateChange = { isActive = it },
                 onClick = onClick
             )
             .background(
                 if (isActive) Color.White.copy(alpha = 0.05f) else Color.Transparent,
-                RoundedCornerShape(12.dp)
+                AvalonTheme.shapes.media
             )
             .padding(12.dp),
         verticalAlignment = Alignment.Top
@@ -196,7 +194,7 @@ private fun EpisodeCardDetailsColumn(
     Column(modifier = modifier) {
         AvalonText(
             text = "${episode.episodeNumber}. ${episode.name}",
-            fontSize = 16.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Bold,
             color = titleColor,
             maxLines = 1,
@@ -210,8 +208,7 @@ private fun EpisodeCardDetailsColumn(
             ?: stringResource(Res.string.details_seasons_no_desc)
         AvalonText(
             text = overviewText,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            style = AvalonTheme.typography.metadata,
             color = descColor,
             maxLines = OVERVIEW_MAX_LINES,
             overflow = TextOverflow.Ellipsis
@@ -225,7 +222,7 @@ private fun EpisodeStillThumbnail(stillUrl: String?, isActive: Boolean) {
         modifier = Modifier
             .width(160.dp)
             .aspectRatio(EPISODE_THUMB_ASPECT_RATIO)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(AvalonTheme.shapes.segmentThumb)
             .background(Color(THUMBNAIL_BG_HEX)),
         contentAlignment = Alignment.Center
     ) {
@@ -268,13 +265,17 @@ private fun EpisodeMetadataRow(episode: EpisodeItem) {
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (hasDate) {
-            AvalonText(text = episode.airDate.orEmpty(), fontSize = 12.sp, color = AvalonTheme.colors.primary)
+            AvalonText(
+                text = episode.airDate.orEmpty(),
+                style = AvalonTheme.typography.microCaption,
+                color = AvalonTheme.colors.primary
+            )
         }
         if (runtimeMins != null) {
             if (hasDate) MetadataBulletDivider()
             AvalonText(
                 text = stringResource(Res.string.player_duration_mins_single_fmt, runtimeMins),
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 color = Color.White.copy(alpha = 0.5f)
             )
         }
@@ -287,7 +288,7 @@ private fun EpisodeMetadataRow(episode: EpisodeItem) {
             AvalonText(
                 text = formattedRating,
                 color = Color.White.copy(alpha = 0.7f),
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -299,7 +300,7 @@ private fun MetadataBulletDivider() {
     AvalonText(
         text = " • ",
         color = Color.White.copy(alpha = 0.3f),
-        fontSize = 12.sp,
+        style = AvalonTheme.typography.microCaption,
         modifier = Modifier.padding(horizontal = 4.dp)
     )
 }
@@ -317,7 +318,7 @@ internal fun EpisodeListItemSkeleton(modifier: Modifier = Modifier) {
         ) {
             Box(modifier = Modifier.size(42.dp).shimmerPlaceholder(true, CircleShape))
             Spacer(modifier = Modifier.height(12.dp))
-            Box(modifier = Modifier.size(24.dp).shimmerPlaceholder(true, RoundedCornerShape(4.dp)))
+            Box(modifier = Modifier.size(24.dp).shimmerPlaceholder(true, AvalonTheme.shapes.micro))
         }
         Spacer(modifier = Modifier.width(16.dp))
         Row(modifier = Modifier.weight(1f).padding(12.dp), verticalAlignment = Alignment.Top) {
@@ -325,7 +326,7 @@ internal fun EpisodeListItemSkeleton(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .width(160.dp)
                     .aspectRatio(EPISODE_THUMB_ASPECT_RATIO)
-                    .shimmerPlaceholder(true, RoundedCornerShape(8.dp))
+                    .shimmerPlaceholder(true, AvalonTheme.shapes.segmentThumb)
             )
             Spacer(modifier = Modifier.width(16.dp))
             EpisodeTextSkeletonBlock(modifier = Modifier.weight(1f))
@@ -340,14 +341,14 @@ private fun EpisodeTextSkeletonBlock(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth(SKELETON_TITLE_WIDTH)
                 .height(18.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth(SKELETON_META_WIDTH)
                 .height(12.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
         Spacer(modifier = Modifier.height(16.dp))
         repeat(2) {
@@ -355,7 +356,7 @@ private fun EpisodeTextSkeletonBlock(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(12.dp)
-                    .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                    .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
             )
             Spacer(modifier = Modifier.height(6.dp))
         }
@@ -363,7 +364,7 @@ private fun EpisodeTextSkeletonBlock(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth(SKELETON_DESC_LAST_WIDTH)
                 .height(12.dp)
-                .shimmerPlaceholder(true, RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
         )
     }
 }

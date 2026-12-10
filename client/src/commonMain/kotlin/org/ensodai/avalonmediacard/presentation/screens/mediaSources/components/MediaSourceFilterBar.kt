@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
@@ -59,7 +58,7 @@ internal fun SourceTab(
         AvalonText(
             text = text,
             color = textColor,
-            fontSize = if (isTv) 18.sp else 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -95,7 +94,7 @@ private fun SourceTabTrailing(
             AvalonText(
                 text = count.toString(),
                 color = tint,
-                fontSize = if (isTv) 14.sp else 11.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -142,17 +141,17 @@ internal fun SubFilterChip(
         AvalonText(
             text = label,
             color = textColor,
-            fontSize = if (isTv) 13.sp else 12.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
         )
         if (count != null && count > 0) {
-            SubFilterCountBadge(count = count, isSelected = isSelected, isTv = isTv)
+            SubFilterCountBadge(count = count, isSelected = isSelected)
         }
     }
 }
 
 @Composable
-private fun SubFilterCountBadge(count: Int, isSelected: Boolean, isTv: Boolean) {
+private fun SubFilterCountBadge(count: Int, isSelected: Boolean) {
     val colors = AvalonTheme.colors
     Box(
         modifier = Modifier
@@ -163,7 +162,7 @@ private fun SubFilterCountBadge(count: Int, isSelected: Boolean, isTv: Boolean) 
         AvalonText(
             text = "$count",
             color = if (isSelected) colors.bgCanvas else colors.textPrimary,
-            fontSize = if (isTv) 11.sp else 10.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }

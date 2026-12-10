@@ -30,6 +30,7 @@ import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_custom_list_create
 import avalonmediacard.client.generated.resources.details_custom_list_creation
 import avalonmediacard.client.generated.resources.details_custom_list_name_placeholder
+import avalonmediacard.client.generated.resources.media_untitled
 import avalonmediacard.client.generated.resources.player_btn_back
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Check
@@ -38,8 +39,8 @@ import com.composables.icons.lucide.Plus
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ButtonItem
 import org.ensodai.avalonmediacard.contract.slot.withParameter
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.presentation.components.IconManager
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.AvalonTvDrawerItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerNavigator
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerScreen
@@ -69,7 +70,7 @@ class CustomListsSelectionScreen(
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(items = lists, key = { it.id }) { list ->
                 AvalonTvDrawerItem(
-                    title = list.name.ifBlank { "Список без названия" },
+                    title = list.name.ifBlank { stringResource(Res.string.media_untitled) },
                     isSelected = list.isAdded,
                     onClick = { onAction(list.toggleAction) }
                 )
@@ -155,7 +156,6 @@ private fun CreateCustomListBody(
                 value = listName,
                 onValueChange = onListNameChange,
                 focusRequester = focusRequester,
-                initialFocus = true,
                 placeholder = stringResource(Res.string.details_custom_list_name_placeholder),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

@@ -1,16 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,13 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.episodes_dialog_watched
 import avalonmediacard.client.generated.resources.player_duration_mins_single_fmt
 import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.Film
@@ -57,14 +44,13 @@ import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeDetailsDialog
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val GRID_COLUMNS = 3
 private const val ASPECT_16 = 16f
 private const val ASPECT_9 = 9f
 private const val WATCHED_DIM_ALPHA = 0.65f
-private const val PRESSED_SCALE = 0.98f
-private const val PRESS_ANIM_MS = 50
 private const val RATING_DECIMAL_SCALE = 10.0
 private const val OVERVIEW_ALPHA = 0.85f
 
@@ -123,8 +109,6 @@ private fun WebEpisodeGridCard(
 
     Column(
         modifier = modifier.episodeCardModifier(
-            isTouch = isTouch,
-            isControlsVisible = isControlsVisible,
             onHoverChange = { if (!isTouch) isHovered = it },
             onClick = { if (isTouch) onTouchSelect() else isDetailsDialogOpen = true }
         )
@@ -155,38 +139,26 @@ private fun WebEpisodeGridCard(
 
 @Composable
 private fun Modifier.episodeCardModifier(
-    isTouch: Boolean,
-    isControlsVisible: Boolean,
     onHoverChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ): Modifier {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isCardHovered by interactionSource.collectIsHoveredAsState()
-    LaunchedEffect(isCardHovered) { onHoverChange(isCardHovered) }
-
     val colors = AvalonTheme.colors
-    val bgColor by animateColorAsState(if (isControlsVisible) colors.bgElevated else colors.bgSurface, label = "CardBg")
-    val border by animateColorAsState(
-        if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
-        label = "CardBorder"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) PRESSED_SCALE else 1f,
-        animationSpec = if (isPressed) tween(PRESS_ANIM_MS) else spring(),
-        label = "CardScale"
-    )
-
     return this
         .fillMaxWidth()
         .padding(vertical = 4.dp)
-        .graphicsLayer { scaleX = scale; scaleY = scale }
-        .border(1.dp, border, AvalonTheme.shapes.media)
+        .tvAndWebHoverEffect(
+            scaleTarget = 1.0f,
+            activeBorderWidth = 1.dp,
+            activeBorderColor = colors.borderStrong,
+            defaultBorderWidth = 1.dp,
+            defaultBorderColor = colors.borderSubtle,
+            shape = AvalonTheme.shapes.media,
+            defaultBgColor = colors.bgSurface,
+            hoverBgColor = colors.bgElevated,
+            onStateChange = onHoverChange,
+            onClick = onClick
+        )
         .clip(AvalonTheme.shapes.media)
-        .background(bgColor, AvalonTheme.shapes.media)
-        .pointerHoverIcon(PointerIcon.Hand)
-        .hoverable(interactionSource = interactionSource, enabled = !isTouch)
-        .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
 }
 
 @Composable
@@ -200,7 +172,7 @@ private fun WebEpisodeThumbnail(
     onRate: (Int) -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val thumbShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+    val thumbShape = AvalonTheme.shapes.media
 
     Box(
         modifier = Modifier
@@ -279,17 +251,17 @@ private fun WebEpisodeCardBody(episode: EpisodeItem) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (episode.isWatched) {
-                    AvalonIcon(Lucide.CheckCheck, "Просмотрено", Modifier.size(15.dp), tint = colors.statusLive)
-                }
-                AvalonText(
-                    text = "${episode.episodeNumber}. ${episode.name}",
-                    style = AvalonTheme.typography.cardTitle,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+            if (episode.isWatched) {
+                AvalonIcon(
+                    Lucide.CheckCheck, stringResource(Res.string.episodes_dialog_watched),
+                    Modifier.size(15.dp), tint = colors.statusLive
                 )
+            }
+            AvalonText(
+                text = "${episode.episodeNumber}. ${episode.name}",
+                style = AvalonTheme.typography.cardTitle, color = colors.textPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+            )
             }
             Spacer(modifier = Modifier.height(4.dp))
             WebEpisodeMetadataRow(episode = episode)

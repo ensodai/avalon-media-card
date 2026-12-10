@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -22,7 +21,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_filter_all
 import avalonmediacard.client.generated.resources.episodes_notifications_filter_recent
@@ -140,7 +138,7 @@ private fun TvHeaderBrand() {
     }
     AvalonText(
         text = stringResource(Res.string.episodes_notifications_title),
-        fontSize = 20.sp,
+        style = AvalonTheme.typography.cardTitle,
         fontWeight = FontWeight.Bold,
         color = AvalonTheme.colors.onSurface
     )
@@ -148,7 +146,7 @@ private fun TvHeaderBrand() {
 
 @Composable
 private fun TvMarkAllReadButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = AvalonTheme.shapes.control
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -176,7 +174,7 @@ private fun TvMarkAllReadButton(onClick: () -> Unit) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_mark_all_read),
             color = AvalonTheme.colors.primary,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -200,7 +198,7 @@ private fun TvFilterTab(
     ) {
         AvalonText(
             text = label,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = animatedTextColor
         )
@@ -221,7 +219,7 @@ private fun Modifier.tvFilterTabStyle(
         if (isSelected) colors.primary else colors.surfaceVariant.copy(alpha = TAB_UNSELECTED_BG_ALPHA)
     )
     val defaultBorderColor = if (isSelected) Color.Transparent else colors.outlineVariant.copy(alpha = TAB_BORDER_ALPHA)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = AvalonTheme.shapes.circle
     return this
         .tvAndWebHoverEffect(
             scaleTarget = TAB_HOVER_SCALE,
@@ -253,14 +251,14 @@ private fun TvFilterTabCountBadge(
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(AvalonTheme.shapes.control)
             .background(badgeBgColor)
             .padding(horizontal = 7.dp, vertical = 1.5.dp),
         contentAlignment = Alignment.Center
     ) {
         AvalonText(
             text = count.toString(),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Bold,
             color = badgeTextColor
         )

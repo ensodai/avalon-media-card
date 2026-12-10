@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
@@ -39,18 +37,12 @@ private const val BORDER_ALPHA = 0.3f
 private const val ICON_BG_ALPHA = 0.2f
 private const val OUTER_PADDING_H_DP = 24
 private const val OUTER_PADDING_V_DP = 16
-private const val CARD_CORNER_DP = 20
 private const val CARD_PADDING_DP = 32
 private const val HEADER_SPACING_DP = 12
 private const val ICON_BOX_SIZE_DP = 48
-private const val ICON_BOX_CORNER_DP = 12
 private const val ICON_SIZE_DP = 26
-private const val TITLE_FONT_SP = 22
 private const val DESC_TOP_SPACER_DP = 14
-private const val DESC_FONT_SP = 15
-private const val DESC_LINE_HEIGHT_SP = 22
 private const val CTA_TOP_SPACER_DP = 24
-private const val CTA_CORNER_DP = 12
 private const val CTA_PADDING_H_DP = 8
 private const val CTA_PADDING_V_DP = 4
 
@@ -67,7 +59,7 @@ fun OnboardingBannerWidget(
             AvalonTheme.colors.surfaceVariant.copy(alpha = CONTAINER_ALPHA_END)
         )
     )
-    val cardShape = RoundedCornerShape(CARD_CORNER_DP.dp)
+    val cardShape = AvalonTheme.shapes.container
 
     Box(
         modifier = modifier
@@ -83,8 +75,7 @@ fun OnboardingBannerWidget(
             Spacer(modifier = Modifier.height(DESC_TOP_SPACER_DP.dp))
             AvalonText(
                 text = data.description,
-                fontSize = DESC_FONT_SP.sp,
-                lineHeight = DESC_LINE_HEIGHT_SP.sp,
+                style = AvalonTheme.typography.bodySynopsis,
                 color = AvalonTheme.colors.onSurfaceVariant
             )
             val action = data.primaryAction
@@ -105,7 +96,7 @@ private fun OnboardingBannerHeader(iconName: String?, title: String) {
         Box(
             modifier = Modifier
                 .size(ICON_BOX_SIZE_DP.dp)
-                .clip(RoundedCornerShape(ICON_BOX_CORNER_DP.dp))
+                .clip(AvalonTheme.shapes.media)
                 .background(AvalonTheme.colors.primary.copy(alpha = ICON_BG_ALPHA)),
             contentAlignment = Alignment.Center
         ) {
@@ -118,7 +109,7 @@ private fun OnboardingBannerHeader(iconName: String?, title: String) {
         }
         AvalonText(
             text = title,
-            fontSize = TITLE_FONT_SP.sp,
+            style = AvalonTheme.typography.kpiTile,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.onSurface
         )
@@ -127,7 +118,7 @@ private fun OnboardingBannerHeader(iconName: String?, title: String) {
 
 @Composable
 private fun OnboardingBannerActionButton(label: String, onClick: () -> Unit) {
-    val buttonShape = RoundedCornerShape(CTA_CORNER_DP.dp)
+    val buttonShape = AvalonTheme.shapes.control
     Spacer(modifier = Modifier.height(CTA_TOP_SPACER_DP.dp))
     AvalonButton(
         onClick = onClick,
@@ -140,8 +131,8 @@ private fun OnboardingBannerActionButton(label: String, onClick: () -> Unit) {
     ) {
         AvalonText(
             text = label,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.SemiBold,
-            fontSize = DESC_FONT_SP.sp,
             modifier = Modifier.padding(horizontal = CTA_PADDING_H_DP.dp, vertical = CTA_PADDING_V_DP.dp)
         )
     }

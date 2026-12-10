@@ -82,7 +82,7 @@ private data class TvSeasonsViewData(
 )
 
 @Stable
-private class TvSeasonsUiState(
+private class TvSeasonsStateHolder(
     val seasonButtonFocusRequester: FocusRequester,
     val bannerFocusRequester: FocusRequester,
     val episodesRowState: LazyListState
@@ -95,12 +95,12 @@ private class TvSeasonsUiState(
 }
 
 @Composable
-private fun rememberTvSeasonsUiState(selectedSeasonNumber: Int): TvSeasonsUiState {
+private fun rememberTvSeasonsStateHolder(selectedSeasonNumber: Int): TvSeasonsStateHolder {
     val seasonButtonFocusRequester = remember { FocusRequester() }
     val bannerFocusRequester = remember { FocusRequester() }
     val episodesRowState = rememberLazyListState()
     return remember(selectedSeasonNumber) {
-        TvSeasonsUiState(seasonButtonFocusRequester, bannerFocusRequester, episodesRowState)
+        TvSeasonsStateHolder(seasonButtonFocusRequester, bannerFocusRequester, episodesRowState)
     }
 }
 
@@ -115,7 +115,7 @@ private fun TvSeasonsContent(
     modifier: Modifier = Modifier
 ) {
     val viewData = resolveTvSeasonsViewData(component, isLoading)
-    val ui = rememberTvSeasonsUiState(component.selectedSeasonNumber)
+    val ui = rememberTvSeasonsStateHolder(component.selectedSeasonNumber)
     TvSeasonsFocusSyncEffect(
         selectedSeasonNumber = component.selectedSeasonNumber,
         isEpisodesLoading = viewData.isEpisodesLoading,
@@ -151,7 +151,7 @@ private fun TvSeasonsContent(
 }
 
 private fun buildTvSeasonsCallbacks(
-    ui: TvSeasonsUiState,
+    ui: TvSeasonsStateHolder,
     focusedEpisode: EpisodeItem?,
     onHeaderFocus: (() -> Unit)?,
     onBannerFocus: (() -> Unit)?,
@@ -207,7 +207,7 @@ private fun TvSeasonsBodyColumn(
     viewData: TvSeasonsViewData,
     isLoading: Boolean,
     focusedEpisode: EpisodeItem?,
-    ui: TvSeasonsUiState,
+    ui: TvSeasonsStateHolder,
     callbacks: TvSeasonsBodyCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -322,7 +322,7 @@ private fun TvEpisodesCarouselRow(
 @Composable
 private fun TvSeasonsSectionModals(
     component: SlotData.TvSeasons,
-    ui: TvSeasonsUiState,
+    ui: TvSeasonsStateHolder,
     drawerEpisode: EpisodeItem?,
     onAction: (Action) -> Unit
 ) {

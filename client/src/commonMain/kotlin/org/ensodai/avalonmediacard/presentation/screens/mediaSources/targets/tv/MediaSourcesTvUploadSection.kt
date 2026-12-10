@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.details_sources_add_torrent
@@ -74,7 +72,7 @@ internal fun TvAddTorrentHeader(
             Spacer(modifier = Modifier.width(12.dp))
             AvalonText(
                 text = stringResource(Res.string.details_sources_add_torrent),
-                fontSize = 22.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
@@ -98,9 +96,9 @@ internal fun TvAddTorrentContent(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = 24.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(AvalonTheme.shapes.container)
             .background(Color.White.copy(alpha = 0.03f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp)),
+            .border(1.dp, Color.White.copy(alpha = 0.08f), AvalonTheme.shapes.container),
         contentAlignment = Alignment.Center
     ) {
         if (state.isUploadingFile) {
@@ -127,14 +125,14 @@ private fun TvUploadingTorrentState(uploadingFileName: String?) {
         AvalonText(
             text = stringResource(Res.string.details_sources_torrent_processing),
             color = Color.White,
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.Bold
         )
         uploadingFileName?.let { name ->
             AvalonText(
                 text = name,
                 color = AvalonTheme.colors.primary,
-                fontSize = 15.sp,
+                style = AvalonTheme.typography.metadata,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -144,7 +142,7 @@ private fun TvUploadingTorrentState(uploadingFileName: String?) {
         AvalonText(
             text = stringResource(Res.string.details_sources_torrent_analyzing),
             color = Color.White.copy(alpha = 0.5f),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.microCaption,
             textAlign = TextAlign.Center
         )
     }
@@ -163,19 +161,19 @@ private fun TvPickTorrentState(
         AvalonText(
             text = stringResource(Res.string.details_sources_upload_torrent_title),
             color = Color.White,
-            fontSize = 20.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Bold
         )
         AvalonText(
             text = stringResource(Res.string.details_sources_upload_torrent_desc),
             color = Color.White.copy(alpha = 0.5f),
-            fontSize = 16.sp
+            style = AvalonTheme.typography.microCaption
         )
         uploadErrorMessage?.let { err ->
             AvalonText(
                 text = err,
                 color = AvalonTheme.colors.error,
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.microCaption,
                 textAlign = TextAlign.Center
             )
         }
@@ -206,10 +204,10 @@ private fun TvPickTorrentActionButton(onPickTorrentFile: () -> Unit) {
         modifier = Modifier
             .tvAndWebHoverEffect(
                 scaleTarget = TV_BUTTON_HOVER_SCALE,
-                shape = RoundedCornerShape(8.dp),
+                shape = AvalonTheme.shapes.segmentThumb,
                 onClick = onPickTorrentFile
             )
-            .clip(RoundedCornerShape(8.dp))
+            .clip(AvalonTheme.shapes.segmentThumb)
             .background(AvalonTheme.colors.primary)
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
@@ -217,7 +215,7 @@ private fun TvPickTorrentActionButton(onPickTorrentFile: () -> Unit) {
             text = stringResource(Res.string.details_sources_select_file),
             color = AvalonTheme.colors.onPrimary,
             fontWeight = FontWeight.Bold,
-            fontSize = 16.sp
+            style = AvalonTheme.typography.uiLabel
         )
     }
 }

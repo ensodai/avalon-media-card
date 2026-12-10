@@ -23,21 +23,21 @@ private val logger = AppLogging.logger("FocusTracker")
 val LocalContentFocusRequester = compositionLocalOf { FocusRequester() }
 
 /**
- * Отслеживание и логирование состояния фокуса элемента в реальном времени.
+ * Real-time element focus state tracking and logging.
  */
 fun Modifier.logFocus(tag: String): Modifier = this.onFocusChanged { state ->
     if (state.isFocused) {
-        logger.d { "🎯 [FOCUS] '$tag' -> ПОЛУЧИЛ ФОКУС (isFocused=true)" }
+        logger.d { "[FOCUS] '$tag' -> FOCUSED (isFocused=true)" }
     } else if (state.hasFocus) {
-        logger.d { "📦 [FOCUS] '$tag' -> СОДЕРЖИТ ФОКУС ВНУТРИ (hasFocus=true)" }
+        logger.d { "[FOCUS] '$tag' -> HAS_FOCUS_CHILD (hasFocus=true)" }
     } else {
-        logger.d { "⚪ [FOCUS] '$tag' -> ПОТЕРЯЛ ФОКУС" }
+        logger.d { "[FOCUS] '$tag' -> LOST_FOCUS" }
     }
 }
 
 /**
- * Автоматический первичный захват фокуса при монтировании экрана на TV.
- * Выполняется один раз при первом кадре раскладки ([Modifier.onPlaced]).
+ * Automatic initial focus acquisition when mounting a screen on TV.
+ * Executed once on the first layout pass ([Modifier.onPlaced]).
  */
 fun Modifier.initialFocus(
     focusRequester: FocusRequester?,
@@ -55,7 +55,7 @@ fun Modifier.initialFocus(
             .onPlaced {
                 if (!hasRequested) {
                     hasRequested = true
-                    logger.d { "🚀 [INITIAL_FOCUS] Запрашиваем первичный фокус" }
+                    logger.d { "[INITIAL_FOCUS] Requesting initial focus" }
                     focusRequester.safeRequestFocus()
                 }
             }
@@ -65,11 +65,11 @@ fun Modifier.initialFocus(
 }
 
 /**
- * Топологический Фокусный Домен (Focus Domain).
- * Изолирует зону экрана (сайдбар, экран контента, оверлей) и управляет входом/выходом фокуса:
- * - При выходе (`onExit`): сохраняет активного ребенка через [FocusRequester.saveFocusedChild].
- * - При входе (`onEnter`): восстанавливает активного ребенка через [FocusRequester.restoreFocusedChild],
- *   а если его не было — направляет фокус на [fallbackRequester].
+ * Topological Focus Domain.
+ * Isolates a screen zone (sidebar, content, overlay) and manages focus entry/exit:
+ * - On exit (`onExit`): saves active child via [FocusRequester.saveFocusedChild].
+ * - On entry (`onEnter`): restores active child via [FocusRequester.restoreFocusedChild],
+ *   or directs focus to [fallbackRequester] if none was saved.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun Modifier.focusDomain(
@@ -80,20 +80,20 @@ fun Modifier.focusDomain(
     .focusRequester(domainRequester)
     .focusProperties {
         onEnter = {
-            logger.d { "🌀 [FOCUS_DOMAIN] onEnter -> попытка restoreFocusedChild()..." }
+            logger.d { "[FOCUS_DOMAIN] onEnter -> attempting restoreFocusedChild()..." }
             val isRestored = domainRequester.restoreFocusedChild()
-            logger.d { "🌀 [FOCUS_DOMAIN] restoreFocusedChild() = $isRestored" }
+            logger.d { "[FOCUS_DOMAIN] restoreFocusedChild() = $isRestored" }
             if (!isRestored && fallbackRequester != null) {
-                logger.d { "🌀 [FOCUS_DOMAIN] фоллбэк на fallbackRequester.requestFocus()" }
+                logger.d { "[FOCUS_DOMAIN] falling back to fallbackRequester.requestFocus()" }
                 fallbackRequester.requestFocus()
             }
         }
         onExit = {
-            logger.d { "🌀 [FOCUS_DOMAIN] onExit -> сохранение активного ребенка..." }
+            logger.d { "[FOCUS_DOMAIN] onExit -> saving active child..." }
             val isSaved = domainRequester.saveFocusedChild()
-            logger.d { "🌀 [FOCUS_DOMAIN] saveFocusedChild() = $isSaved" }
+            logger.d { "[FOCUS_DOMAIN] saveFocusedChild() = $isSaved" }
             if (trapFocus) {
-                logger.d { "🌀 [FOCUS_DOMAIN] onExit -> trapFocus=true, блокируем выход фокуса за пределы домена" }
+                logger.d { "[FOCUS_DOMAIN] onExit -> trapFocus=true, cancelling focus exit" }
                 cancelFocusChange()
             }
         }
@@ -101,9 +101,9 @@ fun Modifier.focusDomain(
     .focusGroup()
 
 /**
- * Фокусный домен Сайдбара (Navigation Rail).
- * При попытке фокуса выйти вправо гарантированно направляет фокус в [contentRequester],
- * минуя слепой 2D-поиск.
+ * Sidebar (Navigation Rail) focus domain.
+ * When focus attempts to exit right, directs focus directly to [contentRequester],
+ * bypassing blind 2D search.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun Modifier.navigationDomain(
@@ -113,9 +113,9 @@ fun Modifier.navigationDomain(
     .focusRequester(sidebarRequester)
     .focusProperties {
         onExit = {
-            logger.d { "🧭 [NAV_DOMAIN] onExit requestedFocusDirection=$requestedFocusDirection" }
+            logger.d { "[NAV_DOMAIN] onExit requestedFocusDirection=$requestedFocusDirection" }
             if (requestedFocusDirection == FocusDirection.Right) {
-                logger.d { "🧭 [NAV_DOMAIN] выход вправо -> направляем в contentRequester" }
+                logger.d { "[NAV_DOMAIN] exit right -> directing to contentRequester" }
                 contentRequester.requestFocus()
                 cancelFocusChange()
             }

@@ -22,7 +22,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -43,7 +42,6 @@ private const val GRID_PADDING_TOP_DP = 24
 private const val GRID_PADDING_BOTTOM_DP = 48
 private const val GRID_SPACING_H_DP = 16
 private const val GRID_SPACING_V_DP = 24
-private const val TITLE_FONT_SP = 28
 private const val TITLE_BOTTOM_DP = 16
 private const val TITLE_START_DP = 8
 
@@ -128,7 +126,7 @@ private fun MediaListGrid(
         item(span = { GridItemSpan(maxLineSpan) }) {
             AvalonText(
                 text = title,
-                fontSize = TITLE_FONT_SP.sp,
+                style = AvalonTheme.typography.pageTitle,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 modifier = Modifier.padding(bottom = TITLE_BOTTOM_DP.dp, start = TITLE_START_DP.dp)

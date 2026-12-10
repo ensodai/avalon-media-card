@@ -16,9 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_episode_fallback
+import avalonmediacard.client.generated.resources.episodes_notifications_mark_watched
 import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
@@ -62,8 +62,7 @@ internal fun EpisodeCardBody(
                 style = AvalonTheme.typography.metadata,
                 color = colors.textSecondary,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                lineHeight = 16.sp
+                overflow = TextOverflow.Ellipsis
             )
         } else {
             Spacer(modifier = Modifier.height(1.dp))
@@ -95,7 +94,7 @@ private fun EpisodeCardTitleRow(
         if (item.isWatched) {
             AvalonIcon(
                 imageVector = Lucide.CheckCheck,
-                contentDescription = "Просмотрено",
+                contentDescription = stringResource(Res.string.episodes_notifications_mark_watched),
                 tint = colors.statusLive,
                 modifier = Modifier.size(15.dp)
             )

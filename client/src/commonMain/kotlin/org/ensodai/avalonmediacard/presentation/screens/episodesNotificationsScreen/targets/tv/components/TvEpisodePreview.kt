@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_badge_new
 import avalonmediacard.client.generated.resources.episodes_notifications_hold_for_options
@@ -65,7 +63,6 @@ internal fun TvEpisodePreview(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(THUMB_ASPECT_RATIO)
-            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
             .background(Color(THUMB_BG_HEX)),
         contentAlignment = Alignment.Center
     ) {
@@ -131,13 +128,13 @@ private fun TvEpisodeOptionsHint(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .padding(bottom = 6.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.Black.copy(alpha = HINT_BG_ALPHA))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_hold_for_options),
-            fontSize = 9.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = HINT_TEXT_ALPHA)
         )
@@ -170,14 +167,14 @@ private fun TvEpisodeNewBadge(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .padding(6.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(AvalonTheme.colors.primary)
             .padding(horizontal = 5.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_badge_new),
             color = AvalonTheme.colors.onPrimary,
-            fontSize = 9.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Bold
         )
     }
@@ -188,11 +185,16 @@ private fun TvEpisodeDateBadge(formattedDate: String, modifier: Modifier = Modif
     Box(
         modifier = modifier
             .padding(6.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.Black.copy(alpha = HINT_BG_ALPHA))
             .padding(horizontal = 5.dp, vertical = 2.dp)
     ) {
-        AvalonText(formattedDate, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Medium)
+        AvalonText(
+            text = formattedDate,
+            color = Color.White,
+            style = AvalonTheme.typography.monoTech,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -201,13 +203,13 @@ private fun TvEpisodeDurationBadge(duration: Int, modifier: Modifier = Modifier)
     Box(
         modifier = modifier
             .padding(6.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.Black.copy(alpha = DURATION_BG_ALPHA))
             .padding(horizontal = 5.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.player_duration_mins_single_fmt, duration),
-            fontSize = 9.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = DURATION_TEXT_ALPHA)
         )

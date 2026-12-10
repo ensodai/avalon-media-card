@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.details_sources_add_torrent
@@ -200,8 +199,7 @@ private fun WebProviderTabLabel(
     ) {
         AvalonText(
             text = providerTitle,
-            style = AvalonTheme.typography.uiLabel,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             modifier = Modifier.alignByBaseline()
         )
         if (isSlotLoading) {
@@ -267,8 +265,7 @@ private fun WebSubFilterLabel(title: String, count: Int) {
     ) {
         AvalonText(
             text = title,
-            style = AvalonTheme.typography.uiLabel,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             modifier = Modifier.alignByBaseline()
         )
         if (count > 0) {

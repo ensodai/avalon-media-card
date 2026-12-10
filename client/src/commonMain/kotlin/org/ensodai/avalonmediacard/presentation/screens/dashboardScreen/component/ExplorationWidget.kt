@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -99,7 +98,7 @@ private fun ExplorationSkeleton(modifier: Modifier = Modifier) {
                 .padding(horizontal = HORIZONTAL_PADDING_DP.dp)
                 .width(180.dp)
                 .height(24.dp)
-                .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(4.dp))
+                .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.micro)
                 .padding(bottom = ITEM_SPACING_DP.dp)
         )
         Spacer(modifier = Modifier.height(ITEM_SPACING_DP.dp))
@@ -117,7 +116,7 @@ private fun ExplorationSkeleton(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .width(220.dp)
                         .fillMaxHeight()
-                        .shimmerPlaceholder(isLoading = true, shape = RoundedCornerShape(12.dp))
+                        .shimmerPlaceholder(isLoading = true, shape = AvalonTheme.shapes.media)
                 )
             }
         }

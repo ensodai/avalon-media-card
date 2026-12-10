@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_host_badge
 import avalonmediacard.client.generated.resources.watch_party_live_badge
@@ -35,7 +33,7 @@ private const val AVATAR_OVERLAP_DP = -6
 
 @Composable
 internal fun WatchRoomLiveBadge(currentPositionSeconds: Long) {
-    val badgeShape = RoundedCornerShape(6.dp)
+    val badgeShape = AvalonTheme.shapes.micro
     val liveColor = AvalonTheme.colors.statusLive
     val timeStr = if (currentPositionSeconds > 0L) " · ${formatTimeSeconds(currentPositionSeconds)}" else ""
     Box(
@@ -52,7 +50,7 @@ internal fun WatchRoomLiveBadge(currentPositionSeconds: Long) {
             Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(liveColor))
             AvalonText(
                 text = "${stringResource(Res.string.watch_party_live_badge)}$timeStr",
-                fontSize = 11.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold,
                 color = liveColor
             )
@@ -62,7 +60,7 @@ internal fun WatchRoomLiveBadge(currentPositionSeconds: Long) {
 
 @Composable
 internal fun WatchRoomWarnBadge(label: String) {
-    val badgeShape = RoundedCornerShape(6.dp)
+    val badgeShape = AvalonTheme.shapes.micro
     val warnColor = AvalonTheme.colors.statusWarn
     Box(
         modifier = Modifier
@@ -73,7 +71,7 @@ internal fun WatchRoomWarnBadge(label: String) {
     ) {
         AvalonText(
             text = label,
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold,
             color = warnColor
         )
@@ -82,7 +80,7 @@ internal fun WatchRoomWarnBadge(label: String) {
 
 @Composable
 internal fun WatchRoomHostBadge() {
-    val badgeShape = RoundedCornerShape(6.dp)
+    val badgeShape = AvalonTheme.shapes.micro
     Box(
         modifier = Modifier
             .clip(badgeShape)
@@ -92,7 +90,7 @@ internal fun WatchRoomHostBadge() {
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_host_badge),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold,
             color = AvalonTheme.colors.textSecondary
         )
@@ -121,7 +119,7 @@ internal fun ParticipantAvatarsCluster(participants: List<WatchRoomParticipantDt
             ) {
                 AvalonText(
                     text = "+$remaining",
-                    fontSize = 10.sp,
+                    style = AvalonTheme.typography.microCaption,
                     fontWeight = FontWeight.SemiBold,
                     color = AvalonTheme.colors.textMuted
                 )
@@ -147,7 +145,7 @@ internal fun ParticipantMiniAvatar(
         ) {
             AvalonText(
                 text = participant.username.take(1).uppercase(),
-                fontSize = 11.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isOnline) AvalonTheme.colors.textPrimary else AvalonTheme.colors.textMuted
             )
@@ -193,8 +191,7 @@ internal fun ParticipantsStatusText(room: WatchRoomSummaryDto, isLive: Boolean) 
         }
         AvalonText(
             text = participantsLabel,
-            style = AvalonTheme.typography.metadata,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = if (hasOnline) FontWeight.Medium else FontWeight.Normal,
             color = labelColor
         )

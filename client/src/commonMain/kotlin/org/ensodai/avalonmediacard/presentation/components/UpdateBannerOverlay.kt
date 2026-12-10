@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.update_banner_btn_update
@@ -48,7 +46,6 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.stringResource
 
 private const val BANNER_OUTER_PADDING_DP = 16
-private const val BANNER_CORNER_DP = 16
 private const val BORDER_ALPHA = 0.5f
 private const val SURFACE_ALPHA = 0.95f
 private const val ICON_BG_ALPHA = 0.2f
@@ -57,15 +54,11 @@ private const val ROW_PADDING_V_DP = 12
 private const val ROW_SPACING_DP = 14
 private const val ICON_BOX_SIZE_DP = 36
 private const val ICON_SIZE_DP = 20
-private const val TITLE_FONT_SP = 14
-private const val SUBTITLE_FONT_SP = 12
 private const val ACTION_SPACER_DP = 8
-private const val BUTTON_CORNER_DP = 10
 private const val BUTTON_PADDING_H_DP = 16
 private const val BUTTON_PADDING_V_DP = 8
 private const val BUTTON_ICON_SIZE_DP = 16
 private const val BUTTON_TEXT_SPACER_DP = 6
-private const val BUTTON_TEXT_SP = 13
 private const val CLOSE_BUTTON_SIZE_DP = 28
 private const val CLOSE_ICON_SIZE_DP = 18
 
@@ -108,7 +101,7 @@ private fun UpdateBannerSurface(
     onApplyUpdate: () -> Unit,
     onDismissUpdate: () -> Unit
 ) {
-    val surfaceShape = RoundedCornerShape(BANNER_CORNER_DP.dp)
+    val surfaceShape = AvalonTheme.shapes.container
     AvalonSurface(
         modifier = Modifier
             .clip(surfaceShape)
@@ -167,13 +160,13 @@ private fun UpdateBannerInfoText(versionName: String?) {
     Column {
         AvalonText(
             text = stringResource(Res.string.update_banner_title),
-            fontSize = TITLE_FONT_SP.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = FontWeight.SemiBold,
             color = AvalonTheme.colors.onSurface
         )
         AvalonText(
             text = subtitle,
-            fontSize = SUBTITLE_FONT_SP.sp,
+            style = AvalonTheme.typography.microCaption,
             color = AvalonTheme.colors.onSurfaceVariant
         )
     }
@@ -183,7 +176,7 @@ private fun UpdateBannerInfoText(versionName: String?) {
 private fun UpdateBannerApplyButton(onClick: () -> Unit) {
     AvalonButton(
         onClick = onClick,
-        shape = RoundedCornerShape(BUTTON_CORNER_DP.dp),
+        shape = AvalonTheme.shapes.control,
         contentPadding = PaddingValues(horizontal = BUTTON_PADDING_H_DP.dp, vertical = BUTTON_PADDING_V_DP.dp)
     ) {
         AvalonIcon(
@@ -192,6 +185,9 @@ private fun UpdateBannerApplyButton(onClick: () -> Unit) {
             modifier = Modifier.size(BUTTON_ICON_SIZE_DP.dp)
         )
         Spacer(modifier = Modifier.width(BUTTON_TEXT_SPACER_DP.dp))
-        AvalonText(text = stringResource(Res.string.update_banner_btn_update), fontSize = BUTTON_TEXT_SP.sp)
+        AvalonText(
+            text = stringResource(Res.string.update_banner_btn_update),
+            style = AvalonTheme.typography.metadata
+        )
     }
 }

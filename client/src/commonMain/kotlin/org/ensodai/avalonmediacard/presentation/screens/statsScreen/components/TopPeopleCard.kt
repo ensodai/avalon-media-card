@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_people_actors
 import avalonmediacard.client.generated.resources.stats_people_directors
@@ -36,7 +35,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val DUAL_COLUMN_BREAKPOINT_DP = 680
 private const val MAX_VISIBLE_PEOPLE = 5
-private const val TAB_FONT_SIZE_SP = 11
 
 @Composable
 fun TopPeopleCard(
@@ -100,7 +98,6 @@ private fun TopPeopleHeader(
                     BasicText(
                         text = label,
                         style = AvalonTheme.typography.labelSmall.copy(
-                            fontSize = TAB_FONT_SIZE_SP.sp,
                             color = if (tab == selectedTab) colors.textPrimary else colors.textSecondary,
                             fontWeight = if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Medium
                         )

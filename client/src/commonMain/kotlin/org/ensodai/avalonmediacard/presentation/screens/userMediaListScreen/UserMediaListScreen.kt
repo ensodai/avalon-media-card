@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.presentation.components.mediaGridSlot.MediaGridSlot
 import org.ensodai.avalonmediacard.presentation.core.SduiCoordinator
@@ -44,7 +43,7 @@ fun UserMediaListScreen(
             ) {
                 AvalonText(
                     text = screen.title,
-                    fontSize = 24.sp,
+                    style = AvalonTheme.typography.pageTitle,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     modifier = Modifier.padding(bottom = 16.dp)

@@ -25,7 +25,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_rating_my_title
 import avalonmediacard.client.generated.resources.details_rating_tv_hint
@@ -40,7 +39,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val DEFAULT_MAX_RATING = 10
 private const val CONTAINER_PADDING_V_DP = 16
 private const val TITLE_PADDING_BOTTOM_DP = 12
-private const val SCORE_FONT_SP = 44
 private const val SCORE_PADDING_BOTTOM_DP = 28
 private const val STARS_SPACING_DP = 14
 private const val INACTIVE_STAR_ALPHA = 0.25f
@@ -104,8 +102,7 @@ private fun TvEpisodeRatingHeader(focusedRating: Int, maxRating: Int) {
     )
     AvalonText(
         text = "$focusedRating / $maxRating",
-        style = AvalonTheme.typography.kpiHero,
-        fontSize = SCORE_FONT_SP.sp,
+        style = AvalonTheme.typography.displayHero,
         fontWeight = FontWeight.Bold,
         color = colors.accentGold,
         modifier = Modifier.padding(bottom = SCORE_PADDING_BOTTOM_DP.dp)

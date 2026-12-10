@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_episodes_count_1
 import avalonmediacard.client.generated.resources.episodes_notifications_episodes_count_few
@@ -136,7 +134,7 @@ private fun TvShowShelfPoster(showPosterUrl: String?, showTitle: String) {
         modifier = Modifier
             .width(34.dp)
             .height(48.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(AvalonTheme.colors.surfaceVariant)
     ) {
         ShimmerImage(
@@ -160,7 +158,7 @@ private fun TvShowShelfInfo(
     Column(modifier = modifier) {
         AvalonText(
             text = showTitle,
-            fontSize = 16.sp,
+            style = AvalonTheme.typography.cardTitle,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.onSurface,
             maxLines = 1,
@@ -170,7 +168,7 @@ private fun TvShowShelfInfo(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AvalonText(
                 text = "$seasonLabel${formatTvEpisodeCount(episodeCount)}",
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 color = AvalonTheme.colors.onSurfaceVariant
             )
             if (newCount > 0) TvShowShelfNewBadge(newCount = newCount)
@@ -187,7 +185,7 @@ private fun formatTvSeasonLabel(seasons: List<Int>): String = when {
 
 @Composable
 private fun TvShowShelfNewBadge(newCount: Int) {
-    val badgeShape = RoundedCornerShape(4.dp)
+    val badgeShape = AvalonTheme.shapes.micro
     Box(
         modifier = Modifier
             .clip(badgeShape)
@@ -198,7 +196,7 @@ private fun TvShowShelfNewBadge(newCount: Int) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_new_count, newCount),
             color = AvalonTheme.colors.primary,
-            fontSize = 10.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Bold
         )
     }
@@ -206,7 +204,7 @@ private fun TvShowShelfNewBadge(newCount: Int) {
 
 @Composable
 private fun TvShowShelfDetailsButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .tvAndWebHoverEffect(
@@ -226,7 +224,7 @@ private fun TvShowShelfDetailsButton(onClick: () -> Unit) {
     ) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_to_show),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Medium,
             color = AvalonTheme.colors.onSurface
         )

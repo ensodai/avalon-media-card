@@ -2,8 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.integrations
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -43,6 +39,7 @@ import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SettingField
 import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.contract.slot.withParameter
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
@@ -216,13 +213,7 @@ private fun SecretVisibilityToggle(
     Box(
         modifier = Modifier
             .size(24.dp)
-            .clip(AvalonTheme.shapes.circle)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onToggle
-            )
-            .pointerHoverIcon(PointerIcon.Hand),
+            .avalonInteractive(shape = AvalonTheme.shapes.circle, onClick = onToggle),
         contentAlignment = Alignment.Center
     ) {
         AvalonIcon(
@@ -302,7 +293,10 @@ internal fun IntegrationInfoRow(
                 text = field.actionLabel ?: stringResource(Res.string.integrations_details),
                 style = AvalonTheme.typography.metadata.copy(fontWeight = FontWeight.Bold),
                 color = colors.accentPrimary,
-                modifier = Modifier.clickable { onAction(action) }
+                modifier = Modifier.avalonInteractive(
+                    shape = AvalonTheme.shapes.micro,
+                    onClick = { onAction(action) }
+                )
             )
         }
     }

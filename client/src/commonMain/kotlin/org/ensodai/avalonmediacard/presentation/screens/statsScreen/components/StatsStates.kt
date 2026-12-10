@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +56,7 @@ fun StatsErrorState(
             Spacer(modifier = Modifier.height(16.dp))
             AvalonButton(
                 onClick = onRetry,
-                shape = RoundedCornerShape(12.dp)
+                shape = AvalonTheme.shapes.media
             ) {
                 AvalonText(stringResource(Res.string.stats_retry))
             }

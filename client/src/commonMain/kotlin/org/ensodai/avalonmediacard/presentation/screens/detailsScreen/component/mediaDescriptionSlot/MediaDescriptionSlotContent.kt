@@ -1,14 +1,12 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.mediaDescriptionSlot
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_desc_collapse
 import avalonmediacard.client.generated.resources.details_desc_expand
@@ -86,25 +83,22 @@ private fun DescriptionCardContent(
                 activeBorderColor = Color.Transparent,
                 activeBorderWidth = 0.dp,
                 defaultBorderWidth = 0.dp,
-                shape = RoundedCornerShape(8.dp),
-                clickEnabled = canToggle,
+                shape = AvalonTheme.shapes.segmentThumb,
+                clickEnabled = canToggle && !isLoading,
+                onClick = if (canToggle) onToggleExpand else null,
                 onStateChange = onActiveChange
             )
-            .clip(RoundedCornerShape(8.dp))
-            .then(
-                if (canToggle) Modifier.clickable(enabled = !isLoading, onClick = onToggleExpand) else Modifier
-            )
+            .clip(AvalonTheme.shapes.segmentThumb)
             .padding(8.dp)
     ) {
         AvalonText(
             text = text,
             color = if (isLoading) Color.Transparent else textColor,
-            fontSize = 15.sp,
-            lineHeight = 24.sp,
+            style = AvalonTheme.typography.bodySynopsis,
             maxLines = if (isExpanded) Int.MAX_VALUE else DESCRIPTION_COLLAPSED_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { onOverflowMeasured(it.hasVisualOverflow) },
-            modifier = Modifier.shimmerPlaceholder(isLoading, RoundedCornerShape(8.dp))
+            modifier = Modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.segmentThumb)
         )
         if (canToggle && !isLoading) {
             DescriptionToggleLabel(isExpanded = isExpanded, isActive = isActive)
@@ -122,7 +116,7 @@ private fun DescriptionToggleLabel(isExpanded: Boolean, isActive: Boolean) {
     }
     AvalonText(
         text = toggleLabel,
-        fontSize = 14.sp,
+        style = AvalonTheme.typography.uiLabel,
         fontWeight = FontWeight.Bold,
         color = AvalonTheme.colors.primary.copy(alpha = if (isActive) 1f else 0.8f)
     )

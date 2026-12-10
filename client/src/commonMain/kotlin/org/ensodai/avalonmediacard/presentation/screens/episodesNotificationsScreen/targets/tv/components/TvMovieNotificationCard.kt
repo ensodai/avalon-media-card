@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsSc
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +25,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_about_movie
 import avalonmediacard.client.generated.resources.episodes_notifications_mark_watched
@@ -64,7 +61,7 @@ fun TvMovieNotificationCard(
 ) {
     val formattedDate = formatReleaseDate(item.airDate)
     var isPosterFocused by remember { mutableStateOf(false) }
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = AvalonTheme.shapes.container
 
     Row(
         modifier = modifier
@@ -101,7 +98,7 @@ private fun TvMovieDetailsColumn(
             Spacer(modifier = Modifier.height(2.dp))
             AvalonText(
                 text = tagText,
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold,
                 color = AvalonTheme.colors.primary,
                 maxLines = 1,
@@ -119,8 +116,7 @@ private fun TvMovieOverviewText(overview: String) {
     Spacer(modifier = Modifier.height(6.dp))
     AvalonText(
         text = overview,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
+        style = AvalonTheme.typography.metadata,
         color = AvalonTheme.colors.onSurfaceVariant,
         maxLines = OVERVIEW_MAX_LINES,
         overflow = TextOverflow.Ellipsis
@@ -141,17 +137,26 @@ private fun TvMovieTitleRow(
     ) {
         AvalonText(
             text = title,
-            fontSize = 18.sp,
+            style = AvalonTheme.typography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = AvalonTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable(enabled = canOpenDetails, onClick = onOpenDetails)
+            modifier = Modifier.tvAndWebHoverEffect(
+                scaleTarget = 1.0f,
+                shape = AvalonTheme.shapes.micro,
+                activeBorderWidth = 0.dp,
+                activeBorderColor = Color.Transparent,
+                defaultBorderWidth = 0.dp,
+                clickEnabled = canOpenDetails,
+                focusEnabled = canOpenDetails,
+                onClick = if (canOpenDetails) onOpenDetails else null
+            )
         )
         if (formattedDate != null) {
             AvalonText(
                 text = formattedDate,
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 color = AvalonTheme.colors.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
@@ -190,7 +195,7 @@ private fun TvMovieActionRow(
 
 @Composable
 private fun TvMoviePrimaryButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .tvAndWebHoverEffect(
@@ -218,7 +223,7 @@ private fun TvMoviePrimaryButton(onClick: () -> Unit) {
         AvalonText(
             text = stringResource(Res.string.episodes_notifications_watch_episode),
             color = AvalonTheme.colors.onPrimary,
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -245,7 +250,12 @@ private fun TvMovieSecondaryButton(
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
-        AvalonText(label, color = AvalonTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        AvalonText(
+            text = label,
+            color = AvalonTheme.colors.onSurface,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Medium
+        )
         if (trailingIcon != null) {
             Spacer(modifier = Modifier.width(5.dp))
             AvalonIcon(
@@ -260,7 +270,7 @@ private fun TvMovieSecondaryButton(
 
 @Composable
 private fun Modifier.tvMovieSecondaryStyle(onClick: () -> Unit): Modifier {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = AvalonTheme.shapes.segmentThumb
     return this
         .tvAndWebHoverEffect(
             scaleTarget = TV_HOVER_SCALE,

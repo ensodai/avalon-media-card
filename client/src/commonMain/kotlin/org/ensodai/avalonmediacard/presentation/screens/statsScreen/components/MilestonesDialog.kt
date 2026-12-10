@@ -24,7 +24,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.stats_milestone_apollo_step_desc
@@ -62,8 +61,6 @@ private const val HOURS_LOTR = 12
 private const val HOURS_APOLLO = 72
 private const val HOURS_ORBITAL = 150
 private const val HOURS_ARCHIVIST = 300
-private const val DESC_LINE_HEIGHT_SP = 18
-private const val BADGE_FONT_SIZE_SP = 9
 
 private data class MilestoneStep(
     val type: TimeMilestoneType,
@@ -97,8 +94,7 @@ fun MilestonesDialog(
             AvalonText(
                 text = stringResource(Res.string.stats_milestones_dialog_desc),
                 style = AvalonTheme.typography.bodySmall,
-                color = AvalonTheme.colors.textSecondary,
-                lineHeight = DESC_LINE_HEIGHT_SP.sp
+                color = AvalonTheme.colors.textSecondary
             )
             Spacer(modifier = Modifier.height(20.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -298,7 +294,7 @@ private fun MilestoneCurrentBadge() {
     AvalonSurface(shape = AvalonTheme.shapes.micro, color = colors.accentPrimary) {
         AvalonText(
             text = stringResource(Res.string.stats_milestones_dialog_current_badge),
-            style = AvalonTheme.typography.labelSmall.copy(fontSize = BADGE_FONT_SIZE_SP.sp),
+            style = AvalonTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = colors.onAccentPrimary,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

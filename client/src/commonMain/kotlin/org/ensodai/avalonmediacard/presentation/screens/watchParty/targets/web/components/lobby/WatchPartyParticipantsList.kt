@@ -11,11 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_participants_label
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.WatchPartyParticipantItem
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,10 +30,9 @@ fun WatchPartyParticipantsList(
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_participants_label, participants.size),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Bold,
-            color = Color.White.copy(alpha = 0.5f),
-            letterSpacing = 0.5.sp
+            color = Color.White.copy(alpha = 0.5f)
         )
 
         LazyColumn(

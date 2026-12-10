@@ -48,14 +48,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
-private const val DEFAULT_FONT_SP = 24
 private const val DEFAULT_HEIGHT_DP = 64
 private const val DEFAULT_CORNER_DP = 24
 private const val COMPACT_HEIGHT_THRESHOLD_DP = 56
@@ -84,7 +82,7 @@ fun AvalonTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
     showClearButton: Boolean = true,
-    fontSize: TextUnit = DEFAULT_FONT_SP.sp,
+    fontSize: TextUnit = TextUnit.Unspecified,
     height: Dp = DEFAULT_HEIGHT_DP.dp,
     shape: Shape = RoundedCornerShape(DEFAULT_CORNER_DP.dp)
 ) {
@@ -171,12 +169,13 @@ private fun RowScope.TextFieldBasicInput(
 ) {
     val colors = AvalonTheme.colors
     val focusManager = LocalFocusManager.current
+    val resolvedSize = if (fontSize != TextUnit.Unspecified) fontSize else AvalonTheme.typography.pageTitle.fontSize
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         textStyle = TextStyle(
             color = colors.textPrimary,
-            fontSize = fontSize,
+            fontSize = resolvedSize,
             fontWeight = FontWeight.Medium
         ),
         cursorBrush = SolidColor(colors.accentPrimary),
@@ -206,10 +205,11 @@ private fun TextFieldPlaceholderBox(
 ) {
     Box(contentAlignment = Alignment.CenterStart) {
         if (value.isEmpty()) {
+            val baseStyle = AvalonTheme.typography.pageTitle
             AvalonText(
                 text = placeholder,
                 color = AvalonTheme.colors.textSecondary,
-                fontSize = fontSize,
+                style = if (fontSize != TextUnit.Unspecified) baseStyle.copy(fontSize = fontSize) else baseStyle,
                 fontWeight = FontWeight.Medium
             )
         }

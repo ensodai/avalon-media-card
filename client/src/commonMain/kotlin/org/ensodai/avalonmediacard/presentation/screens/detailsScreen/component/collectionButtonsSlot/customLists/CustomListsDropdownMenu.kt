@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,22 +36,17 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_cancel
 import avalonmediacard.client.generated.resources.common_save
 import avalonmediacard.client.generated.resources.details_custom_list_create
 import avalonmediacard.client.generated.resources.details_custom_list_name_placeholder
+import avalonmediacard.client.generated.resources.media_untitled
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -66,6 +59,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -141,32 +135,24 @@ private fun CustomListDropdownRow(
     list: CustomListItem,
     onClick: () -> Unit
 ) {
-    var isItemHovered by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerHoverIcon(PointerIcon.Hand)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        when (event.type) {
-                            PointerEventType.Enter -> isItemHovered = true
-                            PointerEventType.Exit -> isItemHovered = false
-                        }
-                    }
-                }
-            }
-            .background(if (isItemHovered) Color.White.copy(alpha = 0.05f) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.0f,
+                shape = AvalonTheme.shapes.control,
+                hoverBgColor = Color.White.copy(alpha = 0.05f),
+                activeBorderWidth = 0.dp,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         AvalonText(
-            text = list.name.ifBlank { "Список без названия" },
+            text = list.name.ifBlank { stringResource(Res.string.media_untitled) },
             color = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
         )
         if (list.isAdded) {
@@ -260,8 +246,13 @@ private fun CreateListInlineActionIcons(
         tint = if (canSave) AvalonTheme.colors.primary else Color.White.copy(alpha = 0.3f),
         modifier = Modifier
             .size(24.dp)
-            .pointerHoverIcon(if (canSave) PointerIcon.Hand else PointerIcon.Default)
-            .clickable(enabled = canSave, onClick = onSubmit)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.05f,
+                shape = AvalonTheme.shapes.control,
+                activeBorderWidth = 0.dp,
+                clickEnabled = canSave,
+                onClick = onSubmit
+            )
     )
     Spacer(modifier = Modifier.width(8.dp))
     AvalonIcon(
@@ -270,8 +261,12 @@ private fun CreateListInlineActionIcons(
         tint = Color.White.copy(alpha = 0.5f),
         modifier = Modifier
             .size(24.dp)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(onClick = onCancel)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.05f,
+                shape = AvalonTheme.shapes.control,
+                activeBorderWidth = 0.dp,
+                onClick = onCancel
+            )
     )
 }
 
@@ -291,7 +286,7 @@ private fun CreateListTextField(
     BasicTextField(
         value = listName,
         onValueChange = onListNameChange,
-        textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+        textStyle = AvalonTheme.typography.uiLabel.copy(color = Color.White),
         singleLine = true,
         cursorBrush = SolidColor(AvalonTheme.colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -308,15 +303,15 @@ private fun CreateListTextField(
                     false
                 }
             }
-            .background(color = bgColor, shape = RoundedCornerShape(6.dp))
-            .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(6.dp))
+            .background(color = bgColor, shape = AvalonTheme.shapes.segmentThumb)
+            .border(width = 1.dp, color = borderColor, shape = AvalonTheme.shapes.segmentThumb)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         decorationBox = { innerTextField ->
             if (listName.isEmpty()) {
                 AvalonText(
                     stringResource(Res.string.details_custom_list_name_placeholder),
                     color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 14.sp
+                    style = AvalonTheme.typography.uiLabel
                 )
             }
             innerTextField()
@@ -329,8 +324,13 @@ private fun CreateListTriggerRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(onClick = onClick)
+            .tvAndWebHoverEffect(
+                scaleTarget = 1.0f,
+                shape = AvalonTheme.shapes.control,
+                hoverBgColor = Color.White.copy(alpha = 0.05f),
+                activeBorderWidth = 0.dp,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -344,7 +344,7 @@ private fun CreateListTriggerRow(onClick: () -> Unit) {
         AvalonText(
             text = stringResource(Res.string.details_custom_list_create),
             color = Color.White.copy(alpha = 0.7f),
-            fontSize = 14.sp
+            style = AvalonTheme.typography.uiLabel
         )
     }
 }

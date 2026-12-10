@@ -19,11 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.CircleArrowDown
 import com.composables.icons.lucide.HardDrive
 import com.composables.icons.lucide.Lucide
@@ -84,7 +83,7 @@ private fun TorrentSourceCardBody(
                 AvalonText(
                     text = item.title,
                     color = colors.textPrimary,
-                    fontSize = if (isTv) 18.sp else 15.sp,
+                    style = AvalonTheme.typography.cardTitle,
                     fontWeight = FontWeight.Medium,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -100,7 +99,7 @@ private fun TorrentSourceCardBody(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            TorrentStatsRow(item = item, isTv = isTv)
+            TorrentStatsRow(item = item)
         }
         if (hasTorrentMetadata(item)) {
             Spacer(modifier = Modifier.width(16.dp))
@@ -110,13 +109,13 @@ private fun TorrentSourceCardBody(
 }
 
 @Composable
-private fun TorrentStatsRow(item: TorrentSourceUiItem, isTv: Boolean) {
+private fun TorrentStatsRow(item: TorrentSourceUiItem) {
     val colors = AvalonTheme.colors
-    val statSize = if (isTv) 14.sp else 12.sp
+    val statStyle = AvalonTheme.typography.metadata
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         val sizeBytes = item.sizeBytes
         if (sizeBytes != null && sizeBytes > 0) {
-            TorrentStatItem(Lucide.HardDrive, formatBytes(sizeBytes), colors.textMuted, colors.textSecondary, statSize)
+            TorrentStatItem(Lucide.HardDrive, formatBytes(sizeBytes), colors.textMuted, colors.textSecondary, statStyle)
         }
         if (item.seeders != null) {
             TorrentStatItem(
@@ -124,7 +123,7 @@ private fun TorrentStatsRow(item: TorrentSourceUiItem, isTv: Boolean) {
                 label = "${item.seeders}",
                 iconTint = colors.statusLive,
                 textColor = colors.statusLive,
-                fontSize = statSize,
+                style = statStyle,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -134,7 +133,7 @@ private fun TorrentStatsRow(item: TorrentSourceUiItem, isTv: Boolean) {
                 label = "${item.leechers}",
                 iconTint = colors.statusDanger,
                 textColor = colors.statusDanger,
-                fontSize = statSize
+                style = statStyle
             )
         }
     }
@@ -146,7 +145,7 @@ private fun TorrentStatItem(
     label: String,
     iconTint: Color,
     textColor: Color,
-    fontSize: TextUnit,
+    style: TextStyle,
     fontWeight: FontWeight = FontWeight.Normal
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,10 +153,10 @@ private fun TorrentStatItem(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(fontSize.value.dp)
+            modifier = Modifier.size(style.fontSize.value.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        AvalonText(text = label, color = textColor, fontSize = fontSize, fontWeight = fontWeight)
+        AvalonText(text = label, color = textColor, style = style, fontWeight = fontWeight)
     }
 }
 
@@ -198,7 +197,12 @@ internal fun MetadataBadge(text: String, tint: Color, isTv: Boolean) {
             .border(1.dp, tint.copy(alpha = 0.2f), shape)
             .padding(horizontal = if (isTv) 6.dp else 4.dp, vertical = if (isTv) 4.dp else 2.dp)
     ) {
-        AvalonText(text = text, color = tint, fontSize = if (isTv) 12.sp else 9.sp, fontWeight = FontWeight.Medium)
+        AvalonText(
+            text = text,
+            color = tint,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -214,7 +218,7 @@ internal fun QualityPill(quality: String, isTv: Boolean) {
         AvalonText(
             text = quality,
             color = colors.textPrimary,
-            fontSize = if (isTv) 14.sp else 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }

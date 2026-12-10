@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.c
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -42,11 +40,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.watch_party_btn_submit_create
@@ -67,8 +63,6 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchP
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
-
-private val ErrorRed = Color(0xFFFF5252)
 
 @Composable
 fun WatchPartySetupTv(
@@ -105,14 +99,15 @@ private fun SetupCardContainer(
     } else {
         stringResource(Res.string.watch_party_default_room_title)
     }
+    val cardShape = AvalonTheme.shapes.container
     Box(
         modifier = modifier
             .widthIn(max = 680.dp)
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(cardShape)
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), cardShape)
             .padding(28.dp)
     ) {
         SetupCardFormColumn(state, actions, defaultTitle, initialFocusRequester)
@@ -143,7 +138,12 @@ private fun SetupCardFormColumn(
         ControlModeSelector(state.controlMode, actions.onControlModeChanged)
         SourceSelectionSection(state, actions, initialFocusRequester)
         state.createError?.let { error ->
-            AvalonText(text = error, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ErrorRed)
+            AvalonText(
+                text = error,
+                style = AvalonTheme.typography.metadata,
+                fontWeight = FontWeight.Medium,
+                color = AvalonTheme.colors.statusDanger
+            )
         }
         CreateRoomSubmitButton(canCreate, state.isCreatingRoom, initialFocusRequester) {
             actions.onCreateRoom()
@@ -181,14 +181,14 @@ private fun SetupHeader(mediaTitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         AvalonText(
             text = stringResource(Res.string.watch_party_step_setup),
-            fontSize = 22.sp,
+            style = AvalonTheme.typography.kpiTile,
             fontWeight = FontWeight.ExtraBold,
             color = Color.White
         )
         if (mediaTitle.isNotBlank()) {
             AvalonText(
                 text = mediaTitle,
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 color = Color.White.copy(alpha = 0.6f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -205,13 +205,15 @@ private fun RoomTitleInputField(
     focusManager: FocusManager
 ) {
     var isFieldFocused by remember { mutableStateOf(false) }
+    val watchPartyAccent = AvalonTheme.colors.accentWatchParty
+    val fieldShape = AvalonTheme.shapes.control
     val borderColor by animateColorAsState(
-        targetValue = if (isFieldFocused) WatchPartyPurple else Color.White.copy(alpha = 0.15f)
+        targetValue = if (isFieldFocused) watchPartyAccent else Color.White.copy(alpha = 0.15f)
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AvalonText(
             text = stringResource(Res.string.watch_party_room_title_label),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
             color = Color.White.copy(alpha = 0.75f)
         )
@@ -219,9 +221,9 @@ private fun RoomTitleInputField(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(fieldShape)
                 .background(Color.Black.copy(alpha = 0.4f))
-                .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+                .border(1.dp, borderColor, fieldShape)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -252,8 +254,8 @@ private fun RoomTitleBasicField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        textStyle = TextStyle(fontSize = 14.sp, color = Color.White),
-        cursorBrush = SolidColor(WatchPartyPurple),
+        textStyle = AvalonTheme.typography.uiLabel.copy(color = Color.White),
+        cursorBrush = SolidColor(AvalonTheme.colors.accentWatchParty),
         modifier = modifier
             .onFocusChanged { onFocusChange(it.isFocused) }
             .onPreviewKeyEvent { handleTitleFieldKeyNavigation(it, focusManager) },
@@ -261,7 +263,11 @@ private fun RoomTitleBasicField(
         decorationBox = { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
-                    AvalonText(text = placeholder, color = Color.White.copy(alpha = 0.4f), fontSize = 14.sp)
+                    AvalonText(
+                        text = placeholder,
+                        color = Color.White.copy(alpha = 0.4f),
+                        style = AvalonTheme.typography.uiLabel
+                    )
                 }
                 innerTextField()
             }
@@ -276,7 +282,7 @@ private fun RoomTitleClearButton(onClick: () -> Unit) {
             .size(28.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.1f))
-            .clickable(onClick = onClick),
+            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         AvalonIcon(Lucide.X, "Clear", tint = Color.White, modifier = Modifier.size(16.dp))
@@ -310,19 +316,21 @@ private fun CreateRoomSubmitButton(
 ) {
     val focusModifier =
         if (canCreate) Modifier.focusRequester(initialFocusRequester) else Modifier
+    val submitShape = AvalonTheme.shapes.container
+    val bgColor = if (canCreate) AvalonTheme.colors.accentWatchParty else Color.White.copy(alpha = 0.12f)
     Row(
         modifier = focusModifier
             .fillMaxWidth()
             .height(54.dp)
             .tvAndWebHoverEffect(
                 scaleTarget = 1.03f,
-                shape = RoundedCornerShape(16.dp),
+                shape = submitShape,
                 activeBorderColor = Color.White,
                 clickEnabled = canCreate,
                 onClick = { if (canCreate) onClick() }
             )
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (canCreate) WatchPartyPurple else Color.White.copy(alpha = 0.12f)),
+            .clip(submitShape)
+            .background(bgColor),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -335,7 +343,7 @@ private fun CreateRoomSubmitButton(
         } else {
             AvalonText(
                 text = stringResource(Res.string.watch_party_btn_submit_create),
-                fontSize = 16.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.Bold,
                 color = if (canCreate) Color.White else Color.White.copy(alpha = 0.4f)
             )

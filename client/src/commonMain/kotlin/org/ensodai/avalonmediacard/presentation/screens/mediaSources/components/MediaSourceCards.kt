@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_sources_found_episodes
 import avalonmediacard.client.generated.resources.details_sources_found_episodes_all
@@ -62,7 +61,7 @@ internal fun MovieSourceCard(
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val subtitleSize = if (isTv) 14.sp else 13.sp
+    val metadataStyle = AvalonTheme.typography.metadata
 
     SourceCardShell(item.title, item.quality, isTv, isLoading, isDisabled, onClick) {
         val durationFormatted = item.durationFormatted
@@ -72,20 +71,20 @@ internal fun MovieSourceCard(
                     imageVector = Lucide.Clock,
                     contentDescription = null,
                     tint = colors.textSecondary,
-                    modifier = Modifier.size(subtitleSize.value.dp)
+                    modifier = Modifier.size(metadataStyle.fontSize.value.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 AvalonText(
                     text = durationFormatted,
                     color = colors.textSecondary,
-                    fontSize = subtitleSize,
+                    style = metadataStyle,
                     fontWeight = FontWeight.Medium
                 )
             }
         }
         val channel = item.channel
         if (!channel.isNullOrBlank()) {
-            AvalonText(text = "·  $channel", color = colors.textSecondary, fontSize = subtitleSize, maxLines = 1)
+            AvalonText(text = "·  $channel", color = colors.textSecondary, style = metadataStyle, maxLines = 1)
         }
     }
 }
@@ -99,7 +98,7 @@ internal fun SeasonGroupSourceCard(
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val subtitleSize = if (isTv) 14.sp else 13.sp
+    val metadataStyle = AvalonTheme.typography.metadata
 
     SourceCardShell(item.title, item.quality, isTv, isLoading, isDisabled, onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -107,19 +106,19 @@ internal fun SeasonGroupSourceCard(
                 imageVector = Lucide.Tv,
                 contentDescription = null,
                 tint = colors.statusLive,
-                modifier = Modifier.size(subtitleSize.value.dp)
+                modifier = Modifier.size(metadataStyle.fontSize.value.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
             AvalonText(
                 text = resolveEpisodesSummaryText(item),
                 color = colors.statusLive,
-                fontSize = subtitleSize,
+                style = metadataStyle,
                 fontWeight = FontWeight.SemiBold
             )
         }
         val channel = item.channel
         if (!channel.isNullOrBlank()) {
-            AvalonText(text = "·  $channel", color = colors.textSecondary, fontSize = subtitleSize, maxLines = 1)
+            AvalonText(text = "·  $channel", color = colors.textSecondary, style = metadataStyle, maxLines = 1)
         }
     }
 }
@@ -133,7 +132,7 @@ internal fun SingleEpisodeSourceCard(
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val subtitleSize = if (isTv) 14.sp else 13.sp
+    val metadataStyle = AvalonTheme.typography.metadata
 
     SourceCardShell(item.title, item.quality, isTv, isLoading, isDisabled, onClick) {
         val channel = item.channel
@@ -143,13 +142,13 @@ internal fun SingleEpisodeSourceCard(
                     imageVector = Lucide.Tv,
                     contentDescription = null,
                     tint = colors.statusLive,
-                    modifier = Modifier.size(subtitleSize.value.dp)
+                    modifier = Modifier.size(metadataStyle.fontSize.value.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 AvalonText(
                     text = channel,
                     color = colors.statusLive,
-                    fontSize = subtitleSize,
+                    style = metadataStyle,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -161,7 +160,7 @@ internal fun SingleEpisodeSourceCard(
             AvalonText(
                 text = "·  $durationFormatted",
                 color = colors.textSecondary,
-                fontSize = subtitleSize,
+                style = metadataStyle,
                 maxLines = 1,
                 softWrap = false
             )
@@ -222,7 +221,7 @@ private fun SourceCardShellRow(
                 AvalonText(
                     text = title,
                     color = colors.textPrimary,
-                    fontSize = if (isTv) 18.sp else 16.sp,
+                    style = AvalonTheme.typography.cardTitle,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -283,19 +282,20 @@ internal fun MappedEpisodeCard(source: MediaStream, isTv: Boolean, onClick: () -
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         MappedEpisodePoster(posterUrl = source.episodePosterUrl)
-        MappedEpisodeInfo(source = source, isTv = isTv, modifier = Modifier.weight(1f))
-        MappedEpisodeWatchPill(isTv = isTv)
+        MappedEpisodeInfo(source = source, modifier = Modifier.weight(1f))
+        MappedEpisodeWatchPill()
     }
 }
 
 @Composable
-private fun MappedEpisodeInfo(source: MediaStream, isTv: Boolean, modifier: Modifier = Modifier) {
+private fun MappedEpisodeInfo(source: MediaStream, modifier: Modifier = Modifier) {
     val colors = AvalonTheme.colors
+    val typography = AvalonTheme.typography
     Column(modifier = modifier) {
         AvalonText(
             text = resolveMappedEpisodeTitle(source),
             color = colors.textPrimary,
-            fontSize = if (isTv) 16.sp else 14.sp,
+            style = typography.uiLabel,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -306,14 +306,14 @@ private fun MappedEpisodeInfo(source: MediaStream, isTv: Boolean, modifier: Modi
             AvalonText(
                 text = stringResource(Res.string.player_duration_mins_single_fmt, mins),
                 color = colors.textSecondary,
-                fontSize = if (isTv) 14.sp else 12.sp
+                style = typography.microCaption
             )
         }
     }
 }
 
 @Composable
-private fun MappedEpisodeWatchPill(isTv: Boolean) {
+private fun MappedEpisodeWatchPill() {
     val colors = AvalonTheme.colors
     val shape = AvalonTheme.shapes.control
     Box(
@@ -325,7 +325,7 @@ private fun MappedEpisodeWatchPill(isTv: Boolean) {
         AvalonText(
             text = stringResource(Res.string.details_sources_watch),
             color = colors.accentPrimary,
-            fontSize = if (isTv) 14.sp else 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }

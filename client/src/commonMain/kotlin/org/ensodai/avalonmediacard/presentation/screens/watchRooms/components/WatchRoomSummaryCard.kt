@@ -22,7 +22,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_paused_at
 import avalonmediacard.client.generated.resources.watch_party_status_buffering
@@ -176,7 +175,6 @@ private fun WatchRoomCardBottomInfo(room: WatchRoomSummaryDto, isLive: Boolean) 
         AvalonText(
             text = displayHeadline,
             style = AvalonTheme.typography.cardTitle,
-            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = AvalonTheme.colors.textPrimary,
             maxLines = 1,
@@ -186,7 +184,6 @@ private fun WatchRoomCardBottomInfo(room: WatchRoomSummaryDto, isLive: Boolean) 
             AvalonText(
                 text = subtitleText,
                 style = AvalonTheme.typography.metadata,
-                fontSize = 13.sp,
                 color = AvalonTheme.colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

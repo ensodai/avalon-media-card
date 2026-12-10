@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -29,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.details_sources_add_torrent
@@ -43,6 +41,7 @@ import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
@@ -228,7 +227,7 @@ internal fun TvSourcesListContent(
                     AvalonText(
                         text = stringResource(Res.string.details_sources_not_found),
                         color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 18.sp
+                        style = AvalonTheme.typography.uiLabel
                     )
                 }
             }
@@ -268,7 +267,7 @@ private fun TvSourcesLoadingSkeleton(horizontalPadding: Dp) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(AvalonTheme.shapes.media)
                     .background(Color.White.copy(alpha = 0.03f))
                     .shimmerEffect()
             )

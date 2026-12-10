@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +17,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie
 import avalonmediacard.client.generated.resources.episodes_notifications_badge_movie_new
@@ -51,7 +49,7 @@ internal fun MoviePreviewThumbnail(
     onAction: (Action) -> Unit
 ) {
     val clickAction = item.playAction ?: item.openDetailsAction
-    val shape = RoundedCornerShape(10.dp)
+    val shape = AvalonTheme.shapes.control
     Box(
         modifier = Modifier
             .width(if (isTv) 280.dp else 240.dp)
@@ -95,14 +93,14 @@ private fun BoxScope.MoviePreviewBadges(
         modifier = Modifier
             .align(Alignment.TopStart)
             .padding(8.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(AvalonTheme.colors.primary)
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(badgeTextRes),
             color = AvalonTheme.colors.onPrimary,
-            fontSize = 10.sp,
+            style = AvalonTheme.typography.monoTech,
             fontWeight = FontWeight.Bold
         )
     }
@@ -123,11 +121,16 @@ private fun MovieDarkBadge(
     Box(
         modifier = modifier
             .padding(8.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(AvalonTheme.shapes.micro)
             .background(Color.Black.copy(alpha = BADGE_DARK_BG_ALPHA))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        AvalonText(text = text, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        AvalonText(
+            text = text,
+            color = Color.White,
+            style = AvalonTheme.typography.monoTech,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -143,7 +146,7 @@ private fun MoviePlayOverlay(alpha: Float) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(AvalonTheme.shapes.circle)
                 .background(AvalonTheme.colors.primary),
             contentAlignment = Alignment.Center
         ) {

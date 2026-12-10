@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
@@ -68,13 +67,13 @@ private fun RatingPillRow(
         AvalonText(
             text = source,
             color = if (isLoading) Color.Transparent else colors.textSecondary,
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Medium
         )
         AvalonText(
             text = value,
             color = if (isLoading) Color.Transparent else colors.textPrimary,
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold
         )
     }

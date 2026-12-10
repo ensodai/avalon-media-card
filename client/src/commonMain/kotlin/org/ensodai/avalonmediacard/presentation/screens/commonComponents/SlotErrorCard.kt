@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_error_something_went_wrong
 import avalonmediacard.client.generated.resources.common_retry
@@ -36,9 +35,6 @@ private const val BG_ALPHA = 0.12f
 private const val BORDER_ALPHA = 0.25f
 private const val CARD_PADDING_DP = 16
 private const val ICON_SIZE_DP = 24
-private const val TITLE_FONT_SP = 15
-private const val MESSAGE_FONT_SP = 13
-private const val MESSAGE_LINE_HEIGHT_SP = 16
 private const val RETRY_PADDING_H_DP = 16
 private const val RETRY_PADDING_V_DP = 6
 
@@ -89,15 +85,14 @@ private fun RowScope.SlotErrorTextColumn(message: String) {
     Column(modifier = Modifier.weight(1f)) {
         AvalonText(
             text = stringResource(Res.string.common_error_something_went_wrong),
-            style = typography.titleMedium.copy(fontSize = TITLE_FONT_SP.sp),
+            style = typography.cardTitle,
             color = colors.statusDanger
         )
         Spacer(modifier = Modifier.height(2.dp))
         AvalonText(
             text = message,
-            style = typography.bodyMedium.copy(fontSize = MESSAGE_FONT_SP.sp),
-            color = colors.textSecondary,
-            lineHeight = MESSAGE_LINE_HEIGHT_SP.sp
+            style = typography.metadata,
+            color = colors.textSecondary
         )
     }
 }

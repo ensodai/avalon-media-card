@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_pin_copied
 import avalonmediacard.client.generated.resources.watch_party_pin_copy
@@ -78,15 +77,12 @@ private fun PinCardLabelAndCode(pin: String) {
         AvalonText(
             text = stringResource(Res.string.watch_party_pin_label).uppercase(),
             style = typography.microCaption,
-            color = colors.textSecondary,
-            letterSpacing = 1.sp
+            color = colors.textSecondary
         )
         AvalonText(
             text = "${pin.take(PIN_GROUP_SIZE)} ${pin.takeLast(PIN_GROUP_SIZE)}",
-            style = typography.monoTech,
-            fontSize = 26.sp,
-            color = colors.accentPrimary,
-            letterSpacing = 4.sp
+            style = typography.kpiTile,
+            color = colors.accentPrimary
         )
     }
 }

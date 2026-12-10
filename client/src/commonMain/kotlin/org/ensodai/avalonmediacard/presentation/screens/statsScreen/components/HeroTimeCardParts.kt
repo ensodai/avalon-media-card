@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_hero_time_movies_fmt
 import avalonmediacard.client.generated.resources.stats_hero_time_shows_fmt
@@ -61,8 +59,6 @@ private const val DOT_DEFAULT_SIZE_DP = 6
 private const val MIN_SEGMENT_WEIGHT = 5f
 private const val MAX_SEGMENT_WEIGHT = 95f
 private const val FULL_PERCENT_WEIGHT = 100f
-private const val LEGEND_HOVER_FONT_SP = 13.5f
-private const val LEGEND_DEFAULT_FONT_SP = 13f
 
 @Composable
 internal fun HeroTimeHeader(
@@ -198,7 +194,7 @@ private fun HeroSplitSegmentsRow(
             oppositeSection = SplitSection.SHOWS,
             weight = movieWeight,
             barColor = moviesBarColor,
-            segmentShape = RoundedCornerShape(4.dp, 1.5.dp, 1.5.dp, 4.dp),
+            segmentShape = AvalonTheme.shapes.micro,
             isStartSegment = true,
             hoveredSection = hoveredSection,
             onHoverChange = onHoverChange
@@ -208,7 +204,7 @@ private fun HeroSplitSegmentsRow(
             oppositeSection = SplitSection.MOVIES,
             weight = showsWeight,
             barColor = showsBarColor,
-            segmentShape = RoundedCornerShape(1.5.dp, 4.dp, 4.dp, 1.5.dp),
+            segmentShape = AvalonTheme.shapes.micro,
             isStartSegment = false,
             hoveredSection = hoveredSection,
             onHoverChange = onHoverChange
@@ -328,10 +324,7 @@ private fun HeroLegendItem(
         Spacer(modifier = Modifier.width(7.dp))
         AvalonText(
             text = label,
-            style = AvalonTheme.typography.bodySmall.copy(
-                fontSize = if (isHovered) LEGEND_HOVER_FONT_SP.sp else LEGEND_DEFAULT_FONT_SP.sp,
-                fontFeatureSettings = "tnum"
-            ),
+            style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
             fontWeight = fontWeight,
             color = textColor
         )

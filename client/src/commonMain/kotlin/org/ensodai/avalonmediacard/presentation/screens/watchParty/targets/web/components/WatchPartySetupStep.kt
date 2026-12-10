@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_btn_submit_create
 import avalonmediacard.client.generated.resources.watch_party_control_mode_democratic
@@ -51,15 +48,12 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedContro
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.formatSourceProviderTitle
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
 
-private val VerifiedGreen = Color(0xFF4CAF50)
-private val UnverifiedOrangeBg = Color(0xFFFF9800)
-private val UnverifiedAmberText = Color(0xFFFFB74D)
-private val SetupErrorRed = Color(0xFFFF5252)
 private const val PILL_BG_ALPHA = 0.2f
 private const val PILL_BORDER_ALPHA = 0.5f
 
@@ -87,7 +81,11 @@ fun WatchPartySetupStep(
         )
         SetupSourceSection(state = state, actions = actions)
         state.createError?.let { error ->
-            AvalonText(text = error, fontSize = 12.sp, color = SetupErrorRed)
+            AvalonText(
+                text = error,
+                style = AvalonTheme.typography.microCaption,
+                color = AvalonTheme.colors.statusDanger
+            )
         }
         AvalonButton(
             text = stringResource(Res.string.watch_party_btn_submit_create),
@@ -152,8 +150,7 @@ private fun SetupControlModeSelector(
                 }
                 AvalonText(
                     text = stringResource(labelRes),
-                    style = AvalonTheme.typography.uiLabel,
-                    fontSize = 13.sp
+                    style = AvalonTheme.typography.metadata
                 )
             }
         )
@@ -162,18 +159,19 @@ private fun SetupControlModeSelector(
 
 @Composable
 private fun SetupSourceSection(state: WatchPartyViewState, actions: WatchPartyActions) {
+    val sectionShape = AvalonTheme.shapes.container
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(sectionShape)
             .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), sectionShape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_source_label),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.SemiBold,
             color = Color.White
         )
@@ -197,7 +195,7 @@ private fun SetupEmptySourceRow(isSelectingSource: Boolean, onToggleSelect: () -
     ) {
         AvalonText(
             text = stringResource(Res.string.watch_party_source_select_hint),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             color = Color.White.copy(alpha = 0.5f)
         )
         val buttonRes = if (isSelectingSource) {
@@ -250,7 +248,7 @@ private fun SetupSelectedSourceMeta(state: WatchPartyViewState, modifier: Modifi
     Column(modifier = modifier) {
         AvalonText(
             text = state.selectedSourceName ?: stringResource(Res.string.watch_party_source_selected),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
             maxLines = 1,
@@ -269,16 +267,16 @@ private fun SetupSelectedSourceMeta(state: WatchPartyViewState, modifier: Modifi
 
 @Composable
 private fun SetupVerifySourcePill(isVerified: Boolean, onClick: () -> Unit) {
-    val bgBase = if (isVerified) VerifiedGreen else UnverifiedOrangeBg
-    val fgColor = if (isVerified) VerifiedGreen else UnverifiedAmberText
+    val pillColor = if (isVerified) AvalonTheme.colors.statusLive else AvalonTheme.colors.statusWarn
+    val pillShape = AvalonTheme.shapes.segmentThumb
     val labelRes = if (isVerified) Res.string.watch_party_source_verified else Res.string.watch_party_source_test
     Row(
         modifier = Modifier
             .height(34.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(bgBase.copy(alpha = PILL_BG_ALPHA))
-            .border(1.dp, bgBase.copy(alpha = PILL_BORDER_ALPHA), RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .tvAndWebHoverEffect(scaleTarget = 1.0f, shape = pillShape, onClick = onClick)
+            .clip(pillShape)
+            .background(pillColor.copy(alpha = PILL_BG_ALPHA))
+            .border(1.dp, pillColor.copy(alpha = PILL_BORDER_ALPHA), pillShape)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -286,14 +284,14 @@ private fun SetupVerifySourcePill(isVerified: Boolean, onClick: () -> Unit) {
         AvalonIcon(
             imageVector = if (isVerified) Lucide.Check else Lucide.Play,
             contentDescription = null,
-            tint = fgColor,
+            tint = pillColor,
             modifier = Modifier.size(if (isVerified) 14.dp else 13.dp)
         )
         AvalonText(
             text = stringResource(labelRes),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = if (isVerified) FontWeight.SemiBold else FontWeight.Medium,
-            color = fgColor
+            color = pillColor
         )
     }
 }

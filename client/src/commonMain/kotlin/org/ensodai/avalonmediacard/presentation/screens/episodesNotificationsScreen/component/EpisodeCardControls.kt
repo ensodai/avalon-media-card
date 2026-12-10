@@ -32,7 +32,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_dialog_mark_watched
 import avalonmediacard.client.generated.resources.episodes_notifications_mark_watched
@@ -236,7 +235,12 @@ private fun EpisodeRatingChip(
         )
         if (hasRating) {
             Spacer(modifier = Modifier.width(3.dp))
-            AvalonText("$userRating", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentGold)
+            AvalonText(
+                text = "$userRating",
+                style = AvalonTheme.typography.microCaption,
+                fontWeight = FontWeight.Bold,
+                color = colors.accentGold
+            )
         }
     }
 }

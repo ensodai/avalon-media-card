@@ -41,6 +41,8 @@ internal object AvalonPalette {
     val Emerald400 = Color(0xFF6BCB8B)
     val Amber400 = Color(0xFFE09F5A)
     val Coral400 = Color(0xFFE06C6C)
+    val IndigoWatchParty = Color(0xFF6C63FF)
+    val IndigoWatchPartyLight = Color(0xFF8C82FF)
     val White = Color(0xFFFFFFFF)
 }
 
@@ -81,7 +83,9 @@ data class AvalonColors(
     val statusDanger: Color,          // #E06C6C — canceled / dropped / destructive
     val chartTrack: Color,            // #232328 — progress track & monogram background
     val chartBarDefault: Color,       // #6E6E78 — default chart bars
-    val chartBarPeak: Color           // #F2F2F4 — #1 leader bar
+    val chartBarPeak: Color,          // #F2F2F4 — #1 leader bar
+    val accentWatchParty: Color = AvalonPalette.IndigoWatchParty,
+    val accentWatchPartyLight: Color = AvalonPalette.IndigoWatchPartyLight
 ) {
     val primary: Color get() = accentPrimary
     val onPrimary: Color get() = onAccentPrimary

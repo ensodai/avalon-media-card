@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_host_example
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_host_placeholder
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_password_placeholder
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_port_placeholder
@@ -44,7 +45,7 @@ fun PluginProxyFormFields(
             label = stringResource(Res.string.admin_plugin_proxy_host_placeholder),
             value = state.editProxyHost,
             onValueChange = actions.onEditProxyHostChanged,
-            placeholder = "127.0.0.1 или proxy.domain.com",
+            placeholder = stringResource(Res.string.admin_plugin_proxy_host_example),
             icon = Lucide.Server,
             modifier = Modifier.fillMaxWidth()
         )

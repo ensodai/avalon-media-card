@@ -43,7 +43,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.integrations_error
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.SidebarItemType
@@ -55,6 +56,7 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.jetbrains.compose.resources.stringResource
 
 private val logger = AppLogging.logger("Sidebar")
 private const val CUSTOM_LIST_PREFIX = "custom_list_"
@@ -69,7 +71,6 @@ private const val SIDEBAR_PADDING_H_DP = 8
 private const val SIDEBAR_PADDING_V_DP = 12
 private const val DIVIDER_PADDING_H_DP = 4
 private const val DIVIDER_PADDING_V_DP = 6
-private const val STATUS_FONT_SP = 12
 private const val STATUS_PADDING_H_DP = 12
 
 private data class PartitionedSidebarItems(
@@ -357,13 +358,14 @@ private fun SidebarUploadStatusBanner(
     uploadStatus: String,
     contentAlpha: Float
 ) {
+    val localizedError = stringResource(Res.string.integrations_error)
     val isError = uploadStatus.contains("Error", ignoreCase = true) ||
-        uploadStatus.contains("Ошибка", ignoreCase = true)
+        uploadStatus.contains(localizedError, ignoreCase = true)
     Column {
         Spacer(modifier = Modifier.height(PROFILE_BOTTOM_SPACER_DP.dp))
         AvalonText(
             text = uploadStatus,
-            fontSize = STATUS_FONT_SP.sp,
+            style = AvalonTheme.typography.microCaption,
             color = if (isError) AvalonTheme.colors.statusDanger else AvalonTheme.colors.accentPrimary,
             modifier = Modifier.padding(horizontal = STATUS_PADDING_H_DP.dp).alpha(contentAlpha),
             maxLines = 1,

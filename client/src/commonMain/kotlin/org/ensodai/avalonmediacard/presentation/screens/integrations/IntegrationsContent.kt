@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.integrations_subtitle
 import avalonmediacard.client.generated.resources.integrations_title
@@ -34,10 +32,10 @@ fun IntegrationsContent(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 340.dp),
-        modifier = modifier.fillMaxSize().background(AvalonTheme.colors.background),
-        contentPadding = PaddingValues(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas),
+        contentPadding = PaddingValues(AvalonTheme.spacing.space24),
+        horizontalArrangement = Arrangement.spacedBy(AvalonTheme.spacing.space16),
+        verticalArrangement = Arrangement.spacedBy(AvalonTheme.spacing.space16)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { IntegrationsHeader() }
         items(state.settingsGroups, key = { it.nodeId }) { groupSlot ->
@@ -51,16 +49,15 @@ private fun IntegrationsHeader() {
     Column {
         AvalonText(
             text = stringResource(Res.string.integrations_title),
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = AvalonTheme.colors.onBackground
+            style = AvalonTheme.typography.pageTitle,
+            color = AvalonTheme.colors.textPrimary
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AvalonTheme.spacing.space8))
         AvalonText(
             text = stringResource(Res.string.integrations_subtitle),
-            fontSize = 14.sp,
-            color = AvalonTheme.colors.onSurfaceVariant
+            style = AvalonTheme.typography.uiLabel,
+            color = AvalonTheme.colors.textSecondary
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(AvalonTheme.spacing.space24))
     }
 }

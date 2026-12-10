@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_integrations_jackett_desc
 import avalonmediacard.client.generated.resources.admin_integrations_jackett_key
@@ -57,10 +56,10 @@ import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -121,14 +120,14 @@ private fun SharedProvidersBanner() {
         Column {
             AvalonText(
                 text = stringResource(Res.string.admin_integrations_shared_providers),
-                fontSize = 18.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             AvalonText(
                 text = stringResource(Res.string.admin_integrations_shared_desc),
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 color = colors.textSecondary
             )
         }

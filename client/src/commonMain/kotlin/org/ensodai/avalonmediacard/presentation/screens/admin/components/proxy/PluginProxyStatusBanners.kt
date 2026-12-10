@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldAlert
@@ -24,8 +21,6 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
-private const val STATUS_GREEN_HEX = 0xFF10B981
-private const val STATUS_RED_HEX = 0xFFEF4444
 private const val TEST_BG_ALPHA = 0.15f
 private const val TEST_BORDER_ALPHA = 0.4f
 private const val SAVE_BG_ALPHA = 0.12f
@@ -50,8 +45,9 @@ fun PluginProxyStatusBanners(
 
 @Composable
 private fun ProxyTestResultBanner(result: String, isSuccess: Boolean) {
-    val accentColor = Color(if (isSuccess) STATUS_GREEN_HEX else STATUS_RED_HEX)
-    val shape = RoundedCornerShape(8.dp)
+    val colors = AvalonTheme.colors
+    val accentColor = if (isSuccess) colors.statusLive else colors.statusDanger
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -68,24 +64,35 @@ private fun ProxyTestResultBanner(result: String, isSuccess: Boolean) {
             tint = accentColor,
             modifier = Modifier.size(18.dp)
         )
-        AvalonText(text = result, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = accentColor)
+        AvalonText(
+            text = result,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Medium,
+            color = accentColor
+        )
     }
 }
 
 @Composable
 private fun ProxySaveResultBanner(result: String) {
-    val shape = RoundedCornerShape(8.dp)
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(AvalonTheme.colors.primary.copy(alpha = SAVE_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.primary.copy(alpha = SAVE_BORDER_ALPHA), shape)
+            .background(colors.accentPrimary.copy(alpha = SAVE_BG_ALPHA))
+            .border(1.dp, colors.accentPrimary.copy(alpha = SAVE_BORDER_ALPHA), shape)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        AvalonIcon(Lucide.Check, null, tint = AvalonTheme.colors.primary, modifier = Modifier.size(18.dp))
-        AvalonText(text = result, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AvalonTheme.colors.primary)
+        AvalonIcon(Lucide.Check, null, tint = colors.accentPrimary, modifier = Modifier.size(18.dp))
+        AvalonText(
+            text = result,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Medium,
+            color = colors.accentPrimary
+        )
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_subtitle
 import avalonmediacard.client.generated.resources.admin_title
@@ -58,7 +56,7 @@ fun AdminScreen(
     val actions = viewModel.actions
 
     Box(
-        modifier = Modifier.fillMaxSize().background(AvalonTheme.colors.background),
+        modifier = Modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -87,15 +85,15 @@ private fun AdminHeaderAndTabs(
     ) {
         AvalonText(
             text = stringResource(Res.string.admin_title),
-            fontSize = 28.sp,
+            style = AvalonTheme.typography.pageTitle,
             fontWeight = FontWeight.Bold,
-            color = AvalonTheme.colors.onBackground
+            color = AvalonTheme.colors.textPrimary
         )
         Spacer(modifier = Modifier.height(4.dp))
         AvalonText(
             text = stringResource(Res.string.admin_subtitle),
-            fontSize = 14.sp,
-            color = AvalonTheme.colors.onSurfaceVariant
+            style = AvalonTheme.typography.metadata,
+            color = AvalonTheme.colors.textSecondary
         )
         Spacer(modifier = Modifier.height(20.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -118,14 +116,15 @@ private fun adminTabIcon(tab: AdminTab): ImageVector = when (tab) {
 
 @Composable
 private fun AdminTabPill(tab: AdminTab, isSelected: Boolean, onClick: () -> Unit) {
-    val inactiveBg = AvalonTheme.colors.surfaceVariant.copy(alpha = INACTIVE_TAB_BG_ALPHA)
-    val inactiveBorder = AvalonTheme.colors.outlineVariant.copy(alpha = INACTIVE_TAB_BORDER_ALPHA)
-    val containerColor by animateColorAsState(if (isSelected) AvalonTheme.colors.primary else inactiveBg)
+    val colors = AvalonTheme.colors
+    val inactiveBg = colors.bgElevated.copy(alpha = INACTIVE_TAB_BG_ALPHA)
+    val inactiveBorder = colors.borderStrong.copy(alpha = INACTIVE_TAB_BORDER_ALPHA)
+    val containerColor by animateColorAsState(if (isSelected) colors.accentPrimary else inactiveBg)
     val contentColor by animateColorAsState(
-        if (isSelected) AvalonTheme.colors.onPrimary else AvalonTheme.colors.onSurfaceVariant
+        if (isSelected) colors.onAccentPrimary else colors.textSecondary
     )
     val borderColor = if (isSelected) Color.Transparent else inactiveBorder
-    val shape = RoundedCornerShape(12.dp)
+    val shape = AvalonTheme.shapes.media
     Row(
         modifier = Modifier
             .height(44.dp)
@@ -133,7 +132,7 @@ private fun AdminTabPill(tab: AdminTab, isSelected: Boolean, onClick: () -> Unit
                 shape = shape,
                 clickEnabled = true,
                 onClick = onClick,
-                activeBorderColor = Color.White,
+                activeBorderColor = colors.borderFocus,
                 activeBorderWidth = 1.5.dp
             )
             .clip(shape)
@@ -146,7 +145,7 @@ private fun AdminTabPill(tab: AdminTab, isSelected: Boolean, onClick: () -> Unit
         AvalonIcon(adminTabIcon(tab), contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
         AvalonText(
             text = stringResource(tab.titleRes),
-            fontSize = 14.sp,
+            style = AvalonTheme.typography.uiLabel,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = contentColor
         )

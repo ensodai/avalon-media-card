@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_btn_save
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_btn_saving
@@ -29,17 +27,16 @@ import avalonmediacard.client.generated.resources.admin_plugin_proxy_btn_test
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_btn_testing
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_enable_switch
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSwitch
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val PANEL_BG_ALPHA = 0.2f
-private const val PANEL_BORDER_ALPHA = 0.25f
 private const val SWITCH_HOVER_SCALE = 1.04f
 private const val TEST_BUTTON_WEIGHT = 0.42f
 private const val SAVE_BUTTON_WEIGHT = 0.58f
@@ -51,13 +48,14 @@ fun PluginProxyConfigPanel(
     actions: AdminActions,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.container
     Column(
         modifier = modifier
             .fillMaxHeight()
             .clip(shape)
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = PANEL_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = PANEL_BORDER_ALPHA), shape)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, shape)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -65,9 +63,9 @@ fun PluginProxyConfigPanel(
         PluginProxyPanelHeader(selectedPlugin, state.editProxyEnabled, actions.onEditProxyEnabledChanged)
         AvalonText(
             text = stringResource(Res.string.admin_plugin_proxy_enable_switch),
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             fontWeight = FontWeight.Medium,
-            color = if (state.editProxyEnabled) AvalonTheme.colors.primary else AvalonTheme.colors.onSurfaceVariant
+            color = if (state.editProxyEnabled) colors.accentPrimary else colors.textSecondary
         )
         if (!state.editProxyEnabled) {
             PluginProxyDisabledView(
@@ -114,20 +112,20 @@ private fun PluginProxyPanelHeader(
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             AvalonText(
                 text = selectedPlugin.pluginName,
-                fontSize = 17.sp,
+                style = AvalonTheme.typography.cardTitle,
                 fontWeight = FontWeight.Bold,
-                color = AvalonTheme.colors.onSurface
+                color = AvalonTheme.colors.textPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             AvalonText(
                 text = "ID: ${selectedPlugin.pluginId.value} • v${selectedPlugin.pluginVersion}",
-                fontSize = 12.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
+                style = AvalonTheme.typography.microCaption,
+                color = AvalonTheme.colors.textSecondary
             )
         }
         Box(
             modifier = Modifier.tvAndWebHoverEffect(
-                shape = RoundedCornerShape(16.dp),
+                shape = AvalonTheme.shapes.container,
                 scaleTarget = SWITCH_HOVER_SCALE,
                 clickEnabled = true,
                 onClick = { onEnabledChange(!enabled) },
@@ -156,22 +154,16 @@ private fun PluginProxyActionButtons(state: AdminViewState, actions: AdminAction
         AvalonButton(
             text = stringResource(testLabelRes),
             onClick = actions.onTestPluginProxy,
+            variant = AvalonButtonVariant.Secondary,
             isLoading = state.isPluginProxyTesting,
             enabled = state.editProxyHost.isNotBlank(),
-            containerColor = AvalonTheme.colors.surfaceVariant,
-            contentColor = AvalonTheme.colors.onSurfaceVariant,
-            height = 44.dp,
-            fontSize = 14.sp,
-            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(TEST_BUTTON_WEIGHT)
         )
         AvalonButton(
             text = stringResource(saveLabelRes),
             onClick = actions.onSavePluginProxy,
+            variant = AvalonButtonVariant.Primary,
             isLoading = state.isPluginProxySaving,
-            height = 44.dp,
-            fontSize = 14.sp,
-            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.weight(SAVE_BUTTON_WEIGHT)
         )
     }

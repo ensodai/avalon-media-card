@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,7 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_host_placeholder
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_password_placeholder
@@ -28,10 +26,10 @@ import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -64,9 +62,9 @@ private fun ProxyProtocolAndPortRow(state: AdminViewState, actions: AdminActions
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AvalonText(
                 text = stringResource(Res.string.admin_plugin_proxy_type_label),
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.Medium,
-                color = AvalonTheme.colors.onSurfaceVariant
+                color = AvalonTheme.colors.textSecondary
             )
             ProxyProtocolSelector(selectedType = state.editProxyType, onTypeSelected = actions.onEditProxyTypeChanged)
         }
@@ -118,19 +116,21 @@ private fun ProxyLabeledInputColumn(
 ) {
     val transformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None
     val leadingIcon: (@Composable () -> Unit)? = icon?.let {
-        { AvalonIcon(it, null, tint = AvalonTheme.colors.onSurfaceVariant, modifier = Modifier.size(16.dp)) }
+        { AvalonIcon(it, null, tint = AvalonTheme.colors.textSecondary, modifier = Modifier.size(16.dp)) }
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AvalonText(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AvalonTheme.colors.onSurfaceVariant)
+        AvalonText(
+            text = label,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Medium,
+            color = AvalonTheme.colors.textSecondary
+        )
         AvalonTextField(
             value = value,
             onValueChange = onValueChange,
             placeholder = placeholder,
             visualTransformation = transformation,
             leadingIcon = leadingIcon,
-            height = 42.dp,
-            fontSize = 14.sp,
-            shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
         )
     }

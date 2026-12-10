@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_system_db_label
 import avalonmediacard.client.generated.resources.admin_system_metric_feed_cache
@@ -57,25 +54,22 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.stringResource
 
-private const val ONLINE_GREEN_HEX = 0xFF10B981
-private const val SUBCARD_BG_ALPHA = 0.5f
-private const val SUBCARD_BORDER_ALPHA = 0.2f
-private const val SUBTITLE_ALPHA = 0.8f
 private const val SECONDS_PER_DAY = 86400
 private const val SECONDS_PER_HOUR = 3600
 private const val SECONDS_PER_MINUTE = 60
 
 @Composable
 internal fun AdminServerStatusCard(info: ServerSystemInfoDto?) {
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.media
     AdminSystemCardContainer {
         AdminSystemCardHeader(Lucide.Server, stringResource(Res.string.admin_system_server_status))
-        val shape = RoundedCornerShape(12.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(AvalonTheme.colors.surface.copy(alpha = SUBCARD_BG_ALPHA))
-                .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = SUBCARD_BORDER_ALPHA), shape)
+                .background(colors.bgElevated)
+                .border(1.dp, colors.borderSubtle, shape)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -88,6 +82,7 @@ internal fun AdminServerStatusCard(info: ServerSystemInfoDto?) {
 
 @Composable
 private fun ServerStatusPrimaryRows(info: ServerSystemInfoDto?) {
+    val colors = AvalonTheme.colors
     ServerStatusInfoRow(
         label = stringResource(Res.string.admin_system_uptime_label),
         value = info?.let { formatUptime(it.uptimeSeconds) } ?: stringResource(Res.string.common_loading)
@@ -95,13 +90,13 @@ private fun ServerStatusPrimaryRows(info: ServerSystemInfoDto?) {
     ServerStatusInfoRow(
         label = "Core Version",
         value = info?.coreVersion ?: "Avalon Media Card Core",
-        valueColor = AvalonTheme.colors.primary,
+        valueColor = colors.accentPrimary,
         fontWeight = FontWeight.SemiBold
     )
     ServerStatusInfoRow(
         label = "Client Version",
         value = AppVersion.displayVersion,
-        valueColor = AvalonTheme.colors.primary,
+        valueColor = colors.accentPrimary,
         fontWeight = FontWeight.SemiBold
     )
 }
@@ -115,14 +110,15 @@ private fun ServerStatusRuntimeRows(info: ServerSystemInfoDto?) {
     ServerStatusInfoRow(
         label = stringResource(Res.string.admin_system_runtime_label),
         value = if (info != null) "${info.osName} • Java ${info.javaVersion}" else "...",
-        valueColor = AvalonTheme.colors.onSurfaceVariant,
+        valueColor = AvalonTheme.colors.textSecondary,
         fontWeight = FontWeight.Normal
     )
 }
 
 @Composable
 private fun ServerStatusOnlineRow() {
-    val onlineColor = Color(ONLINE_GREEN_HEX)
+    val colors = AvalonTheme.colors
+    val onlineColor = colors.statusLive
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,12 +126,17 @@ private fun ServerStatusOnlineRow() {
     ) {
         AvalonText(
             text = stringResource(Res.string.admin_system_status_label),
-            fontSize = 14.sp,
-            color = AvalonTheme.colors.onSurfaceVariant
+            style = AvalonTheme.typography.uiLabel,
+            color = colors.textSecondary
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(onlineColor))
-            AvalonText(text = "Online", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = onlineColor)
+            Box(modifier = Modifier.size(8.dp).clip(AvalonTheme.shapes.circle).background(onlineColor))
+            AvalonText(
+                text = "Online",
+                style = AvalonTheme.typography.metadata,
+                fontWeight = FontWeight.SemiBold,
+                color = onlineColor
+            )
         }
     }
 }
@@ -144,7 +145,7 @@ private fun ServerStatusOnlineRow() {
 private fun ServerStatusInfoRow(
     label: String,
     value: String,
-    valueColor: Color = AvalonTheme.colors.onSurface,
+    valueColor: Color = AvalonTheme.colors.textPrimary,
     fontWeight: FontWeight = FontWeight.Medium
 ) {
     Row(
@@ -152,8 +153,17 @@ private fun ServerStatusInfoRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AvalonText(text = label, fontSize = 14.sp, color = AvalonTheme.colors.onSurfaceVariant)
-        AvalonText(text = value, fontSize = 13.sp, fontWeight = fontWeight, color = valueColor)
+        AvalonText(
+            text = label,
+            style = AvalonTheme.typography.uiLabel,
+            color = AvalonTheme.colors.textSecondary
+        )
+        AvalonText(
+            text = value,
+            style = AvalonTheme.typography.metadata,
+            fontWeight = fontWeight,
+            color = valueColor
+        )
     }
 }
 
@@ -221,26 +231,36 @@ private fun MetricCard(
     subtitle: String,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.media
     Column(
         modifier = modifier
             .clip(shape)
-            .background(AvalonTheme.colors.surface.copy(alpha = SUBCARD_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = SUBCARD_BORDER_ALPHA), shape)
+            .background(colors.bgElevated)
+            .border(1.dp, colors.borderSubtle, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AvalonIcon(icon, null, tint = AvalonTheme.colors.primary, modifier = Modifier.size(18.dp))
+            AvalonIcon(icon, null, tint = colors.accentPrimary, modifier = Modifier.size(18.dp))
             AvalonText(
                 text = title,
-                fontSize = 13.sp,
+                style = AvalonTheme.typography.metadata,
                 fontWeight = FontWeight.Medium,
-                color = AvalonTheme.colors.onSurfaceVariant
+                color = colors.textSecondary
             )
         }
-        AvalonText(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AvalonTheme.colors.onSurface)
-        AvalonText(subtitle, fontSize = 11.sp, color = AvalonTheme.colors.onSurfaceVariant.copy(alpha = SUBTITLE_ALPHA))
+        AvalonText(
+            text = value,
+            style = AvalonTheme.typography.kpiTile,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary
+        )
+        AvalonText(
+            text = subtitle,
+            style = AvalonTheme.typography.microCaption,
+            color = colors.textMuted
+        )
     }
 }
 

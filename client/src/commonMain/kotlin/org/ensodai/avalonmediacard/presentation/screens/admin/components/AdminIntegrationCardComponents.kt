@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_integrations_btn_save
 import avalonmediacard.client.generated.resources.admin_integrations_configured
@@ -28,11 +27,12 @@ import avalonmediacard.client.generated.resources.admin_integrations_test_connec
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldAlert
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSwitch
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -65,7 +65,7 @@ internal fun AdminIntegrationProviderCard(
 
         AvalonText(
             text = description,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             color = colors.textSecondary
         )
 
@@ -106,7 +106,7 @@ private fun ProviderCardHeader(
             )
             AvalonText(
                 text = title,
-                fontSize = 18.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
             )
@@ -132,7 +132,7 @@ private fun IntegrationStatusBadge(isConfigured: Boolean) {
     ) {
         AvalonText(
             text = stringResource(labelRes),
-            fontSize = 12.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.SemiBold,
             color = if (isConfigured) statusColor else colors.textSecondary
         )
@@ -162,14 +162,14 @@ internal fun AdminIntegrationSwitchRow(
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
             AvalonText(
                 text = title,
-                fontSize = 14.sp,
+                style = AvalonTheme.typography.uiLabel,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
             )
             Spacer(modifier = Modifier.height(2.dp))
             AvalonText(
                 text = description,
-                fontSize = 12.sp,
+                style = AvalonTheme.typography.microCaption,
                 color = colors.textSecondary
             )
         }
@@ -189,8 +189,6 @@ private fun AdminConnectionTestFooter(
     onTest: () -> Unit,
     onSave: () -> Unit
 ) {
-    val colors = AvalonTheme.colors
-
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -213,13 +211,13 @@ private fun AdminConnectionTestFooter(
             AvalonButton(
                 text = stringResource(Res.string.admin_integrations_test_connection),
                 onClick = onTest,
-                isLoading = isTesting,
-                containerColor = colors.bgElevated,
-                contentColor = colors.textPrimary
+                variant = AvalonButtonVariant.Secondary,
+                isLoading = isTesting
             )
             AvalonButton(
                 text = stringResource(Res.string.admin_integrations_btn_save),
                 onClick = onSave,
+                variant = AvalonButtonVariant.Primary,
                 isLoading = isSaving
             )
         }
@@ -252,7 +250,7 @@ private fun ConnectionTestBanner(
         )
         AvalonText(
             text = testResult,
-            fontSize = 13.sp,
+            style = AvalonTheme.typography.metadata,
             color = statusColor
         )
     }

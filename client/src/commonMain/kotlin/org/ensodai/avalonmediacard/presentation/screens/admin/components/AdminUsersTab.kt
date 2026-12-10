@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_users_btn_create_account
 import avalonmediacard.client.generated.resources.admin_users_btn_hide_form
@@ -50,19 +48,17 @@ import com.composables.icons.lucide.User
 import com.composables.icons.lucide.UserPlus
 import org.ensodai.avalonmediacard.contract.admin.UserDto
 import org.ensodai.avalonmediacard.contract.model.UserRole
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonButton
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonTextField
 import org.jetbrains.compose.resources.stringResource
 
-private const val HEADER_BG_ALPHA = 0.2f
-private const val HEADER_BORDER_ALPHA = 0.3f
-private const val FORM_BG_ALPHA = 0.25f
 private const val FORM_BORDER_ALPHA = 0.4f
 
 @Composable
@@ -100,17 +96,23 @@ fun AdminUsersTab(
 private fun LazyListScope.adminUsersListItems(state: AdminViewState, actions: AdminActions) {
     when {
         state.isUsersLoading -> item {
-            UsersListStatusBox { AvalonCircularProgressIndicator(color = AvalonTheme.colors.primary) }
+            UsersListStatusBox { AvalonCircularProgressIndicator(color = AvalonTheme.colors.accentPrimary) }
         }
         state.usersError != null -> item {
-            UsersListStatusBox { AvalonText(state.usersError, color = AvalonTheme.colors.error, fontSize = 15.sp) }
+            UsersListStatusBox {
+                AvalonText(
+                    text = state.usersError,
+                    color = AvalonTheme.colors.statusDanger,
+                    style = AvalonTheme.typography.bodySynopsis
+                )
+            }
         }
         state.users.isEmpty() -> item {
             UsersListStatusBox {
                 AvalonText(
-                    stringResource(Res.string.admin_users_not_found),
-                    color = AvalonTheme.colors.onSurfaceVariant,
-                    fontSize = 15.sp
+                    text = stringResource(Res.string.admin_users_not_found),
+                    color = AvalonTheme.colors.textSecondary,
+                    style = AvalonTheme.typography.bodySynopsis
                 )
             }
         }
@@ -122,60 +124,59 @@ private fun LazyListScope.adminUsersListItems(state: AdminViewState, actions: Ad
 
 @Composable
 private fun AdminUsersHeaderBar(users: List<UserDto>, isCreateExpanded: Boolean, onToggleCreate: () -> Unit) {
+    val colors = AvalonTheme.colors
     val adminCount = users.count { it.role == UserRole.ADMIN }
     val btnRes = if (isCreateExpanded) Res.string.admin_users_btn_hide_form else Res.string.admin_users_btn_new_user
-    val shape = RoundedCornerShape(16.dp)
+    val shape = AvalonTheme.shapes.container
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = HEADER_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = HEADER_BORDER_ALPHA), shape)
-            .padding(20.dp),
+        modifier = Modifier.fillMaxWidth().clip(shape).background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, shape).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column {
             AvalonText(
                 text = stringResource(Res.string.admin_users_title),
-                fontSize = 18.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.Bold,
-                color = AvalonTheme.colors.onSurface
+                color = colors.textPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             AvalonText(
                 text = stringResource(
-                    Res.string.admin_users_count_summary,
-                    users.size,
-                    adminCount,
-                    users.size - adminCount
+                    Res.string.admin_users_count_summary, users.size, adminCount, users.size - adminCount
                 ),
-                fontSize = 13.sp,
-                color = AvalonTheme.colors.onSurfaceVariant
+                style = AvalonTheme.typography.metadata,
+                color = colors.textSecondary
             )
         }
-        AvalonButton(text = stringResource(btnRes), onClick = onToggleCreate, modifier = Modifier.height(44.dp))
+        AvalonButton(
+            text = stringResource(btnRes),
+            onClick = onToggleCreate,
+            variant = if (isCreateExpanded) AvalonButtonVariant.Secondary else AvalonButtonVariant.Primary
+        )
     }
 }
 
 @Composable
 private fun CreateUserFormCard(state: AdminViewState, actions: AdminActions) {
-    val shape = RoundedCornerShape(16.dp)
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.container
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = FORM_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.primary.copy(alpha = FORM_BORDER_ALPHA), shape)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.accentPrimary.copy(alpha = FORM_BORDER_ALPHA), shape)
             .padding(24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AvalonIcon(Lucide.UserPlus, null, tint = AvalonTheme.colors.primary, modifier = Modifier.size(24.dp))
+            AvalonIcon(Lucide.UserPlus, null, tint = colors.accentPrimary, modifier = Modifier.size(24.dp))
             AvalonText(
                 text = stringResource(Res.string.admin_users_create_title),
-                fontSize = 18.sp,
+                style = AvalonTheme.typography.sectionTitle,
                 fontWeight = FontWeight.Bold,
-                color = AvalonTheme.colors.onSurface
+                color = colors.textPrimary
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -186,6 +187,7 @@ private fun CreateUserFormCard(state: AdminViewState, actions: AdminActions) {
             AvalonButton(
                 text = stringResource(Res.string.admin_users_btn_create_account),
                 onClick = actions.onCreateUserClicked,
+                variant = AvalonButtonVariant.Primary,
                 isLoading = state.isLoading,
                 modifier = Modifier.width(220.dp)
             )
@@ -195,30 +197,27 @@ private fun CreateUserFormCard(state: AdminViewState, actions: AdminActions) {
 
 @Composable
 private fun CreateUserFeedbackMessages(error: String?, successMessage: String?) {
+    val colors = AvalonTheme.colors
     error?.let {
         Spacer(modifier = Modifier.height(12.dp))
-        AvalonText(it, color = AvalonTheme.colors.error, fontSize = 14.sp)
+        AvalonText(text = it, color = colors.statusDanger, style = AvalonTheme.typography.uiLabel)
     }
     successMessage?.let {
         Spacer(modifier = Modifier.height(12.dp))
-        AvalonText(it, color = AvalonTheme.colors.primary, fontSize = 14.sp)
+        AvalonText(text = it, color = colors.statusLive, style = AvalonTheme.typography.uiLabel)
     }
 }
 
 @Composable
 private fun CreateUserInputFields(state: AdminViewState, actions: AdminActions) {
+    val iconTint = AvalonTheme.colors.textSecondary
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         AvalonTextField(
             value = state.usernameInput,
             onValueChange = actions.onUsernameChanged,
             placeholder = stringResource(Res.string.admin_users_placeholder_username),
             leadingIcon = {
-                AvalonIcon(
-                    Lucide.User,
-                    null,
-                    tint = AvalonTheme.colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+                AvalonIcon(Lucide.User, null, tint = iconTint, modifier = Modifier.size(20.dp))
             },
             modifier = Modifier.weight(1f)
         )
@@ -228,12 +227,7 @@ private fun CreateUserInputFields(state: AdminViewState, actions: AdminActions) 
             placeholder = stringResource(Res.string.admin_users_placeholder_password),
             visualTransformation = PasswordVisualTransformation(),
             leadingIcon = {
-                AvalonIcon(
-                    Lucide.Lock,
-                    null,
-                    tint = AvalonTheme.colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+                AvalonIcon(Lucide.Lock, null, tint = iconTint, modifier = Modifier.size(20.dp))
             },
             modifier = Modifier.weight(1f)
         )

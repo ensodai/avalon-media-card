@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_users_btn_delete
 import avalonmediacard.client.generated.resources.admin_users_btn_reset_password
@@ -40,28 +36,27 @@ import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.admin.UserDto
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonDefaults
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
-private const val STATUS_FROZEN_RED_HEX = 0xFFEF4444
-private const val STATUS_ACTIVE_GREEN_HEX = 0xFF10B981
-private const val FREEZE_AMBER_HEX = 0xFFF59E0B
-private const val ROW_BG_ALPHA = 0.2f
-private const val ROW_BORDER_ALPHA = 0.3f
+private const val AVATAR_BG_ALPHA = 0.2f
 private const val AVATAR_BORDER_ALPHA = 0.6f
 private const val BADGE_BG_ALPHA = 0.15f
 private const val BADGE_BORDER_ALPHA = 0.4f
-private const val ACTION_BG_ALPHA = 0.35f
-private const val ACTION_BORDER_ALPHA = 0.25f
 
 @Composable
 internal fun AdminUserRowCard(user: UserDto, state: AdminViewState, actions: AdminActions) {
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.container
     val isAdmin = user.role == UserRole.ADMIN
     val isFrozen = user.status == UserStatus.FROZEN
     val isCurrentUser = (user.id.value.toString() == state.currentUserId) ||
@@ -70,9 +65,9 @@ internal fun AdminUserRowCard(user: UserDto, state: AdminViewState, actions: Adm
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AvalonTheme.colors.surfaceVariant.copy(alpha = ROW_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = ROW_BORDER_ALPHA), RoundedCornerShape(16.dp))
+            .clip(shape)
+            .background(colors.bgSurface)
+            .border(1.dp, colors.borderSubtle, shape)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -96,9 +91,9 @@ private fun AdminUserIdentityBlock(user: UserDto, isAdmin: Boolean, isFrozen: Bo
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AvalonText(
                     text = user.username,
-                    fontSize = 17.sp,
+                    style = AvalonTheme.typography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = AvalonTheme.colors.onSurface
+                    color = AvalonTheme.colors.textPrimary
                 )
                 if (isCurrentUser) CurrentUserBadge()
             }
@@ -109,19 +104,17 @@ private fun AdminUserIdentityBlock(user: UserDto, isAdmin: Boolean, isFrozen: Bo
 
 @Composable
 private fun UserAvatarBadge(isAdmin: Boolean) {
-    val avatarBg = if (isAdmin) {
-        AvalonTheme.colors.primary.copy(alpha = ROW_BG_ALPHA)
-    } else {
-        AvalonTheme.colors.surfaceVariant
-    }
-    val avatarBorder = if (isAdmin) {
-        AvalonTheme.colors.primary.copy(alpha = AVATAR_BORDER_ALPHA)
-    } else {
-        AvalonTheme.colors.outlineVariant.copy(alpha = ROW_BORDER_ALPHA)
-    }
-    val avatarTint = if (isAdmin) AvalonTheme.colors.primary else AvalonTheme.colors.onSurfaceVariant
+    val colors = AvalonTheme.colors
+    val circleShape = AvalonTheme.shapes.circle
+    val avatarBg = if (isAdmin) colors.accentPrimary.copy(alpha = AVATAR_BG_ALPHA) else colors.bgElevated
+    val avatarBorder = if (isAdmin) colors.accentPrimary.copy(alpha = AVATAR_BORDER_ALPHA) else colors.borderSubtle
+    val avatarTint = if (isAdmin) colors.accentPrimary else colors.textSecondary
     Box(
-        modifier = Modifier.size(46.dp).clip(CircleShape).background(avatarBg).border(1.dp, avatarBorder, CircleShape),
+        modifier = Modifier
+            .size(46.dp)
+            .clip(circleShape)
+            .background(avatarBg)
+            .border(1.dp, avatarBorder, circleShape),
         contentAlignment = Alignment.Center
     ) {
         val icon = if (isAdmin) Lucide.ShieldCheck else Lucide.User
@@ -131,36 +124,31 @@ private fun UserAvatarBadge(isAdmin: Boolean) {
 
 @Composable
 private fun CurrentUserBadge() {
+    val colors = AvalonTheme.colors
+    val shape = AvalonTheme.shapes.micro
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(AvalonTheme.colors.primary.copy(alpha = ROW_BG_ALPHA))
-            .border(1.dp, AvalonTheme.colors.primary.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .clip(shape)
+            .background(colors.accentPrimary.copy(alpha = BADGE_BG_ALPHA))
+            .border(1.dp, colors.accentPrimary.copy(alpha = BADGE_BORDER_ALPHA), shape)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.admin_users_you_badge),
-            fontSize = 11.sp,
+            style = AvalonTheme.typography.microCaption,
             fontWeight = FontWeight.Bold,
-            color = AvalonTheme.colors.primary
+            color = colors.accentPrimary
         )
     }
 }
 
 @Composable
 private fun AdminUserBadgesRow(roleName: String, statusName: String, isAdmin: Boolean, isFrozen: Boolean) {
-    val roleBg = if (isAdmin) {
-        AvalonTheme.colors.primary.copy(alpha = BADGE_BG_ALPHA)
-    } else {
-        AvalonTheme.colors.surfaceVariant.copy(alpha = 0.5f)
-    }
-    val roleBorder = if (isAdmin) {
-        AvalonTheme.colors.primary.copy(alpha = BADGE_BORDER_ALPHA)
-    } else {
-        AvalonTheme.colors.outlineVariant.copy(alpha = ROW_BORDER_ALPHA)
-    }
-    val roleColor = if (isAdmin) AvalonTheme.colors.primary else AvalonTheme.colors.onSurfaceVariant
-    val statusColor = Color(if (isFrozen) STATUS_FROZEN_RED_HEX else STATUS_ACTIVE_GREEN_HEX)
+    val colors = AvalonTheme.colors
+    val roleBg = if (isAdmin) colors.accentPrimary.copy(alpha = BADGE_BG_ALPHA) else colors.bgElevated
+    val roleBorder = if (isAdmin) colors.accentPrimary.copy(alpha = BADGE_BORDER_ALPHA) else colors.borderSubtle
+    val roleColor = if (isAdmin) colors.accentPrimary else colors.textSecondary
+    val statusColor = if (isFrozen) colors.statusDanger else colors.statusLive
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         UserTagBadge(text = roleName, bg = roleBg, border = roleBorder, color = roleColor)
         UserTagBadge(
@@ -174,14 +162,20 @@ private fun AdminUserBadgesRow(roleName: String, statusName: String, isAdmin: Bo
 
 @Composable
 private fun UserTagBadge(text: String, bg: Color, border: Color, color: Color) {
+    val shape = AvalonTheme.shapes.micro
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(shape)
             .background(bg)
-            .border(1.dp, border, RoundedCornerShape(6.dp))
+            .border(1.dp, border, shape)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        AvalonText(text = text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = color)
+        AvalonText(
+            text = text,
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.SemiBold,
+            color = color
+        )
     }
 }
 
@@ -203,12 +197,10 @@ private fun AdminUserActionsRow(
             onClick = { actions.onResetUserPassword(user.id, Uuid.random().toString().substringBefore("-")) }
         )
         if (!isCurrentUser) {
-            val frozenColor = Color(STATUS_FROZEN_RED_HEX)
             AdminActionButton(
                 text = stringResource(Res.string.admin_users_btn_delete),
                 icon = Lucide.Trash2,
-                tint = frozenColor,
-                activeBorderColor = frozenColor,
+                tint = AvalonTheme.colors.statusDanger,
                 onClick = { actions.onDeleteUser(user.id) }
             )
         }
@@ -222,6 +214,7 @@ private fun AdminUserRoleAndFreezeButtons(
     isFrozen: Boolean,
     actions: AdminActions
 ) {
+    val colors = AvalonTheme.colors
     val roleLabelRes = if (isAdmin) Res.string.admin_users_make_user else Res.string.admin_users_make_admin
     AdminActionButton(
         text = stringResource(roleLabelRes),
@@ -232,41 +225,30 @@ private fun AdminUserRoleAndFreezeButtons(
     AdminActionButton(
         text = stringResource(statusLabelRes),
         icon = if (isFrozen) Lucide.Check else Lucide.Lock,
-        tint = Color(if (isFrozen) STATUS_ACTIVE_GREEN_HEX else FREEZE_AMBER_HEX),
+        tint = if (isFrozen) colors.statusLive else colors.statusWarn,
         onClick = { actions.onUserStatusChange(user.id, if (isFrozen) UserStatus.ACTIVE else UserStatus.FROZEN) }
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun AdminActionButton(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    tint: Color = AvalonTheme.colors.onSurface,
-    containerColor: Color = AvalonTheme.colors.surfaceVariant.copy(alpha = ACTION_BG_ALPHA),
-    activeBorderColor: Color = Color.White,
+    tint: Color = AvalonTheme.colors.textPrimary,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
+    val baseColors = AvalonButtonDefaults.colors(AvalonButtonVariant.Secondary)
+    val buttonColors = baseColors.copy(contentColor = tint, iconColor = tint)
+    AvalonButton(
+        text = text,
+        onClick = onClick,
+        variant = AvalonButtonVariant.Secondary,
+        size = AvalonButtonSize.Compact,
+        colors = buttonColors,
+        leadingIcon = {
+            AvalonIcon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp))
+        },
         modifier = modifier
-            .height(40.dp)
-            .tvAndWebHoverEffect(
-                shape = shape,
-                clickEnabled = true,
-                onClick = onClick,
-                activeBorderColor = activeBorderColor,
-                activeBorderWidth = 1.5.dp
-            )
-            .clip(shape)
-            .background(containerColor)
-            .border(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = ACTION_BORDER_ALPHA), shape)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        AvalonIcon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-        AvalonText(text = text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = tint)
-    }
+    )
 }

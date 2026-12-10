@@ -177,14 +177,16 @@ private fun ColumnScope.SidebarBodyContent(
 ) {
     var isProfileMenuExpanded by remember { mutableStateOf(false) }
     var isListsExpanded by remember { mutableStateOf(false) }
+    val isTv = LocalDeviceTarget.current.isTv
     val selectedItemFocusRequester = remember { FocusRequester() }
+    val tvFocusRestorerModifier = if (isTv) Modifier.focusRestorer(selectedItemFocusRequester) else Modifier
 
     LaunchedEffect(selectedItem?.itemId, partitioned.customLists) {
         if (partitioned.customLists.any { it.itemId == selectedItem?.itemId }) isListsExpanded = true
     }
 
     LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(selectedItemFocusRequester),
+        modifier = Modifier.weight(1f).fillMaxWidth().then(tvFocusRestorerModifier),
         verticalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp)
     ) {
         item {
@@ -196,8 +198,13 @@ private fun ColumnScope.SidebarBodyContent(
         }
         item { Spacer(modifier = Modifier.height(PROFILE_BOTTOM_SPACER_DP.dp)) }
         sidebarNavigationSections(
-            partitioned, selectedItem, isExpanded, isListsExpanded, selectedItemFocusRequester,
-            onToggleLists = { isListsExpanded = !isListsExpanded }, onSelected = onSelected
+            partitioned,
+            selectedItem,
+            isExpanded,
+            isListsExpanded,
+            if (isTv) selectedItemFocusRequester else null,
+            onToggleLists = { isListsExpanded = !isListsExpanded },
+            onSelected = onSelected
         )
     }
     if (uploadStatus.isNotEmpty()) {
@@ -248,7 +255,7 @@ private fun LazyListScope.sidebarNavigationSections(
     selectedItem: SidebarItem?,
     isExpanded: Boolean,
     isListsExpanded: Boolean,
-    selectedItemFocusRequester: FocusRequester,
+    selectedItemFocusRequester: FocusRequester?,
     onToggleLists: () -> Unit,
     onSelected: (SidebarItem) -> Unit
 ) {
@@ -286,18 +293,23 @@ private fun LazyListScope.sidebarItemsGroup(
     selectedItem: SidebarItem?,
     isMainGroup: Boolean,
     isExpanded: Boolean,
-    selectedItemFocusRequester: FocusRequester,
+    selectedItemFocusRequester: FocusRequester?,
     onSelected: (SidebarItem) -> Unit
 ) {
     items(itemsList, key = { it.itemId }) { item ->
         val isSelected = selectedItem?.itemId == item.itemId
+        val itemFocusModifier = if (isSelected && selectedItemFocusRequester != null) {
+            Modifier.focusRequester(selectedItemFocusRequester)
+        } else {
+            Modifier
+        }
         SidebarMenuItem(
             item = item,
             isSelected = isSelected,
             onSelected = onSelected,
             isMainGroup = isMainGroup,
             isExpanded = isExpanded,
-            modifier = if (isSelected) Modifier.focusRequester(selectedItemFocusRequester) else Modifier
+            modifier = itemFocusModifier
         )
     }
 }
@@ -308,7 +320,7 @@ private fun CustomListsDrawer(
     customLists: List<SidebarItem>,
     selectedItem: SidebarItem?,
     isExpanded: Boolean,
-    selectedItemFocusRequester: FocusRequester,
+    selectedItemFocusRequester: FocusRequester?,
     onSelected: (SidebarItem) -> Unit
 ) {
     AnimatedVisibility(
@@ -322,13 +334,18 @@ private fun CustomListsDrawer(
         ) {
             customLists.forEach { item ->
                 val isSelected = selectedItem?.itemId == item.itemId
+                val itemFocusModifier = if (isSelected && selectedItemFocusRequester != null) {
+                    Modifier.focusRequester(selectedItemFocusRequester)
+                } else {
+                    Modifier
+                }
                 SidebarMenuItem(
                     item = item,
                     isSelected = isSelected,
                     onSelected = onSelected,
                     isMainGroup = false,
                     isExpanded = isExpanded,
-                    modifier = if (isSelected) Modifier.focusRequester(selectedItemFocusRequester) else Modifier
+                    modifier = itemFocusModifier
                 )
             }
         }

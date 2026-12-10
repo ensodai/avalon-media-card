@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -80,14 +81,17 @@ fun PlayerIslandIconButton(
             .tvAndWebHoverEffect(
                 scaleTarget = 1.12f,
                 shape = shape,
-                activeBorderColor = AvalonTheme.colors.accentPrimary,
+                activeBorderColor = AvalonTheme.colors.borderFocus,
                 activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+                webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                webHoverBorderWidth = 1.dp,
                 defaultBorderColor = borderColor,
                 defaultBorderWidth = 1.dp,
+                defaultBgColor = backgroundColor,
+                hoverBgColor = AvalonTheme.colors.bgElevatedHover,
                 onClick = onClick
             )
-            .clip(shape)
-            .background(backgroundColor),
+            .clip(shape),
         contentAlignment = Alignment.Center
     ) {
         AvalonIcon(
@@ -109,15 +113,20 @@ fun PlayerIslandTitle(
     modifier: Modifier = Modifier,
     shape: Shape = AvalonTheme.shapes.container
 ) {
+    val isSingleLine = topText.isBlank()
+    val resolvedShape = if (isSingleLine) CircleShape else shape
     PlayerIslandContainer(
-        modifier = modifier,
-        shape = shape
+        modifier = modifier.defaultMinSize(minHeight = 44.dp),
+        shape = resolvedShape
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            modifier = Modifier.padding(
+                horizontal = if (isSingleLine) 20.dp else 18.dp,
+                vertical = if (isSingleLine) 6.dp else 8.dp
+            ),
             verticalArrangement = Arrangement.Center
         ) {
-            if (topText.isNotBlank()) {
+            if (!isSingleLine) {
                 AvalonText(
                     text = topText,
                     color = AvalonTheme.colors.textSecondary,
@@ -130,7 +139,7 @@ fun PlayerIslandTitle(
             AvalonText(
                 text = bottomText,
                 color = AvalonTheme.colors.textPrimary,
-                style = AvalonTheme.typography.cardTitle,
+                style = if (isSingleLine) AvalonTheme.typography.sectionTitle else AvalonTheme.typography.cardTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -158,14 +167,17 @@ fun PlayerIslandActionButton(
             .tvAndWebHoverEffect(
                 scaleTarget = 1.08f,
                 shape = shape,
-                activeBorderColor = AvalonTheme.colors.accentPrimary,
+                activeBorderColor = AvalonTheme.colors.borderFocus,
                 activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+                webHoverBorderColor = AvalonTheme.colors.borderStrong,
+                webHoverBorderWidth = 1.dp,
                 defaultBorderColor = borderColor,
                 defaultBorderWidth = 1.dp,
+                defaultBgColor = backgroundColor,
+                hoverBgColor = AvalonTheme.colors.bgElevatedHover,
                 onClick = onClick
             )
             .clip(shape)
-            .background(backgroundColor)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -216,14 +228,17 @@ fun PlayerIslandDynamicButton(
         .tvAndWebHoverEffect(
             scaleTarget = 1.08f,
             shape = finalShape,
-            activeBorderColor = AvalonTheme.colors.accentPrimary,
+            activeBorderColor = AvalonTheme.colors.borderFocus,
             activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
+            webHoverBorderColor = AvalonTheme.colors.borderStrong,
+            webHoverBorderWidth = 1.dp,
             defaultBorderColor = borderColor,
             defaultBorderWidth = 1.dp,
+            defaultBgColor = backgroundColor,
+            hoverBgColor = AvalonTheme.colors.bgElevatedHover,
             onClick = onClick
         )
         .clip(finalShape)
-        .background(backgroundColor)
         .then(if (hasText) Modifier.padding(horizontal = 14.dp, vertical = 9.dp) else Modifier)
 
     Box(modifier = boxModifier, contentAlignment = Alignment.Center) {

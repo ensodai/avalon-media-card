@@ -88,15 +88,15 @@ private fun DesktopVideoPlayer(
     var isMouseActive by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(mouseX, mouseY, state.isFullscreen) {
+    LaunchedEffect(mouseX, mouseY, controller.state.isPlaying, state.chatState.isInputFocused) {
         isMouseActive = true
-        if (state.isFullscreen) {
+        if (controller.state.isPlaying && !state.chatState.isInputFocused) {
             delay(MOUSE_IDLE_HIDE_MS.milliseconds)
             isMouseActive = false
         }
     }
 
-    val showUiOverlay = !state.isFullscreen || isMouseActive || state.chatState.isInputFocused
+    val showUiOverlay = isMouseActive || !controller.state.isPlaying || state.chatState.isInputFocused
     PlayerInputHandler(
         actions = actions,
         controller = controller,

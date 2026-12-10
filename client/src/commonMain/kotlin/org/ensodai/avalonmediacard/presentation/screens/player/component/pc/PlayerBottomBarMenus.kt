@@ -219,14 +219,16 @@ internal fun QualitySelectorButton(
         Box(
             modifier = Modifier
                 .height(36.dp)
-                .padding(horizontal = 8.dp)
                 .tvAndWebHoverEffect(
                     scaleTarget = QUALITY_BUTTON_HOVER_SCALE,
                     shape = CircleShape,
+                    activeBorderColor = Color.Transparent,
                     defaultBgColor = Color.Transparent,
+                    hoverBgColor = colors.stateLayerHover,
                     onClick = { showQualityMenu = true }
                 )
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             AvalonText(text = activeQuality, color = colors.statusLive, style = AvalonTheme.typography.labelSmall)

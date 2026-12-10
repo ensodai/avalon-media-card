@@ -87,7 +87,9 @@ class VideoElementPlaybackController(
     override fun seek(time: Double) {
         if (time.isNaN() || !time.isFinite()) return
         isSeeking = true
-        setBuffering(true)
+        if (!isTimeBufferedWasm(videoElement, time)) {
+            setBuffering(true)
+        }
         state.isPlaying = false
         videoElement.currentTime = time
         state.currentTime = time

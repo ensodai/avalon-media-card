@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import org.ensodai.avalonmediacard.core.PlaybackController
@@ -59,11 +60,13 @@ private fun Modifier.playerPointerTracker(
 ): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent()
+            val event = awaitPointerEvent(PointerEventPass.Initial)
             if (event.type == PointerEventType.Move) {
                 val position = event.changes.first().position
                 onMouseMoved(position.x, position.y)
             } else if (event.type == PointerEventType.Press) {
+                val position = event.changes.first().position
+                onMouseMoved(position.x, position.y)
                 focusRequester.safeRequestFocus()
             }
         }

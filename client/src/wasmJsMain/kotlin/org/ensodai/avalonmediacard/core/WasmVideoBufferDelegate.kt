@@ -24,7 +24,9 @@ internal class WasmVideoBufferDelegate(
             }
             "seeking" -> {
                 onSeekStateChanged(true)
-                controller.setBuffering(true)
+                if (!isTimeBufferedWasm(videoElement, videoElement.currentTime)) {
+                    controller.setBuffering(true)
+                }
                 state.isPlaying = false
             }
             "seeked" -> handleSeekedEvent()

@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.pc
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,11 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -58,8 +61,13 @@ fun VolumeControl(
 ) {
     var isHovered by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
+    val isExpanded = isHovered || isDragging
     val sliderWidth by animateDpAsState(
-        targetValue = if (isHovered || isDragging) 80.dp else 0.dp,
+        targetValue = if (isExpanded) 80.dp else 0.dp,
+        animationSpec = tween(durationMillis = SLIDER_ANIM_MS)
+    )
+    val sliderAlpha by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0f,
         animationSpec = tween(durationMillis = SLIDER_ANIM_MS)
     )
     val currentVolume = if (isMuted) 0.0 else volume.coerceIn(0.0, 1.0)
@@ -79,6 +87,7 @@ fun VolumeControl(
         if (sliderWidth > 0.dp) {
             VolumeSliderTrack(
                 sliderWidth = sliderWidth,
+                sliderAlpha = sliderAlpha,
                 currentVolume = currentVolume,
                 onDragStateChanged = { isDragging = it },
                 onVolumeSelected = { nextVol ->
@@ -125,6 +134,7 @@ private fun VolumeMuteIconButton(
 @Composable
 private fun VolumeSliderTrack(
     sliderWidth: Dp,
+    sliderAlpha: Float,
     currentVolume: Double,
     onDragStateChanged: (Boolean) -> Unit,
     onVolumeSelected: (Double) -> Unit
@@ -133,6 +143,8 @@ private fun VolumeSliderTrack(
         modifier = Modifier
             .width(sliderWidth)
             .height(36.dp)
+            .clipToBounds()
+            .graphicsLayer { alpha = sliderAlpha }
             .padding(end = 8.dp),
         contentAlignment = Alignment.Center
     ) {

@@ -58,6 +58,20 @@ external class Hls(config: JsAny? = definedExternally) : JsAny {
 internal external fun calculateBufferAheadWasm(video: HTMLVideoElement): Double
 
 @JsFun(
+    """(video, timeSec) => {
+    if (!video || !video.buffered) return false;
+    const timeRanges = video.buffered;
+    for (let i = 0; i < timeRanges.length; i++) {
+        if (timeSec >= timeRanges.start(i) && timeSec <= timeRanges.end(i)) {
+            return true;
+        }
+    }
+    return false;
+}"""
+)
+internal external fun isTimeBufferedWasm(video: HTMLVideoElement, timeSec: Double): Boolean
+
+@JsFun(
     "(obj) => { try { const p = obj.play(); " +
         "if (p && p.catch) { p.catch(e => console.warn('safePlayWasm ignored error:', e)); } } " +
         "catch (e) { console.warn('safePlayWasm synchronous error:', e); } }"

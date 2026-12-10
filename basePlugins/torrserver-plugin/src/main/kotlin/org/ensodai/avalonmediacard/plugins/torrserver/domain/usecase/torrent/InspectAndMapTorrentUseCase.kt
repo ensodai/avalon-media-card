@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -126,8 +127,12 @@ class InspectAndMapTorrentUseCase(
                     .groupBy { (it.value as MappingResult.Success).seasons.firstOrNull() ?: 1 }
 
                 for ((seasonNum, seasonEntries) in successfulBySeason) {
-                    val tmdbRu = runCatching { context.catalog.getSeasonDetails(mediaKey, seasonNum, "ru") }.getOrNull().orEmpty()
-                    val tmdbEn = runCatching { context.catalog.getSeasonDetails(mediaKey, seasonNum, "en") }.getOrNull().orEmpty()
+                    val tmdbRu = suspendRunCatching {
+                        context.catalog.getSeasonDetails(mediaKey, seasonNum, "ru")
+                    }.getOrNull().orEmpty()
+                    val tmdbEn = suspendRunCatching {
+                        context.catalog.getSeasonDetails(mediaKey, seasonNum, "en")
+                    }.getOrNull().orEmpty()
 
                     val fileInputs = seasonEntries.map { (path, res) ->
                         val sRes = res as MappingResult.Success

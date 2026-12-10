@@ -5,7 +5,7 @@ import io.ktor.client.call.*
 import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResponse
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResult
@@ -17,7 +17,7 @@ class JackettClient(
     private val logger: PluginLogger
 ) : TorrentSearchProvider {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = ExternalApiJson
 
     override suspend fun search(query: String): List<JackettResult> {
         val searchUrl = "$jackettUrl/api/v2.0/indexers/all/results"

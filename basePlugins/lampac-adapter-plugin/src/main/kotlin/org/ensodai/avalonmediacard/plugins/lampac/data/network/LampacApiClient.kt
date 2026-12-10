@@ -5,7 +5,7 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.parsers.HlsPlaylistParser
 import org.ensodai.avalonmediacard.contract.parsers.HlsResolved
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
@@ -29,10 +29,7 @@ class LampacApiClient(
     private val baseUrl: String,
     private val accsdb: LampacAccsdbCredentials = LampacAccsdbCredentials.EMPTY
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    private val json = ExternalApiJson
 
     private fun HttpRequestBuilder.applyAccsdb(urlHint: String = "") {
         fun missing(name: String): Boolean =

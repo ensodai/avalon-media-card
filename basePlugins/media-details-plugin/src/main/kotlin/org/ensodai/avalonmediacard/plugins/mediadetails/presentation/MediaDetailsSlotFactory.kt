@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
@@ -12,6 +13,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.model.TitleDisplayMode
 import org.ensodai.avalonmediacard.contract.model.TmdbMovieDto
+import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.model.resolveTargetLanguage
 import org.ensodai.avalonmediacard.contract.model.withLocalizedGenres
 import org.ensodai.avalonmediacard.contract.model.withUserSettings
@@ -44,9 +46,7 @@ class MediaDetailsSlotFactory(
                 val data = if (state.isLoading || meta == null) {
                     SlotData.Header(title = "")
                 } else {
-                    val userSettings = if (userId != null && userSettingsProvider != null) {
-                        runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                    } else null
+                    val userSettings = fetchUserSettings(userId, userSettingsProvider)
                     val customized = meta.withUserSettings(userSettings)
                     val userLocale = userSettings?.uiLocale ?: "ru"
                     val localizedGenres = genreDictionaryProvider?.getLocalizedGenres(userLocale)
@@ -91,9 +91,7 @@ class MediaDetailsSlotFactory(
             }
             .distinctUntilChanged()
             .onStart {
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 logger.d { "[PROFILING] SERVER buildHeaderFlow onStart emit Loading: ${kotlin.time.Clock.System.now()}" }
                 emit(SlotUpdate(slotId = SlotId.Header, nodeId = pluginId, state = SlotState.Loading()))
@@ -108,9 +106,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getMediaDetailsState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val customized = state.metadata?.withUserSettings(userSettings)
                 val text = customized?.description ?: ""
                 val slotState = when {
@@ -134,9 +130,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getMediaDetailsState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val customized = state.metadata?.withUserSettings(userSettings)
                 val cast = customized?.cast ?: state.metadata?.cast ?: emptyList()
                 val slotState = when {
@@ -257,9 +251,7 @@ class MediaDetailsSlotFactory(
         .onStart {
             if (key.type == EntityType.TV) {
                 emit(SlotUpdate(slotId = SlotId.TvSeasons, nodeId = "${pluginId}_seasons", state = SlotState.Loading()))
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 stateManager.loadMediaDetailsInitial(key, language = targetLang)
             }
@@ -273,9 +265,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getRecommendationsState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val titleMode = userSettings?.titleMode ?: TitleDisplayMode.LOCALIZED
                 val untitled = i18n.t("details.untitled")
                 val items = state.movies.map { it.toCarouselItem(untitled, titleMode) }
@@ -308,9 +298,7 @@ class MediaDetailsSlotFactory(
                 }
             }
             .onStart {
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 val dummyItems = (1..5).map { MovieCarouselItem(key, "") }
                 emit(SlotUpdate(slotId = SlotId.Carousels, nodeId = "${pluginId}_recs", state = SlotState.Loading()))
@@ -325,9 +313,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getSimilarState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val titleMode = userSettings?.titleMode ?: TitleDisplayMode.LOCALIZED
                 val untitled = i18n.t("details.untitled")
                 val items = state.movies.map { it.toCarouselItem(untitled, titleMode) }
@@ -358,9 +344,7 @@ class MediaDetailsSlotFactory(
                 }
             }
             .onStart {
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 val dummyItems = (1..5).map { MovieCarouselItem(key, "") }
                 emit(SlotUpdate(slotId = SlotId.Carousels, nodeId = "${pluginId}_similar", state = SlotState.Loading()))
@@ -389,9 +373,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getRecommendationsState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val titleMode = userSettings?.titleMode ?: TitleDisplayMode.LOCALIZED
                 val untitled = i18n.t("details.untitled")
                 val items = state.movies.map { it.toCarouselItem(untitled, titleMode) }
@@ -415,9 +397,7 @@ class MediaDetailsSlotFactory(
                 )
             }
             .onStart {
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 val dummyItems = (1..5).map { MovieCarouselItem(key, "") }
                 val gridData = SlotData.Grid(id = "recs_grid_${key.id}", items = dummyItems, loadMoreAction = null)
@@ -439,9 +419,7 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> {
         return stateManager.getSimilarState(key)
             .map { state ->
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val titleMode = userSettings?.titleMode ?: TitleDisplayMode.LOCALIZED
                 val untitled = i18n.t("details.untitled")
                 val items = state.movies.map { it.toCarouselItem(untitled, titleMode) }
@@ -465,9 +443,7 @@ class MediaDetailsSlotFactory(
                 )
             }
             .onStart {
-                val userSettings = if (userId != null && userSettingsProvider != null) {
-                    runCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
-                } else null
+                val userSettings = fetchUserSettings(userId, userSettingsProvider)
                 val targetLang = userSettings.resolveTargetLanguage()
                 val dummyItems = (1..5).map { MovieCarouselItem(key, "") }
                 val gridData = SlotData.Grid(id = "similar_grid_${key.id}", items = dummyItems, loadMoreAction = null)
@@ -480,5 +456,13 @@ class MediaDetailsSlotFactory(
                 )
                 stateManager.loadSimilarInitial(key, language = targetLang)
             }
+    }
+
+    private suspend fun fetchUserSettings(
+        userId: Uuid?,
+        userSettingsProvider: UserGlobalSettingsProvider?
+    ): UserSettingsDto? {
+        if (userId == null || userSettingsProvider == null) return null
+        return suspendRunCatching { userSettingsProvider.getUserSettings(userId) }.getOrNull()
     }
 }

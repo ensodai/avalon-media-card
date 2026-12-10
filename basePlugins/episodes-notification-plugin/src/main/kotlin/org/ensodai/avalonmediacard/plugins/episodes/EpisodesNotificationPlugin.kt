@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.NotificationType
@@ -177,7 +178,7 @@ class EpisodesNotificationPlugin : AvalonPlugin {
         val earlierEpisodes = mutableListOf<NewEpisodeCardItem>()
         val rollups = mutableListOf<MissedShowRollupItem>()
 
-        val userLang = runCatching {
+        val userLang = suspendRunCatching {
             context.userGlobalSettings.getUserSettings(userId).resolveTargetLanguage()
         }.getOrDefault("ru")
 
@@ -188,7 +189,7 @@ class EpisodesNotificationPlugin : AvalonPlugin {
             val showOlderEpisodes = mutableListOf<NewEpisodeCardItem>()
             val isMovie = key.type == EntityType.MOVIE
 
-            val mediaDetails = runCatching {
+            val mediaDetails = suspendRunCatching {
                 context.catalog.getMediaDetails(key, requireSeasons = !isMovie, requireVideos = false, language = userLang)
             }.getOrNull()
 
@@ -196,7 +197,7 @@ class EpisodesNotificationPlugin : AvalonPlugin {
             val showPosterUrl = mediaDetails?.posterUrl
 
             val progressMap = if (!isMovie) {
-                runCatching {
+                suspendRunCatching {
                     context.userEpisodes.getEpisodesProgress(userId, key.id, key.provider.id.lowercase())
                 }.getOrDefault(emptyList()).associateBy { "${it.season}_${it.episode}" }
             } else emptyMap()
@@ -204,7 +205,7 @@ class EpisodesNotificationPlugin : AvalonPlugin {
             val seasonEpisodesMap = if (!isMovie) {
                 val distinctSeasons = showNotifications.mapNotNull { it.seasonNumber }.distinct()
                 distinctSeasons.flatMap { sNum ->
-                    runCatching {
+                    suspendRunCatching {
                         context.catalog.getSeasonDetails(key, sNum, language = userLang)
                     }.getOrDefault(emptyList()).map { sNum to it }
                 }.associateBy { (sNum, ep) -> "${sNum}_${ep.episodeNumber}" }

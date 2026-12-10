@@ -8,7 +8,7 @@ import io.ktor.client.request.forms.*
 import io.ktor.http.*
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerAction
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerFile
@@ -22,7 +22,7 @@ class TorrServerApiClient(
     private val httpClient: HttpClient,
     private val logger: PluginLogger
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = ExternalApiJson
     private suspend fun getTorrserverUrl(userId: kotlin.uuid.Uuid?): String {
         val resolved = context.integrationManager.getTorrServerHost(userId)
         if (resolved != null && resolved.value.isNotBlank()) {

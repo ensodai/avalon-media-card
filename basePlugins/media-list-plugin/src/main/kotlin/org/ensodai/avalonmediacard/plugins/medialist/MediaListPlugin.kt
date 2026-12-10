@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -90,7 +91,9 @@ class MediaListPlugin : AvalonPlugin {
                 .map { items -> items.filter { it.inCollection } }
                 .distinctUntilChanged { old, new -> old.map { it.mediaId } == new.map { it.mediaId } }
                 .map { collectionItems ->
-                    val userSettings = runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull()
+                    val userSettings = suspendRunCatching {
+                        context.userGlobalSettings.getUserSettings(userId)
+                    }.getOrNull()
                     val targetLang = userSettings.resolveTargetLanguage()
                     val keys = collectionItems.map { item ->
                         val entityType = if (item.mediaType == MediaType.MOVIE) {
@@ -160,7 +163,9 @@ class MediaListPlugin : AvalonPlugin {
             val flow = context.userCustomLists.observeListItems(listId)
                 .distinctUntilChanged()
                 .map { mediaKeys ->
-                    val userSettings = runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull()
+                    val userSettings = suspendRunCatching {
+                        context.userGlobalSettings.getUserSettings(userId)
+                    }.getOrNull()
                     val targetLang = userSettings.resolveTargetLanguage()
                     val detailsMap = context.catalog.getMediaDetailsBatch(
                         keys = mediaKeys,
@@ -215,7 +220,9 @@ class MediaListPlugin : AvalonPlugin {
             val flow = context.userMovies.observeUserMediaKeys(userId, screen.filter)
                 .distinctUntilChanged()
                 .map { keys ->
-                    val userSettings = runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull()
+                    val userSettings = suspendRunCatching {
+                        context.userGlobalSettings.getUserSettings(userId)
+                    }.getOrNull()
                     val targetLang = userSettings.resolveTargetLanguage()
                     val detailsMap = context.catalog.getMediaDetailsBatch(
                         keys = keys,

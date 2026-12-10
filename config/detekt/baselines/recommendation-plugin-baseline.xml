@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>ComplexCondition:MovieTabBlueprints.kt:candidateCompany == null || candidateCompany == "420" || candidateCompany == "2" || candidateCompany == "174"</ID>
     <ID>CyclomaticComplexMethod:AffinityRecalculationWorker.kt:AffinityRecalculationWorker$fun start</ID>
-    <ID>CyclomaticComplexMethod:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
     <ID>CyclomaticComplexMethod:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
     <ID>CyclomaticComplexMethod:SideTabGenerator.kt:SideTabGenerator$suspend fun generateTab: List&lt;DynamicSection></ID>
     <ID>CyclomaticComplexMethod:VectorInterpreterEngine.kt:VectorInterpreterEngine$fun generateDashboard: List&lt;SemanticSegment></ID>
@@ -21,16 +20,11 @@
     <ID>EmptyFunctionBlock:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest.&lt;no name provided>${}</ID>
     <ID>EmptyFunctionBlock:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>${ }</ID>
     <ID>EmptyFunctionBlock:RealUserDatabaseTest.kt:RealUserDatabaseTest.&lt;no name provided>${}</ID>
-    <ID>LargeClass:AffinityVectorCalculator.kt:AffinityVectorCalculator</ID>
     <ID>LongMethod:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest$@Test fun testWorkerProcessesEachUserOnceAndDoesNotLoopInfinitely</ID>
-    <ID>LongMethod:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
     <ID>LongMethod:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest$@Test fun testVectorCalculationWithDuneAndInterstellar</ID>
     <ID>LongMethod:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
     <ID>LongMethod:RealDataVisualSimulationTest.kt:RealDataVisualSimulationTest$@Test fun `test Visual Dashboard Generation for Sci-Fi Enthusiast (Interstellar + Dune)`</ID>
     <ID>LongMethod:SideTabGenerator.kt:SideTabGenerator$suspend fun generateTab: List&lt;DynamicSection></ID>
-    <ID>LoopWithTooManyJumpStatements:AffinityVectorCalculator.kt:AffinityVectorCalculator$for</ID>
-    <ID>MagicNumber:AffinityVectorCalculator.kt:AffinityVectorCalculator$0.8</ID>
-    <ID>MagicNumber:AffinityVectorCalculator.kt:AffinityVectorCalculator$20</ID>
     <ID>MagicNumber:BlueprintDsl.kt:BlueprintBuilder$0.5</ID>
     <ID>MagicNumber:InterpreterBlueprint.kt:InterpreterBlueprint$0.5</ID>
     <ID>MagicNumber:RecommendationMath.kt:0.05</ID>
@@ -55,8 +49,6 @@
     <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getCustomListsWithStatus: List&lt;CustomListStatus></ID>
     <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getEpisodesProgress: List&lt;UserEpisodeProgress></ID>
     <ID>MaxLineLength:AffinityRecalculationWorkerTest.kt:AffinityRecalculationWorkerTest.&lt;no name provided>$override suspend fun getUserEvents</ID>
-    <ID>MaxLineLength:AffinityVectorCalculator.kt:AffinityVectorCalculator$context.logger.info("Recalculating affinity vector for user $userId (events: $cachedEventCount -> $currentEventCount)")</ID>
-    <ID>MaxLineLength:AffinityVectorCalculator.kt:AffinityVectorCalculator$val batch = context.catalog.getMediaDetailsBatch(keysToFetch.toList(), requireSeasons = false, requireVideos = false)</ID>
     <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override fun observeBoolean: Flow&lt;Boolean></ID>
     <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override fun observeString: Flow&lt;String?></ID>
     <ID>MaxLineLength:AffinityVectorCalculatorTest.kt:AffinityVectorCalculatorTest.&lt;no name provided>$override suspend fun getBoolean: Boolean</ID>
@@ -100,13 +92,11 @@
     <ID>MaxLineLength:RecommendationMath.kt:ExplicitFeedbackConstants.PROGRESS_PLATEAU_THRESHOLD - ExplicitFeedbackConstants.PROGRESS_BOUNCE_THRESHOLD</ID>
     <ID>MaxLineLength:SideTabGenerator.kt:SideTabGenerator$if (targetEntityType == EntityType.TV) item.mediaType == MediaType.TV else item.mediaType == MediaType.MOVIE</ID>
     <ID>MaxLineLength:SideTabGenerator.kt:SideTabGenerator$pluginContext.catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false, language = language).title</ID>
-    <ID>NestedBlockDepth:AffinityVectorCalculator.kt:AffinityVectorCalculator$suspend fun recalculateVector</ID>
     <ID>NestedBlockDepth:BlueprintsLiveTest.kt:BlueprintsLiveTest$@Test fun testAllBlueprintsGenerateValidTmdbQueries</ID>
     <ID>ReturnCount:BlueprintsLiveTest.kt:BlueprintsLiveTest$private fun getTmdbToken: String</ID>
     <ID>ReturnCount:GenreTranslationLayer.kt:GenreTranslationLayer$fun translateToTarget: String</ID>
     <ID>ReturnCount:RecommendationMath.kt:fun normalizeScore: Double</ID>
     <ID>ReturnCount:TmdbMappingTest.kt:TmdbMappingTest$private fun getTmdbToken: String</ID>
-    <ID>SwallowedException:AffinityVectorCalculator.kt:AffinityVectorCalculator$e: Exception</ID>
     <ID>SwallowedException:BlueprintDsl.kt:&lt;no name provided>$e: Exception</ID>
     <ID>SwallowedException:BlueprintDsl.kt:&lt;no name provided>$e: RejectBlueprintException</ID>
     <ID>SwallowedException:FileSystemMediaCatalog.kt:FileSystemMediaCatalog$e: Exception</ID>

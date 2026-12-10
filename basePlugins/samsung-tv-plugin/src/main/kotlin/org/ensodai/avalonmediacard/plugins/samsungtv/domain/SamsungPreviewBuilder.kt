@@ -2,13 +2,13 @@ package org.ensodai.avalonmediacard.plugins.samsungtv.domain
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ContractJson
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 object SamsungPreviewBuilder {
-    private val json = Json {
-        encodeDefaults = true
+    private val json = Json(ContractJson) {
         explicitNulls = false
     }
 

@@ -1,32 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <SmellBaseline>
   <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>CyclomaticComplexMethod:HomeFeedPlugin.kt:HomeFeedPlugin$@OptIn(ExperimentalUuidApi::class) private suspend fun buildTabSlots: ScreenSlots</ID>
-    <ID>CyclomaticComplexMethod:HomeFeedPlugin.kt:HomeFeedPlugin$override fun onInitialize</ID>
-    <ID>LargeClass:HomeFeedPlugin.kt:HomeFeedPlugin : AvalonPlugin</ID>
-    <ID>LongMethod:HomeFeedPlugin.kt:HomeFeedPlugin$@OptIn(ExperimentalUuidApi::class) private suspend fun buildTabSlots: ScreenSlots</ID>
-    <ID>LongMethod:HomeFeedPlugin.kt:HomeFeedPlugin$fun launchCandidate</ID>
-    <ID>LongMethod:HomeFeedPlugin.kt:HomeFeedPlugin$override fun onInitialize</ID>
-    <ID>MagicNumber:HomeFeedPlugin.kt:HomeFeedPlugin$1000L</ID>
-    <ID>MagicNumber:HomeFeedPlugin.kt:HomeFeedPlugin$3</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$context.catalog.getMediaDetailsBatch(section.mediaIds, requireSeasons = false, requireVideos = false, language = language)</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$private</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$private val userSearchRequests = java.util.concurrent.ConcurrentHashMap&lt;kotlin.uuid.Uuid, kotlinx.coroutines.flow.MutableStateFlow&lt;SearchRequest>>()</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$return dynamicSectionStatesMap.getOrPut("${sectionId}_${userId}_$normLang") { MutableStateFlow(FeedSectionState.Loading) }</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$send(ScreenStreamEvent.Update(SlotUpdate(SlotId.HeroBanner, "hero_merged", SlotState.Empty)))</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$slots = listOf(SlotId.HeroBanner, SlotId.CarouselBackdrops, SlotId.Exploration, SlotId.Carousels, SlotId.Banner)</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$val action = if (isFreshServerWithoutToken) ActionNavigate(Screen.Admin) else ActionNavigate(Screen.Settings)</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$val hMovies = fetchDynamicMovies(primaryHero, 1, context, targetLang).distinctBy { it.id }.take(5)</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$val loadMore = if (section.mediaIds.isNotEmpty() || items.isEmpty()) null else LoadMoreDynamicSection(section.id, page + 1)</ID>
-    <ID>MaxLineLength:HomeFeedPlugin.kt:HomeFeedPlugin$val userSettings = runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull()</ID>
-    <ID>PrintStackTrace:HomeFeedPlugin.kt:HomeFeedPlugin$e</ID>
-    <ID>ReturnCount:HomeFeedPlugin.kt:HomeFeedPlugin$@OptIn(ExperimentalUuidApi::class) private suspend fun buildManifestLayout: List&lt;LayoutNode></ID>
-    <ID>ReturnCount:HomeFeedPlugin.kt:HomeFeedPlugin$@OptIn(ExperimentalUuidApi::class) private suspend fun buildTabSlots: ScreenSlots</ID>
-    <ID>ReturnCount:HomeFeedPlugin.kt:HomeFeedPlugin$private suspend fun fetchDynamicMovies: List&lt;TmdbMovieDto></ID>
-    <ID>ReturnCount:HomeFeedPlugin.kt:HomeFeedPlugin$private suspend fun getOrGenerateSections: List&lt;DynamicSection></ID>
-    <ID>SwallowedException:HomeFeedPlugin.kt:HomeFeedPlugin$e: Exception</ID>
-    <ID>WildcardImport:HomeFeedPlugin.kt:import kotlinx.coroutines.flow.*</ID>
-    <ID>WildcardImport:HomeFeedPlugin.kt:import org.ensodai.avalonmediacard.contract.slot.*</ID>
-  </CurrentIssues>
+  <CurrentIssues/>
 </SmellBaseline>

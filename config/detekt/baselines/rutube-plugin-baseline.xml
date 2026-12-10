@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$!isAiredComplete &amp;&amp; dominantAuthorId != null &amp;&amp; !dominantAuthorName.isNullOrBlank() &amp;&amp; dominantAuthorName != "Rutube" &amp;&amp; maxAuthorEpisodes >= 2</ID>
-    <ID>ComplexCondition:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$origNorm.isNotBlank() &amp;&amp; origNorm.length >= 3 &amp;&amp; (titleNorm.contains(origNorm) || authorNorm.contains(origNorm))</ID>
     <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildMoviePlaylist: List&lt;MediaStream></ID>
     <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildPlaylistFromDbMappings: List&lt;MediaStream></ID>
     <ID>CyclomaticComplexMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
@@ -13,12 +11,8 @@
     <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testEndToEndGroupingForLostWorld</ID>
     <ID>CyclomaticComplexMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testSeasonDiscoveryForLostWorld</ID>
     <ID>CyclomaticComplexMethod:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$private fun parseMasterPlaylist: List&lt;VideoQuality></ID>
-    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchMovieStreams: List&lt;MediaStream></ID>
-    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSeasonGroupedStreams: List&lt;MediaStream></ID>
-    <ID>CyclomaticComplexMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSpecificEpisodeStreams: List&lt;MediaStream></ID>
     <ID>EmptyFunctionBlock:RutubeIntegrationTest.kt:RutubeIntegrationTest.&lt;no name provided>${}</ID>
     <ID>LargeClass:RutubeIntegrationTest.kt:RutubeIntegrationTest</ID>
-    <ID>LargeClass:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase</ID>
     <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildMoviePlaylist: List&lt;MediaStream></ID>
     <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildPlaylistFromDbMappings: List&lt;MediaStream></ID>
     <ID>LongMethod:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
@@ -29,23 +23,10 @@
     <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testEndToEndGroupingForLostWorld</ID>
     <ID>LongMethod:RutubeIntegrationTest.kt:RutubeIntegrationTest$@Ignore @Test fun testSeasonDiscoveryForLostWorld</ID>
     <ID>LongMethod:RutubePlugin.kt:RutubePlugin$override fun onInitialize</ID>
-    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchMovieStreams: List&lt;MediaStream></ID>
-    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSeasonGroupedStreams: List&lt;MediaStream></ID>
-    <ID>LongMethod:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private suspend fun searchSpecificEpisodeStreams: List&lt;MediaStream></ID>
     <ID>LoopWithTooManyJumpStatements:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$for</ID>
     <ID>LoopWithTooManyJumpStatements:RutubeApiClient.kt:RutubeApiClient$while</ID>
     <ID>LoopWithTooManyJumpStatements:RutubeIntegrationTest.kt:RutubeIntegrationTest$for</ID>
-    <ID>LoopWithTooManyJumpStatements:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$for</ID>
     <ID>MagicNumber:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$300.0</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$0.5</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$11</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$19</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$20</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$3</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$300.0</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$4</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$5</ID>
-    <ID>MagicNumber:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$99</ID>
     <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$logger.info("Rutube: Successfully assembled instant database playlist of ${playlist.size} episodes for season $seasonNum")</ID>
     <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$title = if (metadata?.title?.isNotBlank() == true) "${metadata.title} • ${streamInfo.title}" else streamInfo.title</ID>
     <ID>MaxLineLength:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$val epMatch = Regex("""(?&lt;!\d)(\d{1,3})\s*(?:серия|сер|эпизод|ep|e)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
@@ -123,37 +104,10 @@
     <ID>MaxLineLength:RutubePlugin.kt:RutubePlugin$val</ID>
     <ID>MaxLineLength:RutubeRepository.kt:RutubeRepository$suspend</ID>
     <ID>MaxLineLength:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$private</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$.</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$dominantAuthorEpisodes = dominantAuthorEntry?.value?.map { it.episode }?.distinct()?.sorted() ?: emptyList()</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$expectedTotal != null &amp;&amp; expectedTotal > 0 &amp;&amp; epCount >= expectedTotal -> "$epCount ${pluralizeEpisodes(epCount)} (все)"</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$expectedTotal != null &amp;&amp; expectedTotal > 0 -> "$epCount из $expectedTotal ${pluralizeEpisodes(expectedTotal)}"</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$if</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$if (origNorm.isNotBlank() &amp;&amp; origNorm.length >= 3 &amp;&amp; (titleNorm.contains(origNorm) || authorNorm.contains(origNorm))) return true</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: Filtered out incomplete channel '$author' for Season $seasonNum ($epCount &lt; ${maxForSeason * 0.5})")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: Searching specific episode S${targetSeason}E${targetEpisode} for '$mainTitle' (queries=$searchQueries)")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: COMPLETE] Season $seasonNum author '$dominantAuthorName' has all $maxAuthorEpisodes/$expectedEpisodesCount aired episodes ✅")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: INNER GAP] Season $seasonNum missing ep $missingEp -> Scheduling sniper query: '$sniperQuery'")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: MISSING] Season $seasonNum -> Scheduling season query: '$seasonQuery'")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis: ONGOING TAIL] Season $seasonNum has continuous 1..$maxAuthorEpisodes episodes (out of $expectedEpisodesCount). No inner gaps.")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Gap Analysis] Season $seasonNum hasn't aired yet (airDate=$seasonAirDate). Skipping.")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 1: Broad Search] Starting express search for '$mainTitle' (queries=$broadQueries, limit=100)")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 2: Author Expansion] Fetching channel uploads via Person API for '$dominantAuthorName' (ID: $dominantAuthorId)...")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 2: Gap Analysis] Season $seasonNum -> Dominant: '$dominantAuthorName' ($maxAuthorEpisodes eps, airedExpected: $expectedEpisodesCount, innerGaps: $missingInnerEpisodes)")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$logger.info("Rutube: [Phase 3: Fallback Execution] Executing ${sniperSearches.size} sniper queries under Semaphore (limit=100)")</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val channelSubtitle = if (!authorClean.isNullOrBlank() &amp;&amp; authorClean != "Rutube") "Канал «$authorClean»" else "S${targetSeason}E$targetEpisode"</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val channelSubtitle = if (!authorClean.isNullOrBlank() &amp;&amp; authorClean != "Rutube") "Канал «$authorClean»" else null</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val epMatch = Regex("""(?&lt;!\d)(\d{1,3})\s*(?:серия|сер|эпизод|ep|e)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val seasonMatch = Regex("""(?&lt;!\d)(\d{1,2})\s*(?:сезон|season|s)""", RegexOption.IGNORE_CASE).find(item.title)</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$val shouldEmitComposite = epCount >= 2 &amp;&amp; (epCount > maxSingleAuthorCount || (expectedTotal != null &amp;&amp; epCount == expectedTotal &amp;&amp; maxSingleAuthorCount &lt; expectedTotal))</ID>
-    <ID>MaxLineLength:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$var dominantAuthorEpisodes = dominantAuthorEntry?.value?.map { it.episode }?.distinct()?.sorted() ?: emptyList()</ID>
     <ID>ReturnCount:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$private suspend fun buildSeasonPlaylist: List&lt;MediaStream></ID>
     <ID>ReturnCount:RutubeIntegrationTest.kt:RutubeIntegrationTest$fun matchesKeywords: Boolean</ID>
     <ID>ReturnCount:RutubeRepositoryImpl.kt:RutubeRepositoryImpl$override suspend fun getStreamInfo: RutubeStreamInfo?</ID>
-    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$fun matchesKeywords: Boolean</ID>
-    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private fun isMatchingEpisode: Boolean</ID>
-    <ID>ReturnCount:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$private fun isStopWord: Boolean</ID>
     <ID>SwallowedException:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$e: Exception</ID>
-    <ID>SwallowedException:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$e: Exception</ID>
     <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.*</ID>
     <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.request.*</ID>
     <ID>WildcardImport:RutubeApiClient.kt:import io.ktor.client.statement.*</ID>
@@ -163,6 +117,5 @@
     <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.plugins.*</ID>
     <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.request.*</ID>
     <ID>WildcardImport:RutubeIntegrationTest.kt:import io.ktor.client.statement.*</ID>
-    <ID>WildcardImport:SearchRutubeStreamsUseCase.kt:import io.ktor.http.*</ID>
   </CurrentIssues>
 </SmellBaseline>

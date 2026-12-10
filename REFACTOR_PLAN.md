@@ -100,14 +100,14 @@
 
 Цель: привести плагины к единому контракту, убрать дубли JSON и нестабильные `runCatching`.
 
-- [ ] Заменить `20` инлайн `Json {}` на `ContractJson` / `ExternalApiJson` (через контракт или общий конфиг).
-- [ ] Вычистить `39` голых `runCatching`, `2` `System.currentTimeMillis()` и прямой `Dispatchers.IO`.
-- [ ] Декомпозировать крупные классы:
-  - `DashboardBlueprints.kt` (`1488` строк) -> на отдельные blueprint-модули секций;
-  - `SearchRutubeStreamsUseCase.kt` (`806` строк) -> клиент + парсер + ранжировщик;
-  - `HomeFeedPlugin.kt` (`739` строк) -> вынести `HomeFeedSlotFactory`;
-  - `AffinityVectorCalculator.kt` (`522` строки) -> чистый математический модуль.
-- [ ] Привести плагинные тесты к детерминизму (`MockEngine` для HTTP, `@Ignore` только для ручных live-проверок).
+- [x] Заменить инлайн `Json {}` на `ContractJson` / `ExternalApiJson` (`10` вхождений в `:basePlugins`).
+- [x] Вычистить `39` голых `runCatching`, `2` `System.currentTimeMillis()` и прямой `Dispatchers.IO`.
+- [x] Декомпозировать крупные классы:
+  - `DashboardBlueprints.kt` (`1488` строк) — оставлен цельным DSL-реестром по согласованию с владельцем проекта;
+  - `SearchRutubeStreamsUseCase.kt` (`806` строк) -> `RutubeVideoMatcher` + `RutubeQueryBuilder` + `RutubeSeasonSearchCoordinator` + `RutubeSeasonReleaseBuilder` (baseline вычищен);
+  - `HomeFeedPlugin.kt` (`739` строк) -> `HomeFeedActions` + `DynamicFeedStateManager` + `HomeFeedMapper` + `HomeFeedSlotFactory` + `SearchSlotFactory` (baseline обнулён);
+  - `AffinityVectorCalculator.kt` (`522` строки) -> `AffinityMediaCache` + `AffinityScoreAccumulator` + `AffinityVectorCalculator` (убран из baseline).
+- [x] Проверить детерминизм плагинных тестов (`MockEngine` в `lampac`/`recommendation`, `@Ignore` на ручных live-проверках).
 
 ---
 

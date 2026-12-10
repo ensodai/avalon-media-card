@@ -4,7 +4,7 @@ import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.dto.RutubePlayOptionsDto
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.dto.RutubeSearchResponseDto
@@ -24,10 +24,7 @@ class RutubeApiClient(
     private val logger: PluginLogger,
     private val baseUrl: String = "https://rutube.ru"
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    private val json = ExternalApiJson
 
     /**
      * Searches for videos matching the given text query.

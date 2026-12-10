@@ -4,7 +4,7 @@ import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.parsers.HlsPlaylistParser
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
@@ -16,6 +16,7 @@ import org.ensodai.avalonmediacard.plugins.collaps.domain.model.CollapsSearchRes
 import org.ensodai.avalonmediacard.plugins.collaps.domain.model.CollapsSeasonData
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.Clock
 
 class CollapsApiClient(
     private val httpClient: HttpClient,
@@ -28,10 +29,7 @@ class CollapsApiClient(
     @Volatile
     private var lastDnsResolveTime = 0L
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    private val json = ExternalApiJson
 
     suspend fun searchMedia(query: String): List<CollapsSearchResult> {
         return try {
@@ -86,7 +84,7 @@ class CollapsApiClient(
 
     suspend fun fetchEmbedPage(iframeUrl: String): CollapsEmbedParseResult? {
         val cached = embedCache[iframeUrl]
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         if (cached != null && now - cached.first < 10 * 60 * 1000L) {
             return cached.second
         }
@@ -224,7 +222,7 @@ class CollapsApiClient(
     }
 
     private fun getActiveCdnHost(): String {
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
         if (now - lastDnsResolveTime > 600_000L) {
             lastDnsResolveTime = now
             try {

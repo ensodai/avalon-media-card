@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.resolveTargetLanguage
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
@@ -227,23 +228,17 @@ class MediaDetailsPlugin : AvalonPlugin {
         }
 
         context.actions.bind<LoadMoreRecommendations> { cmd, userId ->
-            val userSettings = if (userId != null) runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull() else null
-            val targetLang = userSettings.resolveTargetLanguage()
-            stateManager.loadMoreRecommendations(cmd.key, cmd.page, language = targetLang)
+            stateManager.loadMoreRecommendations(cmd.key, cmd.page, language = resolveTargetLanguage(context, userId))
             ActionResult.NoOp
         }
 
         context.actions.bind<LoadMoreSimilar> { cmd, userId ->
-            val userSettings = if (userId != null) runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull() else null
-            val targetLang = userSettings.resolveTargetLanguage()
-            stateManager.loadMoreSimilar(cmd.key, cmd.page, language = targetLang)
+            stateManager.loadMoreSimilar(cmd.key, cmd.page, language = resolveTargetLanguage(context, userId))
             ActionResult.NoOp
         }
 
         context.actions.bind<SelectSeasonCommand> { cmd, userId ->
-            val userSettings = if (userId != null) runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull() else null
-            val targetLang = userSettings.resolveTargetLanguage()
-            stateManager.loadSeasonDetails(cmd.key, cmd.seasonNumber, language = targetLang)
+            stateManager.loadSeasonDetails(cmd.key, cmd.seasonNumber, language = resolveTargetLanguage(context, userId))
             ActionResult.NoOp
         }
 
@@ -275,10 +270,19 @@ class MediaDetailsPlugin : AvalonPlugin {
         }
 
         context.actions.bind<RetryLoadMediaDetailsCommand> { cmd, userId ->
-            val userSettings = if (userId != null) runCatching { context.userGlobalSettings.getUserSettings(userId) }.getOrNull() else null
-            val targetLang = userSettings.resolveTargetLanguage()
-            stateManager.loadMediaDetailsInitial(cmd.key, force = true, language = targetLang)
+            stateManager.loadMediaDetailsInitial(
+                cmd.key,
+                force = true,
+                language = resolveTargetLanguage(context, userId)
+            )
             ActionResult.NoOp
         }
+    }
+
+    private suspend fun resolveTargetLanguage(context: PluginContext, userId: Uuid?): String {
+        val userSettings = userId?.let { id ->
+            suspendRunCatching { context.userGlobalSettings.getUserSettings(id) }.getOrNull()
+        }
+        return userSettings.resolveTargetLanguage()
     }
 }

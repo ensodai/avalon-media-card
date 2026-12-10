@@ -9,7 +9,7 @@ import io.ktor.http.Parameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkAnonymTokenResponse
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkMethodAnonymTokenResponse
@@ -25,11 +25,7 @@ class VkApiClient(
     private val httpClient: HttpClient,
     private val logger: PluginLogger
 ) {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-    }
+    private val json = ExternalApiJson
 
     private val tokenMutex = Mutex()
     private var cachedToken: String? = null

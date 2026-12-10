@@ -1,14 +1,11 @@
 package org.ensodai.avalonmediacard.plugin.recommendation
 
-import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.i18n.MapPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
 
 object RecommendationI18nHelper {
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    private val json = ExternalApiJson
 
     private val cached: PluginI18n by lazy {
         val translations = mutableMapOf<String, Map<String, String>>()

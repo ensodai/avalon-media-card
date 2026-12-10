@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.plugins.samsungtv.domain
 
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -78,7 +79,7 @@ class SamsungWidgetRegistrar(
 
     private suspend fun buildPreviewJson(publicBaseUrl: String, previewUserId: Uuid?): String {
         val storedUser = context.settings.getString(SamsungTvPaths.SETTING_PREVIEW_USER)
-            ?.let { runCatching { Uuid.parse(it) }.getOrNull() }
+            ?.let { Uuid.parseOrNull(it) }
         val userId = previewUserId ?: storedUser
         val items = if (userId != null) {
             loadContinueWatching(userId, publicBaseUrl)
@@ -92,7 +93,7 @@ class SamsungWidgetRegistrar(
     }
 
     private suspend fun loadContinueWatching(userId: Uuid, publicBaseUrl: String): List<SamsungPreviewItem> {
-        val movies = runCatching { context.userMovies.getUserMovies(userId) }.getOrDefault(emptyList())
+        val movies = suspendRunCatching { context.userMovies.getUserMovies(userId) }.getOrDefault(emptyList())
         val watching = movies
             .filter { it.status == MediaStatus.WATCHING || it.progressSeconds > 0L }
             .sortedByDescending { it.lastWatchedAt }
@@ -106,7 +107,7 @@ class SamsungWidgetRegistrar(
                 id = item.mediaId
             )
         }
-        val details = runCatching {
+        val details = suspendRunCatching {
             context.catalog.getMediaDetailsBatch(
                 keys = keys,
                 requireSeasons = false,

@@ -1,23 +1,25 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.test.*
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.runBlocking
 import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.UserMediaBindingTable
 import org.ensodai.avalonmediacard.database.UserTable
+import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMediaBindingRepositoryImpl
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import kotlin.test.*
-import kotlin.uuid.Uuid
+
 
 class UserMediaBindingRepositoryTest {
 
     private val repository = UserMediaBindingRepositoryImpl()
-    private val testDbFile = java.io.File("test_binding_avalon.db")
+    private lateinit var testDbFile: java.io.File
 
     @BeforeTest
     fun setup() {
-        testDbFile.delete()
-        Database.connect("jdbc:sqlite:test_binding_avalon.db", driver = "org.sqlite.JDBC")
+        testDbFile = createTempSqliteFile("test-binding-avalon-")
+        Database.connect("jdbc:sqlite:${testDbFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction {
             SchemaUtils.create(UserTable, MediaTable, UserMediaBindingTable)
         }
@@ -25,7 +27,9 @@ class UserMediaBindingRepositoryTest {
 
     @AfterTest
     fun tearDown() {
-        testDbFile.delete()
+        if (::testDbFile.isInitialized) {
+            deleteSqliteFiles(testDbFile)
+        }
     }
 
     @Test

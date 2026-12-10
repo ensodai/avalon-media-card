@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.auth
 
 import kotlinx.serialization.Serializable
 
+
 @Serializable
 data class TokenResponse(
     val accessToken: String,

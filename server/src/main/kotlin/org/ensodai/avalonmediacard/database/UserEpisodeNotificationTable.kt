@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.database
 import org.ensodai.avalonmediacard.contract.model.NotificationType
 import org.jetbrains.exposed.v1.core.ReferenceOption
 
+
 object UserEpisodeNotificationTable : BaseUuidTable("user_episode_notifications") {
     val userId = uuid("user_id").references(UserTable.id, onDelete = ReferenceOption.CASCADE)
     val mediaId = reference("media_id", MediaTable, onDelete = ReferenceOption.CASCADE)

@@ -1,5 +1,14 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.runBlocking
 import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
 import org.ensodai.avalonmediacard.contract.model.GenreMetadata
@@ -11,21 +20,14 @@ import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.database.AllDatabaseTables
 import org.ensodai.avalonmediacard.database.MediaEpisodeTable
 import org.ensodai.avalonmediacard.database.UserEpisodeTable
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaRepository
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
+
 
 class MediaRepositoryTest {
 
@@ -34,15 +36,12 @@ class MediaRepositoryTest {
     }
 
     private val repository = MediaRepository(fakeGenreDictionaryProvider)
-    private val dbFileName = "test_media_repository_avalon.db"
+    private lateinit var testDbFile: java.io.File
 
     @BeforeTest
     fun setup() {
-        try {
-            java.io.File(dbFileName).delete()
-        } catch (_: Exception) {}
-
-        Database.connect("jdbc:sqlite:$dbFileName", driver = "org.sqlite.JDBC")
+        testDbFile = createTempSqliteFile("test-media-repo-avalon-")
+        Database.connect("jdbc:sqlite:${testDbFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction {
             val statements = MigrationUtils.statementsRequiredForDatabaseMigration(*AllDatabaseTables)
             for (stmt in statements) {
@@ -53,9 +52,9 @@ class MediaRepositoryTest {
 
     @AfterTest
     fun tearDown() {
-        try {
-            java.io.File(dbFileName).delete()
-        } catch (_: Exception) {}
+        if (::testDbFile.isInitialized) {
+            deleteSqliteFiles(testDbFile)
+        }
     }
 
     @Test

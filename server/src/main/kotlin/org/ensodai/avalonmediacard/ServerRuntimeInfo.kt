@@ -1,8 +1,9 @@
 package org.ensodai.avalonmediacard
 
-import org.ensodai.avalonmediacard.contract.version.CoreVersion
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.ensodai.avalonmediacard.contract.version.CoreVersion
+
 
 object ServerRuntimeInfo {
     val startTime: Instant = Clock.System.now()

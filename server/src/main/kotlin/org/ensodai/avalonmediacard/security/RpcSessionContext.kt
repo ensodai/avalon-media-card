@@ -1,15 +1,16 @@
 package org.ensodai.avalonmediacard.security
 
+import kotlin.coroutines.CoroutineContext
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.i18n.PluginLocaleElement
 import org.ensodai.avalonmediacard.contract.i18n.PluginRequestOriginElement
 import org.ensodai.avalonmediacard.contract.i18n.PluginUserElement
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
-import kotlin.coroutines.CoroutineContext
-import kotlin.uuid.Uuid
+
 
 class RpcSessionContext {
     private val _state = MutableStateFlow<AuthState>(AuthState.Guest)

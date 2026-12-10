@@ -1,18 +1,16 @@
 package org.ensodai.avalonmediacard.plugin
 
-import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.jar.JarFile
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.i18n.EmptyPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.MapPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
-import java.io.File
-import java.util.jar.JarFile
+
 
 object PluginI18nLoader {
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    private val json = ExternalApiJson
 
     private val commonLocaleCodes = listOf("en", "ru", "de", "es", "fr", "it", "zh", "ja", "uk", "pl", "pt", "tr")
 

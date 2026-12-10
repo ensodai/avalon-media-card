@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.database.UserExternalAuthTable
 import org.ensodai.avalonmediacard.database.dbQuery
@@ -10,8 +12,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
+
 
 data class UserExternalAuth(
     val id: Uuid,

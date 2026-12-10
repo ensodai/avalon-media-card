@@ -3,16 +3,17 @@ package org.ensodai.avalonmediacard
 import io.ktor.client.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlin.test.Ignore
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
-import org.ensodai.avalonmediacard.tmdb.TmdbApi
-import kotlin.test.Test
-import kotlin.test.Ignore
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
+
 
 @Ignore
 class TmdbSeasonMappingTest {

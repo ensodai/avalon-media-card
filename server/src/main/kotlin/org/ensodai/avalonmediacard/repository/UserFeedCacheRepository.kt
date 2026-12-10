@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.repository
 
-import kotlinx.serialization.json.Json
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
 import org.ensodai.avalonmediacard.contract.plugins.UserFeedCacheProvider
 import org.ensodai.avalonmediacard.database.UserFeedSectionCacheTable
@@ -13,15 +15,11 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
+
 
 @Single(binds = [UserFeedCacheProvider::class, UserFeedCacheRepository::class])
 class UserFeedCacheRepository : UserFeedCacheProvider {
-    private val json = Json { 
-        ignoreUnknownKeys = true 
-        encodeDefaults = true
-    }
+    private val json = ContractJson
 
     override suspend fun getSections(
         userId: Uuid,

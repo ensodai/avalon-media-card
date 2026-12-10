@@ -8,6 +8,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.utils.io.*
 
+
 fun Route.imageProxyRoutes(httpClient: HttpClient) {
     get("/api/media/image/{size}/{path...}") {
         val size = call.parameters["size"] ?: "w500"

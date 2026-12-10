@@ -1,6 +1,10 @@
 package org.ensodai.avalonmediacard.plugin
 
 import io.ktor.client.*
+import java.io.File
+import java.net.URLClassLoader
+import java.util.*
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -9,32 +13,28 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.plus
-import org.ensodai.avalonmediacard.auth.TraktOAuthProvider
-import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
+import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.plugins.*
 import org.ensodai.avalonmediacard.contract.slot.ActionResult
 import org.ensodai.avalonmediacard.contract.slot.GlobalManifest
 import org.ensodai.avalonmediacard.contract.slot.ScreenManifest
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
+import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
+import org.ensodai.avalonmediacard.feature.library.infrastructure.UserEpisodeNotificationRepository
 import org.ensodai.avalonmediacard.recommendation.RecommendationEngineRegistry
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
-import org.ensodai.avalonmediacard.repository.UserEpisodeNotificationRepository
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.service.PluginProxyService
-import org.ensodai.avalonmediacard.tmdb.TmdbApi
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-import java.io.File
-import java.net.URLClassLoader
-import java.util.*
-import kotlin.uuid.Uuid
+
 
 @Single
 class PluginManager(
@@ -47,7 +47,6 @@ class PluginManager(
     private val systemSettingsRepository: SystemSettingsRepository,
     private val tmdbApi: TmdbApi,
     private val userExternalAuthRepository: UserExternalAuthRepository,
-    private val traktOAuthProvider: TraktOAuthProvider,
     private val coreIntegrations: CoreIntegrations,
     private val sourceMappingProvider: SourceMappingProvider,
     private val userMediaBindings: UserMediaBindingProvider,

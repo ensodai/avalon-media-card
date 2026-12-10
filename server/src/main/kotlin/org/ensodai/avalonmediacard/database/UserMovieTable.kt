@@ -4,6 +4,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.jetbrains.exposed.v1.datetime.timestamp
 
+
 object UserMovieTable : BaseUuidTable("user_movies") {
     val userId = uuid("user_id")
     val mediaId = reference("media_id", MediaTable)

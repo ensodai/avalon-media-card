@@ -1,5 +1,16 @@
 package org.ensodai.avalonmediacard.service.watchparty
 
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -24,20 +35,12 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
-import org.ensodai.avalonmediacard.repository.UserEpisodeRepository
-import org.ensodai.avalonmediacard.repository.UserMovieRepository
-import org.ensodai.avalonmediacard.repository.watchparty.WatchRoomRepository
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.feature.library.infrastructure.UserEpisodeRepository
+import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
+import org.ensodai.avalonmediacard.feature.watchparty.application.RoomPhase
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
+
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchPartyBrutalLifecycleStressTest {

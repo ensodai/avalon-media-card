@@ -8,10 +8,10 @@ import io.ktor.client.request.*
 import io.ktor.http.*
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.utils.EnvHelper
-import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
-@Single
+
+@Deprecated("Unused Trakt OAuth stub; disabled and excluded from Koin DI.")
 class TraktOAuthProvider(
     private val client: HttpClient,
     private val userExternalAuthRepository: UserExternalAuthRepository

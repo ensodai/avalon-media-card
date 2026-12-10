@@ -6,19 +6,24 @@ import io.ktor.client.plugins.*
 import io.ktor.client.plugins.cache.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
-import kotlinx.serialization.json.Json
+import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 import okhttp3.ConnectionPool
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.security.SafeDnsResolver
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
-import java.util.concurrent.TimeUnit
+
 
 @Module
 @ComponentScan("org.ensodai.avalonmediacard")
 class AppKoinModule {
+
+    @Single
+    fun clock(): Clock = Clock.System
 
     @Single
     fun httpClient(): HttpClient = HttpClient(OkHttp) {
@@ -29,10 +34,7 @@ class AppKoinModule {
             socketTimeoutMillis = 120000
         }
         install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                coerceInputValues = true
-            })
+            json(ExternalApiJson)
         }
     }
 

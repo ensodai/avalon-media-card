@@ -1,7 +1,7 @@
 package org.ensodai.avalonmediacard.auth
 
-
 import kotlin.uuid.Uuid
+
 
 interface IntegrationProvider {
     val serviceName: String

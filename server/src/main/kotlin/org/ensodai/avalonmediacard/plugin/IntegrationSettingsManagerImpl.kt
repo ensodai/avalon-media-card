@@ -1,12 +1,13 @@
 package org.ensodai.avalonmediacard.plugin
 
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingSource
 import org.ensodai.avalonmediacard.contract.plugins.IntegrationSettingsManager
 import org.ensodai.avalonmediacard.contract.plugins.ResolvedIntegrationSetting
 import org.ensodai.avalonmediacard.contract.plugins.ResolvedSearchEngineSetting
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
-import kotlin.uuid.Uuid
+
 
 class IntegrationSettingsManagerImpl(
     private val pluginId: String,

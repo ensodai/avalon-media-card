@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.auth
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncAction
 
+
 interface ExternalDataSyncProvider {
     val serviceName: String
 

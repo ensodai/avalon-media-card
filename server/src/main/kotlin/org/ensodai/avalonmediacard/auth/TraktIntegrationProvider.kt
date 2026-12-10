@@ -1,13 +1,13 @@
 package org.ensodai.avalonmediacard.auth
 
-import org.ensodai.avalonmediacard.contract.model.IntegrationService
-import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
-import org.ensodai.avalonmediacard.sync.IntegrationSyncService
-import org.koin.core.annotation.Single
-import org.koin.core.context.GlobalContext
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.model.IntegrationService
+import org.ensodai.avalonmediacard.feature.sync.application.IntegrationSyncService
+import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
+import org.koin.core.context.GlobalContext
 
-@Single
+
+@Deprecated("Unused Trakt integration stub; disabled and excluded from Koin DI.")
 class TraktIntegrationProvider(
     private val userExternalAuthRepository: UserExternalAuthRepository,
     private val oauthProviders: List<OAuthProvider>

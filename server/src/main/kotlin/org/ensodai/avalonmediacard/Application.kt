@@ -4,8 +4,8 @@ import io.ktor.client.*
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
-import io.ktor.server.netty.*
 import io.ktor.server.http.content.*
+import io.ktor.server.netty.*
 import io.ktor.server.plugins.compression.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.plugins.forwardedheaders.*
@@ -15,12 +15,14 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.util.*
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.rpc.krpc.ktor.server.Krpc
 import kotlinx.rpc.krpc.ktor.server.KrpcRoute
 import kotlinx.rpc.krpc.ktor.server.rpc
 import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.serialization.json.Json
+import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
@@ -30,28 +32,31 @@ import org.ensodai.avalonmediacard.contract.rpc.StatsRpcService
 import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
 import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
+import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.database.DatabaseFactory
 import org.ensodai.avalonmediacard.di.koinPlugin
+import org.ensodai.avalonmediacard.feature.catalog.application.MediaCountryBackfillWorker
+import org.ensodai.avalonmediacard.feature.catalog.application.MediaKeywordsEnrichmentWorker
+import org.ensodai.avalonmediacard.feature.stats.api.StatsRpcServiceImpl
+import org.ensodai.avalonmediacard.feature.sync.application.EpisodeNotificationSyncWorker
+import org.ensodai.avalonmediacard.feature.watchparty.api.WatchPartyRpcServiceImpl
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserRepository
+import org.ensodai.avalonmediacard.routes.configureStatusPages
 import org.ensodai.avalonmediacard.routes.imageProxyRoutes
 import org.ensodai.avalonmediacard.routes.streamProxyRoutes
 import org.ensodai.avalonmediacard.rpc.*
 import org.ensodai.avalonmediacard.security.RequestOriginResolver
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.security.StreamTokenService
-import org.ensodai.avalonmediacard.service.watchparty.WatchRoomSessionManager
-import org.ensodai.avalonmediacard.sync.EpisodeNotificationSyncWorker
-import org.ensodai.avalonmediacard.sync.SyncWorker
-import org.ensodai.avalonmediacard.tmdb.MediaCountryBackfillWorker
-import org.ensodai.avalonmediacard.tmdb.MediaKeywordsEnrichmentWorker
 import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.ktor.ext.getKoin
 import org.koin.ktor.ext.inject
-import java.io.File
+
 
 fun main() {
     val port = EnvHelper.getEnv("PORT")?.toIntOrNull() ?: 8080
@@ -67,32 +72,38 @@ fun KrpcRoute.getOrCreateSessionContext(): RpcSessionContext {
     }
 }
 
-fun Application.module() {
+fun Application.module() = module(isolatedKoin = false)
+
+fun Application.module(isolatedKoin: Boolean) {
     // Инициализация базы данных и запуск Flyway
     DatabaseFactory.init()
 
     // Инициализация Koin
-    koinPlugin()
+    koinPlugin(isolated = isolatedKoin)
 
     val userRepository by inject<UserRepository>()
     val systemSettingsRepository by inject<SystemSettingsRepository>()
     val pluginManager by inject<PluginManager>()
-    val syncWorker by inject<SyncWorker>()
     val keywordsWorker by inject<MediaKeywordsEnrichmentWorker>()
     val countryBackfillWorker by inject<MediaCountryBackfillWorker>()
     val episodeNotificationSyncWorker by inject<EpisodeNotificationSyncWorker>()
     val streamTokenService by inject<StreamTokenService>()
     val safeProxyHttpClient by inject<HttpClient>(named("safeProxyHttpClient"))
     val watchRoomSessionManager by inject<WatchRoomSessionManager>()
+    val backgroundWorkerSupervisor by inject<BackgroundWorkerSupervisor>()
 
     monitor.subscribe(ApplicationStopping) {
-        log.info("Application stopping: flushing active watch rooms to DB...")
+        log.info("Application stopping: stopping workers and flushing active watch rooms...")
+        keywordsWorker.stop()
+        countryBackfillWorker.stop()
+        episodeNotificationSyncWorker.stop()
         runBlocking {
             try {
                 watchRoomSessionManager.flushAllSessions()
             } catch (e: Exception) {
                 log.error("Failed to flush watch rooms on shutdown: ${e.message}", e)
             }
+            backgroundWorkerSupervisor.shutdownAndDrain()
         }
     }
 
@@ -142,6 +153,7 @@ fun Application.module() {
 
     // Поддержка Range Requests (HTTP 206 Partial Content)
     install(PartialContent)
+    configureStatusPages()
 
     install(WebSockets) {
         pingPeriodMillis = 10_000L
@@ -219,10 +231,8 @@ fun Application.module() {
             val pm = application.getKoin().get<PluginManager>()
             rpcConfig {
                 serialization {
-                    json(Json {
+                    json(Json(ContractJson) {
                         serializersModule = pm.serializersModule
-                        ignoreUnknownKeys = true
-                        encodeDefaults = true
                     })
                 }
             }
@@ -259,16 +269,11 @@ fun Application.module() {
         }
     }
 
-    // Запуск фоновой синхронизации
-    syncWorker.start()
+    // Запуск фоновых воркеров
     keywordsWorker.start()
     countryBackfillWorker.start()
     episodeNotificationSyncWorker.start()
     monitor.subscribe(ApplicationStopped) {
-        syncWorker.stop()
-        keywordsWorker.stop()
-        countryBackfillWorker.stop()
-        episodeNotificationSyncWorker.stop()
         pluginManager.destroyAll()
         DatabaseFactory.close()
     }

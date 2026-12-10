@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.tmdb
 
-import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -9,6 +8,10 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.feature.catalog.domain.FreshnessStatus
+import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonFreshnessPolicy
+
 
 class SeasonFreshnessPolicyTest {
 

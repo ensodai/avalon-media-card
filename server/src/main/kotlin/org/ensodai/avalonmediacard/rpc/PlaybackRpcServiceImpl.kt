@@ -1,8 +1,10 @@
 package org.ensodai.avalonmediacard.rpc
 
 import io.ktor.http.*
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.withUserSettings
@@ -13,15 +15,15 @@ import org.ensodai.avalonmediacard.contract.rpc.PlaybackMetadataResult
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.security.StreamProxyService
-import org.ensodai.avalonmediacard.service.watchparty.WatchRoomSessionManager
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 import org.slf4j.LoggerFactory
-import kotlin.uuid.Uuid
+
 
 @Factory
 class PlaybackRpcServiceImpl(
@@ -85,16 +87,23 @@ class PlaybackRpcServiceImpl(
             val targetStream = targetPair.first
                 ?: return PlaybackMetadataResult.NoSourceBound
 
-            val userSettings = if (userId != null) runCatching { userSettingsRepository.getUserSettings(userId) }.getOrNull() else null
+            val userSettings = if (userId != null) {
+                suspendRunCatching { userSettingsRepository.getUserSettings(userId) }.getOrNull()
+            } else {
+                null
+            }
             val targetLang = userSettings?.uiLocale?.takeIf { it.isNotBlank() } ?: "ru"
-            val mediaDetails = runCatching { mediaCatalog.getMediaDetails(key, language = targetLang) }.getOrNull()
+            val mediaDetails = suspendRunCatching {
+                mediaCatalog.getMediaDetails(key, language = targetLang)
+            }.getOrNull()
             val customizedDetails = mediaDetails?.withUserSettings(userSettings)
             val canonicalSeriesTitle = customizedDetails?.title?.takeIf { it.isNotBlank() }
 
             val fallbackDuration = targetStream.durationSeconds
                 ?: customizedDetails?.runtime?.takeIf { it > 0 }?.let { (it * 60).toDouble() }
 
-            val preparedStream = runCatching { pluginManager.prepareStream(targetStream, userId) }.getOrDefault(targetStream)
+            val preparedStream = suspendRunCatching { pluginManager.prepareStream(targetStream, userId) }
+                .getOrDefault(targetStream)
             val updatedStreams = mappedStreams.map {
                 if (it.canonicalId == targetStream.canonicalId) preparedStream else it
             }
@@ -181,7 +190,8 @@ class PlaybackRpcServiceImpl(
 
             val fallbackDuration = preparedStream.durationSeconds
                 ?: targetStream.durationSeconds
-                ?: runCatching { mediaCatalog.getMediaDetails(key, language = "ru") }.getOrNull()?.runtime?.takeIf { it > 0 }?.let { (it * 60).toDouble() }
+                ?: suspendRunCatching { mediaCatalog.getMediaDetails(key, language = "ru") }
+                    .getOrNull()?.runtime?.takeIf { it > 0 }?.let { (it * 60).toDouble() }
 
             val soloSession = watchRoomSessionManager.getOrCreateSoloSession(
                 userId = userId,

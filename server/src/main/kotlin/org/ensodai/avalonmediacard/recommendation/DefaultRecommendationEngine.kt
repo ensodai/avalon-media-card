@@ -1,9 +1,10 @@
 package org.ensodai.avalonmediacard.recommendation
 
-import org.ensodai.avalonmediacard.contract.model.EntityType
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
+import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.SectionType
 import org.ensodai.avalonmediacard.contract.plugins.AffinityVectorStore
 import org.ensodai.avalonmediacard.contract.plugins.GenreDictionaryProvider
@@ -16,7 +17,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.koin.core.annotation.Single
-import kotlin.uuid.Uuid
+
 
 @Single(binds = [DefaultRecommendationEngine::class])
 class DefaultRecommendationEngine(

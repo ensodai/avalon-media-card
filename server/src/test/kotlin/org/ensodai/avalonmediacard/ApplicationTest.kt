@@ -4,17 +4,18 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
-import org.koin.ktor.ext.getKoin
-import org.ensodai.avalonmediacard.plugin.PluginManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.ensodai.avalonmediacard.plugin.PluginManager
+import org.koin.ktor.ext.getKoin
+
 
 class ApplicationTest {
 
     @Test
     fun testRoot() = testApplication {
         application {
-            module()
+            module(isolatedKoin = true)
         }
         val response = client.get("/")
         assertEquals(HttpStatusCode.OK, response.status)
@@ -33,7 +34,7 @@ class ApplicationTest {
     fun testGlobalManifestHasPlayButtonsFromCore() = testApplication {
         var pluginManager: org.ensodai.avalonmediacard.plugin.PluginManager? = null
         application {
-            module()
+            module(isolatedKoin = true)
             pluginManager = getKoin().get<PluginManager>()
         }
         client.get("/")

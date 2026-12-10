@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 
+
 object UserCustomListTable : BaseUuidTable("user_custom_lists") {
     val userId = uuid("user_id")
     val service = enumerationByName("service", 50, IntegrationService::class).default(IntegrationService.TRAKT)

@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.repository
 
-import kotlinx.serialization.json.Json
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.plugins.AffinityVectorStore
 import org.ensodai.avalonmediacard.database.UserAffinityVectorTable
@@ -10,12 +12,11 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
+
 
 @Single
 class UserAffinityVectorRepository : AffinityVectorStore {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = ContractJson
 
     private val _vectorUpdates = kotlinx.coroutines.flow.MutableSharedFlow<Uuid>(extraBufferCapacity = 10)
     override val vectorUpdates: kotlinx.coroutines.flow.Flow<Uuid> = _vectorUpdates

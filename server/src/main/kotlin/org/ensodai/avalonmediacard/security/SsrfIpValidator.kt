@@ -4,6 +4,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 
+
 /**
  * Валидатор IP-адресов, реализующий бинарное побитовое сравнение с CIDR-масками.
  * Защищает от SSRF, обращений к Bogon IPs, Cloud Metadata (169.254.169.254), Loopback и интранету.

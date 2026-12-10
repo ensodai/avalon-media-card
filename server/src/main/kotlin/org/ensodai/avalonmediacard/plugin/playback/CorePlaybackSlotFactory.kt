@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.plugin.playback
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -9,7 +10,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
 import org.ensodai.avalonmediacard.contract.slot.*
-import kotlin.uuid.Uuid
+
 
 class CorePlaybackSlotFactory(
     private val pluginId: String = "core",

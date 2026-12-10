@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.rpc
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
@@ -12,15 +13,15 @@ import org.ensodai.avalonmediacard.contract.slot.GlobalManifest
 import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.database.WidgetSettings
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.repository.UserClickstreamRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.repository.WidgetSettingsRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
-import org.ensodai.avalonmediacard.service.watchparty.WatchRoomSessionManager
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
-import kotlin.uuid.Uuid
+
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Factory

@@ -12,12 +12,13 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.util.cio.*
 import io.ktor.utils.io.*
-import kotlinx.coroutines.CancellationException
-import org.ensodai.avalonmediacard.security.StreamTokenService
-import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.net.URI
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.security.StreamTokenService
+import org.slf4j.LoggerFactory
+
 
 private val logger = LoggerFactory.getLogger("StreamProxyRoute")
 

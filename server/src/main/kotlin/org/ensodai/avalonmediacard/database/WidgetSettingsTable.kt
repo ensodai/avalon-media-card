@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import kotlin.uuid.Uuid
 
+
 object WidgetSettingsTable : BaseUuidTable("widget_settings") {
     val pluginId = varchar("plugin_id", 100)
     val isVisible = bool("is_visible")

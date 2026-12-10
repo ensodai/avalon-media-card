@@ -1,12 +1,13 @@
 package org.ensodai.avalonmediacard.recommendation
 
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
 import org.ensodai.avalonmediacard.contract.plugins.RecommendationEngine
 import org.ensodai.avalonmediacard.contract.plugins.RecommendationEngineRegistrar
 import org.koin.core.annotation.Single
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.uuid.Uuid
+
 
 @Single(binds = [RecommendationEngine::class, RecommendationEngineRegistrar::class])
 class RecommendationEngineRegistry(

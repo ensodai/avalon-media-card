@@ -6,13 +6,14 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import java.util.Base64
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-import java.util.Base64
-import kotlin.uuid.Uuid
+
 
 @Single
 class TorrServerKeepAlivePinger(

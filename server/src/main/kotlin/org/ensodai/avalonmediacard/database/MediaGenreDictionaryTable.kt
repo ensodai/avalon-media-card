@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.core.Table
 
+
 /**
  * Справочник жанров TMDB. 
  * Позволяет отвязать вектор предпочтений от языка локали (храним ID жанра, а не строку).

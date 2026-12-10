@@ -8,20 +8,6 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import okhttp3.Authenticator as OkHttpAuthenticator
-import okhttp3.Credentials
-import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
-import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
-import org.ensodai.avalonmediacard.contract.common.PluginId
-import org.ensodai.avalonmediacard.contract.admin.ProxyType
-import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
-import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
-import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
-import org.koin.core.annotation.Single
-import org.slf4j.LoggerFactory
 import java.net.Authenticator as JavaAuthenticator
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -29,6 +15,24 @@ import java.net.PasswordAuthentication
 import java.net.Proxy
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import okhttp3.Authenticator as OkHttpAuthenticator
+import okhttp3.Credentials
+import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
+import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
+import org.ensodai.avalonmediacard.contract.admin.ProxyType
+import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
+import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
+import org.ensodai.avalonmediacard.contract.common.PluginId
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
+import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.koin.core.annotation.Single
+import org.slf4j.LoggerFactory
+
 
 @Serializable
 data class StoredPluginProxyConfig(
@@ -122,7 +126,8 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
 @Single
 class PluginProxyService(
     private val systemSettingsRepository: SystemSettingsRepository,
-    private val sharedHttpClient: HttpClient
+    private val sharedHttpClient: HttpClient,
+    private val clock: Clock = Clock.System
 ) {
     init {
         JavaAuthenticator.setDefault(PluginProxyAuthenticator)
@@ -130,11 +135,7 @@ class PluginProxyService(
 
     private val logger = LoggerFactory.getLogger(PluginProxyService::class.java)
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        encodeDefaults = true
-    }
+    private val json = ContractJson
 
     private val pluginClients = ConcurrentHashMap<String, HttpClient>()
 
@@ -249,10 +250,7 @@ class PluginProxyService(
                 socketTimeoutMillis = 60_000L
             }
             install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    coerceInputValues = true
-                })
+                json(ExternalApiJson)
             }
         }
     }
@@ -286,9 +284,9 @@ class PluginProxyService(
         var testClient: HttpClient? = null
         return try {
             testClient = createConfiguredHttpClient(tempConfig)
-            val startTime = System.currentTimeMillis()
+            val startMark = clock.now()
 
-            val response = runCatching {
+            val response = suspendRunCatching {
                 testClient.get("https://api.ipify.org?format=json") {
                     timeout {
                         requestTimeoutMillis = 15_000L
@@ -296,7 +294,7 @@ class PluginProxyService(
                         socketTimeoutMillis = 15_000L
                     }
                 }
-            }.recoverCatching {
+            }.getOrElse {
                 testClient.get("https://icanhazip.com") {
                     timeout {
                         requestTimeoutMillis = 15_000L
@@ -304,9 +302,9 @@ class PluginProxyService(
                         socketTimeoutMillis = 15_000L
                     }
                 }
-            }.getOrThrow()
+            }
 
-            val elapsed = System.currentTimeMillis() - startTime
+            val elapsed = (clock.now() - startMark).inWholeMilliseconds
             if (response.status.isSuccess()) {
                 val body = response.bodyAsText().trim()
                 val externalIp = Regex("""\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b""").find(body)?.value ?: body

@@ -1,27 +1,25 @@
 package org.ensodai.avalonmediacard.repository
 
-import kotlinx.coroutines.runBlocking
-import org.ensodai.avalonmediacard.database.WidgetSettings
-import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.runBlocking
+import org.ensodai.avalonmediacard.database.WidgetSettings
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
 
 class WidgetSettingsRepositoryTest {
 
     private val repository = WidgetSettingsRepository()
+    private lateinit var testDbFile: java.io.File
 
     @BeforeTest
     fun setup() {
-        try {
-            java.io.File("test_widget_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
-        }
-        Database.connect("jdbc:sqlite:test_widget_avalon.db", driver = "org.sqlite.JDBC")
+        testDbFile = createTempSqliteFile("test-widget-avalon-")
+        Database.connect("jdbc:sqlite:${testDbFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction {
             val sql = """
                 CREATE TABLE widget_settings (
@@ -40,10 +38,8 @@ class WidgetSettingsRepositoryTest {
 
     @AfterTest
     fun tearDown() {
-        try {
-            java.io.File("test_widget_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
+        if (::testDbFile.isInitialized) {
+            deleteSqliteFiles(testDbFile)
         }
     }
 

@@ -3,12 +3,13 @@ package org.ensodai.avalonmediacard
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
-import org.ensodai.avalonmediacard.security.StreamTokenService
-import org.koin.ktor.ext.inject
 import java.util.Base64
 import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.ensodai.avalonmediacard.security.StreamTokenService
+import org.koin.ktor.ext.inject
+
 
 class StreamProxyTest {
 

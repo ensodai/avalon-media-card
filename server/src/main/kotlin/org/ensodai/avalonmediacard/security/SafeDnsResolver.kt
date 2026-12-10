@@ -1,10 +1,11 @@
 package org.ensodai.avalonmediacard.security
 
+import java.net.InetAddress
+import java.net.UnknownHostException
 import okhttp3.Dns
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-import java.net.InetAddress
-import java.net.UnknownHostException
+
 
 /**
  * Резолвер DNS, внедряемый в OkHttp HttpClient для предотвращения SSRF и атак DNS Rebinding (TOCTOU).

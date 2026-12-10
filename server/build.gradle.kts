@@ -34,6 +34,7 @@ dependencies {
     implementation(libs.ktor.serverNetty)
     implementation(libs.ktor.serverCompression)
     implementation(libs.ktor.serverForwardedHeader)
+    implementation(libs.ktor.serverStatusPages)
     implementation("io.ktor:ktor-server-cors-jvm:3.5.0")
     implementation("io.ktor:ktor-server-websockets-jvm:3.5.0")
     implementation("io.ktor:ktor-server-partial-content-jvm:3.5.0")

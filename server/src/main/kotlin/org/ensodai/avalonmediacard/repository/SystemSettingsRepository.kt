@@ -8,6 +8,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 
+
 @Single
 open class SystemSettingsRepository {
     open suspend fun getSetting(key: String): String? = dbQuery {

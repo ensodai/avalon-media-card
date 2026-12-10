@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.*
 import org.ensodai.avalonmediacard.database.UserIntegrationSettingsTable
 import org.ensodai.avalonmediacard.database.dbQuery
@@ -9,7 +10,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-import kotlin.uuid.Uuid
+
 
 @Single
 class UserIntegrationSettingsRepository {

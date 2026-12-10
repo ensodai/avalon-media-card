@@ -1,19 +1,17 @@
 package org.ensodai.avalonmediacard.plugin
 
 import io.ktor.client.*
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
-import org.ensodai.avalonmediacard.auth.TraktOAuthProvider
 import org.ensodai.avalonmediacard.contract.model.EntityType
-import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
@@ -23,6 +21,7 @@ import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.plugins.*
 import org.ensodai.avalonmediacard.contract.slot.*
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.plugin.playback.CorePlaybackSlotFactory
 import org.ensodai.avalonmediacard.recommendation.RecommendationEngineRegistry
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
@@ -30,10 +29,8 @@ import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
-import org.ensodai.avalonmediacard.tmdb.TmdbApi
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
+
 
 @Single
 class CoreIntegrations(
@@ -45,7 +42,6 @@ class CoreIntegrations(
     private val systemSettingsRepository: SystemSettingsRepository,
     private val tmdbApi: TmdbApi,
     private val userExternalAuthRepository: UserExternalAuthRepository,
-    private val traktOAuthProvider: TraktOAuthProvider,
     private val sourceMappingProvider: SourceMappingProvider,
     private val userMediaBindings: UserMediaBindingProvider,
     private val recommendationRegistry: RecommendationEngineRegistry,
@@ -62,17 +58,6 @@ class CoreIntegrations(
     ) : ServerAction, UserAwareCommand {
         override var userId: Uuid? = null
     }
-
-    @Serializable
-    class DisconnectTrakt : ServerAction, UserAwareCommand {
-        override var userId: Uuid? = null
-    }
-
-    @Serializable
-    data class TraktToggleSetting(
-        val key: String,
-        val value: Boolean
-    ) : ServerAction
 
     private var tmdbValidationStatus = ValidationStatus.None
     private var tmdbValidationMessage: String? = null
@@ -128,62 +113,6 @@ class CoreIntegrations(
         coreContext: PluginContext,
         changeEvents: MutableSharedFlow<String>
     ) {
-        coreContext.slots.onScreen<Screen.Integrations> { _, userId ->
-            val locale = if (userId != null) userSettingsRepository.getUserLocale(userId) else "ru"
-            val isEn = locale.startsWith("en", ignoreCase = true)
-
-            val traktFlow = changeEvents
-                .filter { it.startsWith("plugin:core:trakt_") || it == "plugin:core:trakt_auth_changed" }
-                .map { Unit }
-                .onStart { emit(Unit) }
-                .map {
-                    val auth = if (userId != null) userExternalAuthRepository.getToken(
-                        userId,
-                        IntegrationService.TRAKT
-                    ) else null
-
-                    if (auth == null) {
-                        val authUrl = traktOAuthProvider.getAuthUrl(state = "trakt")
-                        SlotUpdate(
-                            slotId = SlotId.Integrations,
-                            nodeId = "core_trakt",
-                            state = org.ensodai.avalonmediacard.contract.slot.SlotState.Content(
-                                SlotData.SettingsGroup(
-                                    title = "Trakt.tv",
-                                    description = if (isEn) "Sync your watch history, ratings, and lists with Trakt." else "Синхронизируйте вашу историю просмотров, оценки и списки с Trakt.",
-                                    fields = emptyList(),
-                                    saveAction = ActionOpenUrl(authUrl),
-                                    saveActionLabel = if (isEn) "Log in with Trakt.tv" else "Войти через Trakt.tv",
-                                    connectionStatus = ValidationStatus.None
-                                )
-                            )
-                        )
-                    } else {
-                        SlotUpdate(
-                            slotId = SlotId.Integrations,
-                            nodeId = "core_trakt",
-                            state = org.ensodai.avalonmediacard.contract.slot.SlotState.Content(
-                                SlotData.SettingsGroup(
-                                    title = "Trakt.tv",
-                                    description = if (isEn) "Manage your profile synchronization." else "Управление синхронизацией вашего профиля.",
-                                    fields = emptyList(),
-                                    saveAction = DisconnectTrakt(),
-                                    saveActionLabel = if (isEn) "Disconnect Trakt" else "Отключить Trakt",
-                                    connectionStatus = ValidationStatus.Success
-                                )
-                            )
-                        )
-                    }
-                }
-
-            ScreenSlots(
-                layout = listOf(
-                    LayoutNode("core_trakt", SlotId.Integrations)
-                ),
-                flow = traktFlow.map { ScreenStreamEvent.Update(it) }
-            )
-        }
-
         val playbackSlotFactory = CorePlaybackSlotFactory("core", coreContext)
         val playButtonsLayout = listOf(LayoutNode("core", SlotId.PlayButtons))
 
@@ -234,19 +163,6 @@ class CoreIntegrations(
                 isTmdbSaveEnabled = false
             }
             changeEvents.emit("plugin:core:tmdb_read_token")
-            ActionResult.NoOp
-        }
-
-        coreContext.actions.bind<DisconnectTrakt> { cmd, userId ->
-            if (userId != null) {
-                userExternalAuthRepository.deleteToken(userId, IntegrationService.TRAKT)
-                changeEvents.emit("plugin:core:trakt_auth_changed")
-            }
-            ActionResult.NoOp
-        }
-
-        coreContext.actions.bind<TraktToggleSetting> { cmd, userId ->
-            coreContext.settings.setBoolean(cmd.key, cmd.value)
             ActionResult.NoOp
         }
 
@@ -437,14 +353,10 @@ class CoreIntegrations(
                 subclass(RefreshIntegrationsCommand::class)
                 subclass(UpdateIntegrationSettingCommand::class)
                 subclass(ValidateTmdbToken::class)
-                subclass(DisconnectTrakt::class)
-                subclass(TraktToggleSetting::class)
                 subclass(UploadCustomTorrentCommand::class)
             }
             polymorphic(ServerAction::class) {
                 subclass(ValidateTmdbToken::class)
-                subclass(DisconnectTrakt::class)
-                subclass(TraktToggleSetting::class)
                 subclass(SaveEpisodeProgressCommand::class)
                 subclass(SaveMovieProgressCommand::class)
                 subclass(SearchQueryCommand::class)

@@ -3,12 +3,12 @@ package org.ensodai.avalonmediacard.auth
 import app.moviebase.trakt.Trakt
 import app.moviebase.trakt.model.*
 import io.ktor.client.plugins.auth.providers.*
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertTrue
-
+import kotlinx.coroutines.runBlocking
 import org.ensodai.avalonmediacard.utils.EnvHelper
+
 
 /**
  * Полный цикл: удалить список -> создать -> добавить фильм -> проверить что фильм есть.

@@ -5,6 +5,7 @@ import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.datetime.timestamp
 
+
 object UserMediaSyncStatusTable : BaseUuidTable("user_media_sync_status") {
     val userId = uuid("user_id")
     val mediaType = enumerationByName("media_type", 20, MediaType::class)

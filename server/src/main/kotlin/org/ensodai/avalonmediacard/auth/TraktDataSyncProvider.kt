@@ -7,6 +7,7 @@ import io.ktor.client.plugins.auth.providers.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
+import kotlin.time.Clock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -15,9 +16,8 @@ import kotlinx.serialization.json.encodeToJsonElement
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncAction
 import org.ensodai.avalonmediacard.utils.EnvHelper
-import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-import kotlin.time.Clock
+
 
 @Serializable
 data class TraktIds(
@@ -80,6 +80,7 @@ data class TraktHistoryPayload(
  * Используется только для чтения комментариев в TraktMetadataPlugin для
  * авторизованных пользователей.
  */
+@Deprecated("Unused Trakt sync stub; disabled and excluded from Koin DI.")
 class TraktDataSyncProvider(
     private val client: HttpClient
 ) : ExternalDataSyncProvider, ExternalShowProgressProvider {

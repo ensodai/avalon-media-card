@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
 import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
@@ -11,7 +12,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.koin.core.annotation.Single
-import kotlin.uuid.Uuid
+
 
 @Single(binds = [org.ensodai.avalonmediacard.repository.UserClickstreamRepository::class, TelemetryProvider::class])
 class UserClickstreamRepository : TelemetryProvider {

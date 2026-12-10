@@ -4,6 +4,9 @@ import io.ktor.client.*
 import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import java.io.File
+import java.util.Base64
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.ServerRuntimeInfo
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.CreateUserRequest
@@ -25,22 +28,20 @@ import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
 import org.ensodai.avalonmediacard.contract.version.CoreVersion
 import org.ensodai.avalonmediacard.database.DatabaseFactory
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaDiscoverCacheRepository
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaRepository
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.plugin.PluginManager
-import org.ensodai.avalonmediacard.repository.MediaDiscoverCacheRepository
-import org.ensodai.avalonmediacard.repository.MediaRepository
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
 import org.ensodai.avalonmediacard.repository.UserRepository
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.service.PluginProxyService
-import org.ensodai.avalonmediacard.tmdb.TmdbApi
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 import org.slf4j.LoggerFactory
-import java.io.File
-import java.util.Base64
-import kotlin.uuid.Uuid
+
 
 @Factory
 class AdminRpcServiceImpl(

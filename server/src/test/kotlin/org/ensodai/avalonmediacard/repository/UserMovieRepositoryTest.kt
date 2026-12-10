@@ -1,5 +1,9 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.test.*
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.runBlocking
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
@@ -9,28 +13,23 @@ import org.ensodai.avalonmediacard.contract.sync.SyncAction
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
 import org.ensodai.avalonmediacard.database.AllDatabaseTables
+import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.migration.jdbc.MigrationUtils
-import kotlin.test.*
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
+
 
 class UserMovieRepositoryTest {
 
     private val repository = UserMovieRepository()
     private val userId = Uuid.parse("00000000-0000-0000-0000-000000000001")
+    private lateinit var testDbFile: java.io.File
 
     @BeforeTest
     fun setup() {
-        try {
-            java.io.File("test_user_movie_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
-        }
-        Database.connect("jdbc:sqlite:test_user_movie_avalon.db", driver = "org.sqlite.JDBC")
+        testDbFile = createTempSqliteFile("test-user-movie-avalon-")
+        Database.connect("jdbc:sqlite:${testDbFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction {
             val statements = MigrationUtils.statementsRequiredForDatabaseMigration(*AllDatabaseTables)
             for (stmt in statements) {
@@ -42,10 +41,8 @@ class UserMovieRepositoryTest {
 
     @AfterTest
     fun tearDown() {
-        try {
-            java.io.File("test_user_movie_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
+        if (::testDbFile.isInitialized) {
+            deleteSqliteFiles(testDbFile)
         }
     }
 

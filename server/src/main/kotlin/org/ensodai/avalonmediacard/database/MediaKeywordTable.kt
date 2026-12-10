@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.core.Table
 
+
 /**
  * Плоская таблица для кэширования связи "Медиа <-> Ключевое слово (Keyword/Тег)".
  * Используется рекомендательным движком (Этап 7) для кросс-жанрового опыления.

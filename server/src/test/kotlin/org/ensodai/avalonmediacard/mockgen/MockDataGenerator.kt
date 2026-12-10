@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.mockgen
 
 import io.ktor.server.testing.*
+import java.io.File
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
@@ -10,7 +11,7 @@ import org.ensodai.avalonmediacard.module
 import org.junit.Ignore
 import org.junit.Test
 import org.koin.ktor.ext.getKoin
-import java.io.File
+
 
 /**
  * Утилита для выгрузки реальных метаданных из TMDB в JSON-моки для тестов рекомендаций.

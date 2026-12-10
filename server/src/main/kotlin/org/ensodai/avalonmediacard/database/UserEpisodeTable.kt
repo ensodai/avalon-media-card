@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.datetime.timestamp
 
+
 object UserEpisodeTable : BaseUuidTable("user_episodes") {
     val userId = uuid("user_id")
     val episodeId = reference("episode_id", MediaEpisodeTable)

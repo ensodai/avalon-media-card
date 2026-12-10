@@ -5,6 +5,7 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.jetbrains.exposed.v1.core.ReferenceOption
 
+
 object WatchRoomTable : BaseUuidTable("watch_rooms") {
     val title = varchar("title", 200)
     val mediaId = reference("media_id", MediaTable, onDelete = ReferenceOption.CASCADE)

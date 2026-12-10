@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.security
 
-import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
-import org.ensodai.avalonmediacard.routes.rewriteM3u8Playlist
 import java.net.InetAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,6 +8,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.ensodai.avalonmediacard.routes.rewriteM3u8Playlist
+
 
 class SafeProxySecurityTest {
 

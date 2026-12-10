@@ -4,6 +4,7 @@ import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.model.ClickstreamEventType
 import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
 
+
 object UserClickstreamTable : BaseUuidTable("user_clickstream") {
     val userId = uuid("user_id").index()
     val eventType = enumerationByName("event_type", 50, ClickstreamEventType::class)

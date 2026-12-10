@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserInfo
 import org.ensodai.avalonmediacard.contract.model.UserRole
@@ -7,12 +8,12 @@ import org.ensodai.avalonmediacard.database.UserTable
 import org.ensodai.avalonmediacard.database.dbQuery
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
-import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.koin.core.annotation.Single
-import kotlin.uuid.Uuid
+
 
 @Single
 class UserRepository {

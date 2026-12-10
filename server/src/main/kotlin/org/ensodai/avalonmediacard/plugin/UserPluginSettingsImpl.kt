@@ -1,10 +1,11 @@
 package org.ensodai.avalonmediacard.plugin
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.ensodai.avalonmediacard.contract.plugins.UserPluginSettings
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
-import kotlin.uuid.Uuid
+
 
 class UserPluginSettingsImpl(
     private val pluginId: String,

@@ -1,8 +1,9 @@
 package org.ensodai.avalonmediacard.auth
 
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import org.ensodai.avalonmediacard.contract.model.MediaType
-import kotlin.time.Instant
+
 
 data class ExternalUserData(
     val history: List<ExternalHistoryItem>,

@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.core.Table
 
+
 /**
  * Таблица-связка "Медиа <-> Страна производства (ISO 3166-1 alpha-2)".
  * Используется для аналитики географии просмотров на экране статистики.

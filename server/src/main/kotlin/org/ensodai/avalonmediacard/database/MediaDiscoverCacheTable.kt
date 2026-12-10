@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.datetime.timestamp
 
+
 object MediaDiscoverCacheTable : BaseUuidTable("media_discover_cache") {
     val cacheKey = varchar("cache_key", 255).uniqueIndex("media_discover_cache_cache_key_unique")
     val paramsHash = varchar("params_hash", 64).index("media_discover_cache_params_hash")

@@ -1,12 +1,5 @@
 package org.ensodai.avalonmediacard.security
 
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import org.ensodai.avalonmediacard.contract.plugins.StreamType
-import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
-import org.koin.core.annotation.Single
-import org.slf4j.LoggerFactory
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Instant
@@ -18,6 +11,14 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.contract.plugins.StreamType
+import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.koin.core.annotation.Single
+import org.slf4j.LoggerFactory
+
 
 /**
  * Сервис криптографических Playback Tickets (AEAD AES-256-GCM).
@@ -28,7 +29,7 @@ class StreamTokenService(
     private val systemSettingsRepository: SystemSettingsRepository
 ) {
     private val logger = LoggerFactory.getLogger(StreamTokenService::class.java)
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = ContractJson
     private val gcmTagLengthBits = 128
     private val ivLengthBytes = 12
     private val tokenVersion: Byte = 0x01

@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
 
+
 object MediaTable : BaseUuidTable("media") {
     val catalogId = varchar("catalog_id", 50)
     val externalId = varchar("external_id", 100)

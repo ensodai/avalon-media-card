@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomChatStore
+
 
 class WatchRoomChatStoreTest {
 

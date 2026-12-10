@@ -2,14 +2,15 @@ package org.ensodai.avalonmediacard.security
 
 import io.ktor.http.HttpHeaders
 import io.ktor.http.parseQueryString
+import java.util.Base64
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
-import java.util.Base64
-import kotlin.uuid.Uuid
+
 
 /**
  * Централизованный сервис нормализации и защиты потоков медиакарты.

@@ -1,16 +1,17 @@
 package org.ensodai.avalonmediacard.security
 
-import org.ensodai.avalonmediacard.contract.plugins.MediaStream
-import org.ensodai.avalonmediacard.contract.plugins.StreamType
-import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
-import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
-import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.plugins.MediaStream
+import org.ensodai.avalonmediacard.contract.plugins.StreamType
+import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
+import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
+import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+
 
 class StreamProxyServiceTest {
 

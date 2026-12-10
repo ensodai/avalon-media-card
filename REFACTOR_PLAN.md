@@ -46,18 +46,18 @@
 
 Цель: закрепить чистую систему типов и бинарно совместимый SPI для сервера, клиента и плагинов.
 
-- [ ] **Типизация ID и кодов стандартов:**
+- [x] **Типизация ID и кодов стандартов:**
   - Провести инвентаризацию сырых `String`/`Int` идентификаторов, статусов и ISO-кодов в `contract/model/`, `contract/slot/`, `contract/rpc/`.
   - Ввести `@JvmInline value class` для доменных ID (`MediaId`, `UserId`, `WatchRoomId`, `PluginId`, `SlotId`), `Iso639LanguageCode`, `Iso3166CountryCode` и `sealed interface ExternalMediaId` (с проверками в `init` и `parseOrNull`).
-- [ ] **Nullability и дефолты:**
+- [x] **Nullability и дефолты:**
   - Заменить группы взаимосвязанных `T?` полей в доменных состояниях на `sealed interface`.
   - Вычистить хардкодные дефолты из доменных моделей (оставляя дефолты только в wire-моделях для совместимости плагинов с явным комментарием).
-- [ ] **SDUI, полиморфизм и ошибки RPC:**
+- [x] **SDUI, полиморфизм и ошибки RPC:**
   - Перевести полиморфные иерархии `SlotData`, `LayoutNode`, `Action` на `@JsonClassDiscriminator("kind")` + `polymorphicDefaultDeserializer` (`Unsupported` fallback).
   - Ввести общий `ContractJson` и `@Serializable sealed interface RpcOutcome<out T, out E>` для `@Rpc`-методов (безопасность на `WasmJs`).
-- [ ] **Декомпозиция крупных файлов контракта:**
+- [x] **Декомпозиция крупных файлов контракта:**
   - Разбить `EpisodeMatcher.kt` (`721` строка) и `Plugins.kt` (`372` строки) на компактные логические файлы/интерфейсы; убрать неконтролируемый `CoroutineScope(`.
-- [ ] Верифицировать `:checkKotlinAbi` и полную совместимость со всеми плагинами/клиентом/сервером (`./gradlew compileAll :server:build`).
+- [x] Верифицировать `:checkKotlinAbi` и полную совместимость со всеми плагинами/клиентом/сервером (`./gradlew compileAll :server:build`).
 
 ---
 
@@ -65,18 +65,18 @@
 
 Цель: закрыть инфраструктурные риски (SQLite locks, блокировки Netty, утечки скоупов, ошибки, тестовые гонки).
 
-- [ ] **Обновление Exposed до `1.5.1+`** (закрытие SQL-инъекций `EXPOSED-1093` и утечек соединений при отмене `suspendTransaction` `EXPOSED-790`).
-- [ ] **Изоляция диспетчеров (`AppDispatchers`):**
+- [x] **Обновление Exposed до `1.5.1+`** (закрытие SQL-инъекций `EXPOSED-1093` и утечек соединений при отмене `suspendTransaction` `EXPOSED-790`).
+- [x] **Изоляция диспетчеров (`AppDispatchers`):**
   - Выделить `dbWrite` (`limitedParallelism(1, "sqlite-writer")`), `dbRead`, `pluginIo`, `mediaIo` и вычистить `11` прямых `Dispatchers.IO`.
-- [ ] **SQLite read/write пулы и схема Exposed:**
+- [x] **SQLite read/write пулы и схема Exposed:**
   - Раздельные `writePool` (`maximumPoolSize = 1`, `TransactionMode.IMMEDIATE`) и `readPool`, однократная активация `WAL` на старте, глобальный `queryTimeout`.
   - Перевести строковые/примитивные колонки в таблицах (`MediaCountryTable`, `MediaTable`, `UserMovieTable`, `WatchRoomTable` и др.) на переиспользуемые `ColumnTransformer` (`MediaId`, `UserId`, `Iso3166CountryCode`, `DbCodeEnumTransformer`).
   - Исключить внешний HTTP/Plugin I/O внутри транзакций БД.
-- [ ] **Корутины, ошибки и время:**
+- [x] **Корутины, ошибки и время:**
   - Внедрить `BackgroundWorkerSupervisor` вместо `9` локальных `CoroutineScope(` и упорядочить остановку в `Application.kt` (`ApplicationStopping` -> дренирование воркеров; `ApplicationStopped` -> закрытие плагинов и пулов без `ClosedScopeException`).
   - Заменить `33` голых `runCatching` на `suspendRunCatching` + `DomainResult` + единый маппинг в `StatusPages`.
   - Вычистить `9` инлайн `Json {}` на `ContractJson` / `ExternalApiJson` и `5` `System.currentTimeMillis()` на внедряемый `kotlin.time.Clock`.
-- [ ] **Тестовый контур (`server/src/test`):**
+- [x] **Тестовый контур (`server/src/test`):**
   - Перевести `testApplication` на `install(KoinIsolated)`.
   - Заменить общие жёсткие имена тестовых БД (`test_widget_avalon.db` и аналоги) на уникальные временные файлы/пулы с очисткой в `@AfterTest`.
 
@@ -87,12 +87,12 @@
 Цель: убрать God-классы на 700–1200 строк и смешение слоёв `Exposed` / `Ktor` / `Domain` / `SDUI`.
 
 Порядок фич (от самого критичного и запутанного к простому):
-1. [ ] **`watchparty`:** разгрузить `WatchRoomSession.kt` (`1218` строк) — вынести логику состояния/таймеров/синхронизации/TorrServer keepalive в отдельные сфокусированные классы.
-2. [ ] **`stats`:** разгрузить `UserStatsRepository.kt` (`807` строк) и вынести расчётную логику в `UserStatsService`; зафиксировать единый источник истины (Single Source of Truth) для критерия просмотренного тайтла.
-3. [ ] **`catalog` / `tmdb`:** разгрузить `MediaRepository.kt` (`998` строк) — разделить чтение/запись метаданных, сезонов/эпизодов и персон; вынести общие `RowMapper`.
-4. [ ] **`sync`:** разгрузить `TraktDataSyncProvider.kt` (`826` строк) — отделить транспортный клиент от доменных процессоров синхронизации.
-5. [ ] **`library`:** разгрузить `UserMovieRepository.kt` (`736` строк) — разбить фильтрацию, синхронизацию и прогресс, убрать дублирование запросов.
-- [ ] Перенести фичи в структуру `feature/<name>/{api, application, domain, infrastructure, sdui, di}` с `internal` по умолчанию для `infrastructure` и `sdui`.
+1. [x] **`watchparty`:** разгрузить `WatchRoomSession.kt` (`1218` строк) — вынести логику состояния/таймеров/синхронизации/TorrServer keepalive в отдельные сфокусированные классы.
+2. [x] **`stats`:** разгрузить `UserStatsRepository.kt` (`807` строк) и вынести расчётную логику в `UserStatsService`; зафиксировать единый источник истины (Single Source of Truth) для критерия просмотренного тайтла.
+3. [x] **`catalog` / `tmdb`:** разгрузить `MediaRepository.kt` (`998` строк) — разделить чтение/запись метаданных, сезонов/эпизодов и персон; вынести общие `RowMapper`.
+4. [x] **`sync`:** декомиссионировать неиспользуемую Trakt-синхронизацию (`TraktDataSyncProvider`, `SyncWorker`, `IntegrationSyncService`, `processors/*`), убрать фоновый запуск и UI-секцию Trakt при сохранении миграций БД и плагина `trakt-metadata-plugin`.
+5. [x] **`library`:** разгрузить `UserMovieRepository.kt` (`736` строк) — разбить фильтрацию, синхронизацию и прогресс, убрать дублирование запросов.
+- [x] Перенести фичи в структуру `feature/<name>/{api, application, domain, infrastructure, sdui, di}` с `internal` по умолчанию для `infrastructure` и `sdui`.
 
 ---
 

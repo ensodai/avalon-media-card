@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.datetime.timestamp
 
+
 object UserCustomListItemTable : BaseUuidTable("user_custom_list_items") {
     val listId = uuid("list_id").references(UserCustomListTable.id)
     val mediaId = reference("media_id", MediaTable)

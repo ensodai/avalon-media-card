@@ -20,6 +20,7 @@ import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
+
 @Factory
 class AuthRpcServiceImpl(
     @InjectedParam private val session: RpcSessionContext,

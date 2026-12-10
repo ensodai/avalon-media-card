@@ -1,7 +1,8 @@
 package org.ensodai.avalonmediacard.service
 
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
+
 
 class PluginProxyServiceTest {
 
@@ -12,4 +13,3 @@ class PluginProxyServiceTest {
         assertEquals("proxy.example.com", PluginProxyAuthenticator.sanitizeHost(" http://proxy.example.com:8080/ "))
     }
 }
-

@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.database
 import org.ensodai.avalonmediacard.contract.model.MediaImageType
 import org.jetbrains.exposed.v1.core.ReferenceOption
 
+
 object MediaImageTable : BaseUuidTable("media_images") {
     val mediaId = reference("media_id", MediaTable, onDelete = ReferenceOption.CASCADE)
     val seasonId = reference("season_id", MediaSeasonTable, onDelete = ReferenceOption.CASCADE).nullable()

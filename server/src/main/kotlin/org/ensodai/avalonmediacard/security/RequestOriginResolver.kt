@@ -7,6 +7,7 @@ import io.ktor.server.request.header
 import io.ktor.server.request.host
 import java.net.URI
 
+
 /**
  * Resolves the client-facing origin of an incoming request so plugins can
  * build absolute LAN URLs without a dedicated setting.

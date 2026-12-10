@@ -1,24 +1,22 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.test.*
 import kotlinx.coroutines.runBlocking
+import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import kotlin.test.*
-import org.ensodai.avalonmediacard.contract.model.UserRole
+
 
 class UserRepositoryTest {
 
     private val repository = UserRepository()
+    private lateinit var testDbFile: java.io.File
 
     @BeforeTest
     fun setup() {
-        try {
-            java.io.File("test_user_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
-        }
-        Database.connect("jdbc:sqlite:test_user_avalon.db", driver = "org.sqlite.JDBC")
+        testDbFile = createTempSqliteFile("test-user-avalon-")
+        Database.connect("jdbc:sqlite:${testDbFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction {
             val sqlUsers = """
                 CREATE TABLE users (
@@ -37,10 +35,8 @@ class UserRepositoryTest {
 
     @AfterTest
     fun tearDown() {
-        try {
-            java.io.File("test_user_avalon.db").delete()
-        } catch (e: Exception) {
-            // Игнорируем
+        if (::testDbFile.isInitialized) {
+            deleteSqliteFiles(testDbFile)
         }
     }
 

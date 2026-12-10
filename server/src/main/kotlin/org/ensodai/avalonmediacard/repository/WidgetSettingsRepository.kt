@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.ensodai.avalonmediacard.database.WidgetSettings
@@ -11,7 +12,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
-import kotlin.uuid.Uuid
+
 
 @Single
 class WidgetSettingsRepository {
@@ -92,4 +93,3 @@ class WidgetSettingsRepository {
         _updates.emit(Unit)
     }
 }
-

@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.core.Table
 
+
 val AllDatabaseTables: Array<Table> = arrayOf(
     MediaCreditTable,
     MediaCreditTranslationTable,

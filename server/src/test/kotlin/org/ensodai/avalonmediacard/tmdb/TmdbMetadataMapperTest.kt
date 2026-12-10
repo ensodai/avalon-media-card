@@ -1,11 +1,18 @@
 package org.ensodai.avalonmediacard.tmdb
 
-import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
-import org.ensodai.avalonmediacard.tmdb.responses.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbDetails
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMetadataMapper
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbCompanyResponse
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbGenreResponse
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbMovieDetailResponse
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbNetworkResponse
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbShowDetailResponse
+
 
 class TmdbMetadataMapperTest {
 

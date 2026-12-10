@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.database
 
 import org.jetbrains.exposed.v1.core.ReferenceOption
 
+
 object SourceMappingTable : BaseUuidTable("source_mappings") {
     val sourceType = varchar("source_type", 64).default("torrserver").index()
     val sourceId = varchar("source_id", 256).index()

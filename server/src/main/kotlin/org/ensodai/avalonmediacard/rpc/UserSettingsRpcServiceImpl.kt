@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.rpc
 
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
 import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
@@ -8,6 +9,7 @@ import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
+
 
 @Factory
 class UserSettingsRpcServiceImpl(
@@ -26,7 +28,7 @@ class UserSettingsRpcServiceImpl(
         val state = session.state.value
         val userId = (state as? AuthState.Authorized)?.userId?.value ?: return false
         userSettingsRepository.saveUserSettings(userId, settings)
-        runCatching { userFeedCacheRepository.invalidateUser(userId) }
+        suspendRunCatching { userFeedCacheRepository.invalidateUser(userId) }
         return true
     }
 }

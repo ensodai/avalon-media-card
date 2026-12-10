@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.*
 import org.ensodai.avalonmediacard.contract.plugins.PluginSettings
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 
+
 class PluginSettingsImpl(
     private val pluginId: String,
     private val repository: SystemSettingsRepository,

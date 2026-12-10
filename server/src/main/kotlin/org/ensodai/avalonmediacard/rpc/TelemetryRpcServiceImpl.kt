@@ -1,12 +1,13 @@
 package org.ensodai.avalonmediacard.rpc
 
 import org.ensodai.avalonmediacard.contract.auth.AuthState
-import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
 import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
+import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
 import org.ensodai.avalonmediacard.repository.UserClickstreamRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
+
 
 @Factory
 class TelemetryRpcServiceImpl(

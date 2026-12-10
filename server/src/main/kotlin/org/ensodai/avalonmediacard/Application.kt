@@ -274,7 +274,7 @@ private fun Routing.configureRpcEndpoint() {
         val pm = call.application.getKoin().get<PluginManager>()
         rpcConfig {
             serialization {
-                json(Json(ContractJson) { serializersModule = pm.serializersModule })
+                json(Json(ContractJson) { serializersModule = pm.serializersModule; classDiscriminator = "type" })
             }
         }
         val sessionContext = getOrCreateSessionContext()

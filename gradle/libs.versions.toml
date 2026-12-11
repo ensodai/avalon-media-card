@@ -24,6 +24,7 @@ androidx-datastore = "1.3.0"
 okio = "3.18.2"
 okhttp = "5.5.1"
 trakt-api = "1.18.1"
+googleGenai = "2.3.0"
 agp = "9.5.3"
 activityCompose = "1.13.0"
 media3 = "1.11.1"
@@ -124,6 +125,7 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+google-genai = { group = "com.google.genai", name = "google-genai", version.ref = "googleGenai" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

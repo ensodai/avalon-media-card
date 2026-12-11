@@ -4,6 +4,7 @@ import org.jetbrains.exposed.v1.core.Table
 
 
 val AllDatabaseTables: Array<Table> = arrayOf(
+    AiRecommendationSessionTable,
     MediaCreditTable,
     MediaCreditTranslationTable,
     MediaDiscoverCacheTable,
@@ -30,6 +31,7 @@ val AllDatabaseTables: Array<Table> = arrayOf(
     UserEpisodeNotificationTable,
     UserEpisodeTable,
     UserExternalAuthTable,
+    UserAiSettingsTable,
     UserFeedSectionCacheTable,
     UserIntegrationSettingsTable,
     UserMediaBindingTable,

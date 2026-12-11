@@ -55,7 +55,7 @@ internal fun MainAppTabsContainer(
     }
     val validTabIds = remember(currentSidebarItems) {
         currentSidebarItems.map { it.itemId }.toSet() +
-            setOf(ADMIN_TAB_ID, SETTINGS_TAB_ID, INTEGRATIONS_TAB_ID, WATCH_ROOMS_TAB_ID)
+            setOf(ADMIN_TAB_ID, SETTINGS_TAB_ID, INTEGRATIONS_TAB_ID, WATCH_ROOMS_TAB_ID, AI_RECOMMENDATIONS_TAB_ID)
     }
     LaunchedEffect(validTabIds) { initializedTabs.retainAll(validTabIds) }
 
@@ -75,6 +75,7 @@ private fun resolveActiveTabId(tab: RootTab?): String = when (tab) {
     is RootTab.Settings -> SETTINGS_TAB_ID
     is RootTab.Integrations -> INTEGRATIONS_TAB_ID
     is RootTab.WatchRooms -> WATCH_ROOMS_TAB_ID
+    is RootTab.AiRecommendations -> AI_RECOMMENDATIONS_TAB_ID
     is RootTab.Plugin -> tab.item.itemId
     null -> ""
 }
@@ -147,6 +148,7 @@ private fun resolveInitialScreenForTab(
     SETTINGS_TAB_ID -> Screen.Settings
     INTEGRATIONS_TAB_ID -> Screen.Integrations
     WATCH_ROOMS_TAB_ID -> Screen.WatchRooms
+    AI_RECOMMENDATIONS_TAB_ID -> Screen.AiRecommendations
     else -> currentSidebarItems.find { it.itemId == tabId }?.screen ?: Screen.Dashboard
 }
 
@@ -169,6 +171,7 @@ internal fun MainAppSidebar(
     val currentSelectedItem = when (val tab = activeTabState.value) {
         is RootTab.Plugin -> tab.item
         is RootTab.WatchRooms -> allSidebarItems.find { it.itemId == WATCH_ROOMS_TAB_ID }
+        is RootTab.AiRecommendations -> allSidebarItems.find { it.itemId == AI_RECOMMENDATIONS_TAB_ID }
         else -> null
     }
     Sidebar(
@@ -198,6 +201,10 @@ private fun selectSidebarItem(
 ) {
     if (item.itemId == WATCH_ROOMS_TAB_ID) {
         switchOrPopTab(RootTab.WatchRooms, WATCH_ROOMS_TAB_ID, activeTabState, tabNavControllers)
+        return
+    }
+    if (item.itemId == AI_RECOMMENDATIONS_TAB_ID) {
+        switchOrPopTab(RootTab.AiRecommendations, AI_RECOMMENDATIONS_TAB_ID, activeTabState, tabNavControllers)
         return
     }
     val currentTab = activeTabState.value

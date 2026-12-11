@@ -49,6 +49,7 @@ import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Clapperboard
+import com.composables.icons.lucide.Compass
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Folder
@@ -101,6 +102,7 @@ private val sidebarIconMap: Map<String, ImageVector> = mapOf(
     "search" to Lucide.Search,
     "bell" to Lucide.Bell,
     "users" to Lucide.Users,
+    "compass" to Lucide.Compass,
     "stats" to Lucide.ChartColumn,
     "chart" to Lucide.ChartColumn
 )

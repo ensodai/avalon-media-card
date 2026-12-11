@@ -21,6 +21,7 @@ import org.ensodai.avalonmediacard.presentation.screens.statsScreen.StatsScreen
 import org.ensodai.avalonmediacard.presentation.screens.trendsScreen.TrendsScreen
 import org.ensodai.avalonmediacard.presentation.screens.tvShowsScreen.TvShowsScreen
 import org.ensodai.avalonmediacard.presentation.screens.userMediaListScreen.UserMediaListScreen
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.AiRecommendationsScreen
 import org.ensodai.avalonmediacard.presentation.screens.watchRooms.WatchRoomsScreen
 
 @Composable
@@ -82,6 +83,7 @@ private fun MainAppSecondaryScreenContent(
                 allSidebarItems.find { it.itemId == WATCH_ROOMS_TAB_ID }?.itemsCount
             WatchRoomsScreen(expectedItemsCount = expectedCount)
         }
+        is Screen.AiRecommendations -> AiRecommendationsScreen()
         is Screen.Stats -> StatsScreen()
         else -> Unit
     }

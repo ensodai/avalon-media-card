@@ -56,7 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 internal const val WATCH_ROOMS_TAB_ID = "watch_rooms"
+internal const val AI_RECOMMENDATIONS_TAB_ID = "ai_recommendations"
 private const val FALLBACK_WATCH_ROOMS_ORDER = 100
+private const val FALLBACK_AI_REC_ORDER = 95
 private const val CONTENT_START_PADDING_DP = 88
 private const val CONTENT_TOP_PADDING_DP = 8
 private const val CONTENT_END_PADDING_DP = 24
@@ -152,10 +154,33 @@ private fun buildAllSidebarItems(
     userRoomsCount: Int?
 ): List<SidebarItem> {
     if (items.isEmpty()) return emptyList()
-    return if (items.any { it.itemId == WATCH_ROOMS_TAB_ID }) {
+    val withRooms = if (items.any { it.itemId == WATCH_ROOMS_TAB_ID }) {
         applyWatchRoomsBadgeCount(items, userRoomsCount)
     } else {
         insertFallbackWatchRoomsItem(items, userRoomsCount)
+    }
+    return if (withRooms.any { it.itemId == AI_RECOMMENDATIONS_TAB_ID }) {
+        withRooms
+    } else {
+        insertFallbackAiRecommendationsItem(withRooms)
+    }
+}
+
+private fun insertFallbackAiRecommendationsItem(items: List<SidebarItem>): List<SidebarItem> {
+    val fallback = SidebarItem(
+        itemId = AI_RECOMMENDATIONS_TAB_ID,
+        title = "ИИ-подбор",
+        iconName = "compass",
+        screen = Screen.AiRecommendations,
+        group = 0,
+        order = FALLBACK_AI_REC_ORDER,
+        itemsCount = null
+    )
+    val dividerIndex = items.indexOfFirst { it.type == SidebarItemType.DIVIDER }
+    return if (dividerIndex >= 0) {
+        items.toMutableList().apply { add(dividerIndex, fallback) }
+    } else {
+        items + fallback
     }
 }
 
@@ -277,7 +302,8 @@ private fun RootTab?.isSystemTab(): Boolean =
     this is RootTab.Settings ||
         this is RootTab.Integrations ||
         this is RootTab.Admin ||
-        this is RootTab.WatchRooms
+        this is RootTab.WatchRooms ||
+        this is RootTab.AiRecommendations
 
 @Composable
 private fun EmptyPluginsPlaceholder() {

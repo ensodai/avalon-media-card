@@ -95,6 +95,7 @@ class AppActionHandler(
             Screen.EpisodesNotifications -> navigation.navigateToEpisodesNotifications()
             Screen.Stats -> navigation.navigateToStats()
             Screen.WatchRooms -> navigation.navigateTo(Screen.WatchRooms)
+            Screen.AiRecommendations -> navigation.navigateTo(Screen.AiRecommendations)
             else -> Unit
         }
     }

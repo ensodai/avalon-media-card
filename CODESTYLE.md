@@ -344,7 +344,8 @@ internal fun Table.partyRole(name: String): Column<PartyRole> =
 ## 8. Обработка ошибок, `@Rpc` и HTTP-граница
 
 - **Запрет глотания ошибок:** паттерн `catch (e: Exception) { logger.error(...); return null / emptyList() }` **MUST NOT** использоваться — он скрывает сбои БД/сети под видом «данных нет».
-- **Запрет голого `runCatching` в `suspend`-коде:** стандартный `kotlin.runCatching` перехватывает `Throwable`, включая `CancellationException` и `Error`. Используется проектный `suspendRunCatching`, который перехватывает только `Exception` и немедленно пробрасывает `CancellationException` с `currentCoroutineContext().ensureActive()`.
+- **Запрет голого `runCatching` в `suspend`-коде:** стандартный `kotlin.runCatching` перехватывает `Throwable`, включая `CancellationException` и `Error`. Используется проектный `suspendRunCatching`, который перехватывает только `Exception` и немедленно пробрасывает `CancellationException` с `currentCoroutineContext().ensureActive()` (проверяется через `ServerArchitectureKonsistTest`).
+- **Единый `ContractJson` и отсутствие пользовательских строк на сервере:** создание локальных `Json { ... }` запрещено везде, кроме RPC-транспорта (`RpcConnectionManager`); новые серверные фичи (включая `aiRecommendations`) не зашивают кириллические пользовательские тексты и raw-префиксы wire-ID / `mediaType` в бизнес-логике, передавая коды/enum для локализации на клиенте (`ServerArchitectureKonsistTest`).
 - **Три чётких исхода операции:**
   1. Штатное отсутствие данных после успешной операции: `T?` или `emptyList()`.
   2. Ожидаемый бизнес-отказ или сбой внешнего провайдера: `@MustUseReturnValues sealed interface DomainResult<out T, out E : DomainError>`.
@@ -423,5 +424,5 @@ public suspend inline fun <T> suspendRunCatching(crossinline block: suspend () -
 - [ ] Все изменения в таблицах `AllDatabaseTables` сопровождаются новой Flyway-миграцией `V<N+1>__...sql`.
 - [ ] Все JDBC-операции выполняются через `suspendTransaction` на изолированном DB-диспетчере без внешнего HTTP/RPC I/O внутри транзакции.
 - [ ] В `suspend`-функциях нет голого `runCatching` или пустых `catch (e: Exception)` без проброса `CancellationException`; ошибки `@Rpc` не передаются через JVM-исключения.
-- [ ] Код `commonMain` клиента компилируется под `wasmJs` (нет `Dispatchers.IO`), нет тяжёлой бизнес-логики внутри `@Composable`, интерактивные элементы поддерживают фокус/ховер, и соблюдены UI-правила из секции 6.4 (`:architecture-tests:test`).
+- [ ] Код `commonMain` клиента компилируется под `wasmJs` (нет `Dispatchers.IO`), нет тяжёлой бизнес-логики внутри `@Composable`, интерактивные элементы поддерживают фокус/ховер, и соблюдены UI и серверные Konsist-правила (`UiDesignSystemKonsistTest`, `ServerArchitectureKonsistTest`, `AvalonArchitectureKonsistTest` в `:architecture-tests:test`).
 - [ ] При изменении `avalon-media-card-core-contract` проверена совместимость клиента, сервера и всех плагинов (`./gradlew compileAll :server:build`).

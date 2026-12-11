@@ -38,23 +38,12 @@ import kotlinx.rpc.krpc.ktor.server.rpc
 import kotlinx.rpc.krpc.serialization.json.json
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.common.ContractJson
-import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
-import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
-import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
-import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
-import org.ensodai.avalonmediacard.contract.rpc.SduiRpcService
-import org.ensodai.avalonmediacard.contract.rpc.StatsRpcService
-import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
-import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
-import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.database.DatabaseFactory
 import org.ensodai.avalonmediacard.di.koinPlugin
 import org.ensodai.avalonmediacard.feature.catalog.application.MediaCountryBackfillWorker
 import org.ensodai.avalonmediacard.feature.catalog.application.MediaKeywordsEnrichmentWorker
-import org.ensodai.avalonmediacard.feature.stats.api.StatsRpcServiceImpl
 import org.ensodai.avalonmediacard.feature.sync.application.EpisodeNotificationSyncWorker
-import org.ensodai.avalonmediacard.feature.watchparty.api.WatchPartyRpcServiceImpl
 import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.repository.UserRepository
@@ -62,18 +51,10 @@ import org.ensodai.avalonmediacard.repository.createAdminIfNotExists
 import org.ensodai.avalonmediacard.routes.configureStatusPages
 import org.ensodai.avalonmediacard.routes.imageProxyRoutes
 import org.ensodai.avalonmediacard.routes.streamProxyRoutes
-import org.ensodai.avalonmediacard.rpc.ActionRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.AdminRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.AuthRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.PlaybackRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.SduiRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.TelemetryRpcServiceImpl
-import org.ensodai.avalonmediacard.rpc.UserSettingsRpcServiceImpl
 import org.ensodai.avalonmediacard.security.RequestOriginResolver
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.ensodai.avalonmediacard.utils.EnvHelper
-import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.ktor.ext.getKoin
 import org.koin.ktor.ext.inject
@@ -279,33 +260,7 @@ private fun Routing.configureRpcEndpoint() {
         }
         val sessionContext = getOrCreateSessionContext()
         sessionContext.requestOrigin = RequestOriginResolver.fromCall(call)
-
-        registerService<AuthRpcService> {
-            call.application.getKoin().get<AuthRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<SduiRpcService> {
-            call.application.getKoin().get<SduiRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<ActionRpcService> {
-            call.application.getKoin().get<ActionRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<AdminRpcService> {
-            call.application.getKoin().get<AdminRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<TelemetryRpcService> {
-            call.application.getKoin().get<TelemetryRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<PlaybackRpcService> {
-            call.application.getKoin().get<PlaybackRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<UserSettingsRpcService> {
-            call.application.getKoin().get<UserSettingsRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<StatsRpcService> {
-            call.application.getKoin().get<StatsRpcServiceImpl> { parametersOf(sessionContext) }
-        }
-        registerService<WatchPartyRpcService> {
-            call.application.getKoin().get<WatchPartyRpcServiceImpl> { parametersOf(sessionContext) }
-        }
+        registerRpcServices(sessionContext)
     }
 }
+

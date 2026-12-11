@@ -27,6 +27,7 @@ dependencies {
     implementation(libs.avalon.core.contract)
     implementation(libs.java.jwt)
     implementation(libs.trakt.api)
+    implementation(libs.google.genai)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-cbor:1.8.0")
     implementation(libs.logback)

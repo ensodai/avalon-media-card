@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.data
 
 import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
+import org.ensodai.avalonmediacard.contract.rpc.AiRecommendationsRpcService
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
 import org.ensodai.avalonmediacard.contract.rpc.SduiRpcService
@@ -11,6 +12,7 @@ import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
 import org.ensodai.avalonmediacard.data.rpc.ReconnectingActionRpcService
 import org.ensodai.avalonmediacard.data.rpc.ReconnectingAdminRpcService
+import org.ensodai.avalonmediacard.data.rpc.ReconnectingAiRecommendationsRpcService
 import org.ensodai.avalonmediacard.data.rpc.ReconnectingAuthRpcService
 import org.ensodai.avalonmediacard.data.rpc.ReconnectingPlaybackRpcService
 import org.ensodai.avalonmediacard.data.rpc.ReconnectingSduiRpcService
@@ -43,6 +45,12 @@ class AppRpcModule {
         rpcConnectionManager: RpcConnectionManager,
         executor: RpcCallExecutor
     ): AdminRpcService = ReconnectingAdminRpcService(rpcConnectionManager, executor)
+
+    @Single
+    fun provideAiRecommendationsRpcService(
+        rpcConnectionManager: RpcConnectionManager,
+        executor: RpcCallExecutor
+    ): AiRecommendationsRpcService = ReconnectingAiRecommendationsRpcService(rpcConnectionManager, executor)
 
     @Single
     fun provideAuthRpcService(

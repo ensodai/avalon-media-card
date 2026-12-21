@@ -12,6 +12,7 @@ import org.ensodai.avalonmediacard.contract.model.TestAiConnectionRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateAdminAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsRequest
 
+@Suppress("TooManyFunctions")
 interface AiRecommendationsRepository {
     suspend fun getAiSettings(): AiSettingsStateDto
     suspend fun updatePersonalAiSettings(request: UpdatePersonalAiSettingsRequest): AiSettingsStateDto
@@ -27,4 +28,5 @@ interface AiRecommendationsRepository {
     suspend fun searchMediaForInput(query: String): List<AiRecommendationInputItemDto>
 
     fun startRecommendationRun(request: StartAiRecommendationRequest): Flow<AiRecommendationProgressEvent>
+    fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent>
 }

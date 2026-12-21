@@ -55,12 +55,17 @@ class AiRecommendationSessionRepository {
     suspend fun updateRedThread(
         sessionId: Uuid,
         redThreadSummary: String,
-        latentProfileJson: String
+        latentProfileJson: String,
+        sessionTitle: String? = null
     ) {
+        val cleanTitle = sessionTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_SESSION_TITLE_LENGTH)
         dbQuery {
             AiRecommendationSessionTable.update({ AiRecommendationSessionTable.id eq sessionId }) {
                 it[AiRecommendationSessionTable.redThreadSummary] = redThreadSummary
                 it[AiRecommendationSessionTable.latentProfileJson] = latentProfileJson
+                if (cleanTitle != null) {
+                    it[AiRecommendationSessionTable.title] = cleanTitle
+                }
             }
         }
     }

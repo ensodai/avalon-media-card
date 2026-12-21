@@ -88,6 +88,7 @@ data class LatentVector(
 
 @Serializable
 data class LatentProfileOutput(
+    val sessionTitle: String = "",
     val redThreadSummary: String,
     val vectors: List<LatentVector>
 )

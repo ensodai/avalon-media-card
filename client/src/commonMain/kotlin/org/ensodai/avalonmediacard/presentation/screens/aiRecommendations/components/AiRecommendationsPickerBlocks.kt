@@ -1,34 +1,41 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.ai_recommendations_btn_clear
 import avalonmediacard.client.generated.resources.ai_recommendations_clear_search
-import avalonmediacard.client.generated.resources.ai_recommendations_lists_empty
-import avalonmediacard.client.generated.resources.ai_recommendations_loading_list_items
 import avalonmediacard.client.generated.resources.ai_recommendations_remove_item
-import avalonmediacard.client.generated.resources.ai_recommendations_search_placeholder
 import avalonmediacard.client.generated.resources.ai_recommendations_selected_count_fmt
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
-import org.ensodai.avalonmediacard.contract.model.AiInputSourceDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
@@ -41,36 +48,32 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.localizedTitle
+import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.toMediaTypeLabelRes
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalLayoutApi::class)
+private const val SELECTED_POSTER_WIDTH_DP = 118
+private const val RESULT_POSTER_WIDTH_DP = 34
+private const val SEARCH_FIELD_HEIGHT_DP = 48
+private const val TRAILING_SLOT_SIZE_DP = 28
+private const val POSTER_ASPECT = 2f / 3f
+private const val REMOVE_BADGE_ALPHA = 0.72f
+private const val RESULTS_MAX_HEIGHT_DP = 320
+
 @Composable
 internal fun ManualPickerBlock(
     query: String,
+    placeholder: String,
     isSearching: Boolean,
     searchResults: List<AiRecommendationInputItemDto>,
     selectedItems: List<AiRecommendationInputItemDto>,
     onQueryChange: (String) -> Unit,
     onToggleItem: (AiRecommendationInputItemDto) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SearchMediaTextField(query = query, isSearching = isSearching, onQueryChange = onQueryChange)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SearchMediaTextField(query, placeholder, isSearching, onQueryChange)
         if (searchResults.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                searchResults.forEach { item ->
-                    key(item.mediaType, item.mediaId) {
-                        val isSelected = selectedItems.any {
-                            it.mediaId == item.mediaId && it.mediaType == item.mediaType
-                        }
-                        SearchResultItemChip(item = item, isSelected = isSelected, onClick = { onToggleItem(item) })
-                    }
-                }
-            }
+            SearchResultsDropdown(searchResults, selectedItems, onToggleItem)
         }
     }
 }
@@ -78,6 +81,7 @@ internal fun ManualPickerBlock(
 @Composable
 private fun SearchMediaTextField(
     query: String,
+    placeholder: String,
     isSearching: Boolean,
     onQueryChange: (String) -> Unit
 ) {
@@ -85,190 +89,113 @@ private fun SearchMediaTextField(
     AvalonTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = stringResource(Res.string.ai_recommendations_search_placeholder),
-        leadingIcon = {
-            AvalonIcon(
-                imageVector = Lucide.Search,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = colors.textSecondary
-            )
-        },
-        trailingIcon = {
-            SearchFieldTrailingIcon(
-                isSearching = isSearching,
-                hasQuery = query.isNotEmpty(),
-                onClear = { onQueryChange("") }
-            )
-        }
+        modifier = Modifier.fillMaxWidth().height(SEARCH_FIELD_HEIGHT_DP.dp),
+        placeholder = placeholder,
+        leadingIcon = { AvalonIcon(Lucide.Search, null, modifier = Modifier.size(16.dp), tint = colors.textSecondary) },
+        trailingIcon = { SearchFieldTrailingIcon(isSearching, query.isNotEmpty()) { onQueryChange("") } }
     )
 }
 
 @Composable
-private fun SearchFieldTrailingIcon(
-    isSearching: Boolean,
-    hasQuery: Boolean,
-    onClear: () -> Unit
-) {
+private fun SearchFieldTrailingIcon(isSearching: Boolean, hasQuery: Boolean, onClear: () -> Unit) {
     val colors = AvalonTheme.colors
-    when {
-        isSearching -> AvalonCircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
-            color = colors.textSecondary
-        )
-        hasQuery -> AvalonIconButton(
-            onClick = onClear,
-            contentDescription = stringResource(Res.string.ai_recommendations_clear_search),
-            variant = AvalonButtonVariant.Ghost,
-            size = AvalonButtonSize.Compact
-        ) {
-            AvalonIcon(
-                imageVector = Lucide.X,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = colors.textSecondary
+    Box(modifier = Modifier.size(TRAILING_SLOT_SIZE_DP.dp), contentAlignment = Alignment.Center) {
+        when {
+            isSearching -> AvalonCircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+                color = colors.textSecondary
             )
-        }
-    }
-}
-
-@Composable
-private fun SearchResultItemChip(
-    item: AiRecommendationInputItemDto,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = AvalonTheme.colors
-    val yearSuffix = item.releaseYear?.let { " ($it)" }.orEmpty()
-    val typeLabel = stringResource(item.mediaType.toMediaTypeLabelRes())
-    AvalonSurface(
-        shape = AvalonTheme.shapes.control,
-        color = if (isSelected) colors.bgElevated else colors.bgCanvas,
-        hoverColor = if (isSelected) colors.bgElevatedHover else colors.bgSurface,
-        pressedColor = colors.bgElevatedPressed,
-        border = BorderStroke(1.dp, if (isSelected) colors.borderStrong else colors.borderSubtle),
-        onClick = onClick,
-        role = AvalonInteractiveRole.Control
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AvalonIcon(
-                imageVector = if (isSelected) Lucide.Check else Lucide.Plus,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = if (isSelected) colors.statusLive else colors.textSecondary
-            )
-            AvalonText(
-                text = "${item.title}$yearSuffix",
-                style = AvalonTheme.typography.uiLabel,
-                color = colors.textPrimary
-            )
-            AvalonText(text = typeLabel, style = AvalonTheme.typography.metadata, color = colors.textMuted)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ListPickerBlock(
-    sources: List<AiInputSourceDto>,
-    selectedSourceId: String?,
-    isLoadingItems: Boolean,
-    onSelectSource: (String) -> Unit
-) {
-    val colors = AvalonTheme.colors
-    if (sources.isEmpty()) {
-        AvalonText(
-            text = stringResource(Res.string.ai_recommendations_lists_empty),
-            style = AvalonTheme.typography.bodyMedium,
-            color = colors.textSecondary
-        )
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            sources.forEach { source ->
-                key(source.id) {
-                    SourceItemChip(
-                        source = source,
-                        isSelected = source.id == selectedSourceId,
-                        onClick = { onSelectSource(source.id) }
-                    )
-                }
+            hasQuery -> AvalonIconButton(
+                onClick = onClear,
+                contentDescription = stringResource(Res.string.ai_recommendations_clear_search),
+                variant = AvalonButtonVariant.Ghost,
+                size = AvalonButtonSize.Compact
+            ) {
+                AvalonIcon(Lucide.X, null, modifier = Modifier.size(14.dp), tint = colors.textSecondary)
             }
         }
-        if (isLoadingItems) {
-            ListLoadingIndicator()
-        }
     }
 }
 
 @Composable
-private fun SourceItemChip(
-    source: AiInputSourceDto,
-    isSelected: Boolean,
-    onClick: () -> Unit
+private fun SearchResultsDropdown(
+    searchResults: List<AiRecommendationInputItemDto>,
+    selectedItems: List<AiRecommendationInputItemDto>,
+    onToggleItem: (AiRecommendationInputItemDto) -> Unit
 ) {
     val colors = AvalonTheme.colors
     AvalonSurface(
-        shape = AvalonTheme.shapes.control,
-        color = if (isSelected) colors.bgElevated else colors.bgCanvas,
-        hoverColor = if (isSelected) colors.bgElevatedHover else colors.bgSurface,
-        pressedColor = colors.bgElevatedPressed,
-        border = BorderStroke(1.dp, if (isSelected) colors.borderStrong else colors.borderSubtle),
-        onClick = onClick,
-        role = AvalonInteractiveRole.Control
+        modifier = Modifier.fillMaxWidth(),
+        shape = AvalonTheme.shapes.container,
+        color = colors.bgOverlay,
+        border = BorderStroke(1.dp, colors.borderOverlay)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .padding(8.dp)
+                .heightIn(max = RESULTS_MAX_HEIGHT_DP.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            AvalonIcon(
-                imageVector = Lucide.List,
-                contentDescription = null,
-                modifier = Modifier.size(15.dp),
-                tint = if (isSelected) colors.textPrimary else colors.textSecondary
-            )
-            AvalonText(
-                text = source.localizedTitle(),
-                style = AvalonTheme.typography.uiLabel,
-                color = colors.textPrimary
-            )
-            AvalonText(text = "${source.itemCount}", style = AvalonTheme.typography.metadata, color = colors.textMuted)
+            searchResults.forEach { item ->
+                val isSelected = selectedItems.any { it.mediaId == item.mediaId && it.mediaType == item.mediaType }
+                SearchResultPosterRow(item = item, isSelected = isSelected, onClick = { onToggleItem(item) })
+            }
         }
     }
 }
 
 @Composable
-private fun ListLoadingIndicator() {
+private fun SearchResultPosterRow(item: AiRecommendationInputItemDto, isSelected: Boolean, onClick: () -> Unit) {
     val colors = AvalonTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    AvalonSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AvalonTheme.shapes.control,
+        color = if (isSelected) colors.bgElevated else colors.bgOverlay,
+        hoverColor = colors.bgElevatedHover,
+        pressedColor = colors.bgElevatedPressed,
+        onClick = onClick,
+        role = AvalonInteractiveRole.Row
     ) {
-        AvalonCircularProgressIndicator(
-            modifier = Modifier.size(14.dp),
-            strokeWidth = 2.dp,
-            color = colors.textSecondary
-        )
-        AvalonText(
-            text = stringResource(Res.string.ai_recommendations_loading_list_items),
-            style = AvalonTheme.typography.metadata,
-            color = colors.textSecondary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShimmerImage(
+                model = resolveAiPosterProxyUrl(item.posterPath, AiPosterSize.SMALL),
+                contentDescription = item.title,
+                modifier = Modifier
+                    .width(RESULT_POSTER_WIDTH_DP.dp)
+                    .aspectRatio(POSTER_ASPECT)
+                    .clip(AvalonTheme.shapes.micro)
+                    .background(colors.bgSurface),
+                contentScale = ContentScale.Crop
+            )
+            SearchResultTextMeta(item = item, modifier = Modifier.weight(1f))
+            AvalonIcon(
+                imageVector = if (isSelected) Lucide.Check else Lucide.Plus,
+                contentDescription = null, modifier = Modifier.size(16.dp),
+                tint = if (isSelected) colors.statusLive else colors.textSecondary
+            )
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchResultTextMeta(item: AiRecommendationInputItemDto, modifier: Modifier = Modifier) {
+    val colors = AvalonTheme.colors
+    val meta = listOfNotNull(
+        item.releaseYear?.toString(),
+        stringResource(item.mediaType.toMediaTypeLabelRes())
+    ).joinToString(" · ")
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        AvalonText(item.title, style = AvalonTheme.typography.uiLabel, color = colors.textPrimary, maxLines = 1)
+        AvalonText(meta, style = AvalonTheme.typography.metadata, color = colors.textMuted, maxLines = 1)
+    }
+}
+
 @Composable
 internal fun SelectedItemsSection(
     items: List<AiRecommendationInputItemDto>,
@@ -276,7 +203,7 @@ internal fun SelectedItemsSection(
     onClear: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -294,50 +221,81 @@ internal fun SelectedItemsSection(
                 size = AvalonButtonSize.Compact
             )
         }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items.forEach { item ->
-                key(item.mediaType, item.mediaId) {
-                    SelectedItemChip(item = item, onClick = { onRemove(item) })
-                }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(items = items, key = { "${it.mediaType.name}_${it.mediaId}" }) { item ->
+                SelectedItemPoster(item = item, onClick = { onRemove(item) })
             }
         }
     }
 }
 
 @Composable
-private fun SelectedItemChip(
-    item: AiRecommendationInputItemDto,
-    onClick: () -> Unit
-) {
+private fun SelectedItemPoster(item: AiRecommendationInputItemDto, onClick: () -> Unit) {
     val colors = AvalonTheme.colors
-    val yearSuffix = item.releaseYear?.let { " ($it)" }.orEmpty()
+    val model = resolveAiPosterProxyUrl(item.posterPath, AiPosterSize.MEDIUM)
     AvalonSurface(
-        shape = AvalonTheme.shapes.control,
-        color = colors.bgElevated,
-        hoverColor = colors.bgElevatedHover,
-        pressedColor = colors.bgElevatedPressed,
+        modifier = Modifier.width(SELECTED_POSTER_WIDTH_DP.dp),
+        shape = AvalonTheme.shapes.media,
+        color = colors.bgCanvas,
+        hoverColor = colors.bgSurface,
+        pressedColor = colors.bgElevated,
         onClick = onClick,
-        role = AvalonInteractiveRole.Control
+        role = AvalonInteractiveRole.Card
     ) {
-        Row(
-            modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelectedPosterFrame(model = model, title = item.title)
             AvalonText(
-                text = "${item.title}$yearSuffix",
+                text = item.title,
                 style = AvalonTheme.typography.metadata,
-                color = colors.textPrimary
-            )
-            AvalonIcon(
-                imageVector = Lucide.X,
-                contentDescription = stringResource(Res.string.ai_recommendations_remove_item),
-                modifier = Modifier.size(13.dp),
-                tint = colors.textSecondary
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun SelectedPosterFrame(model: String?, title: String) {
+    val colors = AvalonTheme.colors
+    Box(
+        modifier = Modifier
+            .width(SELECTED_POSTER_WIDTH_DP.dp)
+            .aspectRatio(POSTER_ASPECT)
+            .clip(AvalonTheme.shapes.media)
+            .border(BorderStroke(1.dp, colors.mediaHairline), AvalonTheme.shapes.media)
+            .background(colors.bgElevated)
+    ) {
+        if (model != null) {
+            ShimmerImage(model, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            AvalonText(
+                title, style = AvalonTheme.typography.microCaption, color = colors.textSecondary,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(8.dp)
+            )
+        }
+        SelectedPosterRemoveBadge(modifier = Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+private fun SelectedPosterRemoveBadge(modifier: Modifier = Modifier) {
+    val colors = AvalonTheme.colors
+    Box(
+        modifier = modifier
+            .padding(5.dp)
+            .size(20.dp)
+            .clip(AvalonTheme.shapes.circle)
+            .background(colors.bgPureCinema.copy(alpha = REMOVE_BADGE_ALPHA)),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.X,
+            contentDescription = stringResource(Res.string.ai_recommendations_remove_item),
+            modifier = Modifier.size(12.dp),
+            tint = colors.textPrimary
+        )
     }
 }

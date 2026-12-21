@@ -81,6 +81,7 @@ data class AiRecommendationsUiState(
     val runProgress: AiRunProgressUiState? = null,
     val runError: String? = null,
     val sessions: List<AiRecommendationSessionDto> = emptyList(),
+    val activeSessionId: String? = null,
     val justCompletedSessionId: String? = null,
     val settingsEditor: AiSettingsEditorUiState = AiSettingsEditorUiState()
 ) : BaseViewState()

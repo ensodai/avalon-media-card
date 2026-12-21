@@ -20,11 +20,13 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.koin.core.annotation.Single
 
 private const val MAX_SOURCE_ITEMS = 40
+private const val MAX_PREVIEW_POSTERS = 3
 private const val MAX_SEARCH_ITEMS = 12
 private const val MIN_SEARCH_QUERY_LENGTH = 2
 private const val DEFAULT_TMDB_SEARCH_LANGUAGE = "ru"
@@ -83,28 +85,52 @@ class AiInputSourceRepository(
             is AiInputSourceId.CustomList -> error("Custom list is not a built-in source: $sourceId")
         }
         val count = UserMovieTable.selectAll().where { condition }.count().toInt()
+        val previewMediaIds = UserMovieTable
+            .select(UserMovieTable.mediaId)
+            .where { condition }
+            .orderBy(UserMovieTable.lastWatchedAt to SortOrder.DESC)
+            .limit(MAX_PREVIEW_POSTERS)
+            .map { it[UserMovieTable.mediaId].value }
+        val postersById = loadPosters(previewMediaIds)
+        val previewPosters = previewMediaIds.mapNotNull { postersById[it] }
         return AiInputSourceDto(
             id = sourceId.toWireId(),
             title = titleResolver.resolve(kind),
             kind = kind,
-            itemCount = count
+            itemCount = count,
+            previewPosterPaths = previewPosters
         )
     }
 
     private fun loadCustomSources(userId: Uuid): List<AiInputSourceDto> {
-        return UserCustomListTable
+        val lists = UserCustomListTable
             .selectAll()
             .where { UserCustomListTable.userId eq userId }
             .orderBy(UserCustomListTable.updatedAt to SortOrder.DESC)
-            .map { row ->
-                val sourceId = AiInputSourceId.CustomList(row[UserCustomListTable.id].value)
-                AiInputSourceDto(
-                    id = sourceId.toWireId(),
-                    title = row[UserCustomListTable.name],
-                    kind = AiInputSourceKind.CUSTOM_LIST,
-                    itemCount = row[UserCustomListTable.itemCount]
-                )
-            }
+            .toList()
+        if (lists.isEmpty()) return emptyList()
+        val listIds = lists.map { it[UserCustomListTable.id].value }
+        val itemRows = UserCustomListItemTable
+            .select(UserCustomListItemTable.listId, UserCustomListItemTable.mediaId)
+            .where { UserCustomListItemTable.listId inList listIds }
+            .orderBy(UserCustomListItemTable.rank to SortOrder.ASC)
+            .toList()
+        val realCounts = itemRows.groupingBy { it[UserCustomListItemTable.listId] }.eachCount()
+        val previewIdsByList = itemRows
+            .groupBy { it[UserCustomListItemTable.listId] }
+            .mapValues { (_, rows) -> rows.take(MAX_PREVIEW_POSTERS).map { it[UserCustomListItemTable.mediaId].value } }
+        val postersById = loadPosters(previewIdsByList.values.flatten().distinct())
+        return lists.map { row ->
+            val listUuid = row[UserCustomListTable.id].value
+            val sourceId = AiInputSourceId.CustomList(listUuid)
+            AiInputSourceDto(
+                id = sourceId.toWireId(),
+                title = row[UserCustomListTable.name],
+                kind = AiInputSourceKind.CUSTOM_LIST,
+                itemCount = realCounts[listUuid] ?: 0,
+                previewPosterPaths = previewIdsByList[listUuid].orEmpty().mapNotNull { postersById[it] }
+            )
+        }
     }
 
     private fun loadCustomListItems(userId: Uuid, listUuid: Uuid): List<Pair<Uuid, MediaMeta>> {

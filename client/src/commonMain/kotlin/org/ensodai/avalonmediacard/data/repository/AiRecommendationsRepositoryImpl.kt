@@ -15,6 +15,7 @@ import org.ensodai.avalonmediacard.contract.rpc.AiRecommendationsRpcService
 import org.ensodai.avalonmediacard.domain.repository.AiRecommendationsRepository
 import org.koin.core.annotation.Single
 
+@Suppress("TooManyFunctions")
 @Single
 class AiRecommendationsRepositoryImpl(
     private val rpcService: AiRecommendationsRpcService
@@ -54,4 +55,7 @@ class AiRecommendationsRepositoryImpl(
         request: StartAiRecommendationRequest
     ): Flow<AiRecommendationProgressEvent> =
         rpcService.startRecommendationRun(request)
+
+    override fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent> =
+        rpcService.attachToSession(sessionId)
 }

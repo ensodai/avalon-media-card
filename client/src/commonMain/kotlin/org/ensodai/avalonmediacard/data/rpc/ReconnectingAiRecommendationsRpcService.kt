@@ -73,4 +73,9 @@ class ReconnectingAiRecommendationsRpcService(
         executor.executeFlow("startRecommendationRun", getService = { getService() }) {
             startRecommendationRun(request)
         }
+
+    override fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent> =
+        executor.executeFlow("attachToSession($sessionId)", getService = { getService() }) {
+            attachToSession(sessionId)
+        }
 }

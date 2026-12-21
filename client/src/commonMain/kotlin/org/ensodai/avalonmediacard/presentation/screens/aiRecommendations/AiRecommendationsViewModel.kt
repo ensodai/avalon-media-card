@@ -7,12 +7,15 @@ import avalonmediacard.client.generated.resources.ai_recommendations_grounding_s
 import avalonmediacard.client.generated.resources.ai_recommendations_run_connection_error
 import avalonmediacard.client.generated.resources.ai_recommendations_run_starting_detail
 import avalonmediacard.client.generated.resources.ai_recommendations_run_starting_title
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationProgressEvent
+import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionDto
+import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionStatus
 import org.ensodai.avalonmediacard.contract.model.StartAiRecommendationRequest
 import org.ensodai.avalonmediacard.domain.repository.AiRecommendationsRepository
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseViewModel
@@ -54,6 +57,12 @@ class AiRecommendationsViewModel(
         onToggleIncludeRemakes = { enabled -> updateViewState { it.copy(includeRemakeOriginals = enabled) } },
         onStartRun = ::startRun,
         onCancelRun = ::cancelRun,
+        onSelectSession = { sessionId -> updateViewState { it.copy(activeSessionId = sessionId) } },
+        onRestoreSession = ::restoreSession,
+        onRetrySession = { session ->
+            restoreSession(session)
+            startRun()
+        },
         onToggleSessionCollapsed = ::toggleSessionCollapsed,
         onDeleteSession = ::deleteSession,
         onOpenSettings = settingsHandler::openSettings,
@@ -83,13 +92,26 @@ class AiRecommendationsViewModel(
                 val settings = repository.getAiSettings()
                 val sources = repository.getInputSources()
                 val sessions = repository.getRecommendationSessions()
+                val runningSession = sessions.firstOrNull { it.status == AiRecommendationSessionStatus.RUNNING }
                 updateViewState { state ->
+                    val defaultActiveId = state.activeSessionId
+                        ?.takeIf { id -> sessions.any { it.id == id } }
+                        ?: sessions.firstOrNull {
+                            it.status == AiRecommendationSessionStatus.COMPLETED && it.cards.isNotEmpty()
+                        }?.id
                     state.copy(
                         isInitialLoading = false,
                         settingsState = settings,
                         inputSources = sources,
                         sessions = sessions,
+                        activeSessionId = defaultActiveId,
                         settingsEditor = buildEditorFromSettings(settings, state.settingsEditor.isOpen)
+                    )
+                }
+                if (runningSession != null) {
+                    runJob?.cancel()
+                    runJob = attachRunningSession(
+                        viewModelScope, repository, runningSession, ::updateViewState, ::handleProgressEvent
                     )
                 }
             }.onFailure {
@@ -194,6 +216,7 @@ class AiRecommendationsViewModel(
                     isRunning = false,
                     runProgress = null,
                     sessions = updated,
+                    activeSessionId = event.session.id,
                     justCompletedSessionId = event.session.id
                 )
             }
@@ -228,7 +251,54 @@ class AiRecommendationsViewModel(
     }
 
     private fun deleteSession(sessionId: String) {
-        updateViewState { state -> state.copy(sessions = state.sessions.filterNot { it.id == sessionId }) }
+        updateViewState { state ->
+            val remaining = state.sessions.filterNot { it.id == sessionId }
+            val nextActiveId = if (state.activeSessionId == sessionId) {
+                remaining.firstOrNull {
+                    it.status == AiRecommendationSessionStatus.COMPLETED && it.cards.isNotEmpty()
+                }?.id
+            } else {
+                state.activeSessionId
+            }
+            state.copy(sessions = remaining, activeSessionId = nextActiveId)
+        }
         viewModelScope.launch { suspendRunCatching { repository.deleteSession(sessionId) } }
+    }
+
+    private fun restoreSession(session: AiRecommendationSessionDto) {
+        updateViewState { state ->
+            state.copy(
+                selectedItems = session.inputItems,
+                selectedSourceId = null,
+                targetMediaType = session.targetMediaType,
+                userNote = session.userNote.orEmpty(),
+                runError = null
+            )
+        }
+    }
+}
+
+private fun attachRunningSession(
+    scope: CoroutineScope,
+    repository: AiRecommendationsRepository,
+    session: AiRecommendationSessionDto,
+    updateState: ((AiRecommendationsUiState) -> AiRecommendationsUiState) -> Unit,
+    onEvent: suspend (AiRecommendationProgressEvent) -> Unit
+): Job = scope.launch {
+    updateState {
+        it.copy(
+            isRunning = true,
+            runProgress = AiRunProgressUiState(sessionId = session.id, redThreadSummary = session.redThreadSummary)
+        )
+    }
+    var receivedAny = false
+    suspendRunCatching {
+        repository.attachToSession(session.id).collect { event ->
+            receivedAny = true
+            onEvent(event)
+        }
+    }
+    if (!receivedAny) {
+        updateState { it.copy(isRunning = false, runProgress = null) }
     }
 }

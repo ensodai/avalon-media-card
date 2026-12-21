@@ -48,6 +48,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val TV_PRESS_SCALE = 0.96f
 private const val POINTER_PRESS_SCALE = 0.98f
+private const val CARD_POINTER_PRESS_SCALE = 0.992f
 private const val TV_PRESS_BUFFER_CAPACITY = 10
 private const val TV_PRESS_RELEASE_DELAY_MS = 100
 private const val PRESS_SCALE_ANIM_MS = 50
@@ -203,6 +204,8 @@ private fun buildInteractiveFlags(
 
 private fun resolveTargetScale(flags: InteractiveFlags, role: AvalonInteractiveRole): Float = when {
     flags.isPressed && flags.modality == AvalonInputModality.TvDpad -> TV_PRESS_SCALE
+    flags.isPressed && role == AvalonInteractiveRole.Row -> 1.0f
+    flags.isPressed && role == AvalonInteractiveRole.Card -> CARD_POINTER_PRESS_SCALE
     flags.isPressed -> POINTER_PRESS_SCALE
     flags.isTvActive -> role.tvScale
     else -> 1.0f

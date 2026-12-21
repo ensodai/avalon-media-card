@@ -16,7 +16,7 @@ import org.ensodai.avalonmediacard.contract.model.TestAiConnectionRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateAdminAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.rpc.AiRecommendationsRpcService
-import org.ensodai.avalonmediacard.feature.aiRecommendations.application.AiRecommendationOrchestrator
+import org.ensodai.avalonmediacard.feature.aiRecommendations.application.AiRecommendationRunManager
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceId
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiInputSourceRepository
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiRecommendationSessionRepository
@@ -24,13 +24,14 @@ import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
+@Suppress("TooManyFunctions")
 @Factory
 class AiRecommendationsRpcServiceImpl(
     @InjectedParam private val session: RpcSessionContext,
     private val settingsDelegate: AiSettingsRpcDelegate,
     private val sessionRepository: AiRecommendationSessionRepository,
     private val inputSourceRepository: AiInputSourceRepository,
-    private val orchestrator: AiRecommendationOrchestrator
+    private val runManager: AiRecommendationRunManager
 ) : AiRecommendationsRpcService {
 
     override suspend fun getAiSettings(): AiSettingsStateDto =
@@ -89,7 +90,12 @@ class AiRecommendationsRpcServiceImpl(
                 )
             }
         } else {
-            orchestrator.runPipeline(auth.userId.value, request)
+            runManager.startOrAttach(auth.userId.value, request)
         }
+    }
+
+    override fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent> {
+        val auth = session.state.value as? AuthState.Authorized ?: return flow {}
+        return runManager.attach(auth.userId.value, sessionId)
     }
 }

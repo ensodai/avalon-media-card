@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.actio
 import org.ensodai.avalonmediacard.contract.model.AiModelRoutingDto
 import org.ensodai.avalonmediacard.contract.model.AiProviderType
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
+import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionDto
 import org.ensodai.avalonmediacard.contract.model.AiTargetMediaType
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseActions
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState.AiInputSelectionMode
@@ -19,6 +20,9 @@ data class AiRecommendationsActions(
     val onToggleIncludeRemakes: (Boolean) -> Unit,
     val onStartRun: () -> Unit,
     val onCancelRun: () -> Unit,
+    val onSelectSession: (String) -> Unit,
+    val onRestoreSession: (AiRecommendationSessionDto) -> Unit,
+    val onRetrySession: (AiRecommendationSessionDto) -> Unit,
     val onToggleSessionCollapsed: (String, Boolean) -> Unit,
     val onDeleteSession: (String) -> Unit,
     val onOpenSettings: () -> Unit,

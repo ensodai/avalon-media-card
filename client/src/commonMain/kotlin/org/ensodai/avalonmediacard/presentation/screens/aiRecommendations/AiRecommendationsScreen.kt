@@ -1,176 +1,314 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
-import avalonmediacard.client.generated.resources.ai_recommendations_history_title
+import avalonmediacard.client.generated.resources.ai_recommendations_back_to_list
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationCardDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionDto
+import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionStatus
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
+import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.action.AiRecommendationsActions
-import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiRecommendationSlotCard
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiCardDetailDrawerOverlay
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiEditorialSessionHeader
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiPosterRecommendationCard
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiRecommendationsBuilderCard
-import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiRecommendationsHeader
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiRunProgressCard
-import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiSessionHeaderCard
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiSessionsSidebarColumn
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiSettingsDialog
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiUnfinishedSessionView
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState.AiRecommendationsUiState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-private val CONTENT_MAX_WIDTH = 1120.dp
-private val MIN_HORIZONTAL_PADDING = 32.dp
-private val VERTICAL_CONTENT_PADDING = 24.dp
+private val TWO_COLUMN_BREAKPOINT = 840.dp
+private val SIDEBAR_WIDTH = 276.dp
+private val STAGE_MAX_WIDTH = 1040.dp
+private val STAGE_PADDING_H = 36.dp
+private val STAGE_PADDING_V = 28.dp
+private val COMPOSER_MAX_WIDTH = 920.dp
+private val POSTER_GRID_MIN_WIDTH = 200.dp
 
 @Composable
-fun AiRecommendationsScreen(
-    viewModel: AiRecommendationsViewModel = koinInject()
-) {
+fun AiRecommendationsScreen(viewModel: AiRecommendationsViewModel = koinInject()) {
     val state by viewModel.viewState.collectAsState()
     val actions = viewModel.actions
-    val navigation = LocalNavigation.current
+    val selectedSession = rememberSelectedSession(state.sessions, state.activeSessionId)
+    var isNewPickMode by remember(state.sessions.isEmpty(), state.justCompletedSessionId) {
+        mutableStateOf(state.sessions.isEmpty())
+    }
+    var showMobileList by remember { mutableStateOf(false) }
+    var selectedCardIndex by remember { mutableStateOf<Int?>(null) }
+    val openComposer: () -> Unit = {
+        isNewPickMode = true
+        showMobileList = false
+        selectedCardIndex = null
+    }
+    val rerunWithEdits: (AiRecommendationSessionDto) -> Unit = { session ->
+        actions.onRestoreSession(session)
+        openComposer()
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        AiWorkspaceLayout(
+            state, selectedSession, isNewPickMode || state.sessions.isEmpty(), showMobileList, selectedCardIndex,
+            openComposer,
+            { sessionId ->
+                isNewPickMode = false
+                showMobileList = false
+                selectedCardIndex = null
+                actions.onSelectSession(sessionId)
+            },
+            { showMobileList = true }, { selectedCardIndex = it }, rerunWithEdits, actions
+        )
+        DetailDrawerHost(
+            cards = if (!isNewPickMode) selectedSession?.cards.orEmpty() else emptyList(),
+            selectedCardIndex = selectedCardIndex,
+            onSelectIndex = { selectedCardIndex = it }
+        )
+    }
+    AiSettingsDialog(editor = state.settingsEditor, settingsState = state.settingsState, actions = actions)
+}
 
-    AiRecommendationsGridContent(
-        state = state,
-        actions = actions,
+@Composable
+private fun rememberSelectedSession(
+    sessions: List<AiRecommendationSessionDto>,
+    activeSessionId: String?
+): AiRecommendationSessionDto? = remember(sessions, activeSessionId) {
+    sessions.firstOrNull { it.id == activeSessionId } ?: sessions.firstOrNull()
+}
+
+@Composable
+private fun DetailDrawerHost(
+    cards: List<AiRecommendationCardDto>,
+    selectedCardIndex: Int?,
+    onSelectIndex: (Int?) -> Unit
+) {
+    val navigation = LocalNavigation.current
+    AiCardDetailDrawerOverlay(
+        cards = cards,
+        selectedIndex = selectedCardIndex,
+        onSelectIndex = { onSelectIndex(it) },
+        onDismiss = { onSelectIndex(null) },
         onOpenCard = { card ->
-            val key = MediaKey(
-                provider = MediaProvider.Tmdb,
-                type = card.mediaType,
-                id = card.tmdbId.toString()
-            )
+            val key = MediaKey(MediaProvider.Tmdb, card.mediaType, card.tmdbId.toString())
             navigation.navigateTo(Screen.Details(key))
         }
     )
-
-    AiSettingsDialog(
-        editor = state.settingsEditor,
-        settingsState = state.settingsState,
-        actions = actions
-    )
 }
 
 @Composable
-private fun AiRecommendationsGridContent(
+private fun AiWorkspaceLayout(
     state: AiRecommendationsUiState,
-    actions: AiRecommendationsActions,
-    onOpenCard: (AiRecommendationCardDto) -> Unit
-) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val horizontalPadding = ((maxWidth - CONTENT_MAX_WIDTH) / 2).coerceAtLeast(MIN_HORIZONTAL_PADDING)
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 440.dp),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = VERTICAL_CONTENT_PADDING),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            aiPreambleItems(state = state, actions = actions)
-            aiSessionsItems(state = state, actions = actions, onOpenCard = onOpenCard)
-        }
-    }
-}
-
-private fun LazyGridScope.aiPreambleItems(
-    state: AiRecommendationsUiState,
+    selectedSession: AiRecommendationSessionDto?,
+    isNewPickMode: Boolean,
+    showMobileList: Boolean,
+    selectedCardIndex: Int?,
+    onNewPick: () -> Unit,
+    onSelectSession: (String) -> Unit,
+    onShowMobileList: () -> Unit,
+    onSelectCard: (Int) -> Unit,
+    onRerunWithEdits: (AiRecommendationSessionDto) -> Unit,
     actions: AiRecommendationsActions
 ) {
-    item(span = { GridItemSpan(maxLineSpan) }) {
-        AiRecommendationsHeader(
-            hasEffectiveKey = state.settingsState?.hasEffectiveKey == true,
-            isUsingAdminShared = state.settingsState?.isUsingAdminSharedKey == true,
-            onOpenSettings = actions.onOpenSettings
-        )
-    }
-    item(span = { GridItemSpan(maxLineSpan) }) {
-        AiRecommendationsBuilderCard(state = state, actions = actions)
-    }
-    state.runProgress?.let { progress ->
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            AiRunProgressCard(progress = progress, onCancel = actions.onCancelRun)
+    val hasEffectiveKey = state.settingsState?.hasEffectiveKey == true
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWide = maxWidth >= TWO_COLUMN_BREAKPOINT
+        if (isWide) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                AiSessionsSidebarColumn(
+                    state.sessions, selectedSession?.id, isNewPickMode, state.isRunning, hasEffectiveKey,
+                    onNewPick, onSelectSession, actions.onOpenSettings, Modifier.width(SIDEBAR_WIDTH)
+                )
+                Box(Modifier.width(1.dp).fillMaxHeight().background(AvalonTheme.colors.borderSubtle))
+                AiRightStage(
+                    state, selectedSession, isNewPickMode, selectedCardIndex, false,
+                    onShowMobileList, onSelectCard, onRerunWithEdits, actions, Modifier.weight(1f)
+                )
+            }
+        } else if (showMobileList) {
+            AiSessionsSidebarColumn(
+                state.sessions, selectedSession?.id, isNewPickMode, state.isRunning, hasEffectiveKey,
+                onNewPick, onSelectSession, actions.onOpenSettings, Modifier.fillMaxSize()
+            )
+        } else {
+            AiRightStage(
+                state, selectedSession, isNewPickMode, selectedCardIndex, true,
+                onShowMobileList, onSelectCard, onRerunWithEdits, actions, Modifier.fillMaxSize()
+            )
         }
-    }
-    state.runError?.let { errorText ->
-        item(span = { GridItemSpan(maxLineSpan) }) { AiErrorBanner(message = errorText) }
     }
 }
 
-private fun LazyGridScope.aiSessionsItems(
+@Composable
+private fun AiRightStage(
     state: AiRecommendationsUiState,
+    selectedSession: AiRecommendationSessionDto?,
+    isNewPickMode: Boolean,
+    selectedCardIndex: Int?,
+    showBackButton: Boolean,
+    onBack: () -> Unit,
+    onSelectCard: (Int) -> Unit,
+    onRerunWithEdits: (AiRecommendationSessionDto) -> Unit,
     actions: AiRecommendationsActions,
-    onOpenCard: (AiRecommendationCardDto) -> Unit
+    modifier: Modifier = Modifier
 ) {
-    if (state.sessions.isNotEmpty()) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            AvalonText(
-                text = stringResource(Res.string.ai_recommendations_history_title),
-                style = AvalonTheme.typography.sectionTitle,
-                color = AvalonTheme.colors.textPrimary,
-                modifier = Modifier.padding(top = 8.dp)
+    val isUnfinished = selectedSession != null &&
+        (selectedSession.status == AiRecommendationSessionStatus.FAILED || selectedSession.cards.isEmpty())
+    Column(modifier = modifier.fillMaxHeight().background(AvalonTheme.colors.bgCanvas)) {
+        if (showBackButton) {
+            BackToListBar(onBack = onBack)
+        }
+        when {
+            state.runProgress != null -> RunningStage(state, actions.onCancelRun)
+            isNewPickMode -> NewPickStage(state, actions)
+            selectedSession != null && isUnfinished -> UnfinishedStage(selectedSession, onRerunWithEdits, actions)
+            selectedSession != null -> CompletedSessionStage(
+                selectedSession, selectedSession.id == state.justCompletedSessionId,
+                selectedCardIndex, { onRerunWithEdits(selectedSession) },
+                { actions.onDeleteSession(selectedSession.id) }, onSelectCard
             )
+            else -> NewPickStage(state, actions)
         }
     }
-    state.sessions.forEach { session ->
-        aiSessionItems(
-            session = session,
-            animateThisSession = session.id == state.justCompletedSessionId,
-            actions = actions,
-            onOpenCard = onOpenCard
+}
+
+@Composable
+private fun BackToListBar(onBack: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        AvalonButton(
+            text = stringResource(Res.string.ai_recommendations_back_to_list),
+            onClick = onBack,
+            variant = AvalonButtonVariant.Ghost,
+            size = AvalonButtonSize.Compact,
+            leadingIcon = { AvalonIcon(Lucide.ArrowLeft, null, modifier = Modifier.size(16.dp)) }
         )
     }
 }
 
-private fun LazyGridScope.aiSessionItems(
+@Composable
+private fun NewPickStage(state: AiRecommendationsUiState, actions: AiRecommendationsActions) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = STAGE_PADDING_H, vertical = STAGE_PADDING_V),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = COMPOSER_MAX_WIDTH).padding(top = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            AiRecommendationsBuilderCard(state = state, actions = actions)
+            state.runError?.let { AiErrorBanner(message = it) }
+        }
+    }
+}
+
+@Composable
+private fun RunningStage(state: AiRecommendationsUiState, onCancel: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = STAGE_PADDING_H, vertical = STAGE_PADDING_V),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        state.runProgress?.let { progress ->
+            AiRunProgressCard(progress, onCancel, Modifier.widthIn(max = COMPOSER_MAX_WIDTH))
+        }
+    }
+}
+
+@Composable
+private fun UnfinishedStage(
     session: AiRecommendationSessionDto,
-    animateThisSession: Boolean,
-    actions: AiRecommendationsActions,
-    onOpenCard: (AiRecommendationCardDto) -> Unit
+    onRerunWithEdits: (AiRecommendationSessionDto) -> Unit,
+    actions: AiRecommendationsActions
 ) {
-    item(key = "session_header_${session.id}", span = { GridItemSpan(maxLineSpan) }) {
-        AiSessionHeaderCard(
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = STAGE_PADDING_H, vertical = STAGE_PADDING_V),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        AiUnfinishedSessionView(
             session = session,
-            onToggleCollapsed = { actions.onToggleSessionCollapsed(session.id, !session.isCollapsed) },
-            onDelete = { actions.onDeleteSession(session.id) }
+            onRetry = { actions.onRetrySession(session) },
+            onRerunWithEdits = { onRerunWithEdits(session) },
+            onDelete = { actions.onDeleteSession(session.id) },
+            modifier = Modifier.widthIn(max = COMPOSER_MAX_WIDTH)
         )
     }
-    if (!session.isCollapsed && session.cards.isNotEmpty()) {
-        itemsIndexed(
-            items = session.cards,
-            key = { _, card -> "${session.id}_${card.mediaType.name}_${card.tmdbId}" }
-        ) { index, card ->
-            AiRecommendationSlotCard(
-                card = card,
-                index = index,
-                animateEntrance = animateThisSession,
-                onClick = { onOpenCard(card) }
-            )
+}
+
+@Composable
+private fun CompletedSessionStage(
+    session: AiRecommendationSessionDto,
+    animateEntrance: Boolean,
+    selectedCardIndex: Int?,
+    onRerunWithEdits: () -> Unit,
+    onDelete: () -> Unit,
+    onSelectCard: (Int) -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val horizontalPadding = ((maxWidth - STAGE_MAX_WIDTH) / 2).coerceAtLeast(STAGE_PADDING_H)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = POSTER_GRID_MIN_WIDTH),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = STAGE_PADDING_V),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            item(key = "editorial_header_${session.id}", span = { GridItemSpan(maxLineSpan) }) {
+                AiEditorialSessionHeader(session = session, onEditRequest = onRerunWithEdits, onDelete = onDelete)
+            }
+            itemsIndexed(
+                items = session.cards,
+                key = { _, card -> "${session.id}_${card.mediaType.name}_${card.tmdbId}" }
+            ) { index, card ->
+                AiPosterRecommendationCard(
+                    card = card,
+                    index = index,
+                    animateEntrance = animateEntrance,
+                    isSelected = index == selectedCardIndex,
+                    onClick = { onSelectCard(index) }
+                )
+            }
         }
     }
 }
@@ -178,28 +316,14 @@ private fun LazyGridScope.aiSessionItems(
 @Composable
 private fun AiErrorBanner(message: String) {
     val colors = AvalonTheme.colors
-    AvalonSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AvalonTheme.shapes.media,
-        color = colors.bgSurface,
-        border = BorderStroke(1.dp, colors.statusDanger)
-    ) {
+    AvalonSurface(modifier = Modifier.fillMaxWidth(), shape = AvalonTheme.shapes.media, color = colors.bgSurface) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(AvalonTheme.shapes.circle)
-                    .background(colors.statusDanger)
-            )
-            AvalonText(
-                text = message,
-                style = AvalonTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
+            Box(modifier = Modifier.size(6.dp).clip(AvalonTheme.shapes.circle).background(colors.statusDanger))
+            AvalonText(text = message, style = AvalonTheme.typography.bodyMedium, color = colors.textPrimary)
         }
     }
 }

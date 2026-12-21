@@ -83,6 +83,8 @@ object AiPromptLibrary {
           non-X) whose tension produces the suspense or the pull of the story.
         - desiredEmotionalPayoff: the feeling the viewer is chasing.
 
+        sessionTitle is shown as the editorial headline of this pick collection: 3-5 evocative words capturing
+        the hidden nerve (no quotes, no trailing period, no movie titles, no technical words).
         redThreadSummary is shown to the user: 2-3 sentences, human language, no jargon such as 'actant' or
         'semiotic square'. Explain what hidden common nerve you found in their choices.
         If the user wrote an explicit note, treat it as a direct request and let it override inferred taste.

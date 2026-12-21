@@ -1,19 +1,20 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -21,22 +22,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.ai_recommendations_act_1_title
+import avalonmediacard.client.generated.resources.ai_recommendations_act_2_title
+import avalonmediacard.client.generated.resources.ai_recommendations_act_3_title
+import avalonmediacard.client.generated.resources.ai_recommendations_act_4_title
+import avalonmediacard.client.generated.resources.ai_recommendations_act_eta_hint
+import avalonmediacard.client.generated.resources.ai_recommendations_act_step_fmt
 import avalonmediacard.client.generated.resources.ai_recommendations_discovered_red_thread
-import avalonmediacard.client.generated.resources.ai_recommendations_wave_header_fmt
 import avalonmediacard.client.generated.resources.common_cancel
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
-import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState.AiRunProgressUiState
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val PROGRESS_ANIM_MS = 260
-private const val MIN_PROGRESS_FRACTION = 0.08f
-private const val FALLBACK_PROGRESS_FRACTION = 0.1f
+private const val ACT_1_NUMBER = 1
+private const val ACT_2_NUMBER = 2
+private const val ACT_3_NUMBER = 3
+private const val ACT_COUNT = 4
+private const val ACT_ANIM_MS = 280
+private const val ACT_1_MAX_WAVE = 1
+private const val ACT_2_WAVE = 2
+private const val ACT_3_MAX_WAVE = 5
+private const val RED_THREAD_MAX_WIDTH_DP = 640
 
 @Composable
 fun AiRunProgressCard(
@@ -44,146 +56,166 @@ fun AiRunProgressCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = AvalonTheme.colors
-    AvalonSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AvalonTheme.shapes.container,
-        color = colors.bgSurface,
-        border = BorderStroke(1.dp, colors.borderStrong)
+    val activeAct = resolveActNumber(progress.waveNumber)
+    val actTitle = stringResource(resolveActTitleRes(activeAct))
+
+    Column(
+        modifier = modifier.fillMaxWidth().padding(vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            AiRunProgressHeader(progress = progress, onCancel = onCancel)
-            AiRunProgressBar(waveNumber = progress.waveNumber, totalWaves = progress.totalWaves)
-            progress.redThreadSummary?.let { AiRunRedThreadBox(summary = it) }
-            progress.groundingStatsText?.let { MilestoneLine(text = it) }
-            progress.criticSummaryText?.let { MilestoneLine(text = it) }
+        AiRunProgressHeader(
+            activeAct = activeAct,
+            actTitle = actTitle,
+            detail = progress.detail,
+            onCancel = onCancel
+        )
+        FourActSegmentBar(activeAct = activeAct)
+        progress.redThreadSummary?.let { summary ->
+            EarlyRedThreadReveal(summary = summary)
         }
+        MilestonesRow(
+            groundingStats = progress.groundingStatsText,
+            criticSummary = progress.criticSummaryText
+        )
     }
+}
+
+private fun resolveActNumber(waveNumber: Int): Int = when {
+    waveNumber <= ACT_1_MAX_WAVE -> ACT_1_NUMBER
+    waveNumber == ACT_2_WAVE -> ACT_2_NUMBER
+    waveNumber <= ACT_3_MAX_WAVE -> ACT_3_NUMBER
+    else -> ACT_COUNT
+}
+
+private fun resolveActTitleRes(actNumber: Int): StringResource = when (actNumber) {
+    ACT_1_NUMBER -> Res.string.ai_recommendations_act_1_title
+    ACT_2_NUMBER -> Res.string.ai_recommendations_act_2_title
+    ACT_3_NUMBER -> Res.string.ai_recommendations_act_3_title
+    else -> Res.string.ai_recommendations_act_4_title
 }
 
 @Composable
 private fun AiRunProgressHeader(
-    progress: AiRunProgressUiState,
+    activeAct: Int,
+    actTitle: String,
+    detail: String,
     onCancel: () -> Unit
 ) {
+    val colors = AvalonTheme.colors
+    val headerText = stringResource(Res.string.ai_recommendations_act_step_fmt, activeAct, actTitle)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
-        AiRunProgressTitleBlock(progress = progress, modifier = Modifier.weight(1f))
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AvalonCircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = colors.textPrimary
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AvalonText(text = headerText, style = AvalonTheme.typography.sectionTitle, color = colors.textPrimary)
+                val subtitle = detail.ifBlank { stringResource(Res.string.ai_recommendations_act_eta_hint) }
+                AvalonText(text = subtitle, style = AvalonTheme.typography.bodyMedium, color = colors.textSecondary)
+                if (detail.isNotBlank()) {
+                    AvalonText(
+                        text = stringResource(Res.string.ai_recommendations_act_eta_hint),
+                        style = AvalonTheme.typography.metadata,
+                        color = colors.textMuted
+                    )
+                }
+            }
+        }
         AvalonButton(
             text = stringResource(Res.string.common_cancel),
             onClick = onCancel,
-            variant = AvalonButtonVariant.Secondary,
+            variant = AvalonButtonVariant.Ghost,
             size = AvalonButtonSize.Compact
         )
     }
 }
 
 @Composable
-private fun AiRunProgressTitleBlock(
-    progress: AiRunProgressUiState,
-    modifier: Modifier = Modifier
-) {
+private fun FourActSegmentBar(activeAct: Int) {
     val colors = AvalonTheme.colors
-    val headerText = stringResource(
-        Res.string.ai_recommendations_wave_header_fmt,
-        progress.waveNumber + 1,
-        progress.totalWaves,
-        progress.title
-    )
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AvalonCircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            strokeWidth = 2.dp,
-            color = colors.textPrimary
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AvalonText(text = headerText, style = AvalonTheme.typography.sectionTitle, color = colors.textPrimary)
-            AvalonText(text = progress.detail, style = AvalonTheme.typography.bodyMedium, color = colors.textSecondary)
+        for (act in 1..ACT_COUNT) {
+            val targetColor = when {
+                act < activeAct -> colors.textSecondary
+                act == activeAct -> colors.accentPrimary
+                else -> colors.chartTrack
+            }
+            val color by animateColorAsState(
+                targetValue = targetColor,
+                animationSpec = tween(durationMillis = ACT_ANIM_MS)
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(3.dp)
+                    .clip(AvalonTheme.shapes.circle)
+                    .background(color)
+            )
         }
     }
 }
 
 @Composable
-private fun AiRunProgressBar(waveNumber: Int, totalWaves: Int) {
+private fun EarlyRedThreadReveal(summary: String) {
     val colors = AvalonTheme.colors
-    val targetFraction = if (totalWaves > 0) {
-        ((waveNumber + 1).toFloat() / totalWaves.toFloat()).coerceIn(MIN_PROGRESS_FRACTION, 1f)
-    } else {
-        FALLBACK_PROGRESS_FRACTION
-    }
-    val animatedFraction by animateFloatAsState(
-        targetValue = targetFraction,
-        animationSpec = tween(durationMillis = PROGRESS_ANIM_MS, easing = FastOutSlowInEasing)
-    )
-    Box(
+    Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(4.dp)
-            .clip(AvalonTheme.shapes.micro)
-            .background(colors.chartTrack)
+            .widthIn(max = RED_THREAD_MAX_WIDTH_DP.dp)
+            .height(IntrinsicSize.Min)
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animatedFraction)
-                .fillMaxHeight()
-                .background(colors.chartBarPeak)
-        )
-    }
-}
-
-@Composable
-private fun AiRunRedThreadBox(summary: String) {
-    val colors = AvalonTheme.colors
-    AvalonSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AvalonTheme.shapes.media,
-        color = colors.bgElevated
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        Box(modifier = Modifier.width(2.dp).fillMaxHeight().background(colors.accentPrimary))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AvalonText(
                 text = stringResource(Res.string.ai_recommendations_discovered_red_thread),
                 style = AvalonTheme.typography.uiLabel,
-                color = colors.textPrimary
+                color = colors.textSecondary
             )
             AvalonText(
                 text = summary,
-                style = AvalonTheme.typography.bodyMedium,
-                color = colors.textSecondary
+                style = AvalonTheme.typography.bodyLarge,
+                color = colors.textBody
             )
         }
     }
 }
 
 @Composable
-private fun MilestoneLine(text: String) {
-    val colors = AvalonTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(AvalonTheme.shapes.circle)
-                .background(colors.statusLive)
-        )
-        AvalonText(
-            text = text,
-            style = AvalonTheme.typography.metadata,
-            color = colors.textSecondary
-        )
+private fun MilestonesRow(groundingStats: String?, criticSummary: String?) {
+    val milestones = listOfNotNull(groundingStats, criticSummary)
+    if (milestones.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        milestones.forEach { text ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(AvalonTheme.shapes.circle)
+                        .background(AvalonTheme.colors.statusLive)
+                )
+                AvalonText(
+                    text = text,
+                    style = AvalonTheme.typography.metadata,
+                    color = AvalonTheme.colors.textMuted
+                )
+            }
+        }
     }
 }

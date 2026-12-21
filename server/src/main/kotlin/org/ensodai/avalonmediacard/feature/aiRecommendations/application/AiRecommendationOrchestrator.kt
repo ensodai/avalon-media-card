@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.feature.aiRecommendations.application
 
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -82,14 +83,15 @@ class AiRecommendationOrchestrator(
         try {
             executeWaves(userId, sessionUuid, sessionId, credentials, request)
         } catch (e: CancellationException) {
+            logger.warn("AI pipeline cancelled [sessionId={}, reason={}]", sessionId, e.message)
             withContext(NonCancellable) { sessionRepository.markCancelled(sessionUuid) }
             throw e
         } catch (e: AiPipelineException) {
-            logger.warn("AI pipeline failed [{}]: {}", e.failure, e.message)
+            logger.warn("AI pipeline failed [sessionId={}, failure={}]: {}", sessionId, e.failure, e.message)
             sessionRepository.markFailed(sessionUuid, e.message)
             emit(failed(sessionId, e.failure))
         } catch (e: Exception) {
-            logger.error("AI pipeline crashed", e)
+            logger.error("AI pipeline crashed [sessionId={}]", sessionId, e)
             val detail = e.message ?: e::class.simpleName.orEmpty()
             sessionRepository.markFailed(sessionUuid, detail)
             emit(failed(sessionId, AiRecommendationFailure.RuntimeError.UnexpectedPipelineError(detail)))
@@ -103,9 +105,17 @@ class AiRecommendationOrchestrator(
         credentials: ResolvedAiCredentials,
         request: StartAiRecommendationRequest
     ) {
+        val runMark = TimeSource.Monotonic.markNow()
+        logger.info("AI pipeline started [sessionId={}, inputs={}]", sessionId, request.inputItems.size)
         val taste = buildTasteContext(userId, sessionUuid, sessionId, credentials, request)
         val cards = discoverAndWriteCards(sessionId, credentials, request, taste)
         val completed = sessionRepository.markCompleted(userId, sessionUuid, cards)
+        logger.info(
+            "AI pipeline completed [sessionId={}, cards={}, elapsedMs={}]",
+            sessionId,
+            cards.size,
+            runMark.elapsedNow().inWholeMilliseconds
+        )
         emit(AiRecommendationProgressEvent.Completed(sessionId, completed))
     }
 
@@ -130,7 +140,12 @@ class AiRecommendationOrchestrator(
             credentials, dna, mediaById, hydrated, request.userNote
         )
         val profileJson = ContractJson.encodeToString(LatentProfileOutput.serializer(), profileResult.profile)
-        sessionRepository.updateRedThread(sessionUuid, profileResult.profile.redThreadSummary, profileJson)
+        sessionRepository.updateRedThread(
+            sessionId = sessionUuid,
+            redThreadSummary = profileResult.profile.redThreadSummary,
+            latentProfileJson = profileJson,
+            sessionTitle = profileResult.profile.sessionTitle
+        )
         emit(AiRecommendationProgressEvent.RedThreadDiscovered(sessionId, profileResult.profile.redThreadSummary))
 
         emit(wave(sessionId, AiRecommendationWave.SEARCH_STRATEGY))
@@ -201,8 +216,10 @@ class AiRecommendationOrchestrator(
         return cards
     }
 
-    private fun wave(sessionId: String, wave: AiRecommendationWave) =
-        AiRecommendationProgressEvent.WaveStarted(sessionId = sessionId, wave = wave)
+    private fun wave(sessionId: String, wave: AiRecommendationWave): AiRecommendationProgressEvent.WaveStarted {
+        logger.info("AI wave started [sessionId={}, wave={}({})]", sessionId, wave.stepIndex, wave.name)
+        return AiRecommendationProgressEvent.WaveStarted(sessionId = sessionId, wave = wave)
+    }
 
     private fun failed(sessionId: String, failure: AiRecommendationFailure) =
         AiRecommendationProgressEvent.Failed(sessionId = sessionId, failure = failure)

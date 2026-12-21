@@ -4,12 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -43,6 +44,10 @@ import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.compon
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState.AiRecommendationsUiState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+
+private val CONTENT_MAX_WIDTH = 1120.dp
+private val MIN_HORIZONTAL_PADDING = 32.dp
+private val VERTICAL_CONTENT_PADDING = 24.dp
 
 @Composable
 fun AiRecommendationsScreen(
@@ -78,17 +83,12 @@ private fun AiRecommendationsGridContent(
     actions: AiRecommendationsActions,
     onOpenCard: (AiRecommendationCardDto) -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 24.dp),
-        contentAlignment = Alignment.TopCenter
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val horizontalPadding = ((maxWidth - CONTENT_MAX_WIDTH) / 2).coerceAtLeast(MIN_HORIZONTAL_PADDING)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 440.dp),
-            modifier = Modifier
-                .widthIn(max = 1120.dp)
-                .fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = VERTICAL_CONTENT_PADDING),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

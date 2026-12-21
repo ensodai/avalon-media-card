@@ -15,7 +15,7 @@ object MediaTable : BaseUuidTable("media") {
     val animeSubType = enumerationByName("anime_sub_type", 30, AnimeSubType::class).default(AnimeSubType.NOT_ANIME)
 
     init {
-        uniqueIndex(catalogId, externalId)
+        uniqueIndex(catalogId, externalId, mediaType)
         index(false, imdbId)
     }
 }

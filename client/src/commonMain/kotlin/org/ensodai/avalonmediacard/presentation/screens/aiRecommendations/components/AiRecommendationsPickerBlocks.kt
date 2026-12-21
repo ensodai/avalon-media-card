@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -62,10 +63,12 @@ internal fun ManualPickerBlock(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 searchResults.forEach { item ->
-                    val isSelected = selectedItems.any {
-                        it.mediaId == item.mediaId && it.mediaType == item.mediaType
+                    key(item.mediaType, item.mediaId) {
+                        val isSelected = selectedItems.any {
+                            it.mediaId == item.mediaId && it.mediaType == item.mediaType
+                        }
+                        SearchResultItemChip(item = item, isSelected = isSelected, onClick = { onToggleItem(item) })
                     }
-                    SearchResultItemChip(item = item, isSelected = isSelected, onClick = { onToggleItem(item) })
                 }
             }
         }
@@ -143,6 +146,8 @@ private fun SearchResultItemChip(
     AvalonSurface(
         shape = AvalonTheme.shapes.control,
         color = if (isSelected) colors.bgElevated else colors.bgCanvas,
+        hoverColor = if (isSelected) colors.bgElevatedHover else colors.bgSurface,
+        pressedColor = colors.bgElevatedPressed,
         border = BorderStroke(1.dp, if (isSelected) colors.borderStrong else colors.borderSubtle),
         onClick = onClick,
         role = AvalonInteractiveRole.Control
@@ -191,11 +196,13 @@ internal fun ListPickerBlock(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             sources.forEach { source ->
-                SourceItemChip(
-                    source = source,
-                    isSelected = source.id == selectedSourceId,
-                    onClick = { onSelectSource(source.id) }
-                )
+                key(source.id) {
+                    SourceItemChip(
+                        source = source,
+                        isSelected = source.id == selectedSourceId,
+                        onClick = { onSelectSource(source.id) }
+                    )
+                }
             }
         }
         if (isLoadingItems) {
@@ -214,6 +221,8 @@ private fun SourceItemChip(
     AvalonSurface(
         shape = AvalonTheme.shapes.control,
         color = if (isSelected) colors.bgElevated else colors.bgCanvas,
+        hoverColor = if (isSelected) colors.bgElevatedHover else colors.bgSurface,
+        pressedColor = colors.bgElevatedPressed,
         border = BorderStroke(1.dp, if (isSelected) colors.borderStrong else colors.borderSubtle),
         onClick = onClick,
         role = AvalonInteractiveRole.Control
@@ -290,7 +299,9 @@ internal fun SelectedItemsSection(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items.forEach { item ->
-                SelectedItemChip(item = item, onClick = { onRemove(item) })
+                key(item.mediaType, item.mediaId) {
+                    SelectedItemChip(item = item, onClick = { onRemove(item) })
+                }
             }
         }
     }
@@ -306,6 +317,8 @@ private fun SelectedItemChip(
     AvalonSurface(
         shape = AvalonTheme.shapes.control,
         color = colors.bgElevated,
+        hoverColor = colors.bgElevatedHover,
+        pressedColor = colors.bgElevatedPressed,
         onClick = onClick,
         role = AvalonInteractiveRole.Control
     ) {

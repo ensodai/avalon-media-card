@@ -56,15 +56,24 @@ class MediaRepository(
     suspend fun getMetadataBatch(
         catalogId: String,
         externalIds: List<String>,
-        language: String = DEFAULT_LANGUAGE
+        language: String = DEFAULT_LANGUAGE,
+        mediaType: String? = null
     ): Map<String, MediaMetadata> =
-        metadataStore.getMetadataBatch(catalogId, externalIds, language, genreDictionaryProvider)
+        metadataStore.getMetadataBatch(catalogId, externalIds, language, genreDictionaryProvider, mediaType)
+
+    suspend fun getMetadataBatchByTypedIds(
+        catalogId: String,
+        typedIds: List<Pair<String, String>>,
+        language: String = DEFAULT_LANGUAGE
+    ): Map<Pair<String, String>, MediaMetadata> =
+        metadataStore.getMetadataBatchByTypedIds(catalogId, typedIds, language, genreDictionaryProvider)
 
     suspend fun getMetadata(
         catalogId: String,
         externalId: String,
-        language: String = DEFAULT_LANGUAGE
-    ): MediaMetadata? = getMetadataBatch(catalogId, listOf(externalId), language)[externalId]
+        language: String = DEFAULT_LANGUAGE,
+        mediaType: String? = null
+    ): MediaMetadata? = getMetadataBatch(catalogId, listOf(externalId), language, mediaType)[externalId]
 
     /**
      * Безопасно сохраняет или обновляет информацию о сезоне и сериях (in-place upsert),

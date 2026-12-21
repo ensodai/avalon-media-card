@@ -139,7 +139,7 @@ class TmdbMediaCatalog(
 
         val mutex = activeRequests.getOrPut(key) { Mutex() }
         return mutex.withLock {
-            cacheRepository.getMetadata("tmdb", key.id, language)
+            cacheRepository.getMetadata("tmdb", key.id, language, key.type.name)
                 ?.takeIf { it.rating != null }
                 ?.let { return@withLock it }
 
@@ -163,13 +163,17 @@ class TmdbMediaCatalog(
         if (keys.isEmpty()) return emptyMap()
         val result = mutableMapOf<MediaKey, MediaMetadata>()
         val dbCachedBatch = try {
-            cacheRepository.getMetadataBatch("tmdb", keys.map { it.id }.distinct(), language)
+            cacheRepository.getMetadataBatchByTypedIds(
+                catalogId = "tmdb",
+                typedIds = keys.map { it.id to it.type.name }.distinct(),
+                language = language
+            )
         } catch (e: Exception) {
             logger.error("Ошибка при пакетном чтении кэша БД", e)
             emptyMap()
         }
         for (key in keys) {
-            val cached = dbCachedBatch[key.id]
+            val cached = dbCachedBatch[key.id to key.type.name]
             if (cached != null && cached.rating != null) {
                 result[key] = cached
             }
@@ -248,7 +252,7 @@ class TmdbMediaCatalog(
 
     private suspend fun readCachedMediaMetadata(key: MediaKey, language: String): MediaMetadata? {
         return try {
-            val dbCached = cacheRepository.getMetadata("tmdb", key.id, language)
+            val dbCached = cacheRepository.getMetadata("tmdb", key.id, language, key.type.name)
             if (dbCached != null && dbCached.rating != null) {
                 logger.info("getMediaDetails БД-КЭШ-ХИТ для key=$key, lang=$language")
                 dbCached

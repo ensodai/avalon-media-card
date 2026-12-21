@@ -255,6 +255,14 @@
     <string name="admin_plugin_proxy_pending_disable_desc">Прокси будет отключен для этого плагина. Нажмите кнопку ниже, чтобы применить изменения.</string>
     <string name="admin_plugin_proxy_close">Закрыть</string>
     <string name="admin_plugin_proxy_configured_count">Настроено: %1$d</string>
+    <string name="admin_plugin_proxy_load_error">Ошибка загрузки списка плагинов: %1$s</string>
+    <string name="admin_plugin_proxy_host_required">Укажите хост или IP-адрес прокси</string>
+    <string name="admin_plugin_proxy_test_success">Прокси успешно проверен</string>
+    <string name="admin_plugin_proxy_test_failed">Ошибка подключения</string>
+    <string name="admin_plugin_proxy_network_error">Сетевая ошибка</string>
+    <string name="admin_plugin_proxy_error_fmt">Ошибка: %1$s</string>
+    <string name="admin_plugin_proxy_save_success">Настройки прокси успешно сохранены</string>
+    <string name="admin_plugin_proxy_save_error">Ошибка сохранения: %1$s</string>
 
     <string name="admin_users_title">Пользователи медиа-сервера</string>
     <string name="admin_users_count_summary">Всего: %1$d • Администраторов: %2$d • Обычных: %3$d</string>

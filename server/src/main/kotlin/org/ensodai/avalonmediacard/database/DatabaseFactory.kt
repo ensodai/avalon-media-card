@@ -21,6 +21,8 @@ private const val SQLITE_BUSY_TIMEOUT_MS = 30_000
 private const val QUERY_TIMEOUT_SECONDS = 30
 private const val SQLITE_INIT_SQL =
     "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=30000; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;"
+private const val SQLITE_FLYWAY_INIT_SQL =
+    "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=30000; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=OFF;"
 
 object DatabaseFactory {
     private lateinit var writeDataSource: HikariDataSource
@@ -92,7 +94,8 @@ object DatabaseFactory {
                 poolName = "avalon-flyway",
                 dbUrl = dbUrl,
                 maxPoolSize = 1,
-                readOnly = false
+                readOnly = false,
+                enforceForeignKeys = false
             )
         } else {
             buildPostgresHikariConfig(dbUrl = dbUrl, maxPoolSize = 1)
@@ -115,7 +118,8 @@ object DatabaseFactory {
         poolName: String,
         dbUrl: String,
         maxPoolSize: Int,
-        readOnly: Boolean
+        readOnly: Boolean,
+        enforceForeignKeys: Boolean = true
     ): HikariConfig = HikariConfig().apply {
         this.poolName = poolName
         jdbcUrl = dbUrl
@@ -124,8 +128,8 @@ object DatabaseFactory {
         minimumIdle = 1
         isAutoCommit = true
         isReadOnly = readOnly
-        connectionInitSql = SQLITE_INIT_SQL
-        dataSourceProperties = createSqliteProperties(readOnly = readOnly)
+        connectionInitSql = if (enforceForeignKeys) SQLITE_INIT_SQL else SQLITE_FLYWAY_INIT_SQL
+        dataSourceProperties = createSqliteProperties(readOnly = readOnly, enforceForeignKeys = enforceForeignKeys)
         validate()
     }
 
@@ -143,12 +147,15 @@ object DatabaseFactory {
         validate()
     }
 
-    private fun createSqliteProperties(readOnly: Boolean): Properties {
+    private fun createSqliteProperties(
+        readOnly: Boolean,
+        enforceForeignKeys: Boolean = true
+    ): Properties {
         val sqliteConfig = SQLiteConfig().apply {
             setJournalMode(SQLiteConfig.JournalMode.WAL)
             setSynchronous(SQLiteConfig.SynchronousMode.NORMAL)
             setBusyTimeout(SQLITE_BUSY_TIMEOUT_MS)
-            enforceForeignKeys(true)
+            enforceForeignKeys(enforceForeignKeys)
             setReadOnly(readOnly)
             if (!readOnly) {
                 setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE)

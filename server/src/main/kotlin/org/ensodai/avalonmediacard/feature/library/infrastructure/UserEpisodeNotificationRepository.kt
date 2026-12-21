@@ -14,6 +14,7 @@ import org.ensodai.avalonmediacard.database.dbQuery
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
@@ -108,7 +109,11 @@ class UserEpisodeNotificationRepository : UserEpisodeNotificationProvider {
         val targetKey = "s${seasonNumber}_e$episodeNumber"
         dbQuery {
             val internalMediaId = MediaTable.selectAll()
-                .where { (MediaTable.catalogId eq catId) and (MediaTable.externalId eq externalId) }
+                .where {
+                    (MediaTable.catalogId eq catId) and
+                        (MediaTable.externalId eq externalId) and
+                        (MediaTable.mediaType.lowerCase() eq "tv")
+                }
                 .firstOrNull()?.get(MediaTable.id)?.value ?: return@dbQuery
 
             UserEpisodeNotificationTable.update({
@@ -127,7 +132,11 @@ class UserEpisodeNotificationRepository : UserEpisodeNotificationProvider {
         val catId = catalogId.ifEmpty { "tmdb" }
         dbQuery {
             val internalMediaId = MediaTable.selectAll()
-                .where { (MediaTable.catalogId eq catId) and (MediaTable.externalId eq externalId) }
+                .where {
+                    (MediaTable.catalogId eq catId) and
+                        (MediaTable.externalId eq externalId) and
+                        (MediaTable.mediaType.lowerCase() eq "movie")
+                }
                 .firstOrNull()?.get(MediaTable.id)?.value ?: return@dbQuery
 
             UserEpisodeNotificationTable.update({

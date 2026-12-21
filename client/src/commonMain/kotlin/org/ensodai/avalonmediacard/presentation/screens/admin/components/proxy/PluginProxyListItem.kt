@@ -1,6 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin.components.proxy
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,18 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
-private const val ITEM_HOVER_SCALE = 1.02f
 private const val SELECTED_BG_ALPHA = 0.12f
 private const val DEFAULT_BG_ALPHA = 0.4f
 private const val BADGE_BG_ALPHA = 0.15f
@@ -39,30 +37,27 @@ fun PluginProxyListItem(
 ) {
     val colors = AvalonTheme.colors
     val shape = AvalonTheme.shapes.media
-    val borderColor by animateColorAsState(if (isSelected) colors.accentPrimary else colors.borderSubtle)
-    val selectedBg = colors.accentPrimary.copy(alpha = SELECTED_BG_ALPHA)
-    val defaultBg = colors.bgElevated.copy(alpha = DEFAULT_BG_ALPHA)
-    val bgColor by animateColorAsState(if (isSelected) selectedBg else defaultBg)
+    val borderColor = if (isSelected) colors.accentPrimary else colors.borderSubtle
+    val bgColor = if (isSelected) {
+        colors.accentPrimary.copy(alpha = SELECTED_BG_ALPHA)
+    } else {
+        colors.bgElevated.copy(alpha = DEFAULT_BG_ALPHA)
+    }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = ITEM_HOVER_SCALE,
-                shape = shape,
-                clickEnabled = true,
-                onClick = onClick,
-                activeBorderColor = colors.borderFocus,
-                activeBorderWidth = 1.5.dp
-            )
-            .clip(shape)
-            .background(bgColor)
-            .border(1.dp, borderColor, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    AvalonSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor),
+        onClick = onClick
     ) {
-        PluginProxyItemHeader(plugin)
-        PluginProxyItemFooter(plugin)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PluginProxyItemHeader(plugin)
+            PluginProxyItemFooter(plugin)
+        }
     }
 }
 

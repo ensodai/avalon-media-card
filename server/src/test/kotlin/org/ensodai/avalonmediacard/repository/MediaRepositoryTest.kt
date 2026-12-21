@@ -268,4 +268,35 @@ class MediaRepositoryTest {
         assertEquals(1200L, userProgressRow[UserEpisodeTable.progressSeconds])
         assertTrue(userProgressRow[UserEpisodeTable.isWatched])
     }
+
+    @Test
+    fun testMovieAndTvWithSameExternalIdDoNotCollide() = runBlocking {
+        repository.upsertMetadata(
+            catalogId = "tmdb",
+            externalId = "10839",
+            mediaType = "MOVIE",
+            metadata = MediaMetadata(title = "Quarantine", rating = "6.1"),
+            language = "ru"
+        )
+        repository.upsertMetadata(
+            catalogId = "tmdb",
+            externalId = "10839",
+            mediaType = "TV",
+            metadata = MediaMetadata(title = "Fingersmith", rating = "8.0"),
+            language = "ru"
+        )
+
+        val movie = repository.getMetadata("tmdb", "10839", "ru", mediaType = "MOVIE")
+        val show = repository.getMetadata("tmdb", "10839", "ru", mediaType = "TV")
+        val batch = repository.getMetadataBatchByTypedIds(
+            catalogId = "tmdb",
+            typedIds = listOf("10839" to "MOVIE", "10839" to "TV"),
+            language = "ru"
+        )
+
+        assertEquals("Quarantine", movie?.title)
+        assertEquals("Fingersmith", show?.title)
+        assertEquals("Quarantine", batch["10839" to "MOVIE"]?.title)
+        assertEquals("Fingersmith", batch["10839" to "TV"]?.title)
+    }
 }

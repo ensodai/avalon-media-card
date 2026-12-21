@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.presentation.screens.admin.components.proxy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
@@ -34,10 +32,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val SWITCH_HOVER_SCALE = 1.04f
 private const val TEST_BUTTON_WEIGHT = 0.42f
 private const val SAVE_BUTTON_WEIGHT = 0.58f
 
@@ -123,18 +119,10 @@ private fun PluginProxyPanelHeader(
                 color = AvalonTheme.colors.textSecondary
             )
         }
-        Box(
-            modifier = Modifier.tvAndWebHoverEffect(
-                shape = AvalonTheme.shapes.container,
-                scaleTarget = SWITCH_HOVER_SCALE,
-                clickEnabled = true,
-                onClick = { onEnabledChange(!enabled) },
-                activeBorderWidth = 0.dp,
-                activeBorderColor = Color.Transparent
-            )
-        ) {
-            AvalonSwitch(checked = enabled, onCheckedChange = null)
-        }
+        AvalonSwitch(
+            checked = enabled,
+            onCheckedChange = onEnabledChange
+        )
     }
 }
 

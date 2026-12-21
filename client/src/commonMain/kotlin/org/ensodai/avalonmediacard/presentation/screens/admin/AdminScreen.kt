@@ -1,12 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +16,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,6 +27,7 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Wrench
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonScrollableTabRow
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
@@ -41,12 +36,8 @@ import org.ensodai.avalonmediacard.presentation.screens.admin.components.AdminSy
 import org.ensodai.avalonmediacard.presentation.screens.admin.components.AdminUsersTab
 import org.ensodai.avalonmediacard.presentation.screens.admin.model.AdminTab
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-private const val INACTIVE_TAB_BG_ALPHA = 0.3f
-private const val INACTIVE_TAB_BORDER_ALPHA = 0.3f
 
 @Composable
 fun AdminScreen(
@@ -96,15 +87,24 @@ private fun AdminHeaderAndTabs(
             color = AvalonTheme.colors.textSecondary
         )
         Spacer(modifier = Modifier.height(20.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AdminTab.entries.forEach { tab ->
-                AdminTabPill(
-                    tab = tab,
-                    isSelected = selectedTab == tab,
-                    onClick = { onTabSelected(tab) }
+        AvalonScrollableTabRow(
+            items = AdminTab.entries,
+            selectedItem = selectedTab,
+            onItemSelected = onTabSelected,
+            leadingIcon = { tab ->
+                AvalonIcon(
+                    imageVector = adminTabIcon(tab),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            },
+            itemLabel = { tab ->
+                AvalonText(
+                    text = stringResource(tab.titleRes),
+                    style = AvalonTheme.typography.uiLabel
                 )
             }
-        }
+        )
     }
 }
 
@@ -112,44 +112,6 @@ private fun adminTabIcon(tab: AdminTab): ImageVector = when (tab) {
     AdminTab.USERS -> Lucide.Users
     AdminTab.INTEGRATIONS -> Lucide.Wrench
     AdminTab.SYSTEM -> Lucide.Settings
-}
-
-@Composable
-private fun AdminTabPill(tab: AdminTab, isSelected: Boolean, onClick: () -> Unit) {
-    val colors = AvalonTheme.colors
-    val inactiveBg = colors.bgElevated.copy(alpha = INACTIVE_TAB_BG_ALPHA)
-    val inactiveBorder = colors.borderStrong.copy(alpha = INACTIVE_TAB_BORDER_ALPHA)
-    val containerColor by animateColorAsState(if (isSelected) colors.accentPrimary else inactiveBg)
-    val contentColor by animateColorAsState(
-        if (isSelected) colors.onAccentPrimary else colors.textSecondary
-    )
-    val borderColor = if (isSelected) Color.Transparent else inactiveBorder
-    val shape = AvalonTheme.shapes.media
-    Row(
-        modifier = Modifier
-            .height(44.dp)
-            .tvAndWebHoverEffect(
-                shape = shape,
-                clickEnabled = true,
-                onClick = onClick,
-                activeBorderColor = colors.borderFocus,
-                activeBorderWidth = 1.5.dp
-            )
-            .clip(shape)
-            .background(containerColor)
-            .border(1.dp, borderColor, shape)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        AvalonIcon(adminTabIcon(tab), contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
-        AvalonText(
-            text = stringResource(tab.titleRes),
-            style = AvalonTheme.typography.uiLabel,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = contentColor
-        )
-    }
 }
 
 @Composable

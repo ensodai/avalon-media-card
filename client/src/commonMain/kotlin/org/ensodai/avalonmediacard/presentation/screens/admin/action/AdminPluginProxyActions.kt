@@ -1,7 +1,17 @@
 package org.ensodai.avalonmediacard.presentation.screens.admin.action
 
 import androidx.lifecycle.viewModelScope
+import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_error_fmt
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_host_required
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_load_error
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_network_error
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_save_error
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_save_success
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_test_failed
+import avalonmediacard.client.generated.resources.admin_plugin_proxy_test_success
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.ProxyType
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
@@ -10,6 +20,8 @@ import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetPluginP
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestPluginProxyUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdatePluginProxySettingUseCase
 import org.ensodai.avalonmediacard.presentation.screens.admin.AdminViewModel
+import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
+import org.jetbrains.compose.resources.getString
 
 private const val DEFAULT_PROXY_PORT = 8080
 
@@ -29,24 +41,16 @@ fun AdminViewModel.openPluginProxiesDialog(getPluginProxySettingsUseCase: GetPlu
                 val currentEditingId = viewState.value.editingPluginId
                 val targetPlugin = settings.find { it.pluginId.value == currentEditingId } ?: settings.firstOrNull()
                 updateViewState {
-                    it.copy(
-                        isPluginProxiesLoading = false,
-                        pluginProxySettings = settings,
-                        editingPluginId = targetPlugin?.pluginId?.value,
-                        editProxyEnabled = targetPlugin?.isEnabled ?: false,
-                        editProxyType = targetPlugin?.type ?: ProxyType.HTTP,
-                        editProxyHost = targetPlugin?.host ?: "",
-                        editProxyPort = (targetPlugin?.port ?: DEFAULT_PROXY_PORT).toString(),
-                        editProxyUsername = targetPlugin?.username ?: "",
-                        editProxyPassword = targetPlugin?.password ?: ""
-                    )
+                    it.copy(isPluginProxiesLoading = false, pluginProxySettings = settings)
+                        .withProxyFields(targetPlugin, targetPlugin?.pluginId?.value)
                 }
             },
             onFailure = { err ->
+                val errorMsg = getString(Res.string.admin_plugin_proxy_load_error, err.message.orEmpty())
                 updateViewState {
                     it.copy(
                         isPluginProxiesLoading = false,
-                        pluginProxySaveResult = "Ошибка загрузки списка плагинов: ${err.message}"
+                        pluginProxySaveResult = errorMsg
                     )
                 }
             }
@@ -61,14 +65,7 @@ fun AdminViewModel.closePluginProxiesDialog() {
 fun AdminViewModel.selectPluginForEdit(pluginId: String) {
     val setting = viewState.value.pluginProxySettings.find { it.pluginId.value == pluginId }
     updateViewState {
-        it.copy(
-            editingPluginId = pluginId,
-            editProxyEnabled = setting?.isEnabled ?: false,
-            editProxyType = setting?.type ?: ProxyType.HTTP,
-            editProxyHost = setting?.host ?: "",
-            editProxyPort = (setting?.port ?: DEFAULT_PROXY_PORT).toString(),
-            editProxyUsername = setting?.username ?: "",
-            editProxyPassword = setting?.password ?: "",
+        it.withProxyFields(setting, pluginId).copy(
             pluginProxyTestResult = null,
             pluginProxyTestSuccess = null,
             pluginProxySaveResult = null
@@ -76,16 +73,32 @@ fun AdminViewModel.selectPluginForEdit(pluginId: String) {
     }
 }
 
+private fun AdminViewState.withProxyFields(
+    setting: PluginProxySettingDto?,
+    selectedPluginId: String?
+): AdminViewState = copy(
+    editingPluginId = selectedPluginId,
+    editProxyEnabled = setting?.isEnabled ?: false,
+    editProxyType = setting?.type ?: ProxyType.HTTP,
+    editProxyHost = setting?.host ?: "",
+    editProxyPort = (setting?.port ?: DEFAULT_PROXY_PORT).toString(),
+    editProxyUsername = setting?.username ?: "",
+    editProxyPassword = setting?.password ?: ""
+)
+
 fun AdminViewModel.testPluginProxy(testPluginProxyUseCase: TestPluginProxyUseCase) {
     val state = viewState.value
     val host = state.editProxyHost.trim()
     if (host.isBlank()) {
-        updateViewState {
-            it.copy(
-                isPluginProxyTesting = false,
-                pluginProxyTestSuccess = false,
-                pluginProxyTestResult = "Укажите хост или IP-адрес прокси"
-            )
+        viewModelScope.launch {
+            val hostRequiredMsg = getString(Res.string.admin_plugin_proxy_host_required)
+            updateViewState {
+                it.copy(
+                    isPluginProxyTesting = false,
+                    pluginProxyTestSuccess = false,
+                    pluginProxyTestResult = hostRequiredMsg
+                )
+            }
         }
         return
     }
@@ -108,8 +121,12 @@ fun AdminViewModel.testPluginProxy(testPluginProxyUseCase: TestPluginProxyUseCas
     }
 }
 
-private fun AdminViewModel.applyProxyTestSuccess(success: Boolean, error: String?) {
-    val defaultMsg = if (success) "Прокси успешно проверен" else "Ошибка подключения"
+private suspend fun AdminViewModel.applyProxyTestSuccess(success: Boolean, error: String?) {
+    val defaultMsg = if (success) {
+        getString(Res.string.admin_plugin_proxy_test_success)
+    } else {
+        getString(Res.string.admin_plugin_proxy_test_failed)
+    }
     updateViewState {
         it.copy(
             isPluginProxyTesting = false,
@@ -119,12 +136,14 @@ private fun AdminViewModel.applyProxyTestSuccess(success: Boolean, error: String
     }
 }
 
-private fun AdminViewModel.applyProxyTestFailure(err: Throwable) {
+private suspend fun AdminViewModel.applyProxyTestFailure(err: Throwable) {
+    val fallback = getString(Res.string.admin_plugin_proxy_network_error)
+    val errorMsg = getString(Res.string.admin_plugin_proxy_error_fmt, err.message ?: fallback)
     updateViewState {
         it.copy(
             isPluginProxyTesting = false,
             pluginProxyTestSuccess = false,
-            pluginProxyTestResult = "Ошибка: ${err.message ?: "Сетевая ошибка"}"
+            pluginProxyTestResult = errorMsg
         )
     }
 }
@@ -152,10 +171,11 @@ fun AdminViewModel.savePluginProxy(
 
         updatePluginProxySettingUseCase(request).fold(
             onSuccess = { res ->
+                val saveMsg = res.error ?: getString(Res.string.admin_plugin_proxy_save_success)
                 updateViewState {
                     it.copy(
                         isPluginProxySaving = false,
-                        pluginProxySaveResult = res.error ?: "Настройки прокси успешно сохранены"
+                        pluginProxySaveResult = saveMsg
                     )
                 }
                 getPluginProxySettingsUseCase().getOrNull()?.let { updatedList ->
@@ -163,10 +183,11 @@ fun AdminViewModel.savePluginProxy(
                 }
             },
             onFailure = { err ->
+                val saveErrMsg = getString(Res.string.admin_plugin_proxy_save_error, err.message.orEmpty())
                 updateViewState {
                     it.copy(
                         isPluginProxySaving = false,
-                        pluginProxySaveResult = "Ошибка сохранения: ${err.message}"
+                        pluginProxySaveResult = saveErrMsg
                     )
                 }
             }

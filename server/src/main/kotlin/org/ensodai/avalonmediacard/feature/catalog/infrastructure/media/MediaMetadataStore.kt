@@ -24,6 +24,7 @@ import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -65,18 +66,56 @@ internal class MediaMetadataStore(
         catalogId: String,
         externalIds: List<String>,
         language: String,
-        genreDictionaryProvider: GenreDictionaryProvider
+        genreDictionaryProvider: GenreDictionaryProvider,
+        mediaType: String? = null
     ): Map<String, MediaMetadata> {
         if (externalIds.isEmpty()) return emptyMap()
         val normLang = MediaCatalogRowMapper.normalizeLang(language)
         val genreDict = genreDictionaryProvider.getLocalizedGenres(normLang)
+        return queryMetadataRows(catalogId, externalIds, normLang, genreDict, mediaType)
+            .associate { (extId, _, metadata) -> extId to metadata }
+    }
 
+    suspend fun getMetadataBatchByTypedIds(
+        catalogId: String,
+        typedIds: List<Pair<String, String>>,
+        language: String,
+        genreDictionaryProvider: GenreDictionaryProvider
+    ): Map<Pair<String, String>, MediaMetadata> {
+        if (typedIds.isEmpty()) return emptyMap()
+        val requested = typedIds.map { (id, type) -> id to type.uppercase() }.toSet()
+        val normLang = MediaCatalogRowMapper.normalizeLang(language)
+        val genreDict = genreDictionaryProvider.getLocalizedGenres(normLang)
+        val rows = queryMetadataRows(
+            catalogId = catalogId,
+            externalIds = typedIds.map { it.first }.distinct(),
+            normLang = normLang,
+            genreDict = genreDict,
+            mediaType = null
+        )
+        return rows.mapNotNull { (extId, rowMediaType, metadata) ->
+            val typedKey = extId to rowMediaType.uppercase()
+            if (typedKey in requested) typedKey to metadata else null
+        }.toMap()
+    }
+
+    private suspend fun queryMetadataRows(
+        catalogId: String,
+        externalIds: List<String>,
+        normLang: String,
+        genreDict: Map<String, String>,
+        mediaType: String?
+    ): List<Triple<String, String, MediaMetadata>> {
         val reclassifiedToPersist = mutableListOf<Pair<EntityID<Uuid>, AnimeSubType>>()
         val result = dbReadQuery {
-            val medias = MediaTable.selectAll()
-                .where { (MediaTable.catalogId eq catalogId) and (MediaTable.externalId inList externalIds) }
-                .associateBy { it[MediaTable.id] }
-            if (medias.isEmpty()) return@dbReadQuery emptyMap()
+            val baseCond = (MediaTable.catalogId eq catalogId) and (MediaTable.externalId inList externalIds)
+            val fullCond = if (mediaType != null) {
+                baseCond and (MediaTable.mediaType.lowerCase() eq mediaType.lowercase())
+            } else {
+                baseCond
+            }
+            val medias = MediaTable.selectAll().where { fullCond }.associateBy { it[MediaTable.id] }
+            if (medias.isEmpty()) return@dbReadQuery emptyList()
 
             val mediaIds = medias.keys.toList()
             val catalogBundle = loadCatalogBundle(mediaIds, genreDict)
@@ -95,8 +134,8 @@ internal class MediaMetadataStore(
                 assembled.reclassifiedSubType?.let { newSubType ->
                     reclassifiedToPersist.add(id to newSubType)
                 }
-                mediaRow[MediaTable.externalId] to assembled.metadata
-            }.toMap()
+                Triple(mediaRow[MediaTable.externalId], mediaRow[MediaTable.mediaType], assembled.metadata)
+            }
         }
 
         if (reclassifiedToPersist.isNotEmpty()) {
@@ -159,42 +198,6 @@ internal class MediaMetadataStore(
         MediaTable.deleteAll()
     }
 
-    private fun loadCatalogBundle(
-        mediaIds: List<EntityID<Uuid>>,
-        genreDict: Map<String, String>
-    ): MediaCatalogBundle {
-        val translations = MediaTranslationTable.selectAll()
-            .where { MediaTranslationTable.mediaId inList mediaIds }
-            .groupBy { it[MediaTranslationTable.mediaId] }
-        val images = MediaImageTable.selectAll()
-            .where {
-                (MediaImageTable.mediaId inList mediaIds) and
-                    (MediaImageTable.seasonId.isNull()) and
-                    (MediaImageTable.episodeId.isNull())
-            }
-            .groupBy { it[MediaImageTable.mediaId] }
-        val genres = MediaGenreTable.selectAll()
-            .where { MediaGenreTable.mediaId inList mediaIds }
-            .groupBy { it[MediaGenreTable.mediaId] }
-        val keywords = MediaKeywordTable.selectAll()
-            .where { MediaKeywordTable.mediaId inList mediaIds }
-            .groupBy { it[MediaKeywordTable.mediaId] }
-        val countries = MediaCountryTable.selectAll()
-            .where { MediaCountryTable.mediaId inList mediaIds }
-            .groupBy { it[MediaCountryTable.mediaId] }
-
-        return MediaCatalogBundle(translations, images, genres, keywords, countries, genreDict)
-    }
-
-    private suspend fun persistReclassifiedSubTypes(updates: List<Pair<EntityID<Uuid>, AnimeSubType>>) =
-        dbWriteQuery {
-            updates.forEach { (id, subType) ->
-                MediaTable.update({ MediaTable.id eq id }) {
-                    it[animeSubType] = subType
-                }
-            }
-        }
-
     private fun upsertCoreMediaRow(
         catalogId: String,
         externalId: String,
@@ -202,7 +205,11 @@ internal class MediaMetadataStore(
         metadata: MediaMetadata
     ): EntityID<Uuid> {
         val existing = MediaTable.selectAll()
-            .where { (MediaTable.catalogId eq catalogId) and (MediaTable.externalId eq externalId) }
+            .where {
+                (MediaTable.catalogId eq catalogId) and
+                    (MediaTable.externalId eq externalId) and
+                    (MediaTable.mediaType.lowerCase() eq mediaType.lowercase())
+            }
             .firstOrNull()
         val year = metadata.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull()
         val parsedRating = metadata.rating?.replace(',', '.')?.toDoubleOrNull()

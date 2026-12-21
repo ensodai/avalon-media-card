@@ -77,6 +77,8 @@ fun AiSessionHeaderCard(
         modifier = modifier.fillMaxWidth(),
         shape = AvalonTheme.shapes.container,
         color = colors.bgSurface,
+        hoverColor = colors.bgElevated,
+        pressedColor = colors.bgElevatedPressed,
         border = BorderStroke(1.dp, colors.borderSubtle),
         onClick = onToggleCollapsed,
         role = AvalonInteractiveRole.Control
@@ -216,6 +218,8 @@ fun AiRecommendationSlotCard(
             },
         shape = AvalonTheme.shapes.container,
         color = colors.bgSurface,
+        hoverColor = colors.bgElevated,
+        pressedColor = colors.bgElevatedPressed,
         border = BorderStroke(1.dp, colors.borderSubtle),
         onClick = onClick,
         role = AvalonInteractiveRole.Card
@@ -237,7 +241,7 @@ private fun rememberSlotEntranceProgress(
     index: Int,
     animateEntrance: Boolean
 ): Float {
-    val progress = remember(tmdbId, animateEntrance) {
+    val progress = remember(tmdbId) {
         Animatable(if (animateEntrance) 0f else 1f)
     }
     LaunchedEffect(tmdbId, animateEntrance) {

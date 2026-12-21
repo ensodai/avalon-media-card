@@ -11,6 +11,7 @@ import org.ensodai.avalonmediacard.database.UserCustomListItemTable
 import org.ensodai.avalonmediacard.database.UserCustomListTable
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -22,7 +23,9 @@ internal fun resolveCustomListMediaId(tmdbId: Int, mediaType: MediaType): Uuid {
     val externalIdStr = tmdbId.toString()
     val mTypeStr = if (mediaType == MediaType.MOVIE) "movie" else "tv"
     val existing = MediaTable.selectAll().where {
-        (MediaTable.catalogId eq "tmdb") and (MediaTable.externalId eq externalIdStr)
+        (MediaTable.catalogId eq "tmdb") and
+            (MediaTable.externalId eq externalIdStr) and
+            (MediaTable.mediaType.lowerCase() eq mTypeStr)
     }.firstOrNull()
 
     if (existing != null) return existing[MediaTable.id].value

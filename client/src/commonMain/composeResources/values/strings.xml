@@ -255,6 +255,14 @@
     <string name="admin_plugin_proxy_pending_disable_desc">Proxy will be disabled for this plugin. Click below to apply changes.</string>
     <string name="admin_plugin_proxy_close">Close</string>
     <string name="admin_plugin_proxy_configured_count">%1$d configured</string>
+    <string name="admin_plugin_proxy_load_error">Failed to load plugins list: %1$s</string>
+    <string name="admin_plugin_proxy_host_required">Specify proxy host or IP address</string>
+    <string name="admin_plugin_proxy_test_success">Proxy check succeeded</string>
+    <string name="admin_plugin_proxy_test_failed">Connection error</string>
+    <string name="admin_plugin_proxy_network_error">Network error</string>
+    <string name="admin_plugin_proxy_error_fmt">Error: %1$s</string>
+    <string name="admin_plugin_proxy_save_success">Proxy settings saved successfully</string>
+    <string name="admin_plugin_proxy_save_error">Save failed: %1$s</string>
 
     <string name="admin_users_title">Media Server Users</string>
     <string name="admin_users_count_summary">Total: %1$d • Admins: %2$d • Regular: %3$d</string>

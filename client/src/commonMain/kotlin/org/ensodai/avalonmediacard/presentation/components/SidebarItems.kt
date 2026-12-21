@@ -142,6 +142,7 @@ fun SidebarMenuItem(
     val icon = sidebarIconMap[item.iconName] ?: if (isMainGroup) Lucide.LayoutGrid else Lucide.List
     val focusManager = LocalFocusManager.current
     val contentFocusRequester = LocalContentFocusRequester.current
+    val isTv = LocalDeviceTarget.current.isTv
 
     SidebarInteractiveRow(
         modifier = modifier,
@@ -156,7 +157,7 @@ fun SidebarMenuItem(
         },
         onClick = {
             onSelected(item)
-            if (!focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
+            if (isTv && !focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
         }
     ) { tint ->
         SidebarMenuItemText(item = item, isSelected = isSelected, isMainGroup = isMainGroup, tint = tint)
@@ -293,11 +294,13 @@ private fun SidebarInteractiveRow(
     icon: @Composable (Color) -> Unit,
     trailingContent: @Composable RowScope.(Color) -> Unit
 ) {
+    val colors = AvalonTheme.colors
     var isActive by remember { mutableStateOf(false) }
-    val contentColor = if (isSelected || isActive) AvalonTheme.colors.textPrimary else defaultTint
+    val contentColor = if (isSelected || isActive) colors.textPrimary else defaultTint
     val surfaceColors = AvalonSurfaceColors(
-        default = if (isSelected) AvalonTheme.colors.bgElevated else Color.Transparent,
-        hover = if (isSelected) AvalonTheme.colors.bgElevated else AvalonTheme.colors.stateLayerHover
+        default = if (isSelected) colors.bgElevated else colors.bgSidebar,
+        hover = colors.bgElevated,
+        pressed = colors.bgElevatedPressed
     )
 
     Box(

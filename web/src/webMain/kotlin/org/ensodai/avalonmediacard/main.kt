@@ -59,6 +59,12 @@ internal fun getDeepActiveElement(): Element? {
     return el
 }
 
+private fun isDomTextInput(element: Element?): Boolean {
+    val tag = element?.tagName?.lowercase()
+    val editable = element?.getAttribute("contenteditable")
+    return tag == "input" || tag == "textarea" || editable == "true" || editable == ""
+}
+
 @OptIn(ExperimentalComposeUiApi::class, kotlin.js.ExperimentalWasmJsInterop::class)
 fun main() {
     startKoin<WebKoinAppConfig> {}
@@ -80,7 +86,9 @@ fun main() {
     }
 
     window.addEventListener("click", {
-        focusCanvas()
+        if (!isDomTextInput(getDeepActiveElement())) {
+            focusCanvas()
+        }
     })
 
     window.addEventListener("focusout", { event ->
@@ -88,10 +96,7 @@ fun main() {
         val nextTarget = fe?.relatedTarget as? Element
         if (nextTarget == null || nextTarget == document.body) {
             window.setTimeout({
-                val deepActive = getDeepActiveElement()
-                val activeTag = deepActive?.tagName?.lowercase()
-                val isInput = activeTag == "input" || activeTag == "textarea"
-                if (!isInput) {
+                if (!isDomTextInput(getDeepActiveElement())) {
                     focusCanvas()
                 }
                 null
@@ -102,8 +107,7 @@ fun main() {
     window.addEventListener("keydown", { event ->
         val ke = event as? KeyboardEvent ?: return@addEventListener
         val deepActive = getDeepActiveElement()
-        val activeTag = deepActive?.tagName?.lowercase()
-        val isInputFocused = activeTag == "input" || activeTag == "textarea"
+        val isInputFocused = isDomTextInput(deepActive)
 
         if (!isInputFocused) {
             val canvas = findComposeCanvas(composeRoot)

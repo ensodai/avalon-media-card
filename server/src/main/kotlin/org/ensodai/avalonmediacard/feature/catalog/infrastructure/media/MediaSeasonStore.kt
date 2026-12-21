@@ -21,6 +21,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -78,7 +79,11 @@ internal class MediaSeasonStore {
         episodes: List<EpisodeItem>
     ) = dbWriteQuery {
         val metadataRow = MediaTable.selectAll()
-            .where { (MediaTable.catalogId eq catalogId) and (MediaTable.externalId eq externalId) }
+            .where {
+                (MediaTable.catalogId eq catalogId) and
+                    (MediaTable.externalId eq externalId) and
+                    (MediaTable.mediaType.lowerCase() eq "tv")
+            }
             .firstOrNull()
             ?: return@dbWriteQuery
 
@@ -103,7 +108,11 @@ internal class MediaSeasonStore {
         seasonNumber: Int
     ): CachedSeasonDetails? = dbReadQuery {
         val mediaId = MediaTable.selectAll()
-            .where { (MediaTable.catalogId eq catalogId) and (MediaTable.externalId eq externalId) }
+            .where {
+                (MediaTable.catalogId eq catalogId) and
+                    (MediaTable.externalId eq externalId) and
+                    (MediaTable.mediaType.lowerCase() eq "tv")
+            }
             .firstOrNull()?.get(MediaTable.id) ?: return@dbReadQuery null
         val seasonRow = MediaSeasonTable.selectAll()
             .where { (MediaSeasonTable.mediaId eq mediaId) and (MediaSeasonTable.seasonNumber eq seasonNumber) }

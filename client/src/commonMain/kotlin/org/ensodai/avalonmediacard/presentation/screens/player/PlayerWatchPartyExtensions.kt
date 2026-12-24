@@ -2,7 +2,10 @@ package org.ensodai.avalonmediacard.presentation.screens.player
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
@@ -17,6 +20,7 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.WatchPartyR
 import kotlin.uuid.Uuid
 
 private val logger = AppLogging.logger("PlayerWatchParty")
+private const val SOLO_PRESENCE_RECONNECT_DELAY_MS = 5_000L
 
 fun PlayerViewModel.attachController(controller: PlaybackController) {
     activeController = controller
@@ -116,12 +120,20 @@ internal fun PlayerViewModel.startSoloPresence(sessionId: Uuid) {
     currentSoloSessionId = sessionId
     soloSessionJob?.cancel()
     soloSessionJob = viewModelScope.launch {
-        try {
-            rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {}
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w(e) { "Solo presence stream ended" }
+        while (isActive) {
+            try {
+                rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {}
+                if (isActive) {
+                    logger.w { "Solo presence stream completed unexpectedly, reconnecting..." }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.w(e) { "Solo presence stream ended, reconnecting..." }
+            }
+            if (isActive) {
+                delay(SOLO_PRESENCE_RECONNECT_DELAY_MS.milliseconds)
+            }
         }
     }
 }

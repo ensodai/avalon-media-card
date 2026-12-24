@@ -120,7 +120,7 @@ internal class AdminSettingsRpcDelegate(
     }
 
     suspend fun testTorrServerConnection(host: String, login: String?, password: String?): AdminActionResponse {
-        val cleanHost = host.trim()
+        val cleanHost = host.trim().trimEnd('/')
         if (cleanHost.isBlank()) {
             return AdminActionResponse(success = false, error = "URL хоста TorrServer не указан")
         }

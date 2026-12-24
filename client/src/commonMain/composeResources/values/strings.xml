@@ -921,4 +921,9 @@
     <string name="ai_recommendations_add_more_placeholder">Add another movie or series...</string>
     <string name="ai_recommendations_source_count_fmt">%1$d titles</string>
     <string name="ai_recommendations_mood_toggle">Note for agent</string>
+    <string name="ai_recommendations_note_dock_placeholder">Note for agent (optional)...</string>
+    <string name="ai_recommendations_btn_pick_count_fmt">Pick · %1$d</string>
+    <string name="ai_recommendations_count_one_fmt">%1$d title</string>
+    <string name="ai_recommendations_count_few_fmt">%1$d titles</string>
+    <string name="ai_recommendations_count_many_fmt">%1$d titles</string>
 </resources>

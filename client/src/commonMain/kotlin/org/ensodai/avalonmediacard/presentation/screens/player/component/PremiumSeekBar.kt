@@ -27,11 +27,11 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDe
 private const val INACTIVE_ALPHA = 0.7f
 
 private class SeekBarInteractionState(
-    val isTv: Boolean,
-    val currentTime: Double,
-    val duration: Double,
-    val bufferTime: Double,
-    val onSeek: (Double) -> Unit
+    var isTv: Boolean,
+    var currentTime: Double,
+    var duration: Double,
+    var bufferTime: Double,
+    var onSeek: (Double) -> Unit
 ) {
     var isDragging by mutableStateOf(false)
     var dragProgress by mutableFloatStateOf(0f)
@@ -51,8 +51,14 @@ fun PremiumSeekBar(
     val isTv = LocalDeviceTarget.current.isTv
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val state = remember(isTv, currentTime, duration, bufferTime, onSeek) {
+    val state = remember {
         SeekBarInteractionState(isTv, currentTime, duration, bufferTime, onSeek)
+    }.apply {
+        this.isTv = isTv
+        this.currentTime = currentTime
+        this.duration = duration
+        this.bufferTime = bufferTime
+        this.onSeek = onSeek
     }
 
     BoxWithConstraints(modifier = modifier) {

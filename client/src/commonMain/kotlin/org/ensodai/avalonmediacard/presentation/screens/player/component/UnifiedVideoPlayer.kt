@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,20 +84,19 @@ private fun DesktopVideoPlayer(
     videoSurface: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var mouseX by remember { mutableStateOf(0f) }
-    var mouseY by remember { mutableStateOf(0f) }
+    var mouseActivityTrigger by remember { mutableIntStateOf(0) }
     var isMouseActive by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(mouseX, mouseY, controller.state.isPlaying, state.chatState.isInputFocused) {
+    LaunchedEffect(mouseActivityTrigger, state.chatState.isInputFocused) {
         isMouseActive = true
-        if (controller.state.isPlaying && !state.chatState.isInputFocused) {
+        if (!state.chatState.isInputFocused) {
             delay(MOUSE_IDLE_HIDE_MS.milliseconds)
             isMouseActive = false
         }
     }
 
-    val showUiOverlay = isMouseActive || !controller.state.isPlaying || state.chatState.isInputFocused
+    val showUiOverlay = isMouseActive || state.chatState.isInputFocused
     PlayerInputHandler(
         actions = actions,
         controller = controller,
@@ -104,7 +104,7 @@ private fun DesktopVideoPlayer(
         showUiOverlay = showUiOverlay,
         isChatInputFocused = state.chatState.isInputFocused,
         onFullscreenToggle = { actions.onToggleFullscreen() },
-        onMouseMoved = { x, y -> mouseX = x; mouseY = y; isMouseActive = true },
+        onMouseMoved = { _, _ -> mouseActivityTrigger++ },
         focusRequester = focusRequester,
         modifier = modifier.fillMaxSize().background(Color.Black)
     ) {

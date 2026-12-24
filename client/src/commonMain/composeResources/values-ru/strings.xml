@@ -920,4 +920,9 @@
     <string name="ai_recommendations_add_more_placeholder">Добавить ещё фильм или сериал…</string>
     <string name="ai_recommendations_source_count_fmt">%1$d тайтлов</string>
     <string name="ai_recommendations_mood_toggle">Пожелание агенту</string>
+    <string name="ai_recommendations_note_dock_placeholder">Пожелание агенту (необязательно)…</string>
+    <string name="ai_recommendations_btn_pick_count_fmt">Подобрать · %1$d</string>
+    <string name="ai_recommendations_count_one_fmt">%1$d тайтл</string>
+    <string name="ai_recommendations_count_few_fmt">%1$d тайтла</string>
+    <string name="ai_recommendations_count_many_fmt">%1$d тайтлов</string>
 </resources>

@@ -6,14 +6,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,8 +25,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.ai_recommendations_count_few_fmt
+import avalonmediacard.client.generated.resources.ai_recommendations_count_many_fmt
+import avalonmediacard.client.generated.resources.ai_recommendations_count_one_fmt
 import avalonmediacard.client.generated.resources.ai_recommendations_library_start_heading
-import avalonmediacard.client.generated.resources.ai_recommendations_source_count_fmt
+import avalonmediacard.client.generated.resources.ai_recommendations_source_custom_list
 import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.AiInputSourceDto
@@ -37,18 +42,25 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.localizedTitle
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
 import org.jetbrains.compose.resources.stringResource
 
-private const val TILE_WIDTH_DP = 196
+private const val TILE_WIDTH_DP = 188
 private const val FAN_POSTER_ASPECT = 2f / 3f
 private const val FAN_POSTER_COUNT = 3
+private const val PLURAL_MOD_HUNDRED = 100
+private const val PLURAL_MOD_TEN = 10
+private const val PLURAL_TEENS_MIN = 11
+private const val PLURAL_TEENS_MAX = 19
+private const val PLURAL_FEW_MIN = 2
+private const val PLURAL_FEW_MAX = 4
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AiLibrarySourceTilesSection(
     sources: List<AiInputSourceDto>,
     loadingSourceId: String?,
     onSelectSource: (String) -> Unit,
+    horizontalPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
     val nonEmpty = remember(sources) {
@@ -58,18 +70,22 @@ internal fun AiLibrarySourceTilesSection(
         system + custom
     }
     if (nonEmpty.isEmpty()) return
+    val listState = rememberLazyListState()
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AvalonText(
             text = stringResource(Res.string.ai_recommendations_library_start_heading),
             style = AvalonTheme.typography.uiLabel,
-            color = AvalonTheme.colors.textSecondary
+            color = AvalonTheme.colors.textSecondary,
+            modifier = Modifier.padding(horizontalPadding)
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().horizontalScrollWithMouseAndTouch(listState),
+            contentPadding = horizontalPadding,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            nonEmpty.forEach { source ->
+            items(items = nonEmpty, key = { it.id }) { source ->
                 LibrarySourceTile(
                     source = source,
                     isLoading = source.id == loadingSourceId,
@@ -87,7 +103,9 @@ private fun LibrarySourceTile(
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val countText = stringResource(Res.string.ai_recommendations_source_count_fmt, source.itemCount)
+    val title = source.localizedTitle().ifBlank {
+        stringResource(Res.string.ai_recommendations_source_custom_list)
+    }
     AvalonSurface(
         modifier = Modifier.width(TILE_WIDTH_DP.dp),
         shape = AvalonTheme.shapes.container,
@@ -102,16 +120,33 @@ private fun LibrarySourceTile(
             SourcePosterCollage(posters = source.previewPosterPaths, isLoading = isLoading)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AvalonText(
-                    text = source.localizedTitle(),
+                    text = title,
                     style = AvalonTheme.typography.cardTitle,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                AvalonText(text = countText, style = AvalonTheme.typography.metadata, color = colors.textMuted)
+                AvalonText(
+                    text = formatTitlesCount(source.itemCount),
+                    style = AvalonTheme.typography.metadata,
+                    color = colors.textMuted
+                )
             }
         }
     }
+}
+
+@Composable
+private fun formatTitlesCount(count: Int): String {
+    val mod100 = count % PLURAL_MOD_HUNDRED
+    val mod10 = count % PLURAL_MOD_TEN
+    val res = when {
+        mod100 in PLURAL_TEENS_MIN..PLURAL_TEENS_MAX -> Res.string.ai_recommendations_count_many_fmt
+        mod10 == 1 -> Res.string.ai_recommendations_count_one_fmt
+        mod10 in PLURAL_FEW_MIN..PLURAL_FEW_MAX -> Res.string.ai_recommendations_count_few_fmt
+        else -> Res.string.ai_recommendations_count_many_fmt
+    }
+    return stringResource(res, count)
 }
 
 @Composable

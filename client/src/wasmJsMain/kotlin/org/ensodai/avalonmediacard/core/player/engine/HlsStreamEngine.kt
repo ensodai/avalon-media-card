@@ -45,7 +45,6 @@ class HlsStreamEngine(
         }
         hls.on("hlsManifestParsed") {
             println("[HlsStreamEngine] hlsManifestParsed")
-            networkErrorRetries = 0
             val restoreTime = pendingRestoreTime
             if (restoreTime != null && restoreTime > 0) {
                 videoElement.currentTime = restoreTime
@@ -109,6 +108,13 @@ class HlsStreamEngine(
                 details.startsWith("level", ignoreCase = true)
 
         when {
+            isFragError && httpCode in SESSION_RECOVERY_HTTP_CODES -> {
+                consoleWarnWasm(
+                    "[HlsStreamEngine] Fatal frag error with upstream/session code $httpCode ($details). " +
+                        "Reloading manifest to recover session."
+                )
+                retryNetworkLoad(hls, url, details)
+            }
             isFragError -> handleFragmentError(hls, details, httpCode)
             isManifestError && httpCode in HTTP_ERROR_MIN..HTTP_ERROR_MAX -> failHlsPlayback(
                 controller = controller,
@@ -190,6 +196,7 @@ class HlsStreamEngine(
         const val HTTP_ERROR_MAX = 599
         const val MAX_NETWORK_RETRIES = 3
         const val READY_STATE_FUTURE_DATA = 3
+        val SESSION_RECOVERY_HTTP_CODES = setOf(404, 502, 503, 504)
     }
 }
 

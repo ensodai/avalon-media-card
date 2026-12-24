@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -50,6 +52,7 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.toMediaTypeLabelRes
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
 import org.jetbrains.compose.resources.stringResource
 
 private const val SELECTED_POSTER_WIDTH_DP = 118
@@ -79,7 +82,7 @@ internal fun ManualPickerBlock(
 }
 
 @Composable
-private fun SearchMediaTextField(
+internal fun SearchMediaTextField(
     query: String,
     placeholder: String,
     isSearching: Boolean,
@@ -119,7 +122,7 @@ private fun SearchFieldTrailingIcon(isSearching: Boolean, hasQuery: Boolean, onC
 }
 
 @Composable
-private fun SearchResultsDropdown(
+internal fun SearchResultsDropdown(
     searchResults: List<AiRecommendationInputItemDto>,
     selectedItems: List<AiRecommendationInputItemDto>,
     onToggleItem: (AiRecommendationInputItemDto) -> Unit
@@ -200,12 +203,14 @@ private fun SearchResultTextMeta(item: AiRecommendationInputItemDto, modifier: M
 internal fun SelectedItemsSection(
     items: List<AiRecommendationInputItemDto>,
     onRemove: (AiRecommendationInputItemDto) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    horizontalPadding: PaddingValues = PaddingValues()
 ) {
     val colors = AvalonTheme.colors
+    val listState = rememberLazyListState()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontalPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -221,7 +226,12 @@ internal fun SelectedItemsSection(
                 size = AvalonButtonSize.Compact
             )
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().horizontalScrollWithMouseAndTouch(listState),
+            contentPadding = horizontalPadding,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             items(items = items, key = { "${it.mediaType.name}_${it.mediaId}" }) { item ->
                 SelectedItemPoster(item = item, onClick = { onRemove(item) })
             }

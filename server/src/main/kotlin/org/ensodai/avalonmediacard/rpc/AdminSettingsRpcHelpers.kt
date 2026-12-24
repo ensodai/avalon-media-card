@@ -23,12 +23,12 @@ internal suspend fun saveGlobalStringSettings(
 ) {
     val entries = listOf(
         "tmdb_read_token" to request.tmdbReadToken,
-        "torrserver_host" to request.torrServerHost,
+        "torrserver_host" to request.torrServerHost?.trim()?.trimEnd('/'),
         "torrserver_login" to request.torrServerLogin,
         "torrserver_password" to request.torrServerPassword,
-        "prowlarr_url" to request.prowlarrUrl,
+        "prowlarr_url" to request.prowlarrUrl?.trim()?.trimEnd('/'),
         "prowlarr_api_key" to request.prowlarrApiKey,
-        "jackett_url" to request.jackettUrl,
+        "jackett_url" to request.jackettUrl?.trim()?.trimEnd('/'),
         "jackett_api_key" to request.jackettApiKey
     )
     entries.forEach { (key, value) ->

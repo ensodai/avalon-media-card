@@ -114,6 +114,7 @@ class TorrServerKeepAlivePinger(
                 ?.toBooleanStrictOrNull()
         }
         return userUseGst
+            ?: systemSettingsRepository.getSetting("torrserver_use_gst")?.toBooleanStrictOrNull()
             ?: systemSettingsRepository.getSetting("plugin:torrserver-plugin:use_torrserver_gst")
                 ?.toBooleanStrictOrNull()
             ?: true

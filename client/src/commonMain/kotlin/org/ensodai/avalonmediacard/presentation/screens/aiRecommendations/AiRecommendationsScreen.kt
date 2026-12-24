@@ -1,5 +1,10 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +54,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.action.AiRecommendationsActions
+import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiBottomLaunchDock
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiCardDetailDrawerOverlay
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiEditorialSessionHeader
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components.AiPosterRecommendationCard
@@ -227,19 +233,33 @@ private fun BackToListBar(onBack: () -> Unit) {
 
 @Composable
 private fun NewPickStage(state: AiRecommendationsUiState, actions: AiRecommendationsActions) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = STAGE_PADDING_H, vertical = STAGE_PADDING_V),
-        contentAlignment = Alignment.TopCenter
-    ) {
+    val hasEffectiveKey = state.settingsState?.hasEffectiveKey == true
+    val showDock = state.selectedItems.isNotEmpty()
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = COMPOSER_MAX_WIDTH).padding(top = 36.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = 64.dp, bottom = if (showDock) 96.dp else STAGE_PADDING_V),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            AiRecommendationsBuilderCard(state = state, actions = actions)
-            state.runError?.let { AiErrorBanner(message = it) }
+            AiRecommendationsBuilderCard(
+                state = state,
+                actions = actions,
+                horizontalPadding = STAGE_PADDING_H,
+                contentMaxWidth = COMPOSER_MAX_WIDTH
+            )
+            state.runError?.let {
+                Box(modifier = Modifier.padding(horizontal = STAGE_PADDING_H)) { AiErrorBanner(message = it) }
+            }
+        }
+        AnimatedVisibility(
+            visible = showDock,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            AiBottomLaunchDock(state = state, hasEffectiveKey = hasEffectiveKey, actions = actions)
         }
     }
 }

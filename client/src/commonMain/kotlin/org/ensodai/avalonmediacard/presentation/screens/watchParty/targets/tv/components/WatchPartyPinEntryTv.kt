@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +44,10 @@ import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
@@ -146,7 +148,11 @@ private fun PinEntryCloseButton(onClose: () -> Unit) {
         modifier = Modifier
             .padding(start = 32.dp, top = 28.dp)
             .size(46.dp)
-            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = onClose)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = CircleShape,
+                onClick = onClose
+            )
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center
@@ -305,13 +311,10 @@ private fun PinNumpadButton(
     Box(
         modifier = modifier
             .height(48.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = numpadShape,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                defaultBorderWidth = AvalonTheme.elevation.borderWidth,
-                defaultBorderColor = AvalonTheme.colors.borderSubtle,
+                baseBorder = BorderStroke(AvalonTheme.elevation.borderWidth, AvalonTheme.colors.borderSubtle),
                 onClick = onClick
             )
             .background(Color.White.copy(alpha = bgAlpha), numpadShape),
@@ -346,12 +349,10 @@ private fun PinJoinButton(
         modifier = Modifier
             .width(320.dp)
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.04f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = joinShape,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                clickEnabled = isJoinEnabled,
+                enabled = isJoinEnabled,
                 onClick = onClick
             )
             .background(

@@ -16,9 +16,10 @@ import avalonmediacard.client.generated.resources.details_continue_watching
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_PROGRESS_RATIO = 0.5f
@@ -42,12 +43,11 @@ fun ContinueWatchingSlotContent(
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            modifier = Modifier.avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
-                clickEnabled = !isLoading,
-                onClick = { data.playAction?.let { onAction(it) } }
+                onClick = { data.playAction?.let { onAction(it) } },
+                enabled = !isLoading
             )
         ) {
             AvalonText(

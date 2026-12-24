@@ -41,15 +41,16 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenuItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import org.jetbrains.compose.resources.stringResource
 
 private const val MENU_OFFSET_Y_DP = -48
-private const val QUALITY_BUTTON_HOVER_SCALE = 1.15f
 
 @Composable
 internal fun AudioTrackSelectorButton(
@@ -219,12 +220,10 @@ internal fun QualitySelectorButton(
         Box(
             modifier = Modifier
                 .height(36.dp)
-                .tvAndWebHoverEffect(
-                    scaleTarget = QUALITY_BUTTON_HOVER_SCALE,
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Control,
                     shape = CircleShape,
-                    activeBorderColor = Color.Transparent,
-                    defaultBgColor = Color.Transparent,
-                    hoverBgColor = colors.stateLayerHover,
+                    surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover),
                     onClick = { showQualityMenu = true }
                 )
                 .clip(CircleShape)
@@ -339,10 +338,9 @@ internal fun BottomBarCircleIcon(
     Box(
         modifier = Modifier
             .size(36.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = scaleTarget,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = Color.Transparent,
                 onClick = onClick
             )
             .clip(CircleShape),

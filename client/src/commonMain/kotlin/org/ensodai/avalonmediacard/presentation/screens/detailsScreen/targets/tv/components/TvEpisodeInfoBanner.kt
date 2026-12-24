@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
@@ -34,12 +34,12 @@ import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val BANNER_HOVER_SCALE = 1.01f
 private const val SKELETON_TITLE_WIDTH = 0.4f
 private const val SKELETON_META_WIDTH = 0.25f
 private const val SKELETON_DESC_WIDTH = 0.85f
@@ -65,16 +65,12 @@ internal fun TvEpisodeInfoBanner(
             .height(144.dp)
             .focusRequester(bannerFocusRequester)
             .onFocusChanged { if (it.hasFocus) onBannerFocus?.invoke() }
-            .tvAndWebHoverEffect(
-                scaleTarget = BANNER_HOVER_SCALE,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = if (canOpenDescription) colors.accentPrimary else Color.Transparent,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = colors.borderSubtle,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = shapes.container,
-                tiltEnabled = false,
-                clickEnabled = canOpenDescription,
-                onClick = { if (canOpenDescription) onOpenDescriptionDrawer() }
+                onClick = { if (canOpenDescription) onOpenDescriptionDrawer() },
+                enabled = canOpenDescription,
+                baseBorder = BorderStroke(1.dp, colors.borderSubtle)
             )
             .background(colors.bgSurface, shapes.container)
             .padding(18.dp)

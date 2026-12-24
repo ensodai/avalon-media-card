@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.tv
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -40,9 +41,10 @@ import avalonmediacard.client.generated.resources.player_season_fmt
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -213,13 +215,10 @@ private fun TvSeasonChip(
 
     Box(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = primary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = borderColor,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Tab,
                 shape = RoundedCornerShape(14.dp),
+                baseBorder = BorderStroke(1.dp, borderColor),
                 onClick = onClick
             )
             .clip(RoundedCornerShape(14.dp))

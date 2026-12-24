@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -54,11 +53,12 @@ import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -169,11 +169,10 @@ private fun Modifier.heroBannerBoxModifier(
     .clipToBounds()
     .onKeyEvent { event -> handleHeroKeyEvent(event, pagerState, scope) }
     .logFocus("HeroBannerWidget")
-    .tvAndWebHoverEffect(
-        scaleTarget = 1.0f,
-        activeBorderWidth = 0.dp,
-        activeBorderColor = Color.Transparent,
+    .avalonInteractive(
+        role = AvalonInteractiveRole.Card,
         shape = RectangleShape,
+        showFocusRing = false,
         onClick = {
             val currentItem = items[pagerState.currentPage % items.size]
             onAction(ActionNavigate(Screen.Details(currentItem.key)))
@@ -260,10 +259,10 @@ private fun HeroNavigationButton(
             .clip(CircleShape)
             .background(AvalonTheme.colors.bgOverlay.copy(alpha = NAV_BG_ALPHA))
             .border(1.dp, AvalonTheme.colors.borderStrong, CircleShape)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
-                activeBorderColor = Color.Transparent,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
+                showFocusRing = false,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center

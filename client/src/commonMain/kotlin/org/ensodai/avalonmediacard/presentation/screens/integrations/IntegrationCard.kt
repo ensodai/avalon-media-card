@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.presentation.screens.integrations
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,15 +38,13 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.LocalExecutingAction
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
-
-private const val HOVER_SCALE_TARGET = 1.01f
 
 @Composable
 fun IntegrationCard(
@@ -114,21 +113,15 @@ private fun rememberCardHoverModifier(
 ): Modifier {
     val borderWidth = AvalonTheme.elevation.borderWidth
     val defaultBorderColor = AvalonTheme.colors.borderSubtle
-    val activeBorderColor = AvalonTheme.colors.borderStrong
     val shape = AvalonTheme.shapes.container
     return if (isExpanded) {
         Modifier.border(borderWidth, defaultBorderColor, shape)
     } else {
-        Modifier.tvAndWebHoverEffect(
-            scaleTarget = HOVER_SCALE_TARGET,
-            activeBorderWidth = borderWidth,
-            activeBorderColor = activeBorderColor,
-            defaultBorderWidth = borderWidth,
-            defaultBorderColor = defaultBorderColor,
+        Modifier.avalonInteractive(
+            role = AvalonInteractiveRole.Card,
             shape = shape,
-            clickEnabled = false,
-            focusEnabled = true,
-            tiltEnabled = true,
+            enabled = true,
+            baseBorder = BorderStroke(borderWidth, defaultBorderColor),
             onStateChange = onHoverChange
         )
     }

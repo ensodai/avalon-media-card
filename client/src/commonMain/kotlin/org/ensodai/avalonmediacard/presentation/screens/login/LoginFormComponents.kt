@@ -14,13 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
@@ -51,6 +56,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.components.CardDefaults
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -197,11 +203,19 @@ private fun LoginFormFields(
     fields: LoginFieldValues,
     callbacks: LoginFormCallbacks
 ) {
+    val usernameRequester = remember { FocusRequester() }
+    val passwordRequester = remember { FocusRequester() }
+    val serverUrlRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { usernameRequester.safeRequestFocus().let { } }
+
     LoginInputField(
         value = fields.username,
         onValueChange = callbacks.onUsernameChange,
         placeholder = stringResource(Res.string.login_field_username),
-        icon = Lucide.User
+        icon = Lucide.User,
+        focusRequester = usernameRequester,
+        imeAction = ImeAction.Next,
+        keyboardActions = KeyboardActions(onNext = { passwordRequester.safeRequestFocus().let { } })
     )
     Spacer(modifier = Modifier.height(16.dp))
     LoginInputField(
@@ -209,14 +223,20 @@ private fun LoginFormFields(
         onValueChange = callbacks.onPasswordChange,
         placeholder = stringResource(Res.string.login_field_password),
         icon = Lucide.Lock,
-        isPassword = true
+        isPassword = true,
+        focusRequester = passwordRequester,
+        imeAction = ImeAction.Next,
+        keyboardActions = KeyboardActions(onNext = { serverUrlRequester.safeRequestFocus().let { } })
     )
     Spacer(modifier = Modifier.height(16.dp))
     LoginInputField(
         value = fields.serverUrl,
         onValueChange = callbacks.onServerUrlChange,
         placeholder = stringResource(Res.string.login_field_server_url),
-        icon = Lucide.Globe
+        icon = Lucide.Globe,
+        focusRequester = serverUrlRequester,
+        imeAction = ImeAction.Done,
+        keyboardActions = KeyboardActions(onDone = { callbacks.onSubmit() })
     )
 }
 
@@ -226,19 +246,24 @@ private fun LoginInputField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     icon: ImageVector,
+    focusRequester: FocusRequester,
+    imeAction: ImeAction,
+    keyboardActions: KeyboardActions,
     isPassword: Boolean = false
 ) {
     val keyboardOptions = if (isPassword) {
-        KeyboardOptions(keyboardType = KeyboardType.Password)
+        KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction)
     } else {
-        KeyboardOptions.Default
+        KeyboardOptions(imeAction = imeAction)
     }
     AvalonTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,
         isPassword = isPassword,
+        focusRequester = focusRequester,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         leadingIcon = {
             AvalonIcon(
                 imageVector = icon,

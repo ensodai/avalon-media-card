@@ -23,9 +23,10 @@ import avalonmediacard.client.generated.resources.details_desc_collapse
 import avalonmediacard.client.generated.resources.details_desc_expand
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val DESCRIPTION_COLLAPSED_LINES = 4
@@ -78,14 +79,11 @@ private fun DescriptionCardContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
-                activeBorderColor = Color.Transparent,
-                activeBorderWidth = 0.dp,
-                defaultBorderWidth = 0.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.segmentThumb,
-                clickEnabled = canToggle && !isLoading,
                 onClick = if (canToggle) onToggleExpand else null,
+                enabled = canToggle && !isLoading,
                 onStateChange = onActiveChange
             )
             .clip(AvalonTheme.shapes.segmentThumb)

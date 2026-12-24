@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -35,10 +36,12 @@ import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val THUMB_ASPECT_RATIO = 16f / 9f
@@ -129,19 +132,15 @@ private fun Modifier.episodeSurfaceStyle(
         .padding(vertical = 4.dp)
         .clip(shapes.media)
         .pointerHoverIcon(PointerIcon.Hand)
-        .tvAndWebHoverEffect(
-            scaleTarget = 1.0f,
-            activeBorderWidth = 1.dp,
-            activeBorderColor = colors.borderStrong,
-            webHoverBorderWidth = 1.dp,
-            webHoverBorderColor = colors.borderStrong,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = if (isControlsVisible) colors.borderStrong else colors.borderSubtle,
-            defaultBgColor = if (isControlsVisible) colors.bgElevated else colors.bgSurface,
-            hoverBgColor = colors.bgElevated,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Card,
             shape = shapes.media,
-            focusEnabled = !isTouch,
             onClick = onCardClick,
+            surfaceColors = AvalonSurfaceColors(
+                default = if (isControlsVisible) colors.bgElevated else colors.bgSurface,
+                hover = colors.bgElevated
+            ),
+            baseBorder = BorderStroke(1.dp, if (isControlsVisible) colors.borderStrong else colors.borderSubtle),
             onStateChange = { active -> if (!isTouch) onHoverChange(active) }
         )
 }

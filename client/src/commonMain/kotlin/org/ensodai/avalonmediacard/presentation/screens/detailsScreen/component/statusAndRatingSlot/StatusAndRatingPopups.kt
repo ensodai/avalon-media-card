@@ -32,6 +32,8 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
@@ -39,12 +41,9 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonD
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvEpisodeRatingPopup
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.AvalonTvDrawerItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerEffect
 import org.jetbrains.compose.resources.stringResource
-
-private const val DROPDOWN_HOVER_SCALE = 1.04f
 
 @Composable
 internal fun ActionTriggerButtonRow(
@@ -60,11 +59,11 @@ internal fun ActionTriggerButtonRow(
         modifier = Modifier
             .focusRequester(focusRequester)
             .shimmerPlaceholder(isLoading, AvalonTheme.shapes.control)
-            .tvAndWebHoverEffect(
-                scaleTarget = DROPDOWN_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Card,
                 shape = AvalonTheme.shapes.control,
-                clickEnabled = !isLoading,
-                onClick = onClick
+                onClick = onClick,
+                enabled = !isLoading
             )
             .padding(vertical = 8.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically

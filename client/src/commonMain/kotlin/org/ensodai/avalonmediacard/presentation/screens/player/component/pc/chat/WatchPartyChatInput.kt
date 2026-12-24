@@ -43,9 +43,10 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Send
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -123,20 +124,15 @@ private fun ChatSendButton(
     onSendMessage: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val activeBorderColor = if (canSend) colors.borderFocus else colors.borderSubtle
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
             .background(if (canSend) colors.accentPrimary else colors.bgElevated)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.15f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = activeBorderColor,
-                activeBorderWidth = AvalonTheme.elevation.borderWidth,
-                defaultBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
-                clickEnabled = canSend,
+                enabled = canSend,
                 onClick = onSendMessage
             )
             .pointerHoverIcon(

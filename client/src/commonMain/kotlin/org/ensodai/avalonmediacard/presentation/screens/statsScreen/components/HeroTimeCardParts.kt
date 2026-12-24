@@ -44,11 +44,11 @@ import com.composables.icons.lucide.Flame
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val MILESTONE_HOVER_SCALE = 1.05f
 private const val CHEVRON_HOVER_ALPHA = 0.9f
 private const val CHEVRON_DEFAULT_ALPHA = 0.5f
 private const val BAR_HOVER_HEIGHT_DP = 8.5f
@@ -99,13 +99,9 @@ private fun HeroMilestoneChip(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .focusRequester(milestoneFocusRequester)
-            .tvAndWebHoverEffect(
-                scaleTarget = MILESTONE_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
-                activeBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
-                defaultBorderColor = Color.Transparent,
                 onClick = onOpenMilestones,
                 onStateChange = { isHovered = it }
             )

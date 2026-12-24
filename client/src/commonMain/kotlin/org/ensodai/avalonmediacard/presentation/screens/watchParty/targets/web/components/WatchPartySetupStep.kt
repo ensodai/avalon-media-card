@@ -47,8 +47,9 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.formatSourceProviderTitle
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -273,7 +274,11 @@ private fun SetupVerifySourcePill(isVerified: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .height(34.dp)
-            .tvAndWebHoverEffect(scaleTarget = 1.0f, shape = pillShape, onClick = onClick)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = pillShape,
+                onClick = onClick
+            )
             .clip(pillShape)
             .background(pillColor.copy(alpha = PILL_BG_ALPHA))
             .border(1.dp, pillColor.copy(alpha = PILL_BORDER_ALPHA), pillShape)

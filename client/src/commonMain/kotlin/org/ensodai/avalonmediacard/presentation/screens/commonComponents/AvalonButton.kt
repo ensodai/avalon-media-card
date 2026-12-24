@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 private const val DEFAULT_HEIGHT_DP = 56
@@ -48,12 +50,11 @@ fun AvalonButton(
     Box(
         modifier = modifier
             .height(height)
-            .tvAndWebHoverEffect(
+            .avalonInteractive(
+                role = AvalonInteractiveRole.PrimaryCta,
                 shape = shape,
-                clickEnabled = enabled && !isLoading,
-                onClick = onClick,
-                activeBorderColor = Color.White,
-                activeBorderWidth = BORDER_WIDTH_DP.dp
+                enabled = enabled && !isLoading,
+                onClick = onClick
             )
             .clip(shape)
             .background(if (enabled) containerColor else containerColor.copy(alpha = DISABLED_ALPHA))

@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -42,9 +42,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonCard
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.CardDefaults
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val OVERVIEW_ALPHA = 0.85f
@@ -152,15 +153,11 @@ private fun MovieTitleHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .pointerHoverIcon(if (canOpenDetails) PointerIcon.Hand else PointerIcon.Default)
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.0f,
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Row,
                     shape = AvalonTheme.shapes.micro,
-                    activeBorderWidth = 0.dp,
-                    activeBorderColor = Color.Transparent,
-                    defaultBorderWidth = 0.dp,
-                    clickEnabled = canOpenDetails,
-                    focusEnabled = canOpenDetails,
-                    onClick = if (canOpenDetails) onOpenDetails else null
+                    onClick = if (canOpenDetails) onOpenDetails else null,
+                    enabled = canOpenDetails
                 )
         )
         if (formattedDate != null) {
@@ -207,12 +204,9 @@ private fun MoviePlayActionButton(onClick: () -> Unit) {
     val canvasColor = AvalonTheme.colors.bgCanvas
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = accentColor,
-                tiltEnabled = false,
                 onClick = onClick
             )
             .clip(AvalonTheme.shapes.control)
@@ -273,17 +267,11 @@ private fun MovieSecondaryButton(
 
 @Composable
 private fun Modifier.movieSecondaryButtonModifier(onClick: () -> Unit): Modifier = this
-    .tvAndWebHoverEffect(
-        scaleTarget = 1.0f,
+    .avalonInteractive(
+        role = AvalonInteractiveRole.Control,
         shape = AvalonTheme.shapes.control,
-        defaultBorderWidth = 1.dp,
-        defaultBorderColor = AvalonTheme.colors.borderSubtle,
-        webHoverBorderWidth = 1.dp,
-        webHoverBorderColor = AvalonTheme.colors.borderStrong,
-        activeBorderWidth = 2.dp,
-        activeBorderColor = AvalonTheme.colors.accentPrimary,
-        tiltEnabled = false,
-        onClick = onClick
+        onClick = onClick,
+        baseBorder = BorderStroke(1.dp, AvalonTheme.colors.borderSubtle)
     )
     .clip(AvalonTheme.shapes.control)
     .background(AvalonTheme.colors.bgElevated)

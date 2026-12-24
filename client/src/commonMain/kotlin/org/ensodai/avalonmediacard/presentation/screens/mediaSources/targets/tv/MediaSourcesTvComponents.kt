@@ -41,10 +41,11 @@ import com.composables.icons.lucide.RotateCw
 import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.action.MediaSourcesActions
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.MediaSourceItemCard
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.components.SourceTab
@@ -53,7 +54,6 @@ import org.ensodai.avalonmediacard.presentation.screens.mediaSources.viewState.M
 import org.jetbrains.compose.resources.stringResource
 
 private const val TV_SHIMMER_ITEM_COUNT = 4
-private const val TV_ACTION_HOVER_SCALE = 1.1f
 private const val TV_WHEEL_SPEED_MULTIPLIER = 0.35f
 
 @Composable
@@ -106,7 +106,7 @@ internal fun TvCircleActionButton(
     Box(
         modifier = Modifier
             .size(44.dp)
-            .tvAndWebHoverEffect(scaleTarget = TV_ACTION_HOVER_SCALE, shape = CircleShape, onClick = onClick)
+            .avalonInteractive(role = AvalonInteractiveRole.Control, shape = CircleShape, onClick = onClick)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.06f)),
         contentAlignment = Alignment.Center

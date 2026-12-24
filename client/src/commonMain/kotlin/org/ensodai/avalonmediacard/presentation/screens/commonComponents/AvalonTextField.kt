@@ -61,6 +61,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 private const val DEFAULT_HEIGHT_DP = 64
@@ -74,7 +76,6 @@ private const val COMPACT_CLEAR_BTN_DP = 28
 private const val STANDARD_CLEAR_BTN_DP = 36
 private const val COMPACT_CLEAR_ICON_DP = 16
 private const val STANDARD_CLEAR_ICON_DP = 20
-private const val CLEAR_HOVER_SCALE = 1.05f
 
 @Suppress("LongParameterList")
 @Composable
@@ -299,14 +300,11 @@ private fun TextFieldClearButton(isCompact: Boolean, onClear: () -> Unit) {
         modifier = Modifier
             .size(clearBtnSize)
             .pointerHoverIcon(PointerIcon.Hand)
-            .tvAndWebHoverEffect(
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                scaleTarget = CLEAR_HOVER_SCALE,
-                webHoverScale = 1.0f,
-                clickEnabled = true,
-                onClick = onClear,
-                activeBorderColor = colors.borderStrong,
-                activeBorderWidth = 1.dp
+                enabled = true,
+                onClick = onClear
             )
             .clip(CircleShape)
             .background(colors.bgSurface),

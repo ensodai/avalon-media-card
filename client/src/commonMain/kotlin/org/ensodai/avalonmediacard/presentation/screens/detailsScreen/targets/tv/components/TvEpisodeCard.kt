@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.t
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -44,14 +45,14 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonBadge
 import org.ensodai.avalonmediacard.designsystem.components.AvalonBadgeVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val EPISODE_CARD_ASPECT_RATIO = 16f / 9f
-private const val EPISODE_CARD_HOVER_SCALE = 1.06f
 private const val WATCHED_DIM_ALPHA = 0.65f
 private const val SKELETON_TITLE_WIDTH_FRACTION = 0.7f
 
@@ -72,15 +73,14 @@ internal fun TvEpisodeCard(
         modifier = modifier
             .width(260.dp)
             .padding(vertical = 4.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = EPISODE_CARD_HOVER_SCALE,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = colors.borderFocus,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = if (isCurrentFocused) colors.borderStrong else colors.borderSubtle,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaWide,
                 shape = shapes.media,
-                tiltEnabled = false,
                 onClick = onPlay,
+                baseBorder = BorderStroke(
+                    1.dp,
+                    if (isCurrentFocused) colors.borderStrong else colors.borderSubtle
+                ),
                 onStateChange = { active ->
                     isFocused = active
                     if (active) onFocus()

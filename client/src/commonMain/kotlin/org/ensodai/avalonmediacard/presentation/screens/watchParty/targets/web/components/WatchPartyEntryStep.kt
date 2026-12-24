@@ -44,8 +44,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -224,7 +224,7 @@ private fun SavedRoomRowItem(room: WatchRoomSummaryDto, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(scaleTarget = 1.0f, shape = rowShape, onClick = onClick)
+            .avalonInteractive(role = AvalonInteractiveRole.Row, shape = rowShape, onClick = onClick)
             .clip(rowShape)
             .background(rowBg)
             .border(1.dp, Color.White.copy(alpha = 0.08f), rowShape)

@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +31,11 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SeasonItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val HEADER_BUTTON_HOVER_SCALE = 1.04f
 private const val WATCHED_BORDER_ALPHA = 0.4f
 private const val WATCHED_BG_ALPHA = 0.15f
 
@@ -143,15 +144,11 @@ private fun SeasonPickerButton(
         modifier = Modifier
             .height(44.dp)
             .focusRequester(focusRequester)
-            .tvAndWebHoverEffect(
-                scaleTarget = HEADER_BUTTON_HOVER_SCALE,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = colors.accentPrimary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = colors.borderSubtle,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shapes.control,
-                tiltEnabled = false,
-                onClick = onClick
+                onClick = onClick,
+                baseBorder = BorderStroke(1.dp, colors.borderSubtle)
             )
             .background(colors.bgElevated, shapes.control)
             .padding(horizontal = 16.dp),
@@ -189,15 +186,11 @@ private fun MarkSeasonWatchedButton(
     Row(
         modifier = Modifier
             .height(44.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = HEADER_BUTTON_HOVER_SCALE,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = if (isFullyWatched) colors.statusLive else colors.borderStrong,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = defaultBorderColor,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shapes.control,
-                tiltEnabled = false,
-                onClick = { selectedSeason.markWatchedAction?.let(onAction) }
+                onClick = { selectedSeason.markWatchedAction?.let(onAction) },
+                baseBorder = BorderStroke(1.dp, defaultBorderColor)
             )
             .background(bgColor, shapes.control)
             .padding(horizontal = 14.dp),

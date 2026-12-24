@@ -42,9 +42,10 @@ import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val WATCHED_GREEN_HEX = 0xFF4CAF50
@@ -70,10 +71,9 @@ fun PlayerEpisodeCard(
             .fillMaxWidth()
             .height(76.dp)
             .padding(vertical = 2.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = RoundedCornerShape(8.dp),
-                defaultBgColor = Color.Transparent,
                 onStateChange = { isHovered = it },
                 onClick = onClick
             )

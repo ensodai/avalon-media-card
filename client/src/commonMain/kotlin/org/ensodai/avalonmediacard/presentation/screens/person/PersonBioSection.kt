@@ -29,9 +29,10 @@ import avalonmediacard.client.generated.resources.details_desc_expand
 import avalonmediacard.client.generated.resources.person_biography
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_BIO_MAX_LINES = 5
@@ -134,14 +135,10 @@ private fun Modifier.bioToggleModifier(
     onToggle: () -> Unit
 ): Modifier = this
     .fillMaxWidth()
-    .tvAndWebHoverEffect(
-        scaleTarget = 1.0f,
-        activeBorderColor = Color.Transparent,
-        activeBorderWidth = 0.dp,
-        defaultBorderWidth = 0.dp,
+    .avalonInteractive(
+        role = AvalonInteractiveRole.Card,
         shape = AvalonTheme.shapes.segmentThumb,
-        clickEnabled = canToggle && !isLoading,
-        focusEnabled = canToggle,
+        enabled = canToggle && !isLoading,
         onClick = if (canToggle) onToggle else null,
         onStateChange = onHoverChange
     )

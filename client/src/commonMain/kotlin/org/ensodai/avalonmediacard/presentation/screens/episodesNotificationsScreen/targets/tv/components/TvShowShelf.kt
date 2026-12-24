@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,10 +38,11 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val PLURAL_MOD_10 = 10
@@ -50,7 +52,6 @@ private const val PLURAL_TEEN_END = 19
 private const val PLURAL_FEW_MAX = 4
 private const val NEW_BADGE_BG_ALPHA = 0.2f
 private const val NEW_BADGE_BORDER_ALPHA = 0.5f
-private const val BUTTON_HOVER_SCALE = 1.04f
 private const val BUTTON_BORDER_ALPHA = 0.3f
 private const val BUTTON_BG_ALPHA = 0.6f
 private const val TV_SHELF_PIVOT_FRACTION = 0.5f
@@ -207,15 +208,11 @@ private fun TvShowShelfDetailsButton(onClick: () -> Unit) {
     val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = BUTTON_HOVER_SCALE,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = AvalonTheme.colors.primary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = BUTTON_BORDER_ALPHA),
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                tiltEnabled = false,
-                onClick = onClick
+                onClick = onClick,
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = BUTTON_BORDER_ALPHA))
             )
             .clip(shape)
             .background(AvalonTheme.colors.surface.copy(alpha = BUTTON_BG_ALPHA))

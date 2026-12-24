@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,8 +36,9 @@ import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import org.jetbrains.compose.resources.stringResource
@@ -52,7 +54,11 @@ internal fun LobbyTvCloseButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(44.dp)
-            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = onClick)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = CircleShape,
+                onClick = onClick
+            )
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center
@@ -163,10 +169,9 @@ private fun LobbyTvLeaveButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.04f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = leaveShape,
-                activeBorderColor = Color.White.copy(alpha = 0.6f),
                 onClick = onClick
             )
             .background(Color.White.copy(alpha = 0.08f), leaveShape)
@@ -194,11 +199,9 @@ private fun LobbyTvHostStartButton(
     Row(
         modifier = modifier
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.03f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = startShape,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
                 onClick = onClick
             )
             .background(Color.White, startShape),
@@ -236,13 +239,10 @@ private fun LobbyTvParticipantReadyButton(
     Row(
         modifier = modifier
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.03f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = readyShape,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = if (isReady) liveColor else Color.White,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = readyBorderColor,
+                baseBorder = BorderStroke(1.dp, readyBorderColor),
                 onClick = onClick
             )
             .background(readyBgColor, readyShape),

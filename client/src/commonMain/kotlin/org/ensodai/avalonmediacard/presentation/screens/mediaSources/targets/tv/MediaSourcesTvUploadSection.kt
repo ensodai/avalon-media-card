@@ -36,13 +36,12 @@ import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.action.MediaSourcesActions
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.viewState.MediaSourcesViewState
 import org.jetbrains.compose.resources.stringResource
-
-private const val TV_BUTTON_HOVER_SCALE = 1.05f
 
 @Composable
 internal fun TvAddTorrentHeader(
@@ -202,8 +201,8 @@ private fun TvPickTorrentIconBadge() {
 private fun TvPickTorrentActionButton(onPickTorrentFile: () -> Unit) {
     Box(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = TV_BUTTON_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.segmentThumb,
                 onClick = onPickTorrentFile
             )

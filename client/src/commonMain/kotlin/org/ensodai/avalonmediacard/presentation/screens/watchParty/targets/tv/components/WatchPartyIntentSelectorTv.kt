@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +24,9 @@ import avalonmediacard.client.generated.resources.watch_party_my_intent_label
 import avalonmediacard.client.generated.resources.watch_party_ready_status_not_ready
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.intentToEmoji
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.toLabelRes
 import org.jetbrains.compose.resources.stringResource
@@ -32,7 +34,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val INTENTS_PER_ROW = 3
 private const val HEADER_LABEL_ALPHA = 0.6f
 private const val NOT_READY_ALPHA = 0.45f
-private const val TILE_HOVER_SCALE = 1.05f
 private const val SELECTED_BG_ALPHA = 0.25f
 private const val UNSELECTED_TEXT_ALPHA = 0.85f
 
@@ -138,13 +139,10 @@ private fun IntentOptionTileTv(
     Box(
         modifier = modifier
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = TILE_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = intentShape,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                defaultBorderWidth = defaultBorderWidth,
-                defaultBorderColor = defaultBorderColor,
+                baseBorder = BorderStroke(defaultBorderWidth, defaultBorderColor),
                 onClick = onClick
             )
             .background(bgColor, intentShape)

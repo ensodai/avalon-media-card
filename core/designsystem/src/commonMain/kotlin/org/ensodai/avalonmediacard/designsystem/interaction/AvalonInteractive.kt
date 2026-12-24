@@ -31,8 +31,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -49,6 +51,12 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val TV_PRESS_SCALE = 0.96f
 private const val POINTER_PRESS_SCALE = 0.98f
 private const val CARD_POINTER_PRESS_SCALE = 0.992f
+private const val GROW_DP = 8
+private const val TV_SHRINK_DP = 4
+private const val WEB_SHRINK_DP = 2
+private const val TV_MIN_PRESS_SCALE = 0.85f
+private const val WEB_MIN_PRESS_SCALE = 0.95f
+private const val MAX_PRESS_SCALE = 0.995f
 private const val TV_PRESS_BUFFER_CAPACITY = 10
 private const val TV_PRESS_RELEASE_DELAY_MS = 100
 private const val PRESS_SCALE_ANIM_MS = 50
@@ -63,6 +71,15 @@ private data class InteractiveFlags(
     val isTvActive: Boolean,
     val isPressed: Boolean,
     val isActive: Boolean
+)
+
+private data class InteractiveStyleInput(
+    val role: AvalonInteractiveRole,
+    val baseBorder: BorderStroke?,
+    val surfaceColors: AvalonSurfaceColors,
+    val colors: AvalonColors,
+    val elevation: AvalonElevation,
+    val showFocusRing: Boolean
 )
 
 private data class InteractiveAnimationState(
@@ -85,6 +102,7 @@ fun Modifier.avalonInteractive(
     surfaceColors: AvalonSurfaceColors = AvalonSurfaceColors(),
     baseBorder: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null,
+    showFocusRing: Boolean = true,
     onStateChange: ((isActive: Boolean) -> Unit)? = null
 ): Modifier = composed {
     val density = LocalDensity.current
@@ -95,6 +113,7 @@ fun Modifier.avalonInteractive(
 
     var isFocused by remember { mutableStateOf(false) }
     var tvPressed by remember { mutableStateOf(false) }
+    var maxDimensionPx by remember { mutableStateOf(0f) }
     val effectiveSource = interactionSource ?: remember { MutableInteractionSource() }
     val isItemPressed by effectiveSource.collectIsPressedAsState()
     val isItemHovered by effectiveSource.collectIsHoveredAsState()
@@ -110,31 +129,35 @@ fun Modifier.avalonInteractive(
     }
     LaunchedEffect(flags.isActive) { onStateChange?.invoke(flags.isActive) }
 
-    val anim = rememberInteractiveAnimation(flags, role, baseBorder, surfaceColors, colors, elevation)
+    val styleInput = InteractiveStyleInput(role, baseBorder, surfaceColors, colors, elevation, showFocusRing)
+    val anim = rememberInteractiveAnimation(flags, styleInput, maxDimensionPx, density)
+    val hasClickableFocus = enabled && onClick != null
+    val focusModifier = if (hasClickableFocus) Modifier else Modifier.focusable(enabled, effectiveSource)
     this
+        .onSizeChanged { size -> maxDimensionPx = maxOf(size.width, size.height).toFloat() }
         .zIndex(if (flags.isActive) 1f else 0f)
         .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
         .onPreviewKeyEvent { event -> handleActivationKeyEvent(event, enabled, onClick, tvPressEvents) }
-        .focusable(enabled = enabled)
-        .pointerHoverIcon(if (onClick != null && enabled) PointerIcon.Hand else PointerIcon.Default, true)
+        .focusProperties { canFocus = enabled }
+        .then(focusModifier)
+        .pointerHoverIcon(if (hasClickableFocus) PointerIcon.Hand else PointerIcon.Default, true)
         .clickableIfEnabled(enabled, onClick, effectiveSource, semanticRole)
         .hoverable(interactionSource = effectiveSource, enabled = enabled)
-        .focusProperties { canFocus = enabled }
         .interactiveVisualLayer(shape, anim, density.density)
 }
 
 @Composable
 private fun rememberInteractiveAnimation(
     flags: InteractiveFlags,
-    role: AvalonInteractiveRole,
-    baseBorder: BorderStroke?,
-    surfaceColors: AvalonSurfaceColors,
-    colors: AvalonColors,
-    elevation: AvalonElevation
+    input: InteractiveStyleInput,
+    maxDimensionPx: Float,
+    density: Density
 ): InteractiveAnimationState {
-    val targetScale = resolveTargetScale(flags, role)
-    val (targetBorderWidth, targetBorderColor) = resolveTargetBorder(flags, role, baseBorder, colors, elevation)
-    val targetBgColor = resolveTargetBgColor(flags, role, surfaceColors, colors)
+    val targetScale = resolveTargetScale(flags, input.role, maxDimensionPx, density)
+    val (targetBorderWidth, targetBorderColor) = resolveTargetBorder(
+        flags, input.role, input.baseBorder, input.colors, input.elevation, input.showFocusRing
+    )
+    val targetBgColor = resolveTargetBgColor(flags, input.role, input.surfaceColors, input.colors)
 
     val scale by animateFloatAsState(
         targetValue = targetScale,
@@ -202,13 +225,43 @@ private fun buildInteractiveFlags(
     )
 }
 
-private fun resolveTargetScale(flags: InteractiveFlags, role: AvalonInteractiveRole): Float = when {
-    flags.isPressed && flags.modality == AvalonInputModality.TvDpad -> TV_PRESS_SCALE
+private fun resolveTargetScale(
+    flags: InteractiveFlags,
+    role: AvalonInteractiveRole,
+    maxDimensionPx: Float,
+    density: Density
+): Float = when {
+    flags.isPressed && flags.modality == AvalonInputModality.TvDpad ->
+        computePressScale(maxDimensionPx, density, isTv = true, fallback = TV_PRESS_SCALE)
     flags.isPressed && role == AvalonInteractiveRole.Row -> 1.0f
-    flags.isPressed && role == AvalonInteractiveRole.Card -> CARD_POINTER_PRESS_SCALE
-    flags.isPressed -> POINTER_PRESS_SCALE
-    flags.isTvActive -> role.tvScale
+    flags.isPressed && role == AvalonInteractiveRole.Card ->
+        computePressScale(maxDimensionPx, density, isTv = false, fallback = CARD_POINTER_PRESS_SCALE)
+    flags.isPressed ->
+        computePressScale(maxDimensionPx, density, isTv = false, fallback = POINTER_PRESS_SCALE)
+    flags.isTvActive -> computeHoverScale(maxDimensionPx, density, role.tvScale)
     else -> 1.0f
+}
+
+private fun computeHoverScale(maxDimensionPx: Float, density: Density, scaleTarget: Float): Float =
+    if (maxDimensionPx <= 0f) {
+        scaleTarget
+    } else {
+        val growPx = with(density) { GROW_DP.dp.toPx() }
+        minOf(1f + (growPx / maxDimensionPx), scaleTarget)
+    }
+
+private fun computePressScale(
+    maxDimensionPx: Float,
+    density: Density,
+    isTv: Boolean,
+    fallback: Float
+): Float = if (maxDimensionPx <= 0f) {
+    fallback
+} else {
+    val shrinkDp = if (isTv) TV_SHRINK_DP.dp else WEB_SHRINK_DP.dp
+    val shrinkPx = with(density) { shrinkDp.toPx() }
+    val minScale = if (isTv) TV_MIN_PRESS_SCALE else WEB_MIN_PRESS_SCALE
+    (1f - (shrinkPx / maxDimensionPx)).coerceIn(minScale, MAX_PRESS_SCALE)
 }
 
 private fun resolveTargetBorder(
@@ -216,9 +269,10 @@ private fun resolveTargetBorder(
     role: AvalonInteractiveRole,
     baseBorder: BorderStroke?,
     colors: AvalonColors,
-    elevation: AvalonElevation
+    elevation: AvalonElevation,
+    showFocusRing: Boolean
 ): Pair<Dp, Color> = when {
-    flags.isTvActive || flags.isKeyboardFocused -> elevation.focusBorderWidth to colors.borderFocus
+    showFocusRing && (flags.isTvActive || flags.isKeyboardFocused) -> elevation.focusBorderWidth to colors.borderFocus
     flags.isMouseHovered && role.isMediaCard -> elevation.borderWidth to colors.borderStrong
     flags.isMouseHovered && baseBorder != null -> baseBorder.width to colors.borderStrong
     baseBorder != null -> baseBorder.width to colors.borderSubtle

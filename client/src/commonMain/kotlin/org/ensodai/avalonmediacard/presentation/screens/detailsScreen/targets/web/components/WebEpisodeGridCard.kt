@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,12 +40,14 @@ import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeDetailsDialog
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val GRID_COLUMNS = 3
@@ -146,17 +149,13 @@ private fun Modifier.episodeCardModifier(
     return this
         .fillMaxWidth()
         .padding(vertical = 4.dp)
-        .tvAndWebHoverEffect(
-            scaleTarget = 1.0f,
-            activeBorderWidth = 1.dp,
-            activeBorderColor = colors.borderStrong,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = colors.borderSubtle,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Card,
             shape = AvalonTheme.shapes.media,
-            defaultBgColor = colors.bgSurface,
-            hoverBgColor = colors.bgElevated,
-            onStateChange = onHoverChange,
-            onClick = onClick
+            onClick = onClick,
+            surfaceColors = AvalonSurfaceColors(default = colors.bgSurface, hover = colors.bgElevated),
+            baseBorder = BorderStroke(1.dp, colors.borderSubtle),
+            onStateChange = onHoverChange
         )
         .clip(AvalonTheme.shapes.media)
 }

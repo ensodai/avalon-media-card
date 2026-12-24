@@ -40,8 +40,9 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomPlaybackState
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.toLabelRes
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,13 +70,9 @@ fun ParticipantPlayerItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.02f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = RoundedCornerShape(14.dp),
-                activeBorderColor = AvalonTheme.colors.primary.copy(alpha = 0.6f),
-                activeBorderWidth = 1.5.dp,
-                defaultBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
                 onClick = {}
             )
             .clip(RoundedCornerShape(14.dp))

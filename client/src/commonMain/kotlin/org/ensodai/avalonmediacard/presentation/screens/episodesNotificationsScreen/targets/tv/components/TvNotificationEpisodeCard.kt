@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +33,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.formatReleaseDate
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val LONG_PRESS_DELAY_MS = 500L
-private const val CARD_HOVER_SCALE = 1.05f
 private const val FOCUSED_BORDER_ALPHA = 0.3f
 private const val DEFAULT_BORDER_ALPHA = 0.25f
 private const val CARD_BG_ALPHA = 0.65f
@@ -97,16 +98,11 @@ private fun Modifier.tvEpisodeCardContainer(
         .width(250.dp)
         .padding(vertical = 4.dp)
         .tvEpisodeCardKeyHandler(onClick = onClick, onOptionsClick = onOptionsClick)
-        .tvAndWebHoverEffect(
-            scaleTarget = CARD_HOVER_SCALE,
-            activeBorderWidth = 2.dp,
-            activeBorderColor = Color.White,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = defaultBorderColor,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.MediaWide,
             shape = cardShape,
-            tiltEnabled = false,
-            clickEnabled = true,
             onClick = onClick,
+            baseBorder = BorderStroke(1.dp, defaultBorderColor),
             onStateChange = onFocusStateChange
         )
         .clip(cardShape)

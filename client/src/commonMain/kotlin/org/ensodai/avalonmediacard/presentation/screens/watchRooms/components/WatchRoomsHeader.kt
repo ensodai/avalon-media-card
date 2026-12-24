@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchRooms.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,11 +25,10 @@ import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
-
-private const val JOIN_BTN_TV_SCALE = 1.03f
 
 @Composable
 fun WatchRoomsHeader(
@@ -73,16 +73,10 @@ private fun JoinByPinButton(
         modifier = focusMod
             .height(38.dp)
             .background(AvalonTheme.colors.bgElevated, AvalonTheme.shapes.control)
-            .tvAndWebHoverEffect(
-                scaleTarget = JOIN_BTN_TV_SCALE,
-                webHoverScale = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.borderSubtle,
-                webHoverBorderWidth = 1.dp,
-                webHoverBorderColor = AvalonTheme.colors.borderStrong,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = AvalonTheme.colors.accentPrimary,
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.borderSubtle),
                 onClick = onJoinByPin
             )
             .padding(horizontal = 16.dp),

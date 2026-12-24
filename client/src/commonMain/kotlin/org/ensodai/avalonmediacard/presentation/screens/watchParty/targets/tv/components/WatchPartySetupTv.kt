@@ -58,10 +58,11 @@ import com.composables.icons.lucide.X
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -160,10 +161,9 @@ private fun SetupBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
         modifier = modifier
             .padding(start = 32.dp, top = 28.dp)
             .size(48.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.1f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = Color.White,
                 onClick = onClick
             )
             .clip(CircleShape)
@@ -285,7 +285,11 @@ private fun RoomTitleClearButton(onClick: () -> Unit) {
             .size(28.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.1f))
-            .tvAndWebHoverEffect(scaleTarget = 1.1f, shape = CircleShape, onClick = onClick),
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = CircleShape,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         AvalonIcon(Lucide.X, "Clear", tint = Color.White, modifier = Modifier.size(16.dp))
@@ -325,11 +329,10 @@ private fun CreateRoomSubmitButton(
         modifier = focusModifier
             .fillMaxWidth()
             .height(54.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.03f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = submitShape,
-                activeBorderColor = Color.White,
-                clickEnabled = canCreate,
+                enabled = canCreate,
                 onClick = { if (canCreate) onClick() }
             )
             .clip(submitShape)

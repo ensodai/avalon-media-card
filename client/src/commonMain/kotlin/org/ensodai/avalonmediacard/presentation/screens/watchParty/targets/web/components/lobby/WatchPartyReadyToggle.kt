@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,11 @@ import avalonmediacard.client.generated.resources.watch_party_ready_check_hint
 import avalonmediacard.client.generated.resources.watch_party_ready_status_not_ready
 import avalonmediacard.client.generated.resources.watch_party_ready_status_ready
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val TOGGLE_HOVER_SCALE = 1.02f
 private const val READY_BORDER_ALPHA = 0.6f
 private const val READY_BG_ALPHA = 0.2f
 
@@ -49,12 +50,10 @@ fun WatchPartyReadyToggle(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = TOGGLE_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                activeBorderColor = if (isReady) colors.statusLive else colors.borderFocus,
-                defaultBorderWidth = elevation.borderWidth,
-                defaultBorderColor = borderColor,
+                baseBorder = BorderStroke(elevation.borderWidth, borderColor),
                 onClick = onToggleReady
             )
             .background(bgColor, shape)

@@ -41,8 +41,9 @@ import com.composables.icons.lucide.RefreshCw
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.components.lobby.formatSourceProviderTitle
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -98,10 +99,9 @@ private fun ControlModeOptionTile(
     Box(
         modifier = modifier
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.04f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = tileShape,
-                activeBorderColor = accentColor,
                 onClick = onClick
             )
             .clip(tileShape)
@@ -161,10 +161,9 @@ private fun SelectSourcePromptButton(
             .focusRequester(focusRequester)
             .fillMaxWidth()
             .height(52.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.02f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = buttonShape,
-                activeBorderColor = accentColor,
                 onClick = onClick
             )
             .clip(buttonShape)
@@ -261,10 +260,9 @@ private fun SourceActionPill(
     Row(
         modifier = modifier
             .height(44.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.03f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = pillShape,
-                activeBorderColor = style.accentColor,
                 onClick = onClick
             )
             .clip(pillShape)

@@ -62,11 +62,13 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 private const val MENU_OFFSET_DP = 50
@@ -188,12 +190,11 @@ private fun CustomListOptionRow(list: CustomListItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                hoverBgColor = colors.stateLayerHover,
-                activeBorderWidth = 0.dp,
-                onClick = onClick
+                onClick = onClick,
+                surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover)
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -284,12 +285,11 @@ private fun CreateListConfirmButtons(canSubmit: Boolean, onSubmit: () -> Unit, o
         tint = if (canSubmit) colors.accentPrimary else colors.textMuted,
         modifier = Modifier
             .size(24.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
-                clickEnabled = canSubmit,
-                onClick = onSubmit
+                onClick = onSubmit,
+                enabled = canSubmit
             )
     )
     Spacer(modifier = Modifier.width(8.dp))
@@ -299,10 +299,9 @@ private fun CreateListConfirmButtons(canSubmit: Boolean, onSubmit: () -> Unit, o
         tint = colors.textPrimary.copy(alpha = HINT_ALPHA),
         modifier = Modifier
             .size(24.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
                 onClick = onCancel
             )
     )
@@ -315,12 +314,11 @@ private fun CustomListCreateTriggerRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                hoverBgColor = colors.stateLayerHover,
-                activeBorderWidth = 0.dp,
-                onClick = onClick
+                onClick = onClick,
+                surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover)
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

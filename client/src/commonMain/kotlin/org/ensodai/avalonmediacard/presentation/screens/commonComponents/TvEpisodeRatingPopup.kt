@@ -33,6 +33,8 @@ import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDialog
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -42,7 +44,6 @@ private const val TITLE_PADDING_BOTTOM_DP = 12
 private const val SCORE_PADDING_BOTTOM_DP = 28
 private const val STARS_SPACING_DP = 14
 private const val INACTIVE_STAR_ALPHA = 0.25f
-private const val STAR_HOVER_SCALE = 1.3f
 private const val STAR_PADDING_DP = 6
 private const val STAR_ICON_SIZE_DP = 40
 private const val HINT_TOP_SPACER_DP = 36
@@ -157,11 +158,9 @@ private fun TvEpisodeRatingStar(
     Box(
         modifier = Modifier
             .focusRequester(focusRequester)
-            .tvAndWebHoverEffect(
-                scaleTarget = STAR_HOVER_SCALE,
-                activeBorderWidth = 0.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                tiltEnabled = false,
                 onClick = onClick,
                 onStateChange = { active -> if (active) onFocus() }
             )

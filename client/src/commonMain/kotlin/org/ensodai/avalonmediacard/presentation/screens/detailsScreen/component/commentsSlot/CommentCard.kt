@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,12 +43,12 @@ import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.slot.CommentItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
-private const val COMMENT_HOVER_SCALE = 1.02f
 private const val COMMENT_RATING_STAR_HEX = 0xFFFFC107
 private const val COMMENT_LIKES_HEART_HEX = 0xFFE91E63
 private const val COMMENT_COLLAPSED_MAX_LINES = 5
@@ -112,19 +113,15 @@ private fun commentCardModifier(
     onClick: () -> Unit
 ): Modifier {
     val defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = 0.3f)
-    val activeBorderColor = if (isClickable) Color.White.copy(alpha = 0.8f) else defaultBorderColor
     val backgroundColor = AvalonTheme.colors.surfaceVariant.copy(alpha = 0.2f)
     return Modifier
         .bringIntoViewRequester(bringIntoViewRequester)
-        .tvAndWebHoverEffect(
-            scaleTarget = COMMENT_HOVER_SCALE,
-            activeBorderWidth = 1.dp,
-            activeBorderColor = activeBorderColor,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = defaultBorderColor,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Row,
             shape = AvalonTheme.shapes.media,
-            clickEnabled = isClickable,
             onClick = if (isClickable) onClick else null,
+            enabled = isClickable,
+            baseBorder = BorderStroke(1.dp, defaultBorderColor),
             onStateChange = onActiveChange
         )
         .animateContentSize()

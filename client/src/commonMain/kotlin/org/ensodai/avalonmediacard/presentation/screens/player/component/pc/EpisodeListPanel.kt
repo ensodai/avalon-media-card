@@ -37,8 +37,9 @@ import avalonmediacard.client.generated.resources.player_season_fmt
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.horizontalScrollWithMouseAndTouch
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val WHEEL_SCROLL_MULTIPLIER = 0.35f
@@ -194,10 +195,9 @@ private fun SeasonTabChip(
     }
     Box(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Tab,
                 shape = RoundedCornerShape(16.dp),
-                activeBorderColor = Color.Transparent,
                 onClick = onClick
             )
             .clip(RoundedCornerShape(16.dp))

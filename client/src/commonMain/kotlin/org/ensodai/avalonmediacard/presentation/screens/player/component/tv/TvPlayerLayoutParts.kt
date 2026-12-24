@@ -49,9 +49,10 @@ import avalonmediacard.client.generated.resources.player_settings_title
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerState
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
 import org.ensodai.avalonmediacard.presentation.screens.player.component.PremiumSeekBar
@@ -306,11 +307,9 @@ private fun TvReactionsSmilePill(
         modifier = Modifier
             .size(34.dp)
             .focusRequester(focusRequester)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.15f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = AvalonTheme.colors.primary,
-                activeBorderWidth = 2.dp,
                 onClick = onClick
             )
             .clip(CircleShape)

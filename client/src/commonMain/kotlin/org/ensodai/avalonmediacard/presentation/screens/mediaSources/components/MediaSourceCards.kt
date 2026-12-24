@@ -41,9 +41,9 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.MovieSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SeasonGroupSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SingleEpisodeSourceUiItem
@@ -271,7 +271,7 @@ internal fun MappedEpisodeCard(source: MediaStream, isTv: Boolean, onClick: () -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(scaleTarget = 1.02f, shape = shapes.media, onClick = onClick)
+            .avalonInteractive(role = AvalonInteractiveRole.Row, shape = shapes.media, onClick = onClick)
             .background(
                 brush = Brush.horizontalGradient(listOf(colors.accentPrimary.copy(alpha = 0.15f), colors.bgElevated)),
                 shape = shapes.media

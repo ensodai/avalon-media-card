@@ -45,9 +45,10 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonScrollableTabRow
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val WATCHED_GREEN_HEX = 0xFF4CAF50
@@ -218,7 +219,11 @@ private fun ShowAllEpisodesButton(totalCount: Int, onExpand: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 36.dp)
-            .tvAndWebHoverEffect(scaleTarget = 1.02f, shape = AvalonTheme.shapes.segmentThumb, onClick = onExpand)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
+                shape = AvalonTheme.shapes.segmentThumb,
+                onClick = onExpand
+            )
             .clip(AvalonTheme.shapes.segmentThumb)
             .background(Color.White.copy(alpha = 0.05f))
             .border(1.dp, Color.White.copy(alpha = 0.1f), AvalonTheme.shapes.segmentThumb)
@@ -309,7 +314,11 @@ private fun MarkSeasonWatchedChip(
 
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(scaleTarget = 1.05f, shape = AvalonTheme.shapes.segmentThumb, onClick = onClick)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = AvalonTheme.shapes.segmentThumb,
+                onClick = onClick
+            )
             .clip(AvalonTheme.shapes.segmentThumb)
             .background(bgColor)
             .border(1.dp, borderColor, AvalonTheme.shapes.segmentThumb)

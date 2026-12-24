@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchRooms.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,15 +31,15 @@ import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val CARD_HEIGHT_DP = 210
-private const val CARD_HOVER_SCALE = 1.02f
 private const val TICK_INTERVAL_MS = 1000
 private const val GRADIENT_TOP_ALPHA = 0.35f
 private const val GRADIENT_STOP_1 = 0.22f
@@ -60,17 +61,10 @@ fun WatchRoomSummaryCard(
         modifier = modifier
             .fillMaxWidth()
             .height(CARD_HEIGHT_DP.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = CARD_HOVER_SCALE,
-                webHoverScale = 1.0f,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.borderSubtle,
-                webHoverBorderWidth = 1.dp,
-                webHoverBorderColor = AvalonTheme.colors.borderStrong,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = AvalonTheme.colors.accentPrimary,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Card,
                 shape = AvalonTheme.shapes.media,
-                tiltEnabled = false,
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.borderSubtle),
                 onClick = onClick
             )
             .background(AvalonTheme.colors.bgElevated)

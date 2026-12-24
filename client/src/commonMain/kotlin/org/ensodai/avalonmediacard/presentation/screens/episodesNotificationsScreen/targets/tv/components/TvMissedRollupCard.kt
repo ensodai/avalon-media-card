@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -19,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,15 +35,15 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.MissedShowRollupItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val POSTER_ASPECT_RATIO = 2f / 3f
 private const val CONTAINER_BG_ALPHA = 0.2f
 private const val CONTAINER_BORDER_ALPHA = 0.3f
-private const val BUTTON_HOVER_SCALE = 1.04f
 private const val SECONDARY_BG_ALPHA = 0.6f
 
 /**
@@ -171,13 +171,9 @@ private fun TvRollupContinueButton(
     val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = BUTTON_HOVER_SCALE,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = Color.White,
-                defaultBorderWidth = 0.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                tiltEnabled = false,
                 onClick = onClick
             )
             .clip(shape)
@@ -207,15 +203,11 @@ private fun TvRollupDetailsButton(onClick: () -> Unit) {
     val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = BUTTON_HOVER_SCALE,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = AvalonTheme.colors.primary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = CONTAINER_BORDER_ALPHA),
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                tiltEnabled = false,
-                onClick = onClick
+                onClick = onClick,
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = CONTAINER_BORDER_ALPHA))
             )
             .clip(shape)
             .background(AvalonTheme.colors.surface.copy(alpha = SECONDARY_BG_ALPHA))

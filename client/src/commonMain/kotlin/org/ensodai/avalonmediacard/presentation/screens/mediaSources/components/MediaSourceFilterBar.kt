@@ -21,13 +21,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
 private const val SELECTED_BADGE_ALPHA = 0.14f
 private const val FILTER_ACTIVE_BG_ALPHA = 0.2f
 private const val FILTER_ACTIVE_BORDER_ALPHA = 0.6f
-private const val HOVER_SCALE_TARGET = 1.05f
 
 @Composable
 internal fun SourceTab(
@@ -49,7 +49,7 @@ internal fun SourceTab(
 
     Row(
         modifier = modifier
-            .tvAndWebHoverEffect(scaleTarget = HOVER_SCALE_TARGET, shape = shape, onClick = onClick)
+            .avalonInteractive(role = AvalonInteractiveRole.Tab, shape = shape, onClick = onClick)
             .clip(shape)
             .background(bgColor)
             .padding(horizontal = if (isTv) 20.dp else 16.dp, vertical = if (isTv) 12.dp else 8.dp),
@@ -130,7 +130,7 @@ internal fun SubFilterChip(
 
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(scaleTarget = HOVER_SCALE_TARGET, shape = shape, onClick = onClick)
+            .avalonInteractive(role = AvalonInteractiveRole.Control, shape = shape, onClick = onClick)
             .clip(shape)
             .background(bgColor)
             .border(1.dp, borderColor, shape)

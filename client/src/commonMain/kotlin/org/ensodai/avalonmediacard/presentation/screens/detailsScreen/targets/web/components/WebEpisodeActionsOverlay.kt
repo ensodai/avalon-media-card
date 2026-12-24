@@ -43,9 +43,10 @@ import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val RATING_POPUP_OFFSET_Y = -50
@@ -106,14 +107,11 @@ private fun WatchPillButton(isWatched: Boolean, onClick: () -> Unit) {
     val watchLabelRes = if (isWatched) Res.string.episodes_dialog_watched else Res.string.episodes_dialog_mark_watched
     Box(
         modifier = Modifier.size(28.dp).clip(CircleShape).background(hoverBg).pointerHoverIcon(PointerIcon.Hand)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = Color.Transparent,
-                defaultBorderColor = Color.Transparent,
-                tiltEnabled = false,
-                onStateChange = { isHovered = it },
-                onClick = onClick
+                onClick = onClick,
+                onStateChange = { isHovered = it }
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -173,14 +171,11 @@ private fun RatingPillRowContent(
             .clip(CircleShape)
             .background(hoverBg)
             .pointerHoverIcon(PointerIcon.Hand)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = Color.Transparent,
-                defaultBorderColor = Color.Transparent,
-                tiltEnabled = false,
-                onStateChange = onHoverChange,
-                onClick = onClick
+                onClick = onClick,
+                onStateChange = onHoverChange
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center

@@ -1,9 +1,11 @@
 package org.ensodai.avalonmediacard.designsystem.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,8 +49,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
@@ -57,6 +62,10 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+
+private val TEXT_FIELD_MIN_HEIGHT = 48.dp
+private val TEXT_FIELD_CLEAR_SIZE = 24.dp
+private const val SINGLE_LINE_MAX_LINES = 1
 
 /**
  * 1. Foundation BasicTextField with Avalon Obsidian Cinema design tokens.
@@ -125,25 +134,36 @@ private fun AvalonTextFieldRow(
     content: @Composable RowScope.() -> Unit
 ) {
     val colors = AvalonTheme.colors
+    val elevation = AvalonTheme.elevation
+    val isTv = AvalonTheme.isTv
     val borderColor by animateColorAsState(
         targetValue = when {
             isError -> colors.statusDanger
+            isFocused && isTv -> colors.borderFocus
             isFocused -> colors.borderStrong
             else -> colors.borderSubtle
         },
         label = "InputBorder"
     )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isFocused && isTv) elevation.focusBorderWidth else elevation.borderWidth,
+        label = "InputBorderWidth"
+    )
+    val tapToFocusModifier = if (enabled) {
+        Modifier.pointerInput(focusRequester) {
+            detectTapGestures { focusRequester.requestFocus() }
+        }
+    } else {
+        Modifier
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = TEXT_FIELD_MIN_HEIGHT)
             .clip(shape)
             .background(colors.bgElevated)
-            .border(AvalonTheme.elevation.borderWidth, borderColor, shape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = enabled
-            ) { focusRequester.requestFocus() }
+            .border(borderWidth, borderColor, shape)
+            .then(tapToFocusModifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -178,7 +198,12 @@ private fun RowScope.AvalonTextFieldInput(
     val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
     val textStyle = AvalonTheme.typography.uiLabel.copy(color = if (enabled) colors.textPrimary else colors.textMuted)
     val fieldModifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onFocusChanged(it.isFocused) }
-    val decorator = buildPlaceholderDecorator(textFieldState.text.isEmpty(), placeholder, colors.textSecondary)
+    val decorator = buildPlaceholderDecorator(
+        isEmpty = textFieldState.text.isEmpty(),
+        placeholder = placeholder,
+        placeholderColor = colors.textSecondary,
+        singleLine = singleLine
+    )
     val onKeyboardAction = buildKeyboardActionHandler(keyboardActions)
 
     if (isPassword) {
@@ -231,13 +256,16 @@ private fun rememberSyncedTextFieldState(
 private fun buildPlaceholderDecorator(
     isEmpty: Boolean,
     placeholder: String,
-    placeholderColor: Color
+    placeholderColor: Color,
+    singleLine: Boolean
 ): TextFieldDecorator = TextFieldDecorator { innerTextField ->
     Box(contentAlignment = Alignment.CenterStart) {
         if (isEmpty) {
             BasicText(
                 text = placeholder,
-                style = AvalonTheme.typography.uiLabel.copy(color = placeholderColor)
+                style = AvalonTheme.typography.uiLabel.copy(color = placeholderColor),
+                maxLines = if (singleLine) SINGLE_LINE_MAX_LINES else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis
             )
         }
         innerTextField()
@@ -271,11 +299,14 @@ private fun AvalonTextFieldTrailingSlot(
         trailingIcon()
         return
     }
-    if (value.isEmpty() || !enabled) return
+    if (value.isEmpty() || !enabled) {
+        Spacer(modifier = Modifier.size(TEXT_FIELD_CLEAR_SIZE))
+        return
+    }
     val colors = AvalonTheme.colors
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(TEXT_FIELD_CLEAR_SIZE)
             .clip(CircleShape)
             .background(colors.bgSurface)
             .clickable(

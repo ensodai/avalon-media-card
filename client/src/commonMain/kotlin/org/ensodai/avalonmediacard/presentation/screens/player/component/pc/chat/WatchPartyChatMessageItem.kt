@@ -29,7 +29,8 @@ import avalonmediacard.client.generated.resources.watch_party_chat_you_fmt
 import avalonmediacard.client.generated.resources.watch_party_host_badge
 import avalonmediacard.client.generated.resources.watch_party_you
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerChatUiMessage
 import org.jetbrains.compose.resources.stringResource
 
@@ -181,11 +182,9 @@ private fun ChatTimecodeChip(
 ) {
     Box(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = RoundedCornerShape(6.dp),
-                activeBorderColor = Color.White.copy(alpha = 0.30f),
-                activeBorderWidth = 1.dp,
                 onClick = onClick
             )
             .clip(RoundedCornerShape(6.dp))

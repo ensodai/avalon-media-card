@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
@@ -42,10 +41,11 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val PLURAL_MOD_10 = 10
@@ -116,15 +116,11 @@ private fun ShowGroupHeader(
         modifier = Modifier
             .clip(AvalonTheme.shapes.control)
             .pointerHoverIcon(if (isClickable) PointerIcon.Hand else PointerIcon.Default)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
-                activeBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
-                clickEnabled = isClickable,
-                focusEnabled = isClickable,
                 onClick = onHeaderClick,
+                enabled = isClickable,
                 onStateChange = { isShowHovered = it }
             )
             .padding(vertical = 4.dp, horizontal = 2.dp),

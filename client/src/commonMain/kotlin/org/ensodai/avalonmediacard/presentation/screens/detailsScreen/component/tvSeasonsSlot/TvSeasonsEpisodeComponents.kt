@@ -44,11 +44,12 @@ import com.composables.icons.lucide.Star
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val WATCHED_GREEN_HEX = 0xFF4CAF50
@@ -86,7 +87,11 @@ internal fun EpisodeWatchAndRateColumn(
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .tvAndWebHoverEffect(scaleTarget = 1.15f, shape = CircleShape, onClick = onToggleWatch)
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Control,
+                    shape = CircleShape,
+                    onClick = onToggleWatch
+                )
                 .background(checkBgColor, CircleShape)
                 .border(1.dp, borderColor, CircleShape),
             contentAlignment = Alignment.Center
@@ -108,8 +113,8 @@ private fun EpisodeRatingTrigger(userRating: Int?, onRate: (Int) -> Unit) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.1f,
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Control,
                     shape = AvalonTheme.shapes.segmentThumb,
                     onClick = { isRatingPopupExpanded = true }
                 )
@@ -156,15 +161,11 @@ internal fun EpisodeCardContent(
 
     Row(
         modifier = modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.02f,
-                activeBorderWidth = 1.dp,
-                activeBorderColor = Color.White.copy(alpha = 0.2f),
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = Color.Transparent,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.media,
-                onStateChange = { isActive = it },
-                onClick = onClick
+                onClick = onClick,
+                onStateChange = { isActive = it }
             )
             .background(
                 if (isActive) Color.White.copy(alpha = 0.05f) else Color.Transparent,

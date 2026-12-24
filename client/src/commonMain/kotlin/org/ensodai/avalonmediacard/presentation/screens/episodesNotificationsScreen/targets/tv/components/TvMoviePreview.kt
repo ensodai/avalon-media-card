@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsSc
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -34,9 +35,10 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val THUMB_ASPECT_RATIO = 16f / 9f
@@ -48,7 +50,6 @@ private const val DURATION_TEXT_ALPHA = 0.9f
 private const val WATCHED_GREEN_HEX = 0xFF4CAF50
 private const val WATCHED_BG_ALPHA = 0.95f
 private const val PLAY_OVERLAY_ALPHA = 0.45f
-private const val TV_HOVER_SCALE = 1.04f
 
 @Composable
 internal fun TvMoviePreviewBox(
@@ -63,16 +64,12 @@ internal fun TvMoviePreviewBox(
         modifier = Modifier
             .width(270.dp)
             .aspectRatio(THUMB_ASPECT_RATIO)
-            .tvAndWebHoverEffect(
-                scaleTarget = TV_HOVER_SCALE,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = Color.White,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = THUMB_BORDER_ALPHA),
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaWide,
                 shape = shape,
-                tiltEnabled = false,
-                onStateChange = onFocusChange,
-                onClick = { clickAction?.let(onAction) }
+                onClick = { clickAction?.let(onAction) },
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = THUMB_BORDER_ALPHA)),
+                onStateChange = onFocusChange
             )
             .clip(shape)
             .background(Color(THUMB_BG_HEX))

@@ -37,8 +37,9 @@ import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val STAGGER_MODULO = 20
@@ -47,7 +48,6 @@ private const val ENTRANCE_ANIM_MS = 500
 private const val HIDDEN_OFFSET_DP = 20
 private const val OUTER_PADDING_DP = 4
 private const val INNER_PADDING_DP = 8
-private const val HOVER_SCALE = 1.05f
 private const val POSTER_ASPECT_RATIO = 2f / 3f
 private const val BADGE_PADDING_DP = 8
 private const val BADGE_SPACING_DP = 4
@@ -66,7 +66,6 @@ fun MediaGridCard(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
-    val elevation = AvalonTheme.elevation
     val typography = AvalonTheme.typography
     val spacing = AvalonTheme.spacing
     val (animAlpha, animOffsetY) = rememberMediaCardEntrance(isLoading = isLoading, index = index)
@@ -79,12 +78,10 @@ fun MediaGridCard(
                 translationY = animOffsetY.toPx()
             }
             .padding(OUTER_PADDING_DP.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = HOVER_SCALE,
-                activeBorderWidth = elevation.focusBorderWidth,
-                activeBorderColor = colors.borderFocus,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaPoster,
                 shape = shapes.media,
-                clickEnabled = !isLoading,
+                enabled = !isLoading,
                 onClick = { onAction(createMediaCardAction(item)) }
             )
             .padding(INNER_PADDING_DP.dp)

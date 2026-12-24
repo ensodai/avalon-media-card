@@ -58,10 +58,12 @@ import org.ensodai.avalonmediacard.contract.slot.CustomListItem
 import org.ensodai.avalonmediacard.contract.slot.withParameter
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -140,12 +142,11 @@ private fun CustomListDropdownRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                hoverBgColor = Color.White.copy(alpha = 0.05f),
-                activeBorderWidth = 0.dp,
-                onClick = onClick
+                onClick = onClick,
+                surfaceColors = AvalonSurfaceColors(hover = Color.White.copy(alpha = 0.05f))
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -248,12 +249,11 @@ private fun CreateListInlineActionIcons(
         tint = if (canSave) AvalonTheme.colors.primary else Color.White.copy(alpha = 0.3f),
         modifier = Modifier
             .size(24.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
-                clickEnabled = canSave,
-                onClick = onSubmit
+                onClick = onSubmit,
+                enabled = canSave
             )
     )
     Spacer(modifier = Modifier.width(8.dp))
@@ -263,10 +263,9 @@ private fun CreateListInlineActionIcons(
         tint = Color.White.copy(alpha = 0.5f),
         modifier = Modifier
             .size(24.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.05f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = AvalonTheme.shapes.control,
-                activeBorderWidth = 0.dp,
                 onClick = onCancel
             )
     )
@@ -326,12 +325,11 @@ private fun CreateListTriggerRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
-                hoverBgColor = Color.White.copy(alpha = 0.05f),
-                activeBorderWidth = 0.dp,
-                onClick = onClick
+                onClick = onClick,
+                surfaceColors = AvalonSurfaceColors(hover = Color.White.copy(alpha = 0.05f))
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -25,13 +25,12 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
 private const val SELECTED_BG_ALPHA = 0.22f
 private const val OUTER_PADDING_DP = 4
-private const val HOVER_SCALE = 1.02f
-private const val ACTIVE_BORDER_DP = 1.5f
 private const val INNER_PADDING_H_DP = 16
 private const val INNER_PADDING_V_DP = 14
 private const val ICON_SIZE_DP = 24
@@ -66,10 +65,8 @@ fun AvalonTvDrawerItem(
             .fillMaxWidth()
             .padding(vertical = OUTER_PADDING_DP.dp, horizontal = OUTER_PADDING_DP.dp)
             .onFocusChanged { isFocused = it.isFocused }
-            .tvAndWebHoverEffect(
-                scaleTarget = HOVER_SCALE,
-                activeBorderColor = colors.accentPrimary,
-                activeBorderWidth = ACTIVE_BORDER_DP.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = shapes.control,
                 onClick = onClick
             )

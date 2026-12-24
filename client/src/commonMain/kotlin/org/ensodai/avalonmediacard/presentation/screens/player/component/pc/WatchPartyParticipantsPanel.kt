@@ -51,8 +51,9 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.participants.ParticipantPlayerItem
 import org.jetbrains.compose.resources.stringResource
 
@@ -119,13 +120,9 @@ private fun ParticipantsPanelHeader(
         modifier = Modifier
             .then(widthMod)
             .then(focusMod)
-            .tvAndWebHoverEffect(
-                scaleTarget = if (isExpanded) 1.0f else 1.08f,
+            .avalonInteractive(
+                role = if (isExpanded) AvalonInteractiveRole.Row else AvalonInteractiveRole.Control,
                 shape = headerShape,
-                activeBorderColor = AvalonTheme.colors.primary,
-                activeBorderWidth = if (isExpanded) 1.5.dp else 2.dp,
-                defaultBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
                 onClick = onToggleExpanded
             )
             .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)

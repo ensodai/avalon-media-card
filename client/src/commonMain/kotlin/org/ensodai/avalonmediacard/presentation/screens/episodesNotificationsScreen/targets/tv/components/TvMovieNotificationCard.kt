@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -20,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,14 +38,14 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.component.formatReleaseDate
 import org.jetbrains.compose.resources.stringResource
 
 private const val CARD_BG_ALPHA = 0.2f
 private const val CARD_BORDER_ALPHA = 0.3f
-private const val TV_HOVER_SCALE = 1.04f
 private const val SECONDARY_BG_ALPHA = 0.6f
 private const val OVERVIEW_MAX_LINES = 3
 
@@ -142,15 +142,11 @@ private fun TvMovieTitleRow(
             color = AvalonTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
+            modifier = Modifier.avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.micro,
-                activeBorderWidth = 0.dp,
-                activeBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
-                clickEnabled = canOpenDetails,
-                focusEnabled = canOpenDetails,
-                onClick = if (canOpenDetails) onOpenDetails else null
+                onClick = if (canOpenDetails) onOpenDetails else null,
+                enabled = canOpenDetails
             )
         )
         if (formattedDate != null) {
@@ -198,13 +194,9 @@ private fun TvMoviePrimaryButton(onClick: () -> Unit) {
     val shape = AvalonTheme.shapes.segmentThumb
     Row(
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = TV_HOVER_SCALE,
-                activeBorderWidth = 2.dp,
-                activeBorderColor = Color.White,
-                defaultBorderWidth = 0.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                tiltEnabled = false,
                 onClick = onClick
             )
             .clip(shape)
@@ -272,15 +264,11 @@ private fun TvMovieSecondaryButton(
 private fun Modifier.tvMovieSecondaryStyle(onClick: () -> Unit): Modifier {
     val shape = AvalonTheme.shapes.segmentThumb
     return this
-        .tvAndWebHoverEffect(
-            scaleTarget = TV_HOVER_SCALE,
-            activeBorderWidth = 1.5.dp,
-            activeBorderColor = AvalonTheme.colors.primary,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = AvalonTheme.colors.outlineVariant.copy(alpha = CARD_BORDER_ALPHA),
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Control,
             shape = shape,
-            tiltEnabled = false,
-            onClick = onClick
+            onClick = onClick,
+            baseBorder = BorderStroke(1.dp, AvalonTheme.colors.outlineVariant.copy(alpha = CARD_BORDER_ALPHA))
         )
         .clip(shape)
         .background(AvalonTheme.colors.surface.copy(alpha = SECONDARY_BG_ALPHA))

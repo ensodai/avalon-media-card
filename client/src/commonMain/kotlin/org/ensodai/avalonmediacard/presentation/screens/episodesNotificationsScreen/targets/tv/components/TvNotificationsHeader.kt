@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
@@ -32,16 +32,15 @@ import com.composables.icons.lucide.CheckCheck
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.viewState.EpisodeFilter
 import org.jetbrains.compose.resources.stringResource
 
-private const val READ_BUTTON_HOVER_SCALE = 1.04f
 private const val READ_BUTTON_BORDER_ALPHA = 0.35f
 private const val READ_BUTTON_BG_ALPHA = 0.12f
-private const val TAB_HOVER_SCALE = 1.05f
 private const val TAB_UNSELECTED_BG_ALPHA = 0.35f
 private const val TAB_SELECTED_BADGE_ALPHA = 0.25f
 private const val TAB_UNSELECTED_BADGE_ALPHA = 0.08f
@@ -150,15 +149,11 @@ private fun TvMarkAllReadButton(onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = READ_BUTTON_HOVER_SCALE,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = AvalonTheme.colors.primary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = AvalonTheme.colors.primary.copy(alpha = READ_BUTTON_BORDER_ALPHA),
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                tiltEnabled = false,
-                onClick = onClick
+                onClick = onClick,
+                baseBorder = BorderStroke(1.dp, AvalonTheme.colors.primary.copy(alpha = READ_BUTTON_BORDER_ALPHA))
             )
             .clip(shape)
             .background(AvalonTheme.colors.primary.copy(alpha = READ_BUTTON_BG_ALPHA))
@@ -218,18 +213,18 @@ private fun Modifier.tvFilterTabStyle(
     val animatedBgColor by animateColorAsState(
         if (isSelected) colors.primary else colors.surfaceVariant.copy(alpha = TAB_UNSELECTED_BG_ALPHA)
     )
-    val defaultBorderColor = if (isSelected) Color.Transparent else colors.outlineVariant.copy(alpha = TAB_BORDER_ALPHA)
+    val baseBorder = if (isSelected) {
+        null
+    } else {
+        BorderStroke(1.dp, colors.outlineVariant.copy(alpha = TAB_BORDER_ALPHA))
+    }
     val shape = AvalonTheme.shapes.circle
     return this
-        .tvAndWebHoverEffect(
-            scaleTarget = TAB_HOVER_SCALE,
-            activeBorderWidth = 2.dp,
-            activeBorderColor = if (isSelected) colors.onPrimary else colors.primary,
-            defaultBorderWidth = 1.dp,
-            defaultBorderColor = defaultBorderColor,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Tab,
             shape = shape,
-            tiltEnabled = false,
-            onClick = onClick
+            onClick = onClick,
+            baseBorder = baseBorder
         )
         .clip(shape)
         .background(animatedBgColor)

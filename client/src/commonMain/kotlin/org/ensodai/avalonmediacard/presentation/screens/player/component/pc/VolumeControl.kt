@@ -43,7 +43,8 @@ import com.composables.icons.lucide.Volume1
 import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.jetbrains.compose.resources.stringResource
 
 private const val SLIDER_ANIM_MS = 200
@@ -113,10 +114,9 @@ private fun VolumeMuteIconButton(
     Box(
         modifier = Modifier
             .size(36.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.15f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = Color.Transparent,
                 onClick = onToggleMute
             )
             .clip(CircleShape),

@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.tv
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +30,9 @@ import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val EXPANDED_ROTATION_DEG = 180f
@@ -54,13 +56,10 @@ fun TvEpisodeShelfExpander(
     ) {
         Box(
             modifier = Modifier
-                .tvAndWebHoverEffect(
-                    scaleTarget = 1.06f,
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Control,
                     shape = shape,
-                    activeBorderColor = AvalonTheme.colors.primary,
-                    activeBorderWidth = 2.dp,
-                    defaultBorderColor = Color.White.copy(alpha = 0.08f),
-                    defaultBorderWidth = 1.dp,
+                    baseBorder = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
                     onClick = { onClick?.invoke() }
                 )
                 .clip(shape)

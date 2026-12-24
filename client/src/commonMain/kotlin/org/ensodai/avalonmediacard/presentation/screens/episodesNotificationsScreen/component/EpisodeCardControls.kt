@@ -45,10 +45,11 @@ import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeDetailsDialog
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val ACTION_PILL_BG_ALPHA = 0.88f
@@ -253,12 +254,9 @@ private fun Modifier.pillCircleAction(
     .clip(CircleShape)
     .background(backgroundColor)
     .pointerHoverIcon(PointerIcon.Hand)
-    .tvAndWebHoverEffect(
-        scaleTarget = 1.0f,
+    .avalonInteractive(
+        role = AvalonInteractiveRole.Control,
         shape = CircleShape,
-        activeBorderColor = Color.Transparent,
-        defaultBorderColor = Color.Transparent,
-        tiltEnabled = false,
-        onStateChange = onHoverChange,
-        onClick = onClick
+        onClick = onClick,
+        onStateChange = onHoverChange
     )

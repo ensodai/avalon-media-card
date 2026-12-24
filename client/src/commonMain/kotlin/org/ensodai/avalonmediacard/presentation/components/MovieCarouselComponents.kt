@@ -51,7 +51,6 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.telemetry.LocalTelemetryTracker
 import org.ensodai.avalonmediacard.presentation.telemetry.TelemetryTracker
 
@@ -113,9 +112,8 @@ private fun InteractiveCarouselHeader(
     Row(
         modifier = modifier
             .wrapContentSize()
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.0f,
-                activeBorderColor = Color.Transparent,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
                 onStateChange = { isHeaderActive = it },
                 onClick = { onAction(titleAction) }

@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +26,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 /**
  * Базовый визуальный островок (Floating Island) для плеера.
@@ -74,17 +76,14 @@ fun PlayerIslandIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.12f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                webHoverBorderColor = AvalonTheme.colors.borderStrong,
-                webHoverBorderWidth = 1.dp,
-                defaultBorderColor = borderColor,
-                defaultBorderWidth = 1.dp,
-                defaultBgColor = backgroundColor,
-                hoverBgColor = AvalonTheme.colors.bgElevatedHover,
+                surfaceColors = AvalonSurfaceColors(
+                    default = backgroundColor,
+                    hover = AvalonTheme.colors.bgElevatedHover
+                ),
+                baseBorder = BorderStroke(1.dp, borderColor),
                 onClick = onClick
             )
             .clip(shape),
@@ -160,17 +159,14 @@ fun PlayerIslandActionButton(
 ) {
     Box(
         modifier = modifier
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = shape,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                webHoverBorderColor = AvalonTheme.colors.borderStrong,
-                webHoverBorderWidth = 1.dp,
-                defaultBorderColor = borderColor,
-                defaultBorderWidth = 1.dp,
-                defaultBgColor = backgroundColor,
-                hoverBgColor = AvalonTheme.colors.bgElevatedHover,
+                surfaceColors = AvalonSurfaceColors(
+                    default = backgroundColor,
+                    hover = AvalonTheme.colors.bgElevatedHover
+                ),
+                baseBorder = BorderStroke(1.dp, borderColor),
                 onClick = onClick
             )
             .clip(shape)
@@ -221,17 +217,14 @@ fun PlayerIslandDynamicButton(
     val boxModifier = modifier
         .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
         .then(if (hasText) Modifier else Modifier.size(44.dp))
-        .tvAndWebHoverEffect(
-            scaleTarget = 1.08f,
+        .avalonInteractive(
+            role = AvalonInteractiveRole.Control,
             shape = finalShape,
-            activeBorderColor = AvalonTheme.colors.borderFocus,
-            activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-            webHoverBorderColor = AvalonTheme.colors.borderStrong,
-            webHoverBorderWidth = 1.dp,
-            defaultBorderColor = borderColor,
-            defaultBorderWidth = 1.dp,
-            defaultBgColor = backgroundColor,
-            hoverBgColor = AvalonTheme.colors.bgElevatedHover,
+            surfaceColors = AvalonSurfaceColors(
+                default = backgroundColor,
+                hover = AvalonTheme.colors.bgElevatedHover
+            ),
+            baseBorder = BorderStroke(1.dp, borderColor),
             onClick = onClick
         )
         .clip(finalShape)

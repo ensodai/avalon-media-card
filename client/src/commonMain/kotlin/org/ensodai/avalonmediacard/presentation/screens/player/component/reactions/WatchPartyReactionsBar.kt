@@ -39,8 +39,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Smile
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.player.model.WATCH_PARTY_EMOJIS
 
 /**
@@ -87,13 +88,9 @@ private fun ReactionsTogglePill(
             .clip(CircleShape)
             .background(bgColor)
             .border(width = elevation.borderWidth, color = borderColor, shape = CircleShape)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.08f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = colors.borderFocus,
-                activeBorderWidth = elevation.borderWidth,
-                defaultBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
                 onClick = onToggle
             )
             .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true),
@@ -155,19 +152,15 @@ private fun ReactionEmojiButton(
     focusRequester: FocusRequester?,
     onClick: () -> Unit
 ) {
-    val colors = AvalonTheme.colors
-    val elevation = AvalonTheme.elevation
     val requesterMod = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier
     Box(
         modifier = Modifier
             .size(38.dp)
             .clip(CircleShape)
             .then(requesterMod)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.30f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = colors.borderFocus,
-                activeBorderWidth = elevation.focusBorderWidth,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center

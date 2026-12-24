@@ -31,13 +31,13 @@ import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val PIN_GROUP_SIZE = 3
 private const val PIN_BORDER_ALPHA = 0.4f
-private const val COPY_HOVER_SCALE = 1.05f
 
 @Composable
 fun WatchPartyPinCard(
@@ -101,10 +101,9 @@ private fun PinCopyButton(copied: Boolean, onCopy: () -> Unit) {
     Row(
         modifier = Modifier
             .height(38.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = COPY_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = copyBtnShape,
-                activeBorderColor = colors.borderFocus,
                 onClick = onCopy
             )
             .background(colors.bgSurface, copyBtnShape)

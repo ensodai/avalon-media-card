@@ -27,9 +27,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.ButtonDefaults
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
 private const val CONTAINER_ALPHA_START = 0.45f
 private const val CONTAINER_ALPHA_END = 0.7f
@@ -127,7 +128,11 @@ private fun OnboardingBannerActionButton(label: String, onClick: () -> Unit) {
             containerColor = AvalonTheme.colors.primary,
             contentColor = AvalonTheme.colors.onPrimary
         ),
-        modifier = Modifier.tvAndWebHoverEffect(shape = buttonShape, onClick = onClick)
+        modifier = Modifier.avalonInteractive(
+            role = AvalonInteractiveRole.PrimaryCta,
+            shape = buttonShape,
+            onClick = onClick
+        )
     ) {
         AvalonText(
             text = label,

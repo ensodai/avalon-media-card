@@ -43,19 +43,19 @@ import org.ensodai.avalonmediacard.data.UiModeOverride
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPopupAnchorSide
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenuItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSideAnchorPopupPositionProvider
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val ROW_BG_ALPHA = 0.4f
 private const val SEGMENT_BORDER_ALPHA = 0.2f
-private const val SEGMENT_HOVER_SCALE = 1.02f
 
 internal data class LanguageSelectorConfig(
     val key: String,
@@ -120,12 +120,11 @@ private fun SettingsRowItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
-                .tvAndWebHoverEffect(
+                .avalonInteractive(
+                    role = AvalonInteractiveRole.Row,
                     shape = shape,
-                    clickEnabled = true,
-                    onClick = onClick,
-                    activeBorderColor = Color.White,
-                    activeBorderWidth = 1.5.dp
+                    enabled = true,
+                    onClick = onClick
                 )
                 .clip(shape)
                 .background(AvalonTheme.colors.surface.copy(alpha = ROW_BG_ALPHA))
@@ -243,13 +242,11 @@ private fun RowScope.UiModeOptionItem(
             .then(if (isSelected) Modifier.focusRequester(focusRequester) else Modifier)
             .clip(thumbShape)
             .background(if (isSelected) Color.White else Color.Transparent)
-            .tvAndWebHoverEffect(
-                scaleTarget = SEGMENT_HOVER_SCALE,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Tab,
                 shape = thumbShape,
-                clickEnabled = true,
-                onClick = onClick,
-                activeBorderColor = Color.White,
-                activeBorderWidth = 1.5.dp
+                enabled = true,
+                onClick = onClick
             )
             .padding(vertical = 12.dp, horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,

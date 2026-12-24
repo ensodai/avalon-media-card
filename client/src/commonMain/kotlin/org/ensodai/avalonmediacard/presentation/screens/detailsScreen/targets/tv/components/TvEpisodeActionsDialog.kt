@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,13 +33,13 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.overlay.TvModalSurface
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val DIALOG_SCRIM_ALPHA = 0.72f
-private const val ITEM_HOVER_SCALE = 1.02f
 
 @Composable
 internal fun TvEpisodeActionsDialog(
@@ -145,15 +146,11 @@ internal fun TvActionItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .tvAndWebHoverEffect(
-                scaleTarget = ITEM_HOVER_SCALE,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = colors.accentPrimary,
-                defaultBorderWidth = 1.dp,
-                defaultBorderColor = colors.borderSubtle,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Row,
                 shape = shapes.control,
-                tiltEnabled = false,
-                onClick = onClick
+                onClick = onClick,
+                baseBorder = BorderStroke(1.dp, colors.borderSubtle)
             )
             .background(colors.bgElevated, shapes.control)
             .padding(horizontal = 16.dp, vertical = 12.dp),

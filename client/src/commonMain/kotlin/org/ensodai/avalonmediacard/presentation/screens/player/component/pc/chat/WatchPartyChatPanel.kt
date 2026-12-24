@@ -56,8 +56,9 @@ import com.composables.icons.lucide.MessageSquare
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerChatActions
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerChatUiMessage
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.WatchPartyChatViewState
@@ -122,19 +123,14 @@ private fun ChatPanelHeader(
     } else {
         RoundedCornerShape(22.dp)
     }
-    val activeWidth = if (isExpanded) AvalonTheme.elevation.borderWidth else AvalonTheme.elevation.focusBorderWidth
     val widthMod = if (isExpanded) Modifier.width(320.dp) else Modifier.wrapContentWidth()
     Row(
         modifier = Modifier
             .then(widthMod)
             .focusProperties { left = FocusRequester.Cancel }
-            .tvAndWebHoverEffect(
-                scaleTarget = if (isExpanded) 1.0f else 1.08f,
+            .avalonInteractive(
+                role = if (isExpanded) AvalonInteractiveRole.Row else AvalonInteractiveRole.Control,
                 shape = headerShape,
-                activeBorderColor = AvalonTheme.colors.borderFocus,
-                activeBorderWidth = activeWidth,
-                defaultBorderColor = Color.Transparent,
-                defaultBorderWidth = 0.dp,
                 onClick = onToggle
             )
             .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)

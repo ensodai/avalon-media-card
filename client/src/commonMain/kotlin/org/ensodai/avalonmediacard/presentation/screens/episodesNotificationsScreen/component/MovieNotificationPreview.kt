@@ -27,15 +27,14 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.NewEpisodeCardItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
 private const val THUMB_ASPECT_RATIO = 16f / 9f
 private const val PREVIEW_BG_HEX = 0xFF0D0D10
-private const val HOVER_SCALE_TARGET = 1.02f
-private const val HOVER_BORDER_ALPHA = 0.4f
 private const val BADGE_DARK_BG_ALPHA = 0.75f
 private const val PLAY_OVERLAY_BG_ALPHA = 0.45f
 
@@ -56,15 +55,11 @@ internal fun MoviePreviewThumbnail(
             .aspectRatio(THUMB_ASPECT_RATIO)
             .clip(shape)
             .background(Color(PREVIEW_BG_HEX))
-            .tvAndWebHoverEffect(
-                scaleTarget = HOVER_SCALE_TARGET,
-                activeBorderWidth = 1.5.dp,
-                activeBorderColor = Color.White.copy(alpha = HOVER_BORDER_ALPHA),
-                defaultBorderWidth = 0.dp,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaWide,
                 shape = shape,
-                tiltEnabled = false,
-                onStateChange = onHoverChange,
-                onClick = { clickAction?.let(onAction) }
+                onClick = { clickAction?.let(onAction) },
+                onStateChange = onHoverChange
             )
     ) {
         ShimmerImage(

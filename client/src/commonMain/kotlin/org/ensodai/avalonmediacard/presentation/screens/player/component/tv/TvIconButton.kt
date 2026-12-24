@@ -1,20 +1,20 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.component.tv
 
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
+import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 /**
  * Вспомогательная ТВ-кнопка плеера с круглым ховером под D-Pad.
@@ -31,18 +31,14 @@ fun TvIconButton(
     Box(
         modifier = Modifier
             .size(44.dp)
-            .tvAndWebHoverEffect(
-                scaleTarget = 1.15f,
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
-                activeBorderColor = colors.accentPrimary,
-                activeBorderWidth = AvalonTheme.elevation.focusBorderWidth,
-                defaultBorderColor = colors.borderOverlay,
-                defaultBorderWidth = 1.dp,
+                baseBorder = BorderStroke(1.dp, colors.borderOverlay),
                 onClick = onClick
             )
             .clip(CircleShape)
-            .background(colors.bgOverlay)
-            .border(1.dp, colors.borderOverlay, CircleShape),
+            .background(colors.bgOverlay),
         contentAlignment = Alignment.Center
     ) {
         AvalonIcon(

@@ -20,10 +20,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
-import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 
-private const val ACTION_CARD_HOVER_SCALE = 1.01f
 private const val ACTION_ICON_BG_ALPHA = 0.15f
 
 @Composable
@@ -44,7 +44,11 @@ fun WatchRoomsActionCard(
             .clip(shapes.container)
             .background(colors.bgElevated)
             .border(elevation.borderWidth, colors.borderSubtle, shapes.container)
-            .tvAndWebHoverEffect(scaleTarget = ACTION_CARD_HOVER_SCALE, shape = shapes.container, onClick = onClick)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Card,
+                shape = shapes.container,
+                onClick = onClick
+            )
             .padding(20.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

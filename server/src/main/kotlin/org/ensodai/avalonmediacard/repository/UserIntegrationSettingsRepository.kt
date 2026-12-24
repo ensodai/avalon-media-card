@@ -39,7 +39,7 @@ class UserIntegrationSettingsRepository {
     }
 
     suspend fun saveSetting(userId: kotlin.uuid.Uuid, pluginId: String, key: String, value: String?) {
-        dbQuery {
+        dbQuery<Unit> {
             val exists = UserIntegrationSettingsTable
                 .selectAll()
                 .where {

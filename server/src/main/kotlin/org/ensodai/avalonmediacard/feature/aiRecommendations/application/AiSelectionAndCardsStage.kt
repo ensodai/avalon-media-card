@@ -25,6 +25,7 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PitchOutput
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PortfolioPick
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.RankerOutput
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalImagePath
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
@@ -69,7 +70,7 @@ class AiSelectionAndCardsStage(
                         credentials,
                         spec,
                         CriticOutput.serializer(),
-                        AiPromptLibrary.criticSystem(target),
+                        AiPromptLibrary.criticSystem(target).value,
                         payload.toString()
                     )
                 }
@@ -95,7 +96,7 @@ class AiSelectionAndCardsStage(
                 credentials,
                 spec,
                 RankerOutput.serializer(),
-                AiPromptLibrary.rankerSystem,
+                AiPromptLibrary.rankerSystem.value,
                 payload
             )
         }.onFailure { error ->
@@ -132,8 +133,8 @@ class AiSelectionAndCardsStage(
                         AiPromptInputs.candidateFacts(scored.candidate)
                             .forEach { (key, value) -> put(key, value) }
                         put("criticScoreTotal", scored.critic.atomicScores.total)
-                        put("criticAttack", scored.critic.devilsAdvocateAttack)
-                        put("formatNote", scored.critic.formatNote)
+                        put("criticAttack", scored.critic.devilsAdvocateAttack.value)
+                        put("formatNote", scored.critic.formatNote.value)
                     }
                 }
             )
@@ -153,7 +154,7 @@ class AiSelectionAndCardsStage(
             thinkingLevel = AiThinkingLevel.LOW,
             maxOutputTokens = AiPipelineConfig.COPYWRITER_MAX_TOKENS
         )
-        val systemPrompt = AiPromptLibrary.copywriterSystem(target)
+        val systemPrompt = AiPromptLibrary.copywriterSystem(target).value
         val pitchOutputs = coroutineScope {
             pickCandidates.chunked(AiPipelineConfig.COPYWRITER_BATCH_SIZE).map { batch ->
                 async {
@@ -202,7 +203,7 @@ class AiSelectionAndCardsStage(
                 credentials,
                 auditSpec,
                 AuditOutput.serializer(),
-                AiPromptLibrary.auditorSystem,
+                AiPromptLibrary.auditorSystem.value,
                 auditPayload
             )
         }.onFailure { error ->
@@ -222,10 +223,10 @@ class AiSelectionAndCardsStage(
                     val pitch = pitches[candidate.tmdbId] ?: return@mapNotNull null
                     buildJsonObject {
                         put("tmdbId", candidate.tmdbId)
-                        put("tmdbOverview", candidate.overview)
-                        put("hookBadge", pitch.hookBadge)
-                        put("whyItFits", pitch.whyItFits)
-                        put("freshTwist", pitch.freshTwist)
+                        put("tmdbOverview", candidate.overview.value)
+                        put("hookBadge", pitch.hookBadge.value)
+                        put("whyItFits", pitch.whyItFits.value)
+                        put("freshTwist", pitch.freshTwist.value)
                     }
                 }
             )
@@ -243,18 +244,18 @@ class AiSelectionAndCardsStage(
             AiRecommendationCardDto(
                 tmdbId = candidate.tmdbId,
                 mediaType = candidate.mediaType,
-                title = candidate.title,
-                originalTitle = candidate.originalTitle,
+                title = candidate.title.value,
+                originalTitle = candidate.originalTitle.value,
                 releaseYear = candidate.releaseYear,
-                posterPath = candidate.posterPath,
-                backdropPath = candidate.backdropPath,
+                posterPath = (candidate.posterPath as? OptionalImagePath.Present)?.path?.value,
+                backdropPath = (candidate.backdropPath as? OptionalImagePath.Present)?.path?.value,
                 voteAverage = candidate.voteAverage,
                 voteCount = candidate.voteCount,
                 slotCategory = pick.slotCategory,
-                hookBadge = audit?.finalHookBadge ?: pitch.hookBadge,
-                whyItFits = audit?.finalWhyItFits ?: pitch.whyItFits,
-                freshTwist = audit?.finalFreshTwist ?: pitch.freshTwist,
-                anchorInputTitles = pitch.anchorInputTitles
+                hookBadge = audit?.finalHookBadge?.value ?: pitch.hookBadge.value,
+                whyItFits = audit?.finalWhyItFits?.value ?: pitch.whyItFits.value,
+                freshTwist = audit?.finalFreshTwist?.value ?: pitch.freshTwist.value,
+                anchorInputTitles = pitch.anchorInputTitles.map { it.value }
             )
         }
         .sortedBy { SLOT_ORDER.indexOf(it.slotCategory) }

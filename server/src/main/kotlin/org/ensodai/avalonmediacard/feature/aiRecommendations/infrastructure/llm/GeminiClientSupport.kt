@@ -37,20 +37,21 @@ internal class GeminiClientRegistry {
 
     fun getOrCreate(credentials: ResolvedAiCredentials): Client =
         if (credentials.provider == AiProviderType.VERTEX_AI) {
-            val cacheKey = "$CACHE_PREFIX_VERTEX:${credentials.apiKey.hashCode()}:${credentials.vertexLocation}"
+            val cacheKey =
+                "$CACHE_PREFIX_VERTEX:${credentials.apiKey.value.hashCode()}:${credentials.vertexLocation.value}"
             clients.computeIfAbsent(cacheKey) {
-                buildVertexClient(credentials.apiKey, credentials.vertexLocation)
+                buildVertexClient(credentials.apiKey.value, credentials.vertexLocation.value)
             }
         } else {
-            clients.computeIfAbsent("$CACHE_PREFIX_GEMINI:${credentials.apiKey}") {
-                Client.builder().apiKey(credentials.apiKey).build()
+            clients.computeIfAbsent("$CACHE_PREFIX_GEMINI:${credentials.apiKey.value}") {
+                Client.builder().apiKey(credentials.apiKey.value).build()
             }
         }
 
     private fun buildVertexClient(serviceAccountJson: String, location: String): Client {
         val root = ContractJson.parseToJsonElement(serviceAccountJson).jsonObject
         val projectId = root[VERTEX_PROJECT_ID_KEY]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-            ?: error("Missing $VERTEX_PROJECT_ID_KEY field in Service Account JSON")
+            ?: throw IllegalArgumentException("Missing $VERTEX_PROJECT_ID_KEY field in Service Account JSON")
         val googleCredentials = GoogleCredentials
             .fromStream(serviceAccountJson.byteInputStream())
             .createScoped(listOf(CLOUD_PLATFORM_SCOPE))
@@ -90,7 +91,7 @@ internal fun buildGeminiStructuredConfig(
     thinkingConfig: ThinkingConfig?
 ): GenerateContentConfig {
     val systemInstruction = Content.builder()
-        .parts(listOf(Part.fromText(request.systemPrompt)))
+        .parts(listOf(Part.fromText(request.systemPrompt.value)))
         .build()
     val builder = GenerateContentConfig.builder()
         .systemInstruction(systemInstruction)

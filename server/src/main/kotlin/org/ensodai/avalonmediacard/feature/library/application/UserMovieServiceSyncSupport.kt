@@ -15,6 +15,7 @@ import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.addToSyncQueue
+import org.ensodai.avalonmediacard.feature.library.infrastructure.store.SyncTargetKey
 import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.slf4j.Logger
@@ -49,13 +50,10 @@ internal suspend fun enqueueActionsForConfiguredProviders(
                 createdAt = now,
                 updatedAt = now
             )
-            userMovieRepository.addToSyncQueue(queueItem)
-            userMovieRepository.updateSyncStatus(
-                request.userId,
-                request.mediaId,
-                request.mediaType,
-                serviceName,
-                SyncStatus.PENDING
+            val _ = userMovieRepository.addToSyncQueue(queueItem)
+            val _ = userMovieRepository.updateSyncStatus(
+                target = SyncTargetKey(request.userId, request.mediaId, request.mediaType, serviceName),
+                status = SyncStatus.PENDING
             )
         }
     }

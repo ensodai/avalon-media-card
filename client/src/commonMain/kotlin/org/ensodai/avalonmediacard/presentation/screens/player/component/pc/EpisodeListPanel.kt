@@ -128,10 +128,12 @@ private fun EpisodeAutoScrollEffect(
 
     LaunchedEffect(currentStreamId, currentUrl, currentEpisode?.canonicalId, grouped.keys) {
         val targetEp = resolveAutoScrollEpisode(grouped, currentStreamId, currentUrl, currentEpisode)
-        val epId = targetEp?.let { it.canonicalId.ifBlank { "${it.seasonNumber}_${it.episodeNumber}" } }
+        val epId = targetEp?.let {
+            it.canonicalId.ifBlank { "${it.seasonNumber ?: "none"}_${it.episodeNumber ?: "none"}" }
+        }
         val isValidTarget = grouped.isNotEmpty() && epId != null
         if (isValidTarget && lastScrolledEpisodeId != epId) {
-            val targetIndex = findEpisodeTargetIndex(grouped, targetEp!!, currentUrl)
+            val targetIndex = findEpisodeTargetIndex(grouped, targetEp, currentUrl)
             if (targetIndex != -1) {
                 val isAlreadyVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }
                 if (lastScrolledEpisodeId == null) listState.scrollToItem(targetIndex)

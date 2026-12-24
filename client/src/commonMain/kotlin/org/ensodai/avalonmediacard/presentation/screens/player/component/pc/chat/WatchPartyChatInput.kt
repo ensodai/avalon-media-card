@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +44,7 @@ import com.composables.icons.lucide.Send
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,14 +101,14 @@ private fun RowScope.ChatInputTextField(
                 fontSize = 13.sp
             )
         }
+        val textFieldState = rememberSyncedTextFieldState(value = text, onValueChange = onTextChanged)
         BasicTextField(
-            value = text,
-            onValueChange = onTextChanged,
+            state = textFieldState,
             textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
             cursorBrush = SolidColor(AvalonTheme.colors.accentPrimary),
-            maxLines = 3,
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onSendMessage() }),
+            onKeyboardAction = { onSendMessage() },
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { onInputFocusChanged(it.isFocused) }

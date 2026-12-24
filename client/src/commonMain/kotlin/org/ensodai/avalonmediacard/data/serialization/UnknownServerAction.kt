@@ -3,6 +3,7 @@
 package org.ensodai.avalonmediacard.data.serialization
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -41,13 +42,13 @@ fun <T : Action> createUnknownActionDeserializer(className: String?): KSerialize
         override val descriptor: SerialDescriptor = buildClassSerialDescriptor(className ?: "Unknown")
 
         override fun deserialize(decoder: Decoder): T {
-            val jsonDecoder = decoder as? JsonDecoder ?: error("JSON only")
+            val jsonDecoder = decoder as? JsonDecoder ?: throw SerializationException("JSON only")
             val element = jsonDecoder.decodeJsonElement()
             return UnknownServerAction(className ?: "Unknown", element.jsonObject) as T
         }
 
         override fun serialize(encoder: Encoder, value: T) {
-            error("This serializer is only for deserialization")
+            throw SerializationException("This serializer is only for deserialization")
         }
     }
 }
@@ -58,13 +59,13 @@ fun <T : Action> createUnknownActionSerializer(originalType: String): KSerialize
         override val descriptor: SerialDescriptor = buildClassSerialDescriptor(originalType)
 
         override fun serialize(encoder: Encoder, value: T) {
-            val jsonEncoder = encoder as? JsonEncoder ?: error("JSON only")
+            val jsonEncoder = encoder as? JsonEncoder ?: throw SerializationException("JSON only")
             val action = value as UnknownServerAction
             jsonEncoder.encodeJsonElement(action.payload)
         }
 
         override fun deserialize(decoder: Decoder): T {
-            error("This serializer is only for serialization")
+            throw SerializationException("This serializer is only for serialization")
         }
     }
 }
@@ -74,7 +75,7 @@ object ClientServerActionSerializer : KSerializer<ServerAction> {
 
     override fun serialize(encoder: Encoder, value: ServerAction) {
         val jsonEncoder = encoder as? JsonEncoder
-            ?: error("JSON only supported")
+            ?: throw SerializationException("JSON only supported")
         val discriminator = jsonEncoder.json.configuration.classDiscriminator
 
         if (value is UnknownServerAction) {
@@ -87,7 +88,7 @@ object ClientServerActionSerializer : KSerializer<ServerAction> {
             jsonEncoder.encodeJsonElement(jsonObject)
         } else {
             val serializer = encoder.serializersModule.getPolymorphic(ServerAction::class, value)
-                ?: error("Serializer not found for ${value::class}")
+                ?: throw SerializationException("Serializer not found for ${value::class}")
 
             @Suppress("UNCHECKED_CAST")
             val jsonElement = jsonEncoder.json.encodeToJsonElement(
@@ -109,6 +110,6 @@ object ClientServerActionSerializer : KSerializer<ServerAction> {
     }
 
     override fun deserialize(decoder: Decoder): ServerAction {
-        error("This is only used for top-level serialization")
+        throw SerializationException("This is only used for top-level serialization")
     }
 }

@@ -24,7 +24,6 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 
 private const val CUSTOM_LIST_UPDATES_CAPACITY = 64
@@ -62,7 +61,9 @@ class UserCustomListRepository : UserCustomListProvider {
 
     override fun observeUserLists(userId: Uuid): Flow<List<CustomListInfo>> = flow {
         emit(getListsForUser(userId).map { CustomListInfo(it.id, it.name, it.itemCount) })
-        updates.collect { emit(getListsForUser(userId).map { CustomListInfo(it.id, it.name, it.itemCount) }) }
+        updates.collect {
+            emit(getListsForUser(userId).map { item -> CustomListInfo(item.id, item.name, item.itemCount) })
+        }
     }
 
     override fun observeListItems(listId: Uuid): Flow<List<MediaKey>> = flow {
@@ -110,10 +111,12 @@ class UserCustomListRepository : UserCustomListProvider {
         }
     }
 
-    suspend fun removeListItem(listId: Uuid, mediaType: MediaType, tmdbId: Int) = dbQuery {
-        val mediaId = resolveCustomListMediaId(tmdbId, mediaType)
-        UserCustomListItemTable.deleteWhere {
-            (UserCustomListItemTable.listId eq listId) and (UserCustomListItemTable.mediaId eq mediaId)
+    suspend fun removeListItem(listId: Uuid, mediaType: MediaType, tmdbId: Int) {
+        dbQuery<Unit> {
+            val mediaId = resolveCustomListMediaId(tmdbId, mediaType)
+            UserCustomListItemTable.deleteWhere {
+                (UserCustomListItemTable.listId eq listId) and (UserCustomListItemTable.mediaId eq mediaId)
+            }
         }
     }
 

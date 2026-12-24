@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
@@ -65,7 +64,7 @@ fun <T> AvalonSegmentedControl(
     enabled: Boolean = true,
     isCompact: Boolean = false,
     itemLabel: @Composable (T) -> Unit = { item ->
-        DefaultTabLabel(text = item.toString(), isSelected = item == selectedItem, isCompact = isCompact)
+        DefaultTabLabel(text = item?.toString().orEmpty(), isSelected = item == selectedItem, isCompact = isCompact)
     },
     leadingIcon: (@Composable (T) -> Unit)? = null,
     trailingBadge: (@Composable (T) -> Unit)? = null
@@ -122,7 +121,7 @@ fun <T> AvalonScrollableTabRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     itemLabel: @Composable (T) -> Unit = { item ->
-        DefaultTabLabel(text = item.toString(), isSelected = item == selectedItem, isCompact = false)
+        DefaultTabLabel(text = item?.toString().orEmpty(), isSelected = item == selectedItem, isCompact = false)
     },
     leadingIcon: (@Composable (T) -> Unit)? = null,
     trailingBadge: (@Composable (T) -> Unit)? = null

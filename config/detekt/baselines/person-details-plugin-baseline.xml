@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NoDefaultParameterValues:PersonDetailsState.kt:PersonDetailsState$val error: String? = null</ID>
+    <ID>NoDefaultParameterValues:PersonDetailsState.kt:PersonDetailsState$val isLoading: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:PersonDetailsState.kt:PersonDetailsState$val metadata: PersonMetadata? = null</ID>
+    <ID>NoNullableTypesInDomain:PersonDetailsState.kt:PersonDetailsState$PersonMetadata?</ID>
+    <ID>NoNullableTypesInDomain:PersonDetailsState.kt:PersonDetailsState$String?</ID>
+    <ID>NoRawStringInDomain:PersonDetailsState.kt:PersonDetailsState$val error: String? = null</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.settings.action
 
-import org.ensodai.avalonmediacard.contract.model.TitleDisplayMode
 import org.ensodai.avalonmediacard.data.UiModeOverride
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseActions
 

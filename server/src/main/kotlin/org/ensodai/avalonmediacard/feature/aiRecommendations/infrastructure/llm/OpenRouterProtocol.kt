@@ -3,8 +3,10 @@ package org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.llm
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiModelName
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiThinkingLevel
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmRawJson
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmStructuredRequest
 
 private const val RESPONSE_FORMAT_JSON_SCHEMA = "json_schema"
@@ -19,14 +21,14 @@ internal fun encodeOpenRouterChatRequest(request: LlmStructuredRequest, model: S
     val payload = OpenRouterChatRequest(
         model = model,
         messages = listOf(
-            OpenRouterMessage(role = LlmRoles.SYSTEM, content = request.systemPrompt),
-            OpenRouterMessage(role = LlmRoles.USER, content = request.userPrompt)
+            OpenRouterMessage(role = LlmRoles.SYSTEM, content = request.systemPrompt.value),
+            OpenRouterMessage(role = LlmRoles.USER, content = request.userPrompt.value)
         ),
         maxTokens = request.maxOutputTokens,
         responseFormat = OpenRouterResponseFormat(
             type = RESPONSE_FORMAT_JSON_SCHEMA,
             jsonSchema = OpenRouterJsonSchema(
-                name = request.schemaName,
+                name = request.schemaName.value,
                 strict = true,
                 schema = request.jsonSchema
             )
@@ -65,8 +67,8 @@ internal fun parseOpenRouterSuccessResponse(model: String, body: String): LlmCal
         content == null ->
             LlmErrorCode.EMPTY_RESPONSE.toFailure("OpenRouter returned empty content")
         else -> LlmCallResult.Success(
-            rawJson = content,
-            modelUsed = parsed.model ?: model,
+            rawJson = LlmRawJson(content),
+            modelUsed = AiModelName(parsed.model ?: model),
             promptTokens = parsed.usage?.promptTokens ?: 0L,
             outputTokens = parsed.usage?.completionTokens ?: 0L
         )

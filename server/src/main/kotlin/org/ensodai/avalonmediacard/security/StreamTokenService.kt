@@ -14,7 +14,6 @@ import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
@@ -203,26 +202,30 @@ class StreamTokenService(
         }
     }
 
+    data class WrapUrlOptions(
+        val filename: String? = null,
+        val streamType: StreamType? = null,
+        val headers: Map<String, String> = emptyMap(),
+        val authHeader: String? = null,
+        val ttlSeconds: Long = DEFAULT_TOKEN_TTL_SECONDS
+    )
+
     /**
      * Оборачивает URL в защищенный путь стриминг-прокси.
      */
     fun wrapUrl(
         targetUrl: String,
         userId: Uuid?,
-        filename: String? = null,
-        streamType: StreamType? = null,
-        headers: Map<String, String> = emptyMap(),
-        authHeader: String? = null,
-        ttlSeconds: Long = DEFAULT_TOKEN_TTL_SECONDS
+        options: WrapUrlOptions = WrapUrlOptions()
     ): String {
         val token = generateToken(
             targetUrl = targetUrl,
             userId = userId,
-            headers = headers,
-            authHeader = authHeader,
-            ttlSeconds = ttlSeconds
+            headers = options.headers,
+            authHeader = options.authHeader,
+            ttlSeconds = options.ttlSeconds
         )
-        val name = filename ?: resolveStreamFilename(targetUrl, streamType)
+        val name = options.filename ?: resolveStreamFilename(targetUrl, options.streamType)
         val gstSuffix = if (targetUrl.contains("/gst/")) "?gst=true" else ""
         return "/api/stream-proxy/$token/$name$gstSuffix"
     }

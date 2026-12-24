@@ -11,6 +11,8 @@ import avalonmediacard.client.generated.resources.admin_msg_specify_prowlarr_url
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
+import org.ensodai.avalonmediacard.domain.model.ApiKey
+import org.ensodai.avalonmediacard.domain.model.ServiceUrl
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestJackettConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestProwlarrConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateJackettSettingsUseCase
@@ -102,7 +104,7 @@ fun AdminViewModel.testProwlarrConnection(
             current.copy(isProwlarrTesting = false, prowlarrTestSuccess = success, prowlarrTestResult = message)
         }
     ) {
-        testProwlarrConnectionUseCase(state.prowlarrUrlInput, state.prowlarrApiKeyInput)
+        testProwlarrConnectionUseCase(ServiceUrl(state.prowlarrUrlInput), ApiKey(state.prowlarrApiKeyInput))
     }
 }
 
@@ -123,6 +125,6 @@ fun AdminViewModel.testJackettConnection(
             current.copy(isJackettTesting = false, jackettTestSuccess = success, jackettTestResult = message)
         }
     ) {
-        testJackettConnectionUseCase(state.jackettUrlInput, state.jackettApiKeyInput)
+        testJackettConnectionUseCase(ServiceUrl(state.jackettUrlInput), ApiKey(state.jackettApiKeyInput))
     }
 }

@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.core.player
 
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import java.io.File
+
+private val mpvLogger = AppLogging.logger("DesktopMpvPlaybackController")
 
 class DesktopMpvPlaybackController : CommonPlaybackController() {
 
@@ -38,7 +42,7 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
 
     override val stopHandler: (() -> Unit)
         get() = {
-            mpvHandle?.let { handle -> mpv.mpv_command(handle, arrayOf("stop")) }
+            mpvHandle?.let { handle -> val _ = mpv.mpv_command(handle, arrayOf("stop")) }
             state.isPlaying = false
             state.isBuffering = true
             state.currentTime = 0.0
@@ -49,21 +53,21 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
             mpvHandle?.let { handle ->
                 pause()
                 val cmd = if (direction >= 0) "frame-step" else "frame-back-step"
-                mpv.mpv_command(handle, arrayOf(cmd))
+                val _ = mpv.mpv_command(handle, arrayOf(cmd))
             }
         }
 
     override val keyPressHandler: ((String) -> Unit)
         get() = { key ->
             mpvHandle?.let { handle ->
-                println("[MPV] Sending keypress: $key")
-                mpv.mpv_command(handle, arrayOf("keypress", key))
+                mpvLogger.d { "[MPV] Sending keypress: $key" }
+                val _ = mpv.mpv_command(handle, arrayOf("keypress", key))
             }
         }
 
     init {
         MpvNative.initLocale()
-        val handle = mpv.mpv_create() ?: error("mpv_create returned null")
+        val handle = mpv.mpv_create() ?: throw MpvInitializationException("mpv_create returned null")
         mpvHandle = handle
         val mpvConfigDir = DesktopMpvResources.applyDefaultOptions(mpv, handle)
 
@@ -71,7 +75,7 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         if (initRes < 0) {
             mpv.mpv_destroy(handle)
             mpvHandle = null
-            error("mpv_initialize failed with error code: $initRes")
+            throw MpvInitializationException("mpv_initialize failed with error code: $initRes")
         }
 
         val scriptsDir = File(mpvConfigDir, "scripts")
@@ -79,12 +83,12 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
             scriptsDir
                 .listFiles { _, name -> name.endsWith(".lua") || name.endsWith(".js") }
                 ?.forEach { scriptFile ->
-                    println("[MPV] Loading user script: ${scriptFile.absolutePath}")
-                    mpv.mpv_command(handle, arrayOf("load-script", scriptFile.absolutePath))
+                    mpvLogger.d { "[MPV] Loading user script: ${scriptFile.absolutePath}" }
+                    val _ = mpv.mpv_command(handle, arrayOf("load-script", scriptFile.absolutePath))
                 }
         }
 
-        mpv.mpv_request_log_messages(handle, "v")
+        val _ = mpv.mpv_request_log_messages(handle, "v")
         renderer.initializeAndStartLoop(handle)
         dispatcher.startObserving(handle)
     }
@@ -98,7 +102,7 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         state.playbackError = null
         clearAllTracks()
 
-        println("[MPV] loadMedia: url=$url, startPositionSeconds=$startPositionSeconds")
+        mpvLogger.d { "[MPV] loadMedia: url=$url, startPositionSeconds=$startPositionSeconds" }
         val isAvi =
             url.contains(".avi", ignoreCase = true) ||
                 url.contains("format=avi", ignoreCase = true)
@@ -110,30 +114,30 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
             isHttp -> "fflags=+discardcorrupt+genpts"
             else -> ""
         }
-        mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
 
         if (startPositionSeconds > 0.0) {
             val startSecondsInt = startPositionSeconds.toLong()
-            mpv.mpv_command(
+            val _ = mpv.mpv_command(
                 handle,
                 arrayOf("loadfile", url, "replace", "-1", "start=$startSecondsInt")
             )
         } else {
-            mpv.mpv_command(handle, arrayOf("loadfile", url, "replace"))
+            val _ = mpv.mpv_command(handle, arrayOf("loadfile", url, "replace"))
         }
-        mpv.mpv_set_property_string(handle, "pause", "no")
+        val _ = mpv.mpv_set_property_string(handle, "pause", "no")
         state.isPlaying = true
     }
 
     override fun play() {
         val handle = mpvHandle ?: return
-        mpv.mpv_set_property_string(handle, "pause", "no")
+        val _ = mpv.mpv_set_property_string(handle, "pause", "no")
         state.isPlaying = true
     }
 
     override fun pause() {
         val handle = mpvHandle ?: return
-        mpv.mpv_set_property_string(handle, "pause", "yes")
+        val _ = mpv.mpv_set_property_string(handle, "pause", "yes")
         state.isPlaying = false
     }
 
@@ -145,7 +149,7 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         setBuffering(true)
         updateTime(time)
         val handle = mpvHandle ?: return
-        mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
+        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
     }
 
     override fun setVolume(volume: Double) {
@@ -153,36 +157,36 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         state.volume = clamped
         val handle = mpvHandle ?: return
         val volInt = (clamped * VOLUME_PERCENT_SCALE).toInt().toString()
-        mpv.mpv_set_property_string(handle, "volume", volInt)
+        val _ = mpv.mpv_set_property_string(handle, "volume", volInt)
     }
 
     override fun setMuted(muted: Boolean) {
         state.isMuted = muted
         val handle = mpvHandle ?: return
-        mpv.mpv_set_property_string(handle, "mute", if (muted) "yes" else "no")
+        val _ = mpv.mpv_set_property_string(handle, "mute", if (muted) "yes" else "no")
     }
 
     override fun setPlaybackRate(rate: Float) {
         val handle = mpvHandle ?: return
         val clamped = rate.coerceIn(MIN_PLAYBACK_RATE, MAX_PLAYBACK_RATE)
-        mpv.mpv_set_property_string(handle, "speed", clamped.toString())
+        val _ = mpv.mpv_set_property_string(handle, "speed", clamped.toString())
     }
 
     override fun selectAudioTrack(track: AudioTrack) {
         super.selectAudioTrack(track)
         val handle = mpvHandle ?: return
         val trackId = track.id.toIntOrNull() ?: return
-        mpv.mpv_set_property_string(handle, "aid", trackId.toString())
+        val _ = mpv.mpv_set_property_string(handle, "aid", trackId.toString())
     }
 
     override fun selectSubtitleTrack(track: SubtitleTrack?) {
         super.selectSubtitleTrack(track)
         val handle = mpvHandle ?: return
         if (track == null) {
-            mpv.mpv_set_property_string(handle, "sid", "no")
+            val _ = mpv.mpv_set_property_string(handle, "sid", "no")
         } else {
             val trackId = track.id.toIntOrNull() ?: return
-            mpv.mpv_set_property_string(handle, "sid", trackId.toString())
+            val _ = mpv.mpv_set_property_string(handle, "sid", trackId.toString())
         }
     }
 
@@ -204,3 +208,5 @@ class DesktopMpvPlaybackController : CommonPlaybackController() {
         const val MAX_PLAYBACK_RATE = 4.0f
     }
 }
+
+class MpvInitializationException(message: String) : RuntimeException(message)

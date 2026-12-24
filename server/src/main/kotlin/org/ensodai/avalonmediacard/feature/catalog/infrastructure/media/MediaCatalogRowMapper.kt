@@ -69,8 +69,7 @@ internal object MediaCatalogRowMapper {
     private const val DEFAULT_LANG = "ru"
     private const val FALLBACK_LANG = "en"
     private const val ANIMATION_GENRE_ID = 16
-    private const val UNKNOWN_GENRE_NAME = "Unknown"
-    private const val POSTER_SIZE = "w342"
+        private const val POSTER_SIZE = "w342"
     private const val BACKDROP_SIZE = "w1280"
     private const val PROFILE_SIZE = "w185"
 
@@ -134,7 +133,7 @@ internal object MediaCatalogRowMapper {
         EpisodeItem(
             id = epRow[MediaEpisodeTable.id].value.toString(),
             episodeNumber = epRow[MediaEpisodeTable.episodeNumber],
-            name = translation?.get(MediaEpisodeTranslationTable.name) ?: "",
+            name = translation?.get(MediaEpisodeTranslationTable.name).orEmpty(),
             overview = translation?.get(MediaEpisodeTranslationTable.overview),
             stillUrl = image?.get(MediaImageTable.url),
             airDate = epRow[MediaEpisodeTable.airDate],

@@ -26,7 +26,7 @@ internal object PlayerSessionStateMapper {
         title = params.title,
         seriesTitle = params.seriesTitle,
         mediaKey = params.mediaKey,
-        currentStreamId = params.streamId ?: "",
+        currentStreamId = params.streamId.orEmpty(),
         currentStreamUrl = params.streamUrl?.takeIf { it.isNotBlank() },
         playlist = params.playlist,
         duration = params.durationSeconds ?: 0.0,
@@ -43,8 +43,8 @@ internal object PlayerSessionStateMapper {
     )
 
     fun buildStreamKey(params: PlayerInitParams, season: Int?, episode: Int?): String =
-        "${params.mediaKey}_${season}_${episode}_${params.streamId}_" +
-            "${params.sourceType}_${params.sourceId}_${params.streamUrl}"
+        "${params.mediaKey}_${season ?: "none"}_${episode ?: "none"}_${params.streamId ?: "none"}_" +
+            "${params.sourceType ?: "none"}_${params.sourceId ?: "none"}_${params.streamUrl ?: "none"}"
 
     fun applyPreviewState(
         current: PlayerViewState,
@@ -56,7 +56,7 @@ internal object PlayerSessionStateMapper {
         } else {
             listOf(
                 MediaStream(
-                    id = params.streamId ?: "",
+                    id = params.streamId.orEmpty(),
                     title = params.title,
                     url = fullUrl,
                     type = org.ensodai.avalonmediacard.contract.plugins.StreamType.DirectUrl,

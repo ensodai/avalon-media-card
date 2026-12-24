@@ -31,7 +31,7 @@ class CustomListsSyncProcessor(
             try {
                 val created = context.syncProvider.createCustomList(context.accessToken, list.name, list.privacy)
                 if (created != null) {
-                    userCustomListRepository.markCustomListSynced(list.id, created.externalListId, created.slug)
+                    val _ = userCustomListRepository.markCustomListSynced(list.id, created.externalListId, created.slug)
                     logger.info("Pushed custom list '{}' -> {}", list.name, created.externalListId)
                 }
             } catch (e: CancellationException) {
@@ -61,7 +61,7 @@ class CustomListsSyncProcessor(
                     item.tmdbId
                 )
                 if (pushed) {
-                    userCustomListRepository.markCustomListItemSynced(list.id, item.mediaType, item.tmdbId)
+                    val _ = userCustomListRepository.markCustomListItemSynced(list.id, item.mediaType, item.tmdbId)
                     logger.info("Pushed item {} to Trakt list '{}'", item.tmdbId, list.name)
                 }
             } catch (e: CancellationException) {

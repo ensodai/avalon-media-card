@@ -61,8 +61,6 @@ fun TvPlayerTopBar(
     isLocalBuffering: Boolean = false,
     participantsFocusRequester: FocusRequester? = null
 ) {
-    val colors = AvalonTheme.colors
-
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
         verticalAlignment = Alignment.Top,

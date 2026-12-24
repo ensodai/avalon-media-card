@@ -59,7 +59,6 @@ private const val MINUTES_PER_HOUR = 60L
 private const val HOURS_PER_DAY = 24L
 private const val EPOCH_DAYS_SHIFT = 719_468L
 private const val ERA_DAYS = 146_097L
-private const val ERA_YEARS = 400L
 private const val YEAR_OFFSET_MARCH = 2
 private const val MONTHS_IN_YEAR = 12
 private const val TWO_DIGIT_THRESHOLD = 10

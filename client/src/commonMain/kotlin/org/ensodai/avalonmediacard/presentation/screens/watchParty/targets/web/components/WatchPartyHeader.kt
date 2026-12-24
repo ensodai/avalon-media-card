@@ -12,14 +12,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.presentation.utils.plainTextClipEntry
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_close
 import avalonmediacard.client.generated.resources.common_previous
@@ -164,7 +166,8 @@ private fun HeaderRightControls(showPin: Boolean, joinPin: String, onClose: () -
 @Composable
 private fun HeaderPinCopyButton(joinPin: String) {
     val colors = AvalonTheme.colors
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     val formattedPin = if (joinPin.length == PIN_LENGTH) {
         "${joinPin.take(PIN_GROUP_SIZE)} ${joinPin.takeLast(PIN_GROUP_SIZE)}"
@@ -184,8 +187,10 @@ private fun HeaderPinCopyButton(joinPin: String) {
             )
         },
         onClick = {
-            clipboard.setText(AnnotatedString(joinPin))
-            copied = true
+            scope.launch {
+                clipboard.setClipEntry(plainTextClipEntry(joinPin))
+                copied = true
+            }
         }
     )
 }

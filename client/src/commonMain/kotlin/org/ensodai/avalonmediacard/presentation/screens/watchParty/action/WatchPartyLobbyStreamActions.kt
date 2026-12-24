@@ -22,7 +22,7 @@ fun WatchPartyViewModel.onSetMyIntent(intent: WatchParticipantIntent) {
     updateViewState { it.copy(myIntent = nextIntent, myIsReady = nextReady, isActionPending = true) }
     viewModelScope.launch {
         try {
-            setLobbyStatusUseCase(room.id.value, SetLobbyStatusRequest(isReady = nextReady, intent = intent))
+            val _ = setLobbyStatusUseCase(room.id.value, SetLobbyStatusRequest(isReady = nextReady, intent = intent))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -40,7 +40,10 @@ fun WatchPartyViewModel.onToggleReady() {
     updateViewState { it.copy(myIsReady = nextReady, isActionPending = true) }
     viewModelScope.launch {
         try {
-            setLobbyStatusUseCase(room.id.value, SetLobbyStatusRequest(isReady = nextReady, intent = currentIntent))
+            val _ = setLobbyStatusUseCase(
+                room.id.value,
+                SetLobbyStatusRequest(isReady = nextReady, intent = currentIntent)
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -12,6 +12,9 @@ import org.ensodai.avalonmediacard.contract.model.TestAiConnectionRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateAdminAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.rpc.AiRecommendationsRpcService
+import org.ensodai.avalonmediacard.domain.model.AiSessionId
+import org.ensodai.avalonmediacard.domain.model.AiSourceId
+import org.ensodai.avalonmediacard.domain.model.SearchQuery
 import org.ensodai.avalonmediacard.domain.repository.AiRecommendationsRepository
 import org.koin.core.annotation.Single
 
@@ -36,26 +39,26 @@ class AiRecommendationsRepositoryImpl(
     override suspend fun getRecommendationSessions(): List<AiRecommendationSessionDto> =
         rpcService.getRecommendationSessions()
 
-    override suspend fun setSessionCollapsed(sessionId: String, collapsed: Boolean): Boolean =
-        rpcService.setSessionCollapsed(sessionId, collapsed)
+    override suspend fun setSessionCollapsed(sessionId: AiSessionId, collapsed: Boolean): Boolean =
+        rpcService.setSessionCollapsed(sessionId.value, collapsed)
 
-    override suspend fun deleteSession(sessionId: String): Boolean =
-        rpcService.deleteSession(sessionId)
+    override suspend fun deleteSession(sessionId: AiSessionId): Boolean =
+        rpcService.deleteSession(sessionId.value)
 
     override suspend fun getInputSources(): List<AiInputSourceDto> =
         rpcService.getInputSources()
 
-    override suspend fun getInputSourceItems(sourceId: String): List<AiRecommendationInputItemDto> =
-        rpcService.getInputSourceItems(sourceId)
+    override suspend fun getInputSourceItems(sourceId: AiSourceId): List<AiRecommendationInputItemDto> =
+        rpcService.getInputSourceItems(sourceId.value)
 
-    override suspend fun searchMediaForInput(query: String): List<AiRecommendationInputItemDto> =
-        rpcService.searchMediaForInput(query)
+    override suspend fun searchMediaForInput(query: SearchQuery): List<AiRecommendationInputItemDto> =
+        rpcService.searchMediaForInput(query.value)
 
     override fun startRecommendationRun(
         request: StartAiRecommendationRequest
     ): Flow<AiRecommendationProgressEvent> =
         rpcService.startRecommendationRun(request)
 
-    override fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent> =
-        rpcService.attachToSession(sessionId)
+    override fun attachToSession(sessionId: AiSessionId): Flow<AiRecommendationProgressEvent> =
+        rpcService.attachToSession(sessionId.value)
 }

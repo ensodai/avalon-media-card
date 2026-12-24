@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_users_btn_create_account
@@ -225,7 +224,7 @@ private fun CreateUserInputFields(state: AdminViewState, actions: AdminActions) 
             value = state.passwordInput,
             onValueChange = actions.onPasswordChanged,
             placeholder = stringResource(Res.string.admin_users_placeholder_password),
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
             leadingIcon = {
                 AvalonIcon(Lucide.Lock, null, tint = iconTint, modifier = Modifier.size(20.dp))
             },

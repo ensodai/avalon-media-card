@@ -22,6 +22,9 @@ object JsonSchemaGenerator {
 
     fun fromDescriptor(descriptor: SerialDescriptor): JsonObject {
         require(!descriptor.isNullable) { "Nullable schema is not supported: ${descriptor.serialName}" }
+        if (descriptor.isInline) {
+            return fromDescriptor(descriptor.getElementDescriptor(0))
+        }
         return when (descriptor.kind) {
             PrimitiveKind.STRING -> primitive("string")
             PrimitiveKind.INT, PrimitiveKind.LONG, PrimitiveKind.SHORT, PrimitiveKind.BYTE -> primitive("integer")
@@ -30,7 +33,7 @@ object JsonSchemaGenerator {
             SerialKind.ENUM -> enumSchema(descriptor)
             StructureKind.LIST -> arraySchema(descriptor)
             StructureKind.CLASS -> objectSchema(descriptor)
-            else -> error("Unsupported kind ${descriptor.kind} for ${descriptor.serialName}")
+            else -> throw IllegalArgumentException("Unsupported kind ${descriptor.kind} for ${descriptor.serialName}")
         }
     }
 

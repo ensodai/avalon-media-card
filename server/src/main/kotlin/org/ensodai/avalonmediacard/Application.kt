@@ -136,7 +136,7 @@ private fun Application.registerShutdownHooks(
             try {
                 watchRoomSessionManager.flushAllSessions()
             } catch (e: Exception) {
-                log.error("Failed to flush watch rooms on shutdown: ${e.message}", e)
+                log.error("Failed to flush watch rooms on shutdown: ${e.message.orEmpty()}", e)
             }
             backgroundWorkerSupervisor.shutdownAndDrain()
         }
@@ -155,7 +155,7 @@ private fun Application.ensureDefaultAdmin(userRepository: UserRepository) {
             try {
                 userRepository.createAdminIfNotExists(adminUsername, adminPassword)
             } catch (e: Exception) {
-                log.error("Не удалось инициализировать администратора: ${e.message}", e)
+                log.error("Не удалось инициализировать администратора: ${e.message.orEmpty()}", e)
             }
         }
     }

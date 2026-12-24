@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:HomeFeedMapper.kt:when (section.type) { SectionType.CAROUSEL_BACKDROPS -> SlotData.CarouselBackdrops( id = section.id, title = section.title, items = items, loadMoreAction = loadMore, titleAction = null, telemetryContext = telemetry ) SectionType.EXPLORATION -> SlotData.Exploration( id = section.id, title = section.title, items = items, loadMoreAction = loadMore, telemetryContext = telemetry ) else -> SlotData.Carousel( id = section.id, title = section.title, items = items, loadMoreAction = loadMore, titleAction = null, telemetryContext = telemetry ) }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:HomeFeedMapper.kt:when (type) { SectionType.CAROUSEL_BACKDROPS -> SlotId.CarouselBackdrops SectionType.EXPLORATION -> SlotId.Exploration else -> SlotId.Carousels }</ID>
+    <ID>NoNullableTypesInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$DynamicSection?</ID>
+    <ID>NoNullableTypesInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$List&lt;TmdbMovieDto>?</ID>
+    <ID>NoNullableTypesInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:DynamicFeedStateManager.kt:Uuid?</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$language: String</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$scopeName: String</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:DynamicFeedStateManager$sectionId: String</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:language: String</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:private fun buildSectionCacheKey: String</ID>
+    <ID>NoRawStringInDomain:DynamicFeedStateManager.kt:sectionId: String</ID>
+    <ID>NoRawStringInDomain:HomeFeedModels.kt:FeedSectionState.Error$val message: String</ID>
+    <ID>NoRawStringInDomain:HomeFeedModels.kt:SearchRequest$val query: String</ID>
+    <ID>NoRawStringInDomain:HomeFeedModels.kt:UserDisplaySettings$val targetLanguage: String</ID>
+    <ID>NullableToStringCall:DynamicFeedStateManager.kt:${userId}</ID>
+    <ID>NullableToStringCall:DynamicFeedStateManager.kt:DynamicFeedStateManager$$userId</ID>
+    <ID>NullableToStringCall:DynamicFeedStateManager.kt:DynamicFeedStateManager$${error.message}</ID>
+    <ID>NullableToStringCall:DynamicFeedStateManager.kt:DynamicFeedStateManager$${userId}</ID>
+    <ID>NullableToStringCall:HomeFeedSlotFactory.kt:HomeFeedSlotFactory$${error.message}</ID>
+    <ID>NullableToStringCall:SearchSlotFactory.kt:SearchSlotFactory$${error.message}</ID>
+    <ID>UseCheckOrError:DynamicFeedStateManager.kt:DynamicFeedStateManager$throw (lastError ?: IllegalStateException("Discover failed for section ${section.id}"))</ID>
+    <ID>UseOrEmpty:HomeFeedMapper.kt:title ?: name ?: ""</ID>
+    <ID>UseOrEmpty:SearchSlotFactory.kt:SearchSlotFactory$userSearchItems[userId] ?: emptyList()</ID>
+  </CurrentIssues>
+</SmellBaseline>

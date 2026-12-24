@@ -11,8 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_plugin_proxy_host_example
@@ -115,7 +113,6 @@ private fun ProxyLabeledInputColumn(
     icon: ImageVector? = null,
     isPassword: Boolean = false
 ) {
-    val transformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None
     val leadingIcon: (@Composable () -> Unit)? = icon?.let {
         { AvalonIcon(it, null, tint = AvalonTheme.colors.textSecondary, modifier = Modifier.size(16.dp)) }
     }
@@ -130,7 +127,7 @@ private fun ProxyLabeledInputColumn(
             value = value,
             onValueChange = onValueChange,
             placeholder = placeholder,
-            visualTransformation = transformation,
+            isPassword = isPassword,
             leadingIcon = leadingIcon,
             modifier = Modifier.fillMaxWidth()
         )

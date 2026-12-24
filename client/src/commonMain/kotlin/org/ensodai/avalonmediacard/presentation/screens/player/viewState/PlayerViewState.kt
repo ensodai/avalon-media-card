@@ -100,7 +100,7 @@ data class PlayerViewState(
             val ep = currentEpisode
             val season = ep?.seasonNumber
             val episode = ep?.episodeNumber
-            val epNameRaw = ep?.episodeName ?: ""
+            val epNameRaw = ep?.episodeName.orEmpty()
             val cleanEpName = if (episode != null && epNameRaw.startsWith("$episode. ")) {
                 epNameRaw.removePrefix("$episode. ").trim()
             } else {

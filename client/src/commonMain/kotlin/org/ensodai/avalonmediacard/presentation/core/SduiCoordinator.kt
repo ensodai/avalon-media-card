@@ -114,7 +114,7 @@ private fun handleClientAction(
                 navigation.navigateTo(Screen.Details(action.key))
             }
         }
-        else -> viewModel.handleLocalAction(action)
+        else -> { val _ = viewModel.handleLocalAction(action) }
     }
 }
 

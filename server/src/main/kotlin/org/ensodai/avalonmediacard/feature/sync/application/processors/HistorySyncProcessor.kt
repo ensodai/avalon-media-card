@@ -45,7 +45,7 @@ class HistorySyncProcessor(
             if (extHistory != null) {
                 if (localMovie.status != MediaStatus.COMPLETED) {
                     logger.info("Movie {} is watched on Trakt. Marking COMPLETED locally.", localMovie.mediaId)
-                    userMovieRepository.updateUserMovie(
+                    val _ = userMovieRepository.updateUserMovie(
                         localMovie.copy(status = MediaStatus.COMPLETED, lastWatchedAt = extHistory.watchedAt)
                     )
                 } else if (context.isFirstSync && localMovie.lastWatchedAt > extHistory.watchedAt) {
@@ -92,7 +92,7 @@ class HistorySyncProcessor(
         when {
             ext != null && !ep.isWatched -> {
                 logger.info("Episode {} S{}E{} watched on Trakt. Marking local.", ep.mediaId, ep.season, ep.episode)
-                userMovieRepository.updateUserEpisode(ep.copy(isWatched = true, lastWatchedAt = ext.watchedAt))
+                val _ = userMovieRepository.updateUserEpisode(ep.copy(isWatched = true, lastWatchedAt = ext.watchedAt))
             }
             shouldPushEpisode(ext, context.isFirstSync, ep) -> {
                 historyToPush.add(
@@ -136,7 +136,7 @@ class HistorySyncProcessor(
             }
             if (!exists) {
                 logger.info("Importing external watch history for new movie {}", extHistory.tmdbId)
-                userMovieRepository.updateUserMovie(
+                val _ = userMovieRepository.updateUserMovie(
                     UserMovieItem(
                         id = Uuid.random(),
                         userId = userId,

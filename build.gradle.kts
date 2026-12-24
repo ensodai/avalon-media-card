@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -21,12 +23,17 @@ plugins {
 }
 
 subprojects {
+    if (project.path == ":build-logic:detekt-rules") {
+        return@subprojects
+    }
     val configureDetekt: (Boolean) -> Unit = { isKmp ->
         if (!pluginManager.hasPlugin("dev.detekt")) {
             pluginManager.apply("dev.detekt")
             extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
                 buildUponDefaultConfig.set(true)
                 parallel.set(true)
+                failOnSeverity.set(dev.detekt.gradle.extensions.FailOnSeverity.Warning)
+                autoCorrect.set(false)
                 config.setFrom(rootProject.file("config/detekt/detekt.yml"))
                 if (isKmp) {
                     source.setFrom(
@@ -41,13 +48,51 @@ subprojects {
                     baseline.set(baselineFile)
                 }
             }
+            dependencies {
+                add("detektPlugins", project(":build-logic:detekt-rules"))
+            }
+            tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+                exclude("**/build/generated/**")
+                exclude { it.file.path.replace('\\', '/').contains("/build/generated/") }
+            }
             tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
                 baseline.set(rootProject.file("config/detekt/baselines/${project.name}-baseline.xml"))
             }
         }
     }
-    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") { configureDetekt(false) }
-    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") { configureDetekt(true) }
+    val configureStrictKotlin: () -> Unit = {
+        extensions.findByType<KotlinJvmProjectExtension>()?.apply {
+            compilerOptions {
+                allWarningsAsErrors.set(true)
+                extraWarnings.set(true)
+                freeCompilerArgs.add("-Xstrict-equality-for-structural-classes")
+            }
+        }
+        extensions.findByType<KotlinMultiplatformExtension>()?.apply {
+            compilerOptions {
+                allWarningsAsErrors.set(true)
+                extraWarnings.set(true)
+                freeCompilerArgs.addAll(
+                    "-Xstrict-equality-for-structural-classes",
+                    "-Xexpect-actual-classes",
+                    "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled"
+                )
+            }
+        }
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            if (!name.contains("Test")) {
+                compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
+            }
+        }
+    }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        configureDetekt(false)
+        configureStrictKotlin()
+    }
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        configureDetekt(true)
+        configureStrictKotlin()
+    }
 }
 
 plugins.withType<WasmYarnPlugin> {
@@ -62,6 +107,37 @@ plugins.withType<YarnPlugin> {
         yarnLockMismatchReportProperty.set(YarnLockMismatchReport.WARNING)
         yarnLockAutoReplaceProperty.set(true)
     }
+}
+
+tasks.register("detektAll") {
+    group = "verification"
+    description = "Runs detekt static analysis with type resolution (including custom arch rules) across all modules."
+    dependsOn(
+        subprojects.map { sub ->
+            sub.tasks.matching { it.name == "detektMain" || it.name == "detektMainJvm" }
+        }
+    )
+}
+
+tasks.register("detektCreateAllBaselines") {
+    group = "verification"
+    description = "Creates/updates detekt baseline XML files with type resolution for all modules."
+    dependsOn(
+        subprojects.map { sub ->
+            sub.tasks.matching { it.name == "detektBaselineMain" || it.name == "detektBaselineMainJvm" }
+        }
+    )
+}
+
+tasks.register("verifyAll") {
+    group = "verification"
+    description = "Full quality gate: arch rules tests, Konsist, detektAll, and compileAll."
+    dependsOn(
+        ":build-logic:detekt-rules:test",
+        ":architecture-tests:test",
+        "detektAll",
+        "compileAll"
+    )
 }
 
 tasks.register("compileAll") {

@@ -212,7 +212,7 @@ internal fun SettingsTmdbCard(
             color = AvalonTheme.colors.onSurfaceVariant
         )
         AvalonTextField(
-            value = state.tmdbReadToken ?: "",
+            value = state.tmdbReadToken.orEmpty(),
             onValueChange = { actions.onTmdbTokenChanged(it.ifBlank { null }) },
             placeholder = stringResource(Res.string.settings_tmdb_token_placeholder),
             leadingIcon = {

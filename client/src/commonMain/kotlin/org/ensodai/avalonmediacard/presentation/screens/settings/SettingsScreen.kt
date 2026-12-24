@@ -70,7 +70,7 @@ fun SettingsScreen(
     val focusRequesters = rememberSettingsFocusRequesters()
 
     LaunchedEffect(Unit) {
-        focusRequesters.appLanguage.safeRequestFocus()
+        val _ = focusRequesters.appLanguage.safeRequestFocus()
     }
 
     Box(modifier = Modifier.fillMaxSize().background(AvalonTheme.colors.background)) {

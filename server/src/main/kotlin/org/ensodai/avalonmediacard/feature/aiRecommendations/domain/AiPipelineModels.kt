@@ -10,36 +10,68 @@ import org.ensodai.avalonmediacard.contract.model.EntityType
  * always come BEFORE verdict/score fields, because providers emit keys in schema order.
  */
 
+@Serializable
+@JvmInline
+value class NarrativeText(val value: String)
+
+@Serializable
+@JvmInline
+value class VectorId(val value: String)
+
+@Serializable
+@JvmInline
+value class VectorLabel(val value: String)
+
+@Serializable
+@JvmInline
+value class ResearchText(val value: String)
+
+@Serializable
+@JvmInline
+value class CriticReasoningText(val value: String)
+
+@Serializable
+@JvmInline
+value class PitchText(val value: String)
+
+@Serializable
+@JvmInline
+value class AuditText(val value: String)
+
+@Serializable
+@JvmInline
+value class SessionTitleText(val value: String)
+
 // ---------- Wave 1: Narrative DNA decomposer ----------
 
 @Serializable
 data class DnaMicroTrope(
-    val tropeLabel: String,
-    val requiredConditionsMet: List<String>
+    val tropeLabel: NarrativeText,
+    val requiredConditionsMet: List<NarrativeText>
 )
 
 @Serializable
 data class ActantialShift(
-    val catalystRoleAct1: String,
-    val catalystRoleAct2: String,
-    val catalystRoleAct3: String,
-    val hostVulnerability: String
+    val catalystRoleAct1: NarrativeText,
+    val catalystRoleAct2: NarrativeText,
+    val catalystRoleAct3: NarrativeText,
+    val hostVulnerability: NarrativeText
 )
 
 @Serializable
 data class NarrativeDna(
     val tmdbId: Int,
-    val title: String,
-    val settingStrippedCore: String,
+    val title: MediaTitleText,
+    val settingStrippedCore: NarrativeText,
     val actantialShift: ActantialShift,
     val verifiedMicroTropes: List<DnaMicroTrope>,
-    val characterArchetypes: List<String>,
-    val powerDynamic: String,
-    val engagementEngine: String,
-    val visualAndBehavioralCues: String,
-    val emotionalHook: String,
-    val endingAftertaste: String,
-    val surfaceDistractors: List<String>
+    val characterArchetypes: List<NarrativeText>,
+    val powerDynamic: NarrativeText,
+    val engagementEngine: NarrativeText,
+    val visualAndBehavioralCues: NarrativeText,
+    val emotionalHook: NarrativeText,
+    val endingAftertaste: NarrativeText,
+    val surfaceDistractors: List<NarrativeText>
 )
 
 @Serializable
@@ -51,8 +83,8 @@ data class DecomposerOutput(
 
 @Serializable
 data class ClusteredInterestVector(
-    val vectorId: String,
-    val label: String,
+    val vectorId: VectorId,
+    val label: VectorLabel,
     val weight: Double,
     val sourceTmdbIds: List<Int>
 )
@@ -67,29 +99,29 @@ data class ClusteringOutput(
 
 @Serializable
 data class SemioticSquare(
-    val xThesis: String,
-    val antiXAntithesis: String,
-    val nonAntiXMediator: String,
-    val nonXDegradation: String
+    val xThesis: NarrativeText,
+    val antiXAntithesis: NarrativeText,
+    val nonAntiXMediator: NarrativeText,
+    val nonXDegradation: NarrativeText
 )
 
 @Serializable
 data class LatentVector(
-    val vectorId: String,
-    val label: String,
+    val vectorId: VectorId,
+    val label: VectorLabel,
     val weight: Double,
     val sourceTmdbIds: List<Int>,
-    val surfaceTrapsToAvoid: List<String>,
-    val structuralInvariants: List<String>,
-    val variableAxes: List<String>,
+    val surfaceTrapsToAvoid: List<NarrativeText>,
+    val structuralInvariants: List<NarrativeText>,
+    val variableAxes: List<NarrativeText>,
     val semioticSquare: SemioticSquare,
-    val desiredEmotionalPayoff: String
+    val desiredEmotionalPayoff: NarrativeText
 )
 
 @Serializable
 data class LatentProfileOutput(
-    val sessionTitle: String = "",
-    val redThreadSummary: String,
+    val sessionTitle: SessionTitleText = SessionTitleText(""),
+    val redThreadSummary: NarrativeText,
     val vectors: List<LatentVector>
 )
 
@@ -106,15 +138,15 @@ enum class ResearcherId {
 @Serializable
 data class ResearchBrief(
     val researcherId: ResearcherId,
-    val angle: String,
-    val mandatoryShift: String,
-    val targetMechanisms: List<String>,
+    val angle: ResearchText,
+    val mandatoryShift: ResearchText,
+    val targetMechanisms: List<ResearchText>,
     val quotaCandidates: Int
 )
 
 @Serializable
 data class StrategistOutput(
-    val banalityWarnings: List<String>,
+    val banalityWarnings: List<ResearchText>,
     val researchBriefs: List<ResearchBrief>
 )
 
@@ -128,16 +160,16 @@ enum class LlmMediaType {
 
 @Serializable
 data class LlmCandidate(
-    val originalTitle: String,
-    val englishTitle: String,
+    val originalTitle: MediaTitleText,
+    val englishTitle: MediaTitleText,
     val releaseYear: Int,
-    val director: String,
-    val leadActors: List<String>,
-    val originalLanguage: String,
+    val director: PersonNameText,
+    val leadActors: List<PersonNameText>,
+    val originalLanguage: LanguageCode,
     val mediaType: LlmMediaType,
-    val structuralMatchHypothesis: String,
-    val howItDivergesFromSurface: String,
-    val noveltyTierClaim: String
+    val structuralMatchHypothesis: MatchReasoningText,
+    val howItDivergesFromSurface: MatchReasoningText,
+    val noveltyTierClaim: NoveltyTierClaim
 )
 
 @Serializable
@@ -182,10 +214,10 @@ data class CriticAtomicScores(
 @Serializable
 data class CriticItem(
     val tmdbId: Int,
-    val factCheckAgainstTmdb: String,
-    val devilsAdvocateAttack: String,
-    val defenseRebuttal: String,
-    val formatNote: String,
+    val factCheckAgainstTmdb: CriticReasoningText,
+    val devilsAdvocateAttack: CriticReasoningText,
+    val defenseRebuttal: CriticReasoningText,
+    val formatNote: CriticReasoningText,
     val sameFranchiseOrRemakeRisk: Boolean,
     val banalityFlag: Boolean,
     val atomicScores: CriticAtomicScores,
@@ -203,12 +235,12 @@ data class CriticOutput(
 data class PortfolioPick(
     val tmdbId: Int,
     val slotCategory: AiRecommendationSlotCategory,
-    val selectionReason: String
+    val selectionReason: CriticReasoningText
 )
 
 @Serializable
 data class RankerOutput(
-    val portfolioDiversityCheck: String,
+    val portfolioDiversityCheck: CriticReasoningText,
     val picks: List<PortfolioPick>
 )
 
@@ -217,10 +249,10 @@ data class RankerOutput(
 @Serializable
 data class PitchItem(
     val tmdbId: Int,
-    val hookBadge: String,
-    val whyItFits: String,
-    val freshTwist: String,
-    val anchorInputTitles: List<String>
+    val hookBadge: PitchText,
+    val whyItFits: PitchText,
+    val freshTwist: PitchText,
+    val anchorInputTitles: List<MediaTitleText>
 )
 
 @Serializable
@@ -233,10 +265,10 @@ data class AuditItem(
     val tmdbId: Int,
     val spoilerLeakFound: Boolean,
     val factualErrorFound: Boolean,
-    val auditNotes: String,
-    val finalHookBadge: String,
-    val finalWhyItFits: String,
-    val finalFreshTwist: String
+    val auditNotes: AuditText,
+    val finalHookBadge: AuditText,
+    val finalWhyItFits: AuditText,
+    val finalFreshTwist: AuditText
 )
 
 @Serializable
@@ -276,38 +308,51 @@ object AiPipelineConfig {
     const val AUDITOR_MAX_TOKENS = 16_384
 }
 
-fun AiRecommendationFailure.toDiagnosticMessage(): String = when (this) {
+@JvmInline
+value class AiDiagnosticMessage(val value: String)
+
+fun AiRecommendationFailure.toDiagnosticMessage(): AiDiagnosticMessage = when (this) {
     is AiRecommendationFailure.RequestError -> toRequestDiagnosticMessage()
     is AiRecommendationFailure.StageError -> toStageDiagnosticMessage()
     is AiRecommendationFailure.RuntimeError -> toRuntimeDiagnosticMessage()
 }
 
-private fun AiRecommendationFailure.RequestError.toRequestDiagnosticMessage(): String = when (this) {
-    AiRecommendationFailure.RequestError.Unauthorized -> "Unauthorized"
-    AiRecommendationFailure.RequestError.KeyNotConfigured -> "AI provider API key is not configured"
-    AiRecommendationFailure.RequestError.EmptyInput -> "No input media selected for analysis"
-    AiRecommendationFailure.RequestError.TmdbHydrationFailed -> "Failed to load TMDB metadata for selected titles"
-}
+private fun AiRecommendationFailure.RequestError.toRequestDiagnosticMessage(): AiDiagnosticMessage =
+    AiDiagnosticMessage(
+        when (this) {
+            AiRecommendationFailure.RequestError.Unauthorized -> "Unauthorized"
+            AiRecommendationFailure.RequestError.KeyNotConfigured -> "AI provider API key is not configured"
+            AiRecommendationFailure.RequestError.EmptyInput -> "No input media selected for analysis"
+            AiRecommendationFailure.RequestError.TmdbHydrationFailed ->
+                "Failed to load TMDB metadata for selected titles"
+        }
+    )
 
-private fun AiRecommendationFailure.StageError.toStageDiagnosticMessage(): String = when (this) {
-    AiRecommendationFailure.StageError.DecompositionEmpty -> "Model could not analyze selected titles"
-    AiRecommendationFailure.StageError.ProfileEmpty -> "Failed to extract latent taste vectors"
-    AiRecommendationFailure.StageError.StrategyEmpty -> "Strategist produced no research plan"
-    AiRecommendationFailure.StageError.ResearchersFailed -> "Researchers failed to propose any candidates"
-    AiRecommendationFailure.StageError.NoGroundedCandidates -> "No suitable new titles verified by TMDB"
-    AiRecommendationFailure.StageError.CriticRejectedAll -> "Critic rejected all candidate titles"
-    AiRecommendationFailure.StageError.CardGenerationEmpty -> "Failed to build recommendation cards"
-}
+private fun AiRecommendationFailure.StageError.toStageDiagnosticMessage(): AiDiagnosticMessage =
+    AiDiagnosticMessage(
+        when (this) {
+            AiRecommendationFailure.StageError.DecompositionEmpty -> "Model could not analyze selected titles"
+            AiRecommendationFailure.StageError.ProfileEmpty -> "Failed to extract latent taste vectors"
+            AiRecommendationFailure.StageError.StrategyEmpty -> "Strategist produced no research plan"
+            AiRecommendationFailure.StageError.ResearchersFailed -> "Researchers failed to propose any candidates"
+            AiRecommendationFailure.StageError.NoGroundedCandidates -> "No suitable new titles verified by TMDB"
+            AiRecommendationFailure.StageError.CriticRejectedAll -> "Critic rejected all candidate titles"
+            AiRecommendationFailure.StageError.CardGenerationEmpty -> "Failed to build recommendation cards"
+        }
+    )
 
-private fun AiRecommendationFailure.RuntimeError.toRuntimeDiagnosticMessage(): String = when (this) {
-    is AiRecommendationFailure.RuntimeError.InvalidModelJson -> "$stageName: model returned invalid JSON"
-    is AiRecommendationFailure.RuntimeError.OutputTruncated -> "$stageName: truncated ($detail)"
-    is AiRecommendationFailure.RuntimeError.ProviderError -> "[$errorCode] $stageName: $detail"
-    is AiRecommendationFailure.RuntimeError.UnexpectedPipelineError -> detail
-}
+private fun AiRecommendationFailure.RuntimeError.toRuntimeDiagnosticMessage(): AiDiagnosticMessage =
+    AiDiagnosticMessage(
+        when (this) {
+            is AiRecommendationFailure.RuntimeError.InvalidModelJson -> "$stageName: model returned invalid JSON"
+            is AiRecommendationFailure.RuntimeError.OutputTruncated -> "$stageName: truncated ($detail)"
+            is AiRecommendationFailure.RuntimeError.ProviderError -> "[$errorCode] $stageName: $detail"
+            is AiRecommendationFailure.RuntimeError.UnexpectedPipelineError -> detail
+        }
+    )
 
 class AiPipelineException(
     val failure: AiRecommendationFailure,
-    override val message: String = failure.toDiagnosticMessage(),
+    override val message: String = failure.toDiagnosticMessage().value,
     cause: Throwable? = null
 ) : Exception(message, cause)

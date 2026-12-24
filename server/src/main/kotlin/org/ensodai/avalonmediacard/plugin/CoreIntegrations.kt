@@ -219,7 +219,7 @@ class CoreIntegrations(
             if (userId != null) {
                 val existing = coreContext.userMovies.getUserMovies(userId).find { it.mediaId == cmd.mediaId }
                 val updated = buildMovieProgressUpdate(existing, cmd, userId)
-                coreContext.userMovies.updateUserMovie(updated)
+                val _ = coreContext.userMovies.updateUserMovie(updated)
             }
             ActionResult.NoOp
         }

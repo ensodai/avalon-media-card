@@ -127,7 +127,7 @@ class TorrServerPlugin : AvalonPlugin {
                     logger.warn("TorrServerPlugin: Failed to load metadata for ${key.id}: ${e.message}")
                     null
                 }
-                inspectUseCase.execute(sourceId, metadata?.title.orEmpty(), key.id, key.type, userId)
+                val _ = inspectUseCase.execute(sourceId, metadata?.title.orEmpty(), key.id, key.type, userId)
                 val binding = if (userId != null) context.userMediaBindings.getActiveBinding(userId, key.id) else null
                 hash = binding?.sourceId ?: sourceId
             }

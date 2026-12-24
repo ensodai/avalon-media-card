@@ -18,19 +18,21 @@ open class SystemSettingsRepository {
             .firstOrNull()
     }
 
-    open suspend fun saveSetting(key: String, value: String) = dbQuery {
-        val exists = SystemSettingsTable.selectAll()
-            .where { SystemSettingsTable.key eq key }
-            .empty().not()
+    open suspend fun saveSetting(key: String, value: String) {
+        dbQuery<Unit> {
+            val exists = SystemSettingsTable.selectAll()
+                .where { SystemSettingsTable.key eq key }
+                .empty().not()
 
-        if (exists) {
-            SystemSettingsTable.update({ SystemSettingsTable.key eq key }) {
-                it[SystemSettingsTable.value] = value
-            }
-        } else {
-            SystemSettingsTable.insert {
-                it[SystemSettingsTable.key] = key
-                it[SystemSettingsTable.value] = value
+            if (exists) {
+                SystemSettingsTable.update({ SystemSettingsTable.key eq key }) {
+                    it[SystemSettingsTable.value] = value
+                }
+            } else {
+                SystemSettingsTable.insert {
+                    it[SystemSettingsTable.key] = key
+                    it[SystemSettingsTable.value] = value
+                }
             }
         }
     }

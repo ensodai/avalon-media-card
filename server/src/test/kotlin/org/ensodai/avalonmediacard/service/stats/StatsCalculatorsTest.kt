@@ -14,8 +14,10 @@ import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.TimeMilestoneType
+import org.ensodai.avalonmediacard.feature.stats.domain.ActivityDateKey
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityHeatmapCalculator
 import org.ensodai.avalonmediacard.feature.stats.domain.PersonMediaCredit
+import org.ensodai.avalonmediacard.feature.stats.domain.TmdbPersonId
 import org.ensodai.avalonmediacard.feature.stats.domain.StatsBreakdownCalculator
 import org.ensodai.avalonmediacard.feature.stats.domain.TopPeopleCalculator
 import org.ensodai.avalonmediacard.feature.stats.domain.UserEpisodeStatSnapshot
@@ -121,8 +123,8 @@ class StatsCalculatorsTest {
 
         val directors = TopPeopleCalculator.rankDirectors(
             directorCredits = listOf(
-                PersonMediaCredit(dirId, "101", media1, Uuid.random()),
-                PersonMediaCredit(dirId, "101", media2, Uuid.random())
+                PersonMediaCredit(dirId, TmdbPersonId("101"), media1, Uuid.random()),
+                PersonMediaCredit(dirId, TmdbPersonId("101"), media2, Uuid.random())
             ),
             totalWatchedCount = totalWatchedMoreThanTen,
             movieRatingMap = mapOf(media1 to 9, media2 to 7)
@@ -132,8 +134,8 @@ class StatsCalculatorsTest {
 
         val actorGroups = TopPeopleCalculator.selectActorPreCandidates(
             actorCredits = listOf(
-                PersonMediaCredit(actorId, "202", media1, cameoCreditId),
-                PersonMediaCredit(actorId, "202", media2, normalCreditId)
+                PersonMediaCredit(actorId, TmdbPersonId("202"), media1, cameoCreditId),
+                PersonMediaCredit(actorId, TmdbPersonId("202"), media2, normalCreditId)
             ),
             totalWatchedCount = totalWatchedMoreThanTen
         )
@@ -181,7 +183,7 @@ class StatsCalculatorsTest {
         assertEquals(MediaProvider.Tmdb, keys.single().provider)
         assertEquals(EntityType.MOVIE, keys.single().type)
 
-        val day = ActivityHeatmapCalculator.calculateDayActivity("2026-12-10", rawItems, emptyMap())
+        val day = ActivityHeatmapCalculator.calculateDayActivity(ActivityDateKey("2026-12-10"), rawItems, emptyMap())
         assertEquals(60L, day.totalMinutes)
         assertEquals(9.0, day.averageRating)
         assertEquals("550", day.items.single().title)

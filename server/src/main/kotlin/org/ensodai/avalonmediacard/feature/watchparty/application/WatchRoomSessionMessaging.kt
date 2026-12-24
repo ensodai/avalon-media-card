@@ -104,14 +104,15 @@ suspend fun WatchRoomSession.sendChatMessage(
     val validText = cleanText.isNotBlank() && cleanText.length <= MAX_CHAT_MESSAGE_LENGTH
     if (participant != null && validText) {
         val message = chatStore.addMessage(
-            roomId = roomId,
-            senderUserId = userId,
-            senderUsername = participant.username,
-            senderAvatarUrl = null,
-            text = cleanText,
-            playbackPositionMs = playbackPositionMs,
-            season = currentSeason,
-            episode = currentEpisode
+            NewChatMessage(
+                roomId = roomId,
+                senderUserId = userId,
+                senderUsername = participant.username,
+                senderAvatarUrl = null,
+                text = cleanText,
+                playbackPositionMs = playbackPositionMs,
+                episodeKey = EpisodeChatKey(currentSeason, currentEpisode)
+            )
         )
         eventBus.emitRoomEvent(WatchRoomEvent.ChatMessageReceived(message))
         true

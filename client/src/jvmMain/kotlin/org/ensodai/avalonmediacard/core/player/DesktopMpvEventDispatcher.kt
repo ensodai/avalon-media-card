@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.core.player
 
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -8,6 +10,8 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.core.PlaybackState
+
+private val mpvLogger = AppLogging.logger("DesktopMpvEventDispatcher")
 
 internal class DesktopMpvEventDispatcher(
     private val mpv: MpvNative,
@@ -24,7 +28,7 @@ internal class DesktopMpvEventDispatcher(
 
     fun startObserving(handle: Pointer) {
         OBSERVED_PROPERTIES.forEachIndexed { idx, (name, fmt) ->
-            mpv.mpv_observe_property(handle, (idx + 1).toLong(), name, fmt)
+            val _ = mpv.mpv_observe_property(handle, (idx + 1).toLong(), name, fmt)
         }
         eventJob = scope.launch {
             while (isActive && !isDisposed) {
@@ -47,14 +51,14 @@ internal class DesktopMpvEventDispatcher(
             MpvNative.MPV_EVENT_PROPERTY_CHANGE -> handlePropertyChange(event.data)
             MpvNative.MPV_EVENT_LOG_MESSAGE -> logDesktopMpvMessage(event.data)
             MpvNative.MPV_EVENT_FILE_LOADED -> {
-                println("[MPV Event] FILE_LOADED")
+                mpvLogger.d { "[MPV Event] FILE_LOADED" }
                 state.isBuffering = false
                 state.isPlaying = true
                 handleProvider()?.let { extractAndApplyTracks(mpv, it, onSetTracks) }
                 renderer.requestImmediateRedraw()
             }
             MpvNative.MPV_EVENT_PLAYBACK_RESTART -> {
-                println("[MPV Event] PLAYBACK_RESTART")
+                mpvLogger.d { "[MPV Event] PLAYBACK_RESTART" }
                 state.isBuffering = false
                 state.isPlaying = true
                 renderer.requestImmediateRedraw()
@@ -68,9 +72,10 @@ internal class DesktopMpvEventDispatcher(
         val prop = MpvNative.MpvEventProperty(dataPtr)
         val handle = handleProvider() ?: return
         when (prop.name) {
-            "vf" -> println("[MPV Filter Change] Active vf: '${getMpvPropertyString(mpv, handle, "vf")}'")
+            "vf" ->
+                mpvLogger.d { "[MPV Filter Change] Active vf: '${getMpvPropertyString(mpv, handle, "vf") ?: "none"}'" }
             "glsl-shaders" ->
-                println("[MPV Shaders Change] '${getMpvPropertyString(mpv, handle, "glsl-shaders")}'")
+                mpvLogger.d { "[MPV Shaders Change] '${getMpvPropertyString(mpv, handle, "glsl-shaders") ?: "none"}'" }
             "track-list/count" -> extractAndApplyTracks(mpv, handle, onSetTracks)
             else -> applyTypedPropertyValue(prop, state, renderer, onSetBuffering, onUpdateTime)
         }
@@ -108,13 +113,13 @@ private fun logDesktopMpvMessage(dataPtr: Pointer?) {
     val logMsg = MpvNative.MpvEventLogMessage(dataPtr)
     val prefix = logMsg.prefix ?: "mpv"
     val level = logMsg.level ?: "info"
-    val text = (logMsg.text ?: "").trim()
+    val text = (logMsg.text.orEmpty()).trim()
     val isNoisy =
         text.isBlank() ||
             prefix.startsWith("cache") ||
             text.contains("Linearizing discontinuity")
     if (!isNoisy) {
-        println("[MPV Native][$prefix][$level] $text")
+        mpvLogger.d { "[MPV Native][$prefix][$level] $text" }
     }
 }
 
@@ -122,7 +127,7 @@ private fun handleEndFileEvent(dataPtr: Pointer?, state: PlaybackState) {
     val endFile = if (dataPtr != null) MpvNative.MpvEventEndFile(dataPtr) else null
     val reason = endFile?.reason ?: 0
     val error = endFile?.error ?: 0
-    println("[MPV Event] END_FILE reason=$reason error=$error")
+    mpvLogger.d { "[MPV Event] END_FILE reason=$reason error=$error" }
     state.isBuffering = false
     state.isPlaying = false
     if (reason == MpvNative.MPV_END_FILE_REASON_ERROR) {

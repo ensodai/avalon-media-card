@@ -78,7 +78,7 @@ class RatingSyncProcessor(
             )
         } else {
             logger.info("Updating local rating for {} -> {}", localMovie.mediaId, extRating.rating)
-            userMovieRepository.updateUserMovie(localMovie.copy(userRating = extRating.rating))
+            val _ = userMovieRepository.updateUserMovie(localMovie.copy(userRating = extRating.rating))
         }
     }
 
@@ -98,7 +98,7 @@ class RatingSyncProcessor(
                     extRating.mediaType,
                     extRating.rating
                 )
-                userMovieRepository.updateUserMovie(
+                val _ = userMovieRepository.updateUserMovie(
                     UserMovieItem(
                         id = Uuid.random(),
                         userId = userId,
@@ -114,7 +114,7 @@ class RatingSyncProcessor(
                 )
             } else if (localMovie.userRating == null) {
                 logger.info("Importing external rating for existing {} -> {}", extRating.tmdbId, extRating.rating)
-                userMovieRepository.updateUserMovie(localMovie.copy(userRating = extRating.rating))
+                val _ = userMovieRepository.updateUserMovie(localMovie.copy(userRating = extRating.rating))
             }
         }
     }

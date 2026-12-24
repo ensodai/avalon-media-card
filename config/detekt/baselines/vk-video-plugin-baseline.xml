@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:VkDto.kt:VkVideoDto</ID>
+    <ID>LongParameterList:VkDto.kt:VkVideoFilesDto</ID>
+    <ID>LongParameterList:VkModels.kt:VkVideoItem</ID>
+    <ID>NoDefaultParameterValues:VkModels.kt:VkAlbumItem$val previewUrl: String? = null</ID>
+    <ID>NoNullableTypesInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$UserMovieItem?</ID>
+    <ID>NoNullableTypesInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$VkVideoItem?</ID>
+    <ID>NoNullableTypesInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:VkModels.kt:VkAlbumItem$String?</ID>
+    <ID>NoNullableTypesInDomain:VkModels.kt:VkVideoItem$String?</ID>
+    <ID>NoNullableTypesInDomain:VkRepository.kt:VkRepository$VkVideoItem?</ID>
+    <ID>NoRawStringInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$sourceId: String</ID>
+    <ID>NoRawStringInDomain:GetVkPlaylistUseCase.kt:GetVkPlaylistUseCase$sourceId: String?</ID>
+    <ID>NoRawStringInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$mainTitle: String</ID>
+    <ID>NoRawStringInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$origTitle: String?</ID>
+    <ID>NoRawStringInDomain:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$query</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkAlbumItem$val previewUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkAlbumItem$val title: String</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkEpisodeMatch$val rawTitle: String</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val bestQuality: String</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val description: String?</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val directUrl: String</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val hlsUrl: String?</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val ownerName: String?</ID>
+    <ID>NoRawStringInDomain:VkModels.kt:VkVideoItem$val title: String</ID>
+    <ID>NoRawStringInDomain:VkRepository.kt:VkRepository$query: String</ID>
+    <ID>NullableToStringCall:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$${it.message}</ID>
+    <ID>NullableToStringCall:VkApiClient.kt:VkApiClient$${error.message}</ID>
+    <ID>UnusedParameter:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$episode: Int?</ID>
+    <ID>UnusedParameter:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$season: Int?</ID>
+    <ID>UnusedParameter:SearchVkStreamsUseCase.kt:SearchVkStreamsUseCase$userId: Uuid?</ID>
+    <ID>UnusedParameter:VkPlaybackScreenPresenter.kt:VkPlaybackScreenPresenter$userId: Uuid?</ID>
+    <ID>UnusedPrivateProperty:VkPlaybackScreenPresenter.kt:VkPlaybackScreenPresenter$private val context: PluginContext</ID>
+    <ID>UseOrEmpty:VkApiClient.kt:VkApiClient$json.decodeFromString&lt;VkRootResponseDto>(body).response?.albums ?: emptyList()</ID>
+    <ID>UseOrEmpty:VkApiClient.kt:VkApiClient$json.decodeFromString&lt;VkVideoGetResponseDto>(body).response?.items ?: emptyList()</ID>
+    <ID>UseOrEmpty:VkApiClient.kt:VkApiClient$root.response?.catalogVideos?.mapNotNull { it.video } ?: emptyList()</ID>
+    <ID>UseOrEmpty:VkRepositoryImpl.kt:VkRepositoryImpl$qualities.firstOrNull()?.url ?: videoFiles.hls ?: ""</ID>
+    <ID>UseOrEmpty:VkRepositoryImpl.kt:VkRepositoryImpl$subtitles?.mapNotNull { it.toDomainTrack() } ?: emptyList()</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -32,8 +32,12 @@ suspend fun UserRepository.createAdminIfNotExists(username: String, passwordRaw:
     val existing = findByUsername(username)
     if (existing == null) {
         val passwordHash = PasswordHasher.hash(passwordRaw)
-        createUser(username, passwordHash, org.ensodai.avalonmediacard.contract.model.UserRole.ADMIN)
-        adminBootstrapLogger.info("Администратор {} успешно создан.", username)
+        val createdUserId = createUser(
+            username = username,
+            passwordHash = passwordHash,
+            role = org.ensodai.avalonmediacard.contract.model.UserRole.ADMIN
+        )
+        adminBootstrapLogger.info("Администратор {} успешно создан (id={}).", username, createdUserId)
     } else {
         val currentHash = getPasswordHashByUsername(username)
         if (currentHash != null && !PasswordHasher.verify(passwordRaw, currentHash)) {
@@ -41,8 +45,12 @@ suspend fun UserRepository.createAdminIfNotExists(username: String, passwordRaw:
             adminBootstrapLogger.info("Пароль администратора {} успешно обновлен.", username)
         }
         if (existing.role != org.ensodai.avalonmediacard.contract.model.UserRole.ADMIN) {
-            updateRole(existing.id.value, org.ensodai.avalonmediacard.contract.model.UserRole.ADMIN)
-            adminBootstrapLogger.info("Роль пользователя {} обновлена до ADMIN.", username)
+            val updated = updateRole(existing.id.value, org.ensodai.avalonmediacard.contract.model.UserRole.ADMIN)
+            if (updated) {
+                adminBootstrapLogger.info("Роль пользователя {} обновлена до ADMIN.", username)
+            } else {
+                adminBootstrapLogger.warn("Не удалось обновить роль пользователя {} до ADMIN.", username)
+            }
         }
     }
 }

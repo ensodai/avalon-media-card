@@ -210,7 +210,7 @@ private fun CommentRatingAndLikes(
                 modifier = Modifier.size(14.dp)
             )
             AvalonText(
-                text = comment.userRating.toString(),
+                text = comment.userRating?.toString().orEmpty(),
                 style = AvalonTheme.typography.metadata,
                 fontWeight = FontWeight.SemiBold,
                 color = authorTextColor

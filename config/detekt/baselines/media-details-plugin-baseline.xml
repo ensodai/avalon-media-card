@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:MediaDetailsRelatedFlows.kt:RelatedCarouselConfig</ID>
+    <ID>LongParameterList:MediaDetailsSlotFactory.kt:private suspend fun mapHeaderSlotUpdate: SlotUpdate</ID>
+    <ID>LongParameterList:MediaDetailsSlotFactory.kt:private suspend fun mapTvSeasonsSlotUpdate: SlotUpdate</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:DetailsWidgetState$val error: String? = null</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:DetailsWidgetState$val isLoading: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:DetailsWidgetState$val movies: List&lt;TmdbMovieDto> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:DetailsWidgetState$val page: Int = 1</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:MediaDetailsState$val error: String? = null</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:MediaDetailsState$val isLoading: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:MediaDetailsState$val metadata: MediaMetadata? = null</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:MediaDetailsState$val seasonContents: Map&lt;Int, org.ensodai.avalonmediacard.contract.slot.SeasonContent> = emptyMap()</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsModels.kt:MediaDetailsState$val selectedSeasonNumber: Int = 1</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsRepository.kt:MediaDetailsRepository$language: String = "ru"</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsRepository.kt:MediaDetailsRepository$requireSeasons: Boolean = true</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsRepository.kt:MediaDetailsRepository$requireVideos: Boolean = true</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsUseCases.kt:GetMediaDetailsUseCase$language: String = "ru"</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsUseCases.kt:GetRecommendationsUseCase$language: String = "ru"</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsUseCases.kt:GetSeasonDetailsUseCase$language: String = "ru"</ID>
+    <ID>NoDefaultParameterValues:MediaDetailsUseCases.kt:GetSimilarUseCase$language: String = "ru"</ID>
+    <ID>NoNullableTypesInDomain:MediaDetailsModels.kt:DetailsWidgetState$String?</ID>
+    <ID>NoNullableTypesInDomain:MediaDetailsModels.kt:MediaDetailsState$MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:MediaDetailsModels.kt:MediaDetailsState$String?</ID>
+    <ID>NoRawStringInDomain:MediaDetailsModels.kt:DetailsWidgetState$val error: String? = null</ID>
+    <ID>NoRawStringInDomain:MediaDetailsModels.kt:MediaDetailsState$val error: String? = null</ID>
+    <ID>NoRawStringInDomain:MediaDetailsRepository.kt:MediaDetailsRepository$language: String = "ru"</ID>
+    <ID>NoRawStringInDomain:MediaDetailsRepository.kt:MediaDetailsRepositoryImpl$language: String</ID>
+    <ID>NoRawStringInDomain:MediaDetailsUseCases.kt:GetMediaDetailsUseCase$language: String = "ru"</ID>
+    <ID>NoRawStringInDomain:MediaDetailsUseCases.kt:GetRecommendationsUseCase$language: String = "ru"</ID>
+    <ID>NoRawStringInDomain:MediaDetailsUseCases.kt:GetSeasonDetailsUseCase$language: String = "ru"</ID>
+    <ID>NoRawStringInDomain:MediaDetailsUseCases.kt:GetSimilarUseCase$language: String = "ru"</ID>
+    <ID>NullableToStringCall:MediaDetailsSlotFactory.kt:${it.message}</ID>
+    <ID>NullableToStringCall:UserActionsStateManager.kt:UserActionsStateManager$${error.message}</ID>
+    <ID>SpreadOperator:MediaDetailsPlugin.kt:(*promises.values.toTypedArray())</ID>
+    <ID>SpreadOperator:MediaDetailsPlugin.kt:MediaDetailsPlugin$(*promises.values.toTypedArray())</ID>
+    <ID>UnusedParameter:MediaDetailsRelatedFlows.kt:MediaDetailsRelatedFlows$key: MediaKey</ID>
+    <ID>UseOrEmpty:MediaDetailsSlotFactory.kt:MediaDetailsSlotFactory$customized?.description ?: ""</ID>
+    <ID>UseOrEmpty:MediaDetailsSlotFactory.kt:customized?.cast ?: state.metadata?.cast ?: emptyList()</ID>
+    <ID>UseOrEmpty:MediaDetailsSlotFactory.kt:member.id ?: ""</ID>
+    <ID>UseOrEmpty:MediaDetailsSlotFactory.kt:ratingString?.let { listOf(MediaRatingItem("TMDB", it)) } ?: emptyList()</ID>
+    <ID>UseOrEmpty:MediaDetailsSlotFactory.kt:state.metadata?.seasons ?: emptyList()</ID>
+  </CurrentIssues>
+</SmellBaseline>

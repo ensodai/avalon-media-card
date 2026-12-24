@@ -33,8 +33,8 @@ import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
 
-sealed class UserMovieEvent {
-    object Changed : UserMovieEvent()
+sealed interface UserMovieEvent {
+    data object Changed : UserMovieEvent
 }
 
 data class CachedShowProgress(

@@ -133,7 +133,7 @@ class PluginManager(
     init {
         initializeCoreIntegrations()
         val jarFiles = resolvePluginsDirectory().listFiles { it.extension == "jar" } ?: emptyArray()
-        jarFiles.forEach { loadPlugin(it) }
+        jarFiles.forEach { val _ = loadPlugin(it) }
         updateSerializersModule()
     }
 
@@ -214,7 +214,7 @@ class PluginManager(
         val jarFiles = resolvePluginsDirectory().listFiles { it.extension == "jar" } ?: emptyArray()
         jarFiles.forEach { jarFile ->
             try {
-                loadPlugin(jarFile)
+                val _ = loadPlugin(jarFile)
             } catch (e: Exception) {
                 logger.error("Failed to reload plugin from {}", jarFile.name, e)
             }

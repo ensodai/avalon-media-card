@@ -99,8 +99,6 @@ fun AvalonDialog(
 ) {
     if (!isOpen) return
 
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
     val modalContainerRequester = remember { FocusRequester() }
 
     ModalOverlayScaffold(
@@ -249,12 +247,12 @@ private fun ModalOverlayScaffold(
     body: @Composable BoxScope.(safeDismiss: () -> Unit) -> Unit
 ) {
     val safeDismiss: () -> Unit = {
-        callerFocusRequester.safeRequestFocus()
+        val _ = callerFocusRequester.safeRequestFocus()
         onDismissRequest()
     }
 
     DisposableEffect(Unit) {
-        onDispose { callerFocusRequester.safeRequestFocus() }
+        onDispose { val _ = callerFocusRequester.safeRequestFocus() }
     }
 
     Popup(
@@ -269,7 +267,7 @@ private fun ModalOverlayScaffold(
             contentAlignment = contentAlignment
         ) {
             body(safeDismiss)
-            LaunchedEffect(Unit) { (initialFocusRequester ?: fallbackFocusRequester).safeRequestFocus() }
+            LaunchedEffect(Unit) { val _ = (initialFocusRequester ?: fallbackFocusRequester).safeRequestFocus() }
         }
     }
 }

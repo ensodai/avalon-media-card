@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory
 /**
  * Ключ цели внешней синхронизации медиа для [UserSyncQueueStore].
  */
-internal data class SyncTargetKey(
+data class SyncTargetKey(
     val userId: Uuid,
     val mediaId: String,
     val mediaType: MediaType,

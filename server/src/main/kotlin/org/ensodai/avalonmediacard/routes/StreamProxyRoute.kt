@@ -97,7 +97,12 @@ private suspend fun handleProxyRequest(
             configureUpstreamRequest(spec.call, isHead, effectiveHeaders, spec.authHeader)
         }
         statement.execute { proxyResponse ->
-            dispatchProxyResponse(spec, targetUrl, effectiveHeaders, isHead, proxyResponse, tokenService, logger)
+            dispatchProxyResponse(
+                spec,
+                UpstreamResponseContext(targetUrl, effectiveHeaders, isHead, proxyResponse),
+                tokenService,
+                logger
+            )
         }
     } catch (e: Exception) {
         if (!isClientDisconnectException(e)) {

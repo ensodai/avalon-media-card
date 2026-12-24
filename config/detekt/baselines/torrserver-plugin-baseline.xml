@@ -1,0 +1,349 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbstractClassCanBeInterface:ConnectionResult.kt:ConnectionResult$ConnectionResult</ID>
+    <ID>CognitiveComplexMethod:TorrServerApiClient.kt:private fun buildRawStreamUrl: String</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:HandleUploadCustomTorrentCommandUseCase.kt:HandleUploadCustomTorrentCommandUseCase$when (result) { is SourceSelectionResult.Ready -> resolveInspectorStreamUseCase .execute(command.key.id, command.key.type, userId) ?: ActionResult.Error(UPLOAD_ERROR_STATUS, "Не удалось подготовить поток для воспроизведения") is SourceSelectionResult.Error -> ActionResult.Error(UPLOAD_ERROR_STATUS, result.message) else -> ActionResult.Error( UPLOAD_ERROR_STATUS, "Не удалось распознать серии или добавить торрент в TorrServer" ) }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:InspectAndMapTorrentUseCase.kt:when (match) { is MappingResult.Success -> match.episodes is MappingResult.Partial -> match.episodes else -> null }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:TestJackettConnectionUseCase.kt:TestJackettConnectionUseCase$when (result) { is ConnectionResult.Success -> { validationStore.setValidationStatus( userId, "jackett_url", ValidationStatus.Success, context.i18n.t("status.connected") ) ActionResult.ShowNotification(context.i18n.t("notification.jackett_success"), "success") } is ConnectionResult.AuthError -> { val msg = result.message ?: context.i18n.t("status.auth_error") validationStore.setValidationStatus(userId, "jackett_url", ValidationStatus.Error, msg) ActionResult.NoOp } is ConnectionResult.NetworkError -> { val msg = result.message ?: context.i18n.t("status.network_error") validationStore.setValidationStatus(userId, "jackett_url", ValidationStatus.Error, msg) ActionResult.NoOp } else -> ActionResult.NoOp }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:TestProwlarrConnectionUseCase.kt:TestProwlarrConnectionUseCase$when (result) { is ConnectionResult.Success -> { validationStore.setValidationStatus( userId, "prowlarr_url", ValidationStatus.Success, context.i18n.t("status.connected") ) ActionResult.ShowNotification(context.i18n.t("notification.prowlarr_success"), "success") } is ConnectionResult.AuthError -> { val msg = result.message ?: context.i18n.t("status.auth_error") validationStore.setValidationStatus(userId, "prowlarr_url", ValidationStatus.Error, msg) ActionResult.NoOp } is ConnectionResult.NetworkError -> { val msg = result.message ?: context.i18n.t("status.network_error") validationStore.setValidationStatus(userId, "prowlarr_url", ValidationStatus.Error, msg) ActionResult.NoOp } else -> ActionResult.NoOp }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$when (result) { is ConnectionResult.Success -> { validationStore.setValidationStatus( userId, "torrserver_host", ValidationStatus.Success, context.i18n.t("status.connected") ) ActionResult.ShowNotification(context.i18n.t("notification.torrserver_success"), "success") } is ConnectionResult.AuthError -> { val msg = result.message ?: context.i18n.t("status.auth_error") validationStore.setValidationStatus(userId, "torrserver_host", ValidationStatus.Error, msg) ActionResult.NoOp } is ConnectionResult.NetworkError -> { val msg = result.message ?: context.i18n.t("status.network_error") validationStore.setValidationStatus(userId, "torrserver_host", ValidationStatus.Error, msg) ActionResult.NoOp } else -> ActionResult.NoOp }</ID>
+    <ID>LongParameterList:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$private suspend fun buildEpisodeStream: MediaStream</ID>
+    <ID>LongParameterList:GstProbeModels.kt:TorrServerGstTrack</ID>
+    <ID>LongParameterList:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$private suspend fun handleSeriesTorrent: SourceSelectionResult</ID>
+    <ID>LongParameterList:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$suspend fun execute: SourceSelectionResult</ID>
+    <ID>LongParameterList:IntegrationsScreenPresenter.kt:IntegrationsScreenPresenter$private fun textField</ID>
+    <ID>LongParameterList:IntegrationsScreenPresenter.kt:IntegrationsScreenPresenter$private suspend fun buildSearchEngineSlot: SlotUpdate</ID>
+    <ID>LongParameterList:JackettResult.kt:JackettResult</ID>
+    <ID>LongParameterList:ProwlarrResult.kt:ProwlarrResult</ID>
+    <ID>LongParameterList:RemapTorrentFileCommand.kt:RemapTorrentFileCommand</ID>
+    <ID>LongParameterList:TorrServerActionRegistry.kt:TorrServerActionRegistry$fun register</ID>
+    <ID>NoDefaultParameterValues:ConnectionResult.kt:ConnectionResult.AuthError$val message: String? = null</ID>
+    <ID>NoDefaultParameterValues:ConnectionResult.kt:ConnectionResult.NetworkError$val message: String? = null</ID>
+    <ID>NoDefaultParameterValues:ConnectionResult.kt:ConnectionResult.UnknownError$val message: String? = null</ID>
+    <ID>NoDefaultParameterValues:EpisodeAligner.kt:EpisodeAligner$tmdbEpisodesEn: List&lt;EpisodeItem> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:EpisodeAligner.kt:EpisodeAligner.FileInput$val isManual: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$boundHash: String? = null</ID>
+    <ID>NoDefaultParameterValues:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$userId: Uuid? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstProbeInfo$@SerialName("Container") val container: String? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstProbeInfo$@SerialName("DurationNS") val durationNS: Long? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstProbeInfo$@SerialName("FileSize") val fileSize: Long? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstProbeInfo$@SerialName("Tracks") val tracks: List&lt;TorrServerGstTrack>? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Channels") val channels: Int? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Codec") val codec: String? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Height") val height: Int? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Language") val language: String? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Title") val title: String? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Type") val type: String? = null</ID>
+    <ID>NoDefaultParameterValues:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Width") val width: Int? = null</ID>
+    <ID>NoDefaultParameterValues:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$mediaType: EntityType? = null</ID>
+    <ID>NoDefaultParameterValues:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$targetEpisode: Int? = null</ID>
+    <ID>NoDefaultParameterValues:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$targetSeason: Int? = null</ID>
+    <ID>NoDefaultParameterValues:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$torrentFileBytes: ByteArray? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("jackett_api_key") val jackettApiKey: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("jackett_url") val jackettUrl: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("use_jackett") val useJackett: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("prowlarr_api_key") val prowlarrApiKey: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("prowlarr_url") val prowlarrUrl: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("use_prowlarr") val useProwlarr: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_host") val torrserverHost: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_login") val torrserverLogin: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_password") val torrserverPassword: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("use_torrserver") val useTorrServer: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("use_torrserver_gst") val useTorrServerGst: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestJackettConnectionCommand$@SerialName("jackett_api_key") val apiKey: String = ""</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestJackettConnectionCommand$@SerialName("jackett_url") val url: String = ""</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestProwlarrConnectionCommand$@SerialName("prowlarr_api_key") val apiKey: String = ""</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestProwlarrConnectionCommand$@SerialName("prowlarr_url") val url: String = ""</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_host") val host: String = ""</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_login") val login: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_password") val password: String? = null</ID>
+    <ID>NoDefaultParameterValues:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("use_torrserver_gst") val useGst: String? = null</ID>
+    <ID>NoDefaultParameterValues:JackettResponse.kt:JackettResponse$@SerialName("Results") val results: List&lt;JackettResult> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "Link") val link: String? = null</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "MagnetUri") val magnetUri: String? = null</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "Peers") val peers: Int = 0</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "Seeders") val seeders: Int = 0</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "Size") val size: Long = 0</ID>
+    <ID>NoDefaultParameterValues:JackettResult.kt:JackettResult$@SerialName(value = "Tracker") val tracker: String? = null</ID>
+    <ID>NoDefaultParameterValues:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$val mediaId: String? = null</ID>
+    <ID>NoDefaultParameterValues:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$val mediaType: EntityType? = null</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val downloadUrl: String? = null</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val guid: String? = null</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val indexer: String? = null</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val infoUrl: String? = null</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val leechers: Int = 0</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val seeders: Int = 0</ID>
+    <ID>NoDefaultParameterValues:ProwlarrResult.kt:ProwlarrResult$val size: Long = 0</ID>
+    <ID>NoDefaultParameterValues:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val episode: Int = 0</ID>
+    <ID>NoDefaultParameterValues:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val fileIndex: Int? = null</ID>
+    <ID>NoDefaultParameterValues:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val filePath: String = ""</ID>
+    <ID>NoDefaultParameterValues:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val fileSize: Long? = null</ID>
+    <ID>NoDefaultParameterValues:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val season: Int = 0</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:JackettSettingsUpdate$val apiKey: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:JackettSettingsUpdate$val url: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:JackettSettingsUpdate$val useJackett: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:ProwlarrSettingsUpdate$val apiKey: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:ProwlarrSettingsUpdate$val url: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:ProwlarrSettingsUpdate$val useProwlarr: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:TorrServerSettingsUpdate$val host: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:TorrServerSettingsUpdate$val login: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:TorrServerSettingsUpdate$val password: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:TorrServerSettingsUpdate$val useTorrServer: String? = null</ID>
+    <ID>NoDefaultParameterValues:SettingsModels.kt:TorrServerSettingsUpdate$val useTorrServerGst: String? = null</ID>
+    <ID>NoDefaultParameterValues:StreamCursorCalculator.kt:targetEpisode: Int? = null</ID>
+    <ID>NoDefaultParameterValues:StreamCursorCalculator.kt:targetSeason: Int? = null</ID>
+    <ID>NoDefaultParameterValues:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$useGstStr: String? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerAction.kt:TorrServerAction$@SerialName("save_to_db") val saveToDb: Boolean = true</ID>
+    <ID>NoDefaultParameterValues:TorrServerAction.kt:TorrServerAction$val hash: String? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerAction.kt:TorrServerAction$val link: String? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerFilesResponse.kt:TorrServerFilesResponse$@SerialName("file_stats") val fileStats: List&lt;TorrServerFile>? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerRepository.kt:TorrServerRepository$audioTrackIndex: Int? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerRepository.kt:TorrServerRepository$useGst: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:TorrServerResponse.kt:TorrServerResponse$val hash: String? = null</ID>
+    <ID>NoDefaultParameterValues:TorrServerResponse.kt:TorrServerResponse$val title: String? = null</ID>
+    <ID>NoNullableTypesInDomain:ConnectionResult.kt:ConnectionResult.AuthError$String?</ID>
+    <ID>NoNullableTypesInDomain:ConnectionResult.kt:ConnectionResult.NetworkError$String?</ID>
+    <ID>NoNullableTypesInDomain:ConnectionResult.kt:ConnectionResult.UnknownError$String?</ID>
+    <ID>NoNullableTypesInDomain:EpisodeAligner.kt:AlignedEpisodeResult$EpisodeItem?</ID>
+    <ID>NoNullableTypesInDomain:EpisodeAligner.kt:EpisodeAligner$EpisodeItem?</ID>
+    <ID>NoNullableTypesInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$AlignedEpisodeResult?</ID>
+    <ID>NoNullableTypesInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:GstProbeModels.kt:TorrServerGstProbeInfo$List&lt;TorrServerGstTrack>?</ID>
+    <ID>NoNullableTypesInDomain:GstProbeModels.kt:TorrServerGstProbeInfo$Long?</ID>
+    <ID>NoNullableTypesInDomain:GstProbeModels.kt:TorrServerGstProbeInfo$String?</ID>
+    <ID>NoNullableTypesInDomain:GstProbeModels.kt:TorrServerGstTrack$Int?</ID>
+    <ID>NoNullableTypesInDomain:GstProbeModels.kt:TorrServerGstTrack$String?</ID>
+    <ID>NoNullableTypesInDomain:HandleOpenTorrentInspectorCommandUseCase.kt:HandleOpenTorrentInspectorCommandUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:HandleRemapTorrentFileCommandUseCase.kt:HandleRemapTorrentFileCommandUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:HandleUploadCustomTorrentCommandUseCase.kt:HandleUploadCustomTorrentCommandUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$ByteArray?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$EntityType?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:InspectAndMapTorrentUseCase.kt:String?</ID>
+    <ID>NoNullableTypesInDomain:IntegrationCommands.kt:SaveJackettSettingsCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:IntegrationCommands.kt:SaveProwlarrSettingsCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:JackettResult.kt:JackettResult$String?</ID>
+    <ID>NoNullableTypesInDomain:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$EntityType?</ID>
+    <ID>NoNullableTypesInDomain:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:ParsedStreamUrl$Int?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:ParsedStreamUrl$String?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$ByteArray?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$TorrServerGstProbeInfo?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:String?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:TorrServerGstProbeInfo?</ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:Triple&lt;List&lt;Int>?, List&lt;Int>?, Boolean></ID>
+    <ID>NoNullableTypesInDomain:PrepareStreamUseCase.kt:Url?</ID>
+    <ID>NoNullableTypesInDomain:ProwlarrResult.kt:ProwlarrResult$String?</ID>
+    <ID>NoNullableTypesInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$Int?</ID>
+    <ID>NoNullableTypesInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$Long?</ID>
+    <ID>NoNullableTypesInDomain:RemapTorrentUseCase.kt:RemapTorrentUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:ResolveInspectorStreamUseCase.kt:ResolveInspectorStreamUseCase$ActionResult?</ID>
+    <ID>NoNullableTypesInDomain:ResolveInspectorStreamUseCase.kt:ResolveInspectorStreamUseCase$EntityType?</ID>
+    <ID>NoNullableTypesInDomain:SaveJackettSettingsUseCase.kt:SaveJackettSettingsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:SaveProwlarrSettingsUseCase.kt:SaveProwlarrSettingsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:SaveTorrServerSettingsUseCase.kt:SaveTorrServerSettingsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:SearchTorrentsUseCase.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchTorrentsUseCase.kt:SearchTorrentsUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchTorrentsUseCase.kt:SearchTorrentsUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:SettingsModels.kt:JackettSettingsUpdate$String?</ID>
+    <ID>NoNullableTypesInDomain:SettingsModels.kt:ProwlarrSettingsUpdate$String?</ID>
+    <ID>NoNullableTypesInDomain:SettingsModels.kt:TorrServerSettingsUpdate$String?</ID>
+    <ID>NoNullableTypesInDomain:SettingsRepository.kt:String?</ID>
+    <ID>NoNullableTypesInDomain:SettingsRepository.kt:Uuid?</ID>
+    <ID>NoNullableTypesInDomain:StreamCursorCalculator.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:StreamCursorCalculator.kt:Pair&lt;MediaStream, StreamCursor?>?</ID>
+    <ID>NoNullableTypesInDomain:StreamCursorCalculator.kt:StreamCursor?</ID>
+    <ID>NoNullableTypesInDomain:TestJackettConnectionUseCase.kt:TestJackettConnectionUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:TestProwlarrConnectionUseCase.kt:TestProwlarrConnectionUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerAction.kt:TorrServerAction$String?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerFilesResponse.kt:TorrServerFilesResponse$List&lt;TorrServerFile>?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$ByteArray?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$Int?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$List&lt;TorrServerFile>?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$String?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$TorrServerGstProbeInfo?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerRepository.kt:TorrServerRepository$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:TorrServerResponse.kt:TorrServerResponse$String?</ID>
+    <ID>NoNullableTypesInDomain:ValidationStateStore.kt:ValidationStateStore$String?</ID>
+    <ID>NoNullableTypesInDomain:ValidationStateStore.kt:ValidationStateStore$Uuid?</ID>
+    <ID>NoRawStringInDomain:ConnectionResult.kt:ConnectionResult.AuthError$val message: String? = null</ID>
+    <ID>NoRawStringInDomain:ConnectionResult.kt:ConnectionResult.NetworkError$val message: String? = null</ID>
+    <ID>NoRawStringInDomain:ConnectionResult.kt:ConnectionResult.UnknownError$val message: String? = null</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$a: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$b: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$candidateNorm: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$filePath: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$fileTitleNorm: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$fun extractTitleCandidate: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$fun normalize: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$s: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$tmdbTitleNorm: String</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$x</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner$y</ID>
+    <ID>NoRawStringInDomain:EpisodeAligner.kt:EpisodeAligner.FileInput$val filePath: String</ID>
+    <ID>NoRawStringInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$boundHash: String?</ID>
+    <ID>NoRawStringInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$boundHash: String? = null</ID>
+    <ID>NoRawStringInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$lang: String</ID>
+    <ID>NoRawStringInDomain:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$private suspend fun resolveMappingStreamUrl: String</ID>
+    <ID>NoRawStringInDomain:GstProbeModels.kt:TorrServerGstProbeInfo$@SerialName("Container") val container: String? = null</ID>
+    <ID>NoRawStringInDomain:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Codec") val codec: String? = null</ID>
+    <ID>NoRawStringInDomain:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Language") val language: String? = null</ID>
+    <ID>NoRawStringInDomain:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Title") val title: String? = null</ID>
+    <ID>NoRawStringInDomain:GstProbeModels.kt:TorrServerGstTrack$@SerialName("Type") val type: String? = null</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$cleanUrl: String</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$hash: String</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$magnetUrl: String</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$mediaId: String?</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$title: String</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:hash: String</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:mediaId: String?</ID>
+    <ID>NoRawStringInDomain:InspectAndMapTorrentUseCase.kt:path: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("jackett_api_key") val jackettApiKey: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("jackett_url") val jackettUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveJackettSettingsCommand$@SerialName("use_jackett") val useJackett: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveJackettSettingsCommand$key: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("prowlarr_api_key") val prowlarrApiKey: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("prowlarr_url") val prowlarrUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveProwlarrSettingsCommand$@SerialName("use_prowlarr") val useProwlarr: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveProwlarrSettingsCommand$key: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_host") val torrserverHost: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_login") val torrserverLogin: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("torrserver_password") val torrserverPassword: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("use_torrserver") val useTorrServer: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$@SerialName("use_torrserver_gst") val useTorrServerGst: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:SaveTorrServerSettingsCommand$key: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestJackettConnectionCommand$@SerialName("jackett_api_key") val apiKey: String = ""</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestJackettConnectionCommand$@SerialName("jackett_url") val url: String = ""</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestJackettConnectionCommand$key: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestProwlarrConnectionCommand$@SerialName("prowlarr_api_key") val apiKey: String = ""</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestProwlarrConnectionCommand$@SerialName("prowlarr_url") val url: String = ""</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestProwlarrConnectionCommand$key: String</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_host") val host: String = ""</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_login") val login: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("torrserver_password") val password: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$@SerialName("use_torrserver_gst") val useGst: String? = null</ID>
+    <ID>NoRawStringInDomain:IntegrationCommands.kt:TestTorrServerConnectionCommand$key: String</ID>
+    <ID>NoRawStringInDomain:JackettResult.kt:JackettResult$@SerialName(value = "Link") val link: String? = null</ID>
+    <ID>NoRawStringInDomain:JackettResult.kt:JackettResult$@SerialName(value = "MagnetUri") val magnetUri: String? = null</ID>
+    <ID>NoRawStringInDomain:JackettResult.kt:JackettResult$@SerialName(value = "Title") val title: String</ID>
+    <ID>NoRawStringInDomain:JackettResult.kt:JackettResult$@SerialName(value = "Tracker") val tracker: String? = null</ID>
+    <ID>NoRawStringInDomain:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$val mediaId: String? = null</ID>
+    <ID>NoRawStringInDomain:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$val title: String</ID>
+    <ID>NoRawStringInDomain:OpenTorrentInspectorCommand.kt:OpenTorrentInspectorCommand$val url: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:ParsedStreamUrl$val cleanUrl: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:ParsedStreamUrl$val existingHash: String?</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$cleanUrl: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$fileName: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$hash: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$private suspend fun getOrAddTorrent: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$rootTitle: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:PrepareStreamUseCase$streamTitle: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:fileName: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:path: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:prefix: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:private fun decodeProxyUrlParam: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:private fun extractGstSegmentHash: String?</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:private fun resolveTrackDisplayName: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:raw: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:rawUrl: String</ID>
+    <ID>NoRawStringInDomain:PrepareStreamUseCase.kt:url: String</ID>
+    <ID>NoRawStringInDomain:ProwlarrResult.kt:ProwlarrResult$val downloadUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:ProwlarrResult.kt:ProwlarrResult$val guid: String? = null</ID>
+    <ID>NoRawStringInDomain:ProwlarrResult.kt:ProwlarrResult$val indexer: String? = null</ID>
+    <ID>NoRawStringInDomain:ProwlarrResult.kt:ProwlarrResult$val infoUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:ProwlarrResult.kt:ProwlarrResult$val title: String</ID>
+    <ID>NoRawStringInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$key: String</ID>
+    <ID>NoRawStringInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val filePath: String = ""</ID>
+    <ID>NoRawStringInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val hash: String</ID>
+    <ID>NoRawStringInDomain:RemapTorrentFileCommand.kt:RemapTorrentFileCommand$val mediaId: String</ID>
+    <ID>NoRawStringInDomain:ResetMappingCommand.kt:ResetMappingCommand$val mediaId: String</ID>
+    <ID>NoRawStringInDomain:ResolveInspectorStreamUseCase.kt:ResolveInspectorStreamUseCase$mediaId: String</ID>
+    <ID>NoRawStringInDomain:SearchRepository.kt:SearchRepository$apiKey: String</ID>
+    <ID>NoRawStringInDomain:SearchRepository.kt:SearchRepository$query: String</ID>
+    <ID>NoRawStringInDomain:SearchRepository.kt:SearchRepository$url: String</ID>
+    <ID>NoRawStringInDomain:SearchTorrentsUseCase.kt:SearchTorrentsUseCase$query: String</ID>
+    <ID>NoRawStringInDomain:SearchTorrentsUseCase.kt:title: String</ID>
+    <ID>NoRawStringInDomain:SearchTorrentsUseCase.kt:year: String</ID>
+    <ID>NoRawStringInDomain:SelectEpisodeCommand.kt:SelectEpisodeCommand$val mediaId: String</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:JackettSettingsUpdate$val apiKey: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:JackettSettingsUpdate$val url: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:JackettSettingsUpdate$val useJackett: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:ProwlarrSettingsUpdate$val apiKey: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:ProwlarrSettingsUpdate$val url: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:ProwlarrSettingsUpdate$val useProwlarr: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:TorrServerSettingsUpdate$val host: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:TorrServerSettingsUpdate$val login: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:TorrServerSettingsUpdate$val password: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:TorrServerSettingsUpdate$val useTorrServer: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsModels.kt:TorrServerSettingsUpdate$val useTorrServerGst: String? = null</ID>
+    <ID>NoRawStringInDomain:SettingsRepository.kt:SettingsRepository$key: String</ID>
+    <ID>NoRawStringInDomain:SettingsRepository.kt:SettingsRepository$value: String</ID>
+    <ID>NoRawStringInDomain:SettingsRepository.kt:key: String</ID>
+    <ID>NoRawStringInDomain:SettingsRepository.kt:value: String?</ID>
+    <ID>NoRawStringInDomain:TestJackettConnectionUseCase.kt:TestJackettConnectionUseCase$apiKey: String</ID>
+    <ID>NoRawStringInDomain:TestJackettConnectionUseCase.kt:TestJackettConnectionUseCase$url: String</ID>
+    <ID>NoRawStringInDomain:TestProwlarrConnectionUseCase.kt:TestProwlarrConnectionUseCase$apiKey: String</ID>
+    <ID>NoRawStringInDomain:TestProwlarrConnectionUseCase.kt:TestProwlarrConnectionUseCase$url: String</ID>
+    <ID>NoRawStringInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$host: String</ID>
+    <ID>NoRawStringInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$login: String?</ID>
+    <ID>NoRawStringInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$pass: String?</ID>
+    <ID>NoRawStringInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$useGstStr: String?</ID>
+    <ID>NoRawStringInDomain:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$useGstStr: String? = null</ID>
+    <ID>NoRawStringInDomain:TorrServerAction.kt:TorrServerAction$val action: String</ID>
+    <ID>NoRawStringInDomain:TorrServerAction.kt:TorrServerAction$val hash: String? = null</ID>
+    <ID>NoRawStringInDomain:TorrServerAction.kt:TorrServerAction$val link: String? = null</ID>
+    <ID>NoRawStringInDomain:TorrServerFile.kt:TorrServerFile$val path: String</ID>
+    <ID>NoRawStringInDomain:TorrServerGetAction.kt:TorrServerGetAction$val action: String</ID>
+    <ID>NoRawStringInDomain:TorrServerGetAction.kt:TorrServerGetAction$val hash: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$filePath: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$hash: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$host: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$login: String?</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$pass: String?</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$suspend fun addTorrent: String?</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$suspend fun buildStreamUrl: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$suspend fun buildSubtitleUrl: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$suspend fun testConnection: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$suspend fun testGstConnection: String</ID>
+    <ID>NoRawStringInDomain:TorrServerRepository.kt:TorrServerRepository$urlOrMagnet: String</ID>
+    <ID>NoRawStringInDomain:TorrServerResponse.kt:TorrServerResponse$val hash: String? = null</ID>
+    <ID>NoRawStringInDomain:TorrServerResponse.kt:TorrServerResponse$val title: String? = null</ID>
+    <ID>NoRawStringInDomain:ValidationStateStore.kt:ValidationStateStore$fieldKey: String</ID>
+    <ID>NoRawStringInDomain:ValidationStateStore.kt:ValidationStateStore$message: String?</ID>
+    <ID>NullableToStringCall:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$${e.message}</ID>
+    <ID>NullableToStringCall:HandleUploadCustomTorrentCommandUseCase.kt:HandleUploadCustomTorrentCommandUseCase$${e.message}</ID>
+    <ID>NullableToStringCall:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$$mediaType</ID>
+    <ID>NullableToStringCall:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$${e.message}</ID>
+    <ID>NullableToStringCall:InspectAndMapTorrentUseCase.kt:InspectAndMapTorrentUseCase$${mapping.mediaId}</ID>
+    <ID>NullableToStringCall:JackettClient.kt:JackettClient$${e.message}</ID>
+    <ID>NullableToStringCall:PrepareStreamUseCase.kt:PrepareStreamUseCase$$episodeParam</ID>
+    <ID>NullableToStringCall:PrepareStreamUseCase.kt:PrepareStreamUseCase$$seasonParam</ID>
+    <ID>NullableToStringCall:PrepareStreamUseCase.kt:PrepareStreamUseCase$${e.message}</ID>
+    <ID>NullableToStringCall:ProwlarrClient.kt:ProwlarrClient$${e.message}</ID>
+    <ID>NullableToStringCall:TorrServerApiClient.kt:TorrServerApiClient$${e.message}</ID>
+    <ID>NullableToStringCall:TorrServerPlugin.kt:TorrServerPlugin$${e.message}</ID>
+    <ID>TooGenericExceptionCaught:JackettClient.kt:JackettClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ProwlarrClient.kt:ProwlarrClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SearchRepositoryImpl.kt:SearchRepositoryImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TorrServerApiClient.kt:TorrServerApiClient$e: Exception</ID>
+    <ID>UnsafeCallOnNullableType:GetMappedStreamsUseCase.kt:GetMappedStreamsUseCase$it.seasons!!</ID>
+    <ID>UnusedImport:IntegrationCommands.kt:import org.ensodai.avalonmediacard.contract.slot.ServerAction</ID>
+    <ID>UnusedImport:SettingsRepository.kt:import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettSettingsUpdate</ID>
+    <ID>UnusedImport:SettingsRepository.kt:import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ProwlarrSettingsUpdate</ID>
+    <ID>UnusedImport:SettingsRepository.kt:import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerSettingsUpdate</ID>
+    <ID>UnusedParameter:PlaybackScreenPresenter.kt:PlaybackScreenPresenter$userId: Uuid?</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -55,27 +55,34 @@ class WatchRoomSessionManager(
     }
 
     /**
+     * Параметры создания или обновления одиночной сессии просмотра (SOLO).
+     */
+    data class SoloSessionParams(
+        val mediaId: String,
+        val title: String,
+        val sourceType: String?,
+        val sourceId: String?,
+        val season: Int?,
+        val episode: Int?,
+        val startPositionSeconds: Long = 0L
+    )
+
+    /**
      * Создает или возвращает существующую сессию одиночного просмотра (SOLO).
      */
     fun getOrCreateSoloSession(
         userId: Uuid,
-        mediaId: String,
-        title: String,
-        sourceType: String?,
-        sourceId: String?,
-        season: Int?,
-        episode: Int?,
-        startPositionSeconds: Long = 0L
+        params: SoloSessionParams
     ): WatchRoomSession {
         val existing = sessions.values.firstOrNull { it.mode == RoomMode.SOLO && it.hostUserId == userId }
         if (existing != null) {
             soloCleanupJobs.remove(existing.roomId)?.cancel()
             scope.launch {
                 existing.updateSource(
-                    newSourceType = sourceType ?: "",
-                    newSourceId = sourceId ?: "",
-                    newSeason = season,
-                    newEpisode = episode
+                    newSourceType = params.sourceType.orEmpty(),
+                    newSourceId = params.sourceId.orEmpty(),
+                    newSeason = params.season,
+                    newEpisode = params.episode
                 )
             }
             return existing
@@ -84,15 +91,15 @@ class WatchRoomSessionManager(
         val soloRoomId = Uuid.random()
         val soloSession = WatchRoomSession(
             roomId = soloRoomId,
-            mediaId = mediaId,
-            title = title,
+            mediaId = params.mediaId,
+            title = params.title,
             hostUserId = userId,
             controlMode = WatchRoomControlMode.HOST_ONLY,
-            initialSeason = season,
-            initialEpisode = episode,
-            initialPositionSeconds = startPositionSeconds,
-            initialSourceType = sourceType,
-            initialSourceId = sourceId,
+            initialSeason = params.season,
+            initialEpisode = params.episode,
+            initialPositionSeconds = params.startPositionSeconds,
+            initialSourceType = params.sourceType,
+            initialSourceId = params.sourceId,
             scope = scope,
             mode = RoomMode.SOLO,
             torrServerPinger = torrServerPinger
@@ -102,8 +109,8 @@ class WatchRoomSessionManager(
             "[SoloSession] Created solo session {} for user {}, mediaId={}, sourceId={}",
             soloRoomId,
             userId,
-            mediaId,
-            sourceId
+            params.mediaId,
+            params.sourceId
         )
         return soloSession
     }
@@ -139,7 +146,7 @@ class WatchRoomSessionManager(
         if (roomDto != null) {
             val newSession = createPartySession(roomDto, roomDto.hostUserId.value)
             roomDto.participants.forEach { p ->
-                newSession.addOrUpdateParticipant(
+                val _ = newSession.addOrUpdateParticipant(
                     userId = p.userId.value,
                     username = p.username,
                     role = p.role,
@@ -156,7 +163,7 @@ class WatchRoomSessionManager(
      */
     suspend fun registerNewRoom(roomDto: WatchRoomDto, hostUser: AuthState.Authorized): WatchRoomSession {
         val session = createPartySession(roomDto, hostUser.userId.value)
-        session.addOrUpdateParticipant(
+        val _ = session.addOrUpdateParticipant(
             userId = hostUser.userId.value,
             username = hostUser.username,
             role = WatchRoomParticipantRole.HOST,

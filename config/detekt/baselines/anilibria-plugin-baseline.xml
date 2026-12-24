@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:AniLibriaDto.kt:AniLibriaEpisodeDto</ID>
+    <ID>LongParameterList:AniLibriaModels.kt:AniLibriaEpisode</ID>
+    <ID>LongParameterList:AniLibriaModels.kt:AniLibriaRelease</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaEpisode$Double?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaEpisode$String?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaRelease$Int?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaRelease$String?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaReleaseDetails$Int?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaModels.kt:AniLibriaReleaseDetails$String?</ID>
+    <ID>NoNullableTypesInDomain:AniLibriaRepository.kt:AniLibriaRepository$AniLibriaReleaseDetails?</ID>
+    <ID>NoNullableTypesInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$AniLibriaReleaseDetails?</ID>
+    <ID>NoNullableTypesInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$EpisodeItem?</ID>
+    <ID>NoNullableTypesInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$MediaStream?</ID>
+    <ID>NoNullableTypesInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$Pair&lt;Int, EpisodeItem?></ID>
+    <ID>NoNullableTypesInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$MediaStream?</ID>
+    <ID>NoNullableTypesInDomain:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$Uuid?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$/** * Human-readable label of the highest available quality tier. */ val bestQuality: String get() = when { hls1080 != null -> "1080p" hls720 != null -> "720p" hls480 != null -> "480p" else -> "720p" }</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$/** * Resolves the highest resolution HLS stream URL available for this episode. */ val bestHlsUrl: String? get() = hls1080 ?: hls720 ?: hls480</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$val hls1080: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$val hls480: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$val hls720: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$val id: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaEpisode$val name: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaRelease$val alias: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaRelease$val posterUrl: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaRelease$val titleEn: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaRelease$val titleRu: String</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaReleaseDetails$val alias: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaReleaseDetails$val titleEn: String?</ID>
+    <ID>NoRawStringInDomain:AniLibriaModels.kt:AniLibriaReleaseDetails$val titleRu: String</ID>
+    <ID>NoRawStringInDomain:AniLibriaRepository.kt:AniLibriaRepository$query: String</ID>
+    <ID>NoRawStringInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$private suspend fun resolveEpisodeName: String</ID>
+    <ID>NoRawStringInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$query</ID>
+    <ID>NoRawStringInDomain:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$sourceId: String</ID>
+    <ID>NoRawStringInDomain:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$query</ID>
+    <ID>NullableToStringCall:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$${it.message}</ID>
+    <ID>NullableToStringCall:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$${it.message}</ID>
+    <ID>NullableToStringCall:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$${metadata?.title}</ID>
+    <ID>TooGenericExceptionCaught:AniLibriaApiClient.kt:AniLibriaApiClient$e: Exception</ID>
+    <ID>UnusedParameter:AniLibriaPlaybackScreenPresenter.kt:AniLibriaPlaybackScreenPresenter$userId: Uuid?</ID>
+    <ID>UnusedParameter:SearchAniLibriaStreamsUseCase.kt:SearchAniLibriaStreamsUseCase$userId: Uuid?</ID>
+    <ID>UnusedPrivateProperty:AniLibriaPlaybackScreenPresenter.kt:AniLibriaPlaybackScreenPresenter$private val context: PluginContext</ID>
+    <ID>UseOrEmpty:AniLibriaRepositoryImpl.kt:AniLibriaRepositoryImpl$dto.name?.main ?: ""</ID>
+    <ID>UseOrEmpty:GetAniLibriaPlaylistUseCase.kt:GetAniLibriaPlaylistUseCase$mediaMetadata?.seasons ?.filter { it.seasonNumber > 0 } ?.sortedBy { it.seasonNumber } ?: emptyList()</ID>
+  </CurrentIssues>
+</SmellBaseline>

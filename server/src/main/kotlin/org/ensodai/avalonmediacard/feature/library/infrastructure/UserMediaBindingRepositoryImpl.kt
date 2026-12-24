@@ -91,7 +91,7 @@ class UserMediaBindingRepositoryImpl : UserMediaBindingProvider {
                     (UserMediaBindingTable.userId eq userId) and
                             (UserMediaBindingTable.mediaId eq parsed)
                 }
-                .firstOrNull() != null
+                .any()
 
             if (exists) {
                 UserMediaBindingTable.update({

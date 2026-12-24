@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
+import org.ensodai.avalonmediacard.domain.model.PasswordRaw
+import org.ensodai.avalonmediacard.domain.model.Username
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.AddUserUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.DeleteUserUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetUsersUseCase
@@ -55,14 +57,14 @@ fun AdminViewModel.onCreateUserClicked(addUserUseCase: AddUserUseCase) {
 
     viewModelScope.launch {
         addUserUseCase(
-            username = state.usernameInput,
-            passwordRaw = state.passwordInput,
+            username = Username(state.usernameInput),
+            passwordRaw = PasswordRaw(state.passwordInput),
             role = UserRole.USER
         ).fold(
             onSuccess = {
                 val msg = getString(Res.string.admin_msg_user_created, state.usernameInput)
-                updateViewState {
-                    it.copy(
+                updateViewState { current ->
+                    current.copy(
                         isLoading = false,
                         successMessage = msg,
                         usernameInput = "",
@@ -72,8 +74,8 @@ fun AdminViewModel.onCreateUserClicked(addUserUseCase: AddUserUseCase) {
             },
             onFailure = { exception ->
                 val fallback = getString(Res.string.admin_msg_unknown_error)
-                updateViewState {
-                    it.copy(
+                updateViewState { current ->
+                    current.copy(
                         isLoading = false,
                         error = exception.message ?: fallback
                     )
@@ -92,8 +94,8 @@ fun AdminViewModel.loadUsers(getUsersUseCase: GetUsersUseCase) {
             },
             onFailure = { exception ->
                 val fallback = getString(Res.string.admin_msg_error_load_users)
-                updateViewState {
-                    it.copy(
+                updateViewState { current ->
+                    current.copy(
                         isUsersLoading = false,
                         usersError = exception.message ?: fallback
                     )
@@ -141,10 +143,10 @@ fun AdminViewModel.onResetUserPassword(
     resetUserPasswordUseCase: ResetUserPasswordUseCase
 ) {
     viewModelScope.launch {
-        resetUserPasswordUseCase(userId, newPasswordRaw).fold(
+        resetUserPasswordUseCase(userId, PasswordRaw(newPasswordRaw)).fold(
             onSuccess = {
                 val msg = getString(Res.string.admin_msg_password_reset_success, newPasswordRaw)
-                updateViewState { it.copy(successMessage = msg, error = null) }
+                updateViewState { current -> current.copy(successMessage = msg, error = null) }
             },
             onFailure = { exception ->
                 val fallback = getString(Res.string.admin_msg_error_reset_password)

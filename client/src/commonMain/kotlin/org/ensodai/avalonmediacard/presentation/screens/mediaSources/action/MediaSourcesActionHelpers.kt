@@ -81,7 +81,7 @@ internal fun applySourceFilter(
 
 private fun matchesFilter(stream: MediaStream, filterId: String): Boolean {
     val matchesSubFilter = stream.subFilterId == filterId
-    val matchesSeason = stream.seasonNumber != null && "season_${stream.seasonNumber}" == filterId
+    val matchesSeason = stream.seasonNumber != null && "season_${stream.seasonNumber ?: "none"}" == filterId
     val matchesTracker = stream.sourceName.isNotBlank() &&
         "tracker_${stream.sourceName.lowercase()}" == filterId
     return matchesSubFilter || matchesSeason || matchesTracker

@@ -1,5 +1,7 @@
 package org.ensodai.avalonmediacard.core.player
 
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+
 import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
@@ -15,6 +17,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+
+private val mpvLogger = AppLogging.logger("DesktopMpvRenderer")
 
 internal class DesktopMpvRenderer(
     private val mpv: MpvNative,
@@ -53,7 +57,7 @@ internal class DesktopMpvRenderer(
         val renderCtxRef = PointerByReference()
         val createRes = mpv.mpv_render_context_create(renderCtxRef, handle, params[0].pointer)
         if (createRes < 0) {
-            println("[MPV] mpv_render_context_create failed: $createRes")
+            mpvLogger.d { "[MPV] mpv_render_context_create failed: $createRes" }
             return
         }
         val ctx = renderCtxRef.value
@@ -105,8 +109,8 @@ internal class DesktopMpvRenderer(
 
     private suspend fun runRenderLoop() {
         try {
-            for (signal in renderSignal) {
-                if (!scope.isActive || isDisposed) break
+            while (scope.isActive && !isDisposed) {
+                renderSignal.receive()
                 renderContext?.let { ctx ->
                     val flags = mpv.mpv_render_context_update(ctx)
                     if (flags != 0L) {
@@ -131,7 +135,7 @@ internal class DesktopMpvRenderer(
             val current = mutableFrameCount.value
             if (res < 0) {
                 val errStr = mpv.mpv_error_string(res) ?: res.toString()
-                println("[MPV Render ERROR] mpv_render_context_render code=$res ($errStr)")
+                mpvLogger.d { "[MPV Render ERROR] mpv_render_context_render code=$res ($errStr)" }
             } else {
                 pool.swapAfterWrite()
                 mutableFrameCount.value = current + 1
@@ -155,7 +159,7 @@ internal class DesktopMpvRenderer(
             val samePoolSize =
                 currentPool?.width == videoWidth && currentPool.height == videoHeight
             if (samePoolSize) return
-            println("[MPV] Updating buffer pool dimensions to ${videoWidth}x$videoHeight")
+            mpvLogger.d { "[MPV] Updating buffer pool dimensions to ${videoWidth}x$videoHeight" }
             val newPool = TripleBufferPool(videoWidth, videoHeight)
             bufferPool = newPool
             sizeMem.setInt(0, newPool.width)

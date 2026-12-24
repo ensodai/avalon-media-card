@@ -1,10 +1,14 @@
 package org.ensodai.avalonmediacard.core.player
 
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+
 import com.sun.jna.Platform
 import com.sun.jna.Pointer
 import java.io.File
 import java.io.IOException
 import java.net.JarURLConnection
+
+private val mpvLogger = AppLogging.logger("DesktopMpvResources")
 
 internal object DesktopMpvResources {
 
@@ -17,13 +21,13 @@ internal object DesktopMpvResources {
         videoAudioAndSubtitleOptions(mpv, handle)
         val mpvConfigDir = extractMpvResourcesIfNeeded()
         if (mpvConfigDir.exists()) {
-            mpv.mpv_set_option_string(handle, "config-dir", mpvConfigDir.absolutePath)
+            val _ = mpv.mpv_set_option_string(handle, "config-dir", mpvConfigDir.absolutePath)
             val inputConfFile = File(mpvConfigDir, "input.conf")
             if (inputConfFile.exists()) {
-                println("[MPV] Using input-conf: ${inputConfFile.absolutePath}")
-                mpv.mpv_set_option_string(handle, "input-conf", inputConfFile.absolutePath)
+                mpvLogger.d { "[MPV] Using input-conf: ${inputConfFile.absolutePath}" }
+                val _ = mpv.mpv_set_option_string(handle, "input-conf", inputConfFile.absolutePath)
             }
-            mpv.mpv_set_option_string(handle, "load-scripts", "yes")
+            val _ = mpv.mpv_set_option_string(handle, "load-scripts", "yes")
         }
         return mpvConfigDir
     }
@@ -52,7 +56,7 @@ internal object DesktopMpvResources {
             "ad-lavc-o" to "err_detect=ignore_err",
             "hr-seek" to "no",
             "hr-seek-framedrop" to "yes"
-        ).forEach { (k, v) -> mpv.mpv_set_option_string(handle, k, v) }
+        ).forEach { (k, v) -> val _ = mpv.mpv_set_option_string(handle, k, v) }
     }
 
     private fun videoAudioAndSubtitleOptions(mpv: MpvNative, handle: Pointer) {
@@ -85,7 +89,7 @@ internal object DesktopMpvResources {
             "idle" to "yes",
             "ytdl" to "no",
             "terminal" to "no"
-        ).forEach { (k, v) -> mpv.mpv_set_option_string(handle, k, v) }
+        ).forEach { (k, v) -> val _ = mpv.mpv_set_option_string(handle, k, v) }
     }
 
     private fun extractMpvResourcesIfNeeded(): File {
@@ -102,7 +106,7 @@ internal object DesktopMpvResources {
             copyResourceTree("mpv", baseDir)
             patchInputConfPaths(baseDir)
         } catch (e: IOException) {
-            println("[MPV] Error extracting mpv resources: ${e.message}")
+            mpvLogger.d { "[MPV] Error extracting mpv resources: ${e.message.orEmpty()}" }
         }
         return baseDir
     }
@@ -120,7 +124,7 @@ internal object DesktopMpvResources {
                 .replace("~~/vapoursynth/mvtools.vpy", absoluteMvtools)
                 .replace("~~config/vapoursynth/mvtools.vpy", absoluteMvtools)
             inputConfFile.writeText(patched)
-            println("[MPV] Updated input.conf with absolute VapourSynth path: $absoluteMvtools")
+            mpvLogger.d { "[MPV] Updated input.conf with absolute VapourSynth path: $absoluteMvtools" }
         }
     }
 
@@ -138,7 +142,7 @@ internal object DesktopMpvResources {
             val srcDir = File(url.toURI())
             if (srcDir.exists()) srcDir.copyRecursively(targetDir, overwrite = false)
         } catch (e: Exception) {
-            println("[MPV] File copy failed: ${e.message}")
+            mpvLogger.d { "[MPV] File copy failed: ${e.message.orEmpty()}" }
         }
     }
 
@@ -154,7 +158,7 @@ internal object DesktopMpvResources {
                 }
             }
         } catch (e: IOException) {
-            println("[MPV] Jar copy failed: ${e.message}")
+            mpvLogger.d { "[MPV] Jar copy failed: ${e.message.orEmpty()}" }
         }
     }
 

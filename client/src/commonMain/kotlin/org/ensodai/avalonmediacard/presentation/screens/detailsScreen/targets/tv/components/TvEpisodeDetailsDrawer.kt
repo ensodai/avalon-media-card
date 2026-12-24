@@ -114,7 +114,7 @@ private fun EpisodeDetailsDrawerList(
 ) {
     val userRating = episode.userRating
     val hasRating = userRating != null && userRating > 0
-    val rateLabel = if (hasRating && userRating != null) {
+    val rateLabel = if (hasRating) {
         stringResource(Res.string.details_rating_my, userRating)
     } else {
         stringResource(Res.string.details_rating_rate)

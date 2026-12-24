@@ -97,7 +97,7 @@ class MediaCountryBackfillWorker(
                 appendVideos = false,
                 language = TMDB_REQUEST_LANGUAGE
             )
-            val countries = details?.originCountry.orEmpty()
+            val countries = details?.originCountry?.map { it.value }.orEmpty()
             if (countries.isEmpty()) {
                 BackfillItemResult.EMPTY
             } else {

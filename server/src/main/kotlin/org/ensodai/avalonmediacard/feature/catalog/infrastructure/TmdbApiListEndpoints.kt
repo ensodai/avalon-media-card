@@ -15,7 +15,7 @@ private suspend fun TmdbApi.fetchMovieList(
         "$TMDB_BASE_URL/$path",
         mapOf("page" to page, "language" to language)
     )
-    return response?.results?.map { it.toDto() } ?: emptyList()
+    return response?.results?.map { it.toDto() }.orEmpty()
 }
 
 private suspend fun TmdbApi.fetchShowList(
@@ -27,7 +27,7 @@ private suspend fun TmdbApi.fetchShowList(
         "$TMDB_BASE_URL/$path",
         mapOf("page" to page, "language" to language)
     )
-    return response?.results?.map { it.toDto() } ?: emptyList()
+    return response?.results?.map { it.toDto() }.orEmpty()
 }
 
 suspend fun TmdbApi.getTrendingMovies(page: Int = 1, language: String = "ru"): List<TmdbMovieDto> =
@@ -53,7 +53,7 @@ suspend fun TmdbApi.searchMovies(query: String, page: Int = 1, language: String 
         "$TMDB_BASE_URL/search/movie",
         mapOf("query" to query, "page" to page, "include_adult" to false, "language" to language)
     )
-    return response?.results?.map { it.toDto() } ?: emptyList()
+    return response?.results?.map { it.toDto() }.orEmpty()
 }
 
 suspend fun TmdbApi.searchMulti(query: String, page: Int = 1, language: String = "ru"): List<TmdbMultiSearchDto> {
@@ -61,5 +61,5 @@ suspend fun TmdbApi.searchMulti(query: String, page: Int = 1, language: String =
         "$TMDB_BASE_URL/search/multi",
         mapOf("query" to query, "page" to page, "include_adult" to false, "language" to language)
     )
-    return response?.results?.mapNotNull { it.toDto() } ?: emptyList()
+    return response?.results?.mapNotNull { it.toDto() }.orEmpty()
 }

@@ -30,6 +30,14 @@ enum class FreshnessStatus {
     EXPIRED
 }
 
+@JvmInline
+value class EpisodeTitle(val value: String)
+
+sealed interface OptionalEpisodeTitle {
+    data object Absent : OptionalEpisodeTitle
+    data class Present(val title: EpisodeTitle) : OptionalEpisodeTitle
+}
+
 /**
  * Доменный сервис оценки актуальности кэша сезонов и серий сериалов.
  *
@@ -68,9 +76,12 @@ class SeasonFreshnessPolicy {
     /**
      * Проверяет, является ли заголовок эпизода пустой строкой или дефолтной заглушкой TMDB ("Эпизод N").
      */
-    fun isPlaceholderTitle(title: String?): Boolean {
-        if (title.isNullOrBlank()) return true
-        return PLACEHOLDER_TITLE_REGEX.matches(title.trim())
+    fun isPlaceholderTitle(title: OptionalEpisodeTitle): Boolean = when (title) {
+        OptionalEpisodeTitle.Absent -> true
+        is OptionalEpisodeTitle.Present -> {
+            val raw = title.title.value
+            raw.isBlank() || PLACEHOLDER_TITLE_REGEX.matches(raw.trim())
+        }
     }
 
     /**
@@ -85,7 +96,7 @@ class SeasonFreshnessPolicy {
         return episodes.any { ep ->
             val airDate = ep.airDate
             val isRelevantDate = airDate == null || airDate <= todayPlus3DaysStr
-            val isPlaceholder = isPlaceholderTitle(ep.name)
+            val isPlaceholder = isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle(ep.name)))
             val isMissingRecentStill = ep.stillUrl.isNullOrBlank() &&
                     airDate != null &&
                     airDate >= todayMinus14DaysStr &&

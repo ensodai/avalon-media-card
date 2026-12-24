@@ -18,6 +18,7 @@ import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsReques
 import org.ensodai.avalonmediacard.contract.rpc.AiRecommendationsRpcService
 import org.ensodai.avalonmediacard.feature.aiRecommendations.application.AiRecommendationRunManager
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceId
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceWireId
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiInputSourceRepository
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiRecommendationSessionRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
@@ -66,13 +67,13 @@ class AiRecommendationsRpcServiceImpl(
 
     override suspend fun getInputSourceItems(sourceId: String): List<AiRecommendationInputItemDto> {
         val auth = requireAuthorized(session)
-        val parsedSourceId = AiInputSourceId.parse(sourceId)
+        val parsedSourceId = AiInputSourceId.parse(AiInputSourceWireId(sourceId))
             ?: throw IllegalArgumentException("Unknown AI input source id: $sourceId")
         return inputSourceRepository.getInputSourceItems(auth.userId.value, parsedSourceId)
     }
 
     override suspend fun searchMediaForInput(query: String): List<AiRecommendationInputItemDto> {
-        requireAuthorized(session)
+        val _ = requireAuthorized(session)
         return inputSourceRepository.searchMediaForInput(query)
     }
 

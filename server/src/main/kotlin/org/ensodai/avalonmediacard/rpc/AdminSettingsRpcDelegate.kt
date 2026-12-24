@@ -56,7 +56,7 @@ internal class AdminSettingsRpcDelegate(
         saveGlobalBooleanSettings(systemSettingsRepository, request)
         if (request.tmdbReadToken != null || request.tmdbShareWithUsers != null) {
             userFeedCacheRepository.invalidateAll()
-            discoverCacheRepository.clearAll()
+            val _ = discoverCacheRepository.clearAll()
             pluginManager.emitChangeEvent("plugin:core:tmdb_read_token")
         }
         AdminActionResponse(success = true)
@@ -66,7 +66,7 @@ internal class AdminSettingsRpcDelegate(
         systemSettingsRepository.saveSetting("tmdb_read_token", request.token.orEmpty().trim())
         systemSettingsRepository.saveSetting("tmdb_share_with_users", request.shareWithUsers.toString())
         userFeedCacheRepository.invalidateAll()
-        discoverCacheRepository.clearAll()
+        val _ = discoverCacheRepository.clearAll()
         pluginManager.emitChangeEvent("plugin:core:tmdb_read_token")
         AdminActionResponse(success = true)
     }
@@ -114,7 +114,7 @@ internal class AdminSettingsRpcDelegate(
                     )
                 }
             } catch (e: Exception) {
-                AdminActionResponse(success = false, error = "Ошибка при проверке TMDB: ${e.message}")
+                AdminActionResponse(success = false, error = "Ошибка при проверке TMDB: ${e.message.orEmpty()}")
             }
         }
     }

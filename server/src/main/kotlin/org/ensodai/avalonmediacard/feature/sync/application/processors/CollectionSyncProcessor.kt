@@ -43,7 +43,7 @@ class CollectionSyncProcessor(
             }
             if (ext != null && !localMovie.inCollection) {
                 logger.info("Movie {} is in Trakt collection. Marking locally.", localMovie.mediaId)
-                userMovieRepository.updateUserMovie(localMovie.copy(inCollection = true))
+                val _ = userMovieRepository.updateUserMovie(localMovie.copy(inCollection = true))
             } else if (ext == null && localMovie.inCollection) {
                 logger.info("Movie {} is in local collection. Pushing to Trakt.", localMovie.mediaId)
                 collectionToPush.add(
@@ -71,7 +71,7 @@ class CollectionSyncProcessor(
             }
             if (ext != null && !ep.inCollection) {
                 logger.info("Episode {} S{}E{} is in Trakt collection.", ep.mediaId, ep.season, ep.episode)
-                userMovieRepository.updateUserEpisode(ep.copy(inCollection = true))
+                val _ = userMovieRepository.updateUserEpisode(ep.copy(inCollection = true))
             } else if (ext == null && ep.inCollection) {
                 collectionToPush.add(
                     ExternalCollectionItem(
@@ -97,7 +97,7 @@ class CollectionSyncProcessor(
             }
             if (!exists) {
                 logger.info("Importing external collection item {}", extCollection.tmdbId)
-                userMovieRepository.updateUserMovie(
+                val _ = userMovieRepository.updateUserMovie(
                     UserMovieItem(
                         id = Uuid.random(),
                         userId = userId,

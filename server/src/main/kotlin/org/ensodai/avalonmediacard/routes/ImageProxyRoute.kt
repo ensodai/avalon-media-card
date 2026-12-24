@@ -38,7 +38,7 @@ fun Route.imageProxyRoutes(httpClient: HttpClient) {
                 call.respond(response.status)
             }
         } catch (e: Exception) {
-            call.respond(HttpStatusCode.BadGateway, "Failed to fetch image from TMDB: ${e.message}")
+            call.respond(HttpStatusCode.BadGateway, "Failed to fetch image from TMDB: ${e.message.orEmpty()}")
         }
     }
 }

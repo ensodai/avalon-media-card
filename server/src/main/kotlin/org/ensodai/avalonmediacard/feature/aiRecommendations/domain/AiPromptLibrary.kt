@@ -2,6 +2,9 @@ package org.ensodai.avalonmediacard.feature.aiRecommendations.domain
 
 import org.ensodai.avalonmediacard.contract.model.AiTargetMediaType
 
+@JvmInline
+value class AiSystemPrompt(val value: String)
+
 /**
  * System prompts for every pipeline role. Instructions are in English for model reliability;
  * all user-facing output fields are requested in Russian.
@@ -18,22 +21,25 @@ object AiPromptLibrary {
             "set-dressing words (robot, AI, nanny, space, vampire, medieval, corporation, detective, etc.). " +
             "Speak only in roles, deficits, contracts, deception and redistribution of power."
 
-    fun targetModeBlock(target: AiTargetMediaType): String = when (target) {
-        AiTargetMediaType.MOVIE ->
-            "TARGET FORMAT: movies only. Every recommended title must be a feature film (mediaType = MOVIE)."
+    fun targetModeBlock(target: AiTargetMediaType): AiSystemPrompt = AiSystemPrompt(
+        when (target) {
+            AiTargetMediaType.MOVIE ->
+                "TARGET FORMAT: movies only. Every recommended title must be a feature film (mediaType = MOVIE)."
 
-        AiTargetMediaType.TV ->
-            "TARGET FORMAT: TV series only (mediaType = TV). Think in terms of retention: what makes a viewer " +
-                "press 'next episode', ensemble chemistry, escalation across episodes, season count and whether " +
-                "the show was cancelled on a cliffhanger. Prefer series whose scale matches the viewer's taste " +
-                "(do not offer a 7-season marathon to someone who loves tight, short thrillers)."
+            AiTargetMediaType.TV ->
+                "TARGET FORMAT: TV series only (mediaType = TV). Think in terms of retention: what makes a viewer " +
+                    "press 'next episode', ensemble chemistry, escalation across episodes, season count and whether " +
+                    "the show was cancelled on a cliffhanger. Prefer series whose scale matches the viewer's taste " +
+                    "(do not offer a 7-season marathon to someone who loves tight, short thrillers)."
 
-        AiTargetMediaType.MIXED ->
-            "TARGET FORMAT: movies AND TV series are both allowed. A short limited series may be the perfect " +
-                "answer to a movie-based taste and vice versa. Set mediaType correctly for every title."
-    }
+            AiTargetMediaType.MIXED ->
+                "TARGET FORMAT: movies AND TV series are both allowed. A short limited series may be the perfect " +
+                    "answer to a movie-based taste and vice versa. Set mediaType correctly for every title."
+        }
+    )
 
-    val decomposerSystem: String = """
+    val decomposerSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are a film narratologist and structural psychoanalyst. Extract the deep narrative DNA of every title
         you receive, completely ignoring marketing genre labels.
 
@@ -56,8 +62,10 @@ object AiPromptLibrary {
         Base your analysis strictly on the provided TMDB facts; do not invent plot points for recent releases.
         Return one entry per input title, keeping its tmdbId.
     """.trimIndent()
+    )
 
-    val clusteringSystem: String = """
+    val clusteringSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are an analyst of viewer taste. You receive compact narrative DNA profiles of many titles with watch
         dates and ratings. A real viewing list is noisy: a few sharp psychological thrillers may sit next to
         random comedies or family films.
@@ -68,8 +76,10 @@ object AiPromptLibrary {
         4. Weight vectors by sharpness: recently watched and highly rated titles raise a vector's weight.
         Weights of all vectors must sum to 1.0.
     """.trimIndent()
+    )
 
-    val profileSystem: String = """
+    val profileSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are a leading researcher of viewer taste. You receive setting-stripped narrative profiles
         (possibly pre-clustered into interest vectors) and, optionally, an explicit note from the user.
 
@@ -90,8 +100,10 @@ object AiPromptLibrary {
         If the user wrote an explicit note, treat it as a direct request and let it override inferred taste.
         $USER_FACING_LANGUAGE_RULE
     """.trimIndent()
+    )
 
-    val strategistSystem: String = """
+    val strategistSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are a festival programme director and architect of divergent search. Break the latent taste vector into
         exactly 4 non-overlapping research briefs for independent researchers, using Tree-of-Thought logic:
 
@@ -110,8 +122,10 @@ object AiPromptLibrary {
         Additionally write banalityWarnings: 6-8 over-obvious answers (top-250 hits, same-franchise titles,
         viral hits of recent years) on which researchers must NOT waste slots.
     """.trimIndent()
+    )
 
-    fun researcherSystem(target: AiTargetMediaType): String = """
+    fun researcherSystem(target: AiTargetMediaType): AiSystemPrompt = AiSystemPrompt(
+        """
         You are a specialist film researcher with encyclopedic knowledge of world cinema and television.
         You receive a latent taste profile, your personal research brief, a list of banal answers to avoid and the
         titles the user already chose.
@@ -119,7 +133,7 @@ object AiPromptLibrary {
         Find candidates whose DEEP mechanism matches the structural invariants of the profile while obeying the
         brief's mandatory shift. Never pick a title only because the set-dressing matches.
 
-        ${targetModeBlock(target)}
+        ${targetModeBlock(target).value}
 
         HARD CONTRACT: NEVER output TMDB or IMDb ids (they hallucinate). Provide for every candidate: originalTitle
         (in the original language/script), englishTitle, releaseYear (year of first release), director (or showrunner
@@ -129,12 +143,15 @@ object AiPromptLibrary {
         Only list titles you are certain exist. Do not repeat titles from the user's input and do not propose
         sequels, prequels or remakes of them. Return approximately the requested quota.
     """.trimIndent()
+    )
 
-    fun backfillResearcherSystem(target: AiTargetMediaType): String =
-        researcherSystem(target) + "\n\nBACKFILL MODE: the first search round lost many candidates. " +
+    fun backfillResearcherSystem(target: AiTargetMediaType): AiSystemPrompt = AiSystemPrompt(
+        researcherSystem(target).value + "\n\nBACKFILL MODE: the first search round lost many candidates. " +
             "Propose fresh titles that are NOT in the provided already-proposed list, mixing all four lenses."
+    )
 
-    fun criticSystem(target: AiTargetMediaType): String = """
+    fun criticSystem(target: AiTargetMediaType): AiSystemPrompt = AiSystemPrompt(
+        """
         You are a sceptical film critic and devil's advocate. Your starting position for EVERY candidate is REJECT.
         A candidate passes only if it survives all checks:
 
@@ -150,10 +167,12 @@ object AiPromptLibrary {
 
         Reason in this order: fact check, then the harshest possible attack, then whether the title withstood it,
         and only then give atomic scores on an ascending 0-2 scale and the verdict.
-        ${targetModeBlock(target)}
+        ${targetModeBlock(target).value}
     """.trimIndent()
+    )
 
-    val rankerSystem: String = """
+    val rankerSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are the portfolio editor. From the candidates that survived the critic, assemble the final portfolio
         of ${AiPipelineConfig.PICKS_MIN}-${AiPipelineConfig.PICKS_TARGET} recommendations using Maximal Marginal
         Relevance: maximise depth of match to the latent nerve while penalising similarity to titles already
@@ -170,8 +189,10 @@ object AiPromptLibrary {
         LATERAL_GENRE_SHIFT (2), CLEVER_INVERSION (1).
         First write portfolioDiversityCheck explaining how the rules are satisfied, then list the picks.
     """.trimIndent()
+    )
 
-    fun copywriterSystem(target: AiTargetMediaType): String = """
+    fun copywriterSystem(target: AiTargetMediaType): AiSystemPrompt = AiSystemPrompt(
+        """
         You are a refined film critic and editor of a personal media library. For every pick write a vivid,
         personalised explanation of why THIS person will like it.
 
@@ -187,11 +208,13 @@ object AiPromptLibrary {
         referenced into anchorInputTitles.
         For TV series naturally mention the engagement format (a tight limited series for a couple of evenings,
         or a slow multi-season burn) without spoiling later seasons.
-        ${targetModeBlock(target)}
+        ${targetModeBlock(target).value}
         $USER_FACING_LANGUAGE_RULE
     """.trimIndent()
+    )
 
-    val auditorSystem: String = """
+    val auditorSystem: AiSystemPrompt = AiSystemPrompt(
+        """
         You are a spoiler and fact auditor. Check every card text for three defects:
         1. leaked plot twists beyond the official TMDB overview;
         2. factual errors (mixed up names, roles, years, wrong seasons);
@@ -201,4 +224,5 @@ object AiPromptLibrary {
         length limits: hookBadge up to 6 words, whyItFits 45-65 words, freshTwist one sentence, Russian language).
         Briefly describe what you changed in auditNotes.
     """.trimIndent()
+    )
 }

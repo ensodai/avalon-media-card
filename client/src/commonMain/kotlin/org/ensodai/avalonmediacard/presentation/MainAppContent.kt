@@ -141,7 +141,7 @@ private fun MainAppProviders(
 
 private suspend fun refreshIntegrationsStatus(authRpcService: AuthRpcService) {
     try {
-        authRpcService.getIntegrationsStatus()
+        val _ = authRpcService.getIntegrationsStatus()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

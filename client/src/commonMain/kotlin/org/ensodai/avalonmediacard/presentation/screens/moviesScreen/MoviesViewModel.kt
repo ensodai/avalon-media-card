@@ -29,7 +29,7 @@ class MoviesViewModel(
     @InjectedParam private val screen: Screen,
     private val streamDashboardSlots: StreamScreenSlotsUseCase,
     private val executeServerAction: ExecuteServerActionUseCase,
-    private val manifestRepository: GlobalManifestRepository,
+    manifestRepository: GlobalManifestRepository,
     private val appSettingsStorage: AppSettingsStorage
 ) : SduiViewModel<DashboardViewState>(
     initialState = DashboardViewState()
@@ -64,7 +64,7 @@ class MoviesViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.e(e) { "streamDashboardSlots error: ${e.message}" }
+                logger.e(e) { "streamDashboardSlots error: ${e.message.orEmpty()}" }
             }
         }
     }
@@ -92,7 +92,7 @@ class MoviesViewModel(
         val update = event.update
         logger.d {
             "Update received for slot=${update.slotId}, node=${update.nodeId}, " +
-                "stateClass=${update.state::class.simpleName}"
+                "stateClass=${update.state::class.simpleName ?: "none"}"
         }
         updateViewState { state ->
             val newItems = state.feedItems.map { item ->

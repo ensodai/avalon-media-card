@@ -2,7 +2,6 @@
 
 package org.ensodai.avalonmediacard.feature.sync.application.processors
 
-import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.auth.ExternalWatchlistItem
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
@@ -17,7 +16,7 @@ class WatchlistSyncProcessor(
 ) {
     private val logger = LoggerFactory.getLogger(WatchlistSyncProcessor::class.java)
 
-    private suspend fun pushLocalPlannedMovies(
+    private fun pushLocalPlannedMovies(
         localMovies: List<UserMovieItem>,
         externalWatchlist: List<ExternalWatchlistItem>,
         watchlistToPush: MutableList<ExternalWatchlistItem>
@@ -57,7 +56,7 @@ class WatchlistSyncProcessor(
             }
             if (localMovie == null) {
                 logger.info("Importing external watchlist item ${extWatchlist.tmdbId} as PLANNED")
-                userMovieRepository.updateUserMovie(
+                val _ = userMovieRepository.updateUserMovie(
                     UserMovieItem(
                         id = Uuid.random(),
                         userId = userId,

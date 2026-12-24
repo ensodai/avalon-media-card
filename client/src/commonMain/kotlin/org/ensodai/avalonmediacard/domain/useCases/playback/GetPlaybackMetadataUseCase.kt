@@ -2,6 +2,8 @@ package org.ensodai.avalonmediacard.domain.useCases.playback
 
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackMetadataResult
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
 import org.ensodai.avalonmediacard.domain.repository.PlaybackRepository
 import org.koin.core.annotation.Factory
 
@@ -13,8 +15,8 @@ class GetPlaybackMetadataUseCase(
         key: MediaKey,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null,
-        sourceType: String? = null,
-        sourceId: String? = null
+        sourceType: OptionalMediaSourceType,
+        sourceId: OptionalMediaSourceId
     ): PlaybackMetadataResult {
         return repository.getPlaybackMetadata(key, seasonNumber, episodeNumber, sourceType, sourceId)
     }

@@ -23,8 +23,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.integrations_check
@@ -187,7 +185,6 @@ private fun IntegrationFieldInput(
 ) {
     var isPasswordVisible by remember { mutableStateOf(false) }
     val isMasked = field.isSensitive && !isPasswordVisible
-    val transformation = if (isMasked) PasswordVisualTransformation() else VisualTransformation.None
     val trailingIcon: (@Composable () -> Unit)? = if (field.isSensitive) {
         { SecretVisibilityToggle(isVisible = isPasswordVisible, onToggle = { isPasswordVisible = !isPasswordVisible }) }
     } else {
@@ -201,7 +198,7 @@ private fun IntegrationFieldInput(
         trailingIcon = trailingIcon,
         enabled = field.isEnabled,
         isError = field.validationStatus == ValidationStatus.Error,
-        visualTransformation = transformation
+        isPassword = isMasked
     )
 }
 

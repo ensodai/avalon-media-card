@@ -18,6 +18,20 @@ data class EpisodeChatKey(
 )
 
 /**
+ * Параметры нового сообщения чата комнаты совместного просмотра.
+ */
+data class NewChatMessage(
+    val roomId: Uuid,
+    val senderUserId: Uuid,
+    val senderUsername: String,
+    val senderAvatarUrl: String?,
+    val text: String,
+    val playbackPositionMs: Long,
+    val episodeKey: EpisodeChatKey,
+    val createdAt: Instant = Clock.System.now()
+)
+
+/**
  * In-Memory хранилище сообщений чата комнаты совместного просмотра.
  * Хранит сообщения в памяти на время жизненного цикла сессии с ротацией кольцевого буфера
  * для предотвращения утечек памяти при длительных сессиях.
@@ -30,30 +44,19 @@ class WatchRoomChatStore(
     /**
      * Добавление нового сообщения в историю текущей серии.
      */
-    fun addMessage(
-        roomId: Uuid,
-        senderUserId: Uuid,
-        senderUsername: String,
-        senderAvatarUrl: String?,
-        text: String,
-        playbackPositionMs: Long,
-        season: Int?,
-        episode: Int?,
-        createdAt: Instant = Clock.System.now()
-    ): WatchRoomChatMessageDto {
-        val key = EpisodeChatKey(season, episode)
-        val list = chatHistoryByEpisode.computeIfAbsent(key) { ArrayList() }
+    fun addMessage(input: NewChatMessage): WatchRoomChatMessageDto {
+        val list = chatHistoryByEpisode.computeIfAbsent(input.episodeKey) { ArrayList() }
         val message = WatchRoomChatMessageDto(
             id = Uuid.random(),
-            roomId = WatchRoomId(roomId),
-            senderUserId = UserId(senderUserId),
-            senderUsername = senderUsername,
-            senderAvatarUrl = senderAvatarUrl,
-            text = text,
-            playbackPositionMs = playbackPositionMs,
-            season = season,
-            episode = episode,
-            createdAt = createdAt
+            roomId = WatchRoomId(input.roomId),
+            senderUserId = UserId(input.senderUserId),
+            senderUsername = input.senderUsername,
+            senderAvatarUrl = input.senderAvatarUrl,
+            text = input.text,
+            playbackPositionMs = input.playbackPositionMs,
+            season = input.episodeKey.season,
+            episode = input.episodeKey.episode,
+            createdAt = input.createdAt
         )
         synchronized(list) {
             if (list.size >= maxMessagesPerEpisode) {

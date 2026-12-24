@@ -30,7 +30,7 @@ private suspend fun TmdbApi.fetchRelatedMedia(
         "$TMDB_BASE_URL/$type/$cleanId/$relation",
         mapOf("page" to page, "language" to language)
     )
-    return response?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() } ?: emptyList()
+    return response?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() }.orEmpty()
 }
 
 suspend fun TmdbApi.discoverMedia(
@@ -48,7 +48,7 @@ suspend fun TmdbApi.discoverMedia(
         if (genres.isNotEmpty()) parameter("with_genres", genres.joinToString("|"))
         if (keywords.isNotEmpty()) parameter("with_keywords", keywords.joinToString("|"))
     }
-    return body?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() } ?: emptyList()
+    return body?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() }.orEmpty()
 }
 
 suspend fun TmdbApi.discoverMediaByParams(
@@ -64,5 +64,5 @@ suspend fun TmdbApi.discoverMediaByParams(
         parameter("page", page)
         params.forEach { (k, v) -> parameter(k, v) }
     }
-    return body?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() } ?: emptyList()
+    return body?.results?.map { if (isTv) it.toShowDto() else it.toMovieDto() }.orEmpty()
 }

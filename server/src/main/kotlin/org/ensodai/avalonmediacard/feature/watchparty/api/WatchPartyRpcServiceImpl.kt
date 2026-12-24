@@ -45,6 +45,7 @@ import org.ensodai.avalonmediacard.feature.watchparty.application.streamSavedRoo
 import org.ensodai.avalonmediacard.feature.watchparty.application.streamUserRooms
 import org.ensodai.avalonmediacard.feature.watchparty.application.triggerStartPlayback
 import org.ensodai.avalonmediacard.feature.watchparty.application.updateRoomSource
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
@@ -81,7 +82,7 @@ class WatchPartyRpcServiceImpl(
 
         try {
             val entityType = if (request.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
-            mediaCatalog.getMediaDetails(
+            val _ = mediaCatalog.getMediaDetails(
                 key = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = request.mediaId),
                 requireSeasons = false,
                 requireVideos = false
@@ -92,13 +93,13 @@ class WatchPartyRpcServiceImpl(
 
         var pin = generateRoomPin()
         var retries = MAX_PIN_RETRIES
-        while (retries > 0 && watchRoomRepository.findRoomByPin(pin) != null) {
+        while (retries > 0 && watchRoomRepository.findRoomByPin(RoomPin(pin)) != null) {
             pin = generateRoomPin()
             retries--
         }
 
-        val roomDto = watchRoomRepository.createRoom(authUser.userId.value, request, pin)
-        watchRoomSessionManager.registerNewRoom(roomDto, authUser)
+        val roomDto = watchRoomRepository.createRoom(authUser.userId.value, request, RoomPin(pin))
+        val _ = watchRoomSessionManager.registerNewRoom(roomDto, authUser)
         logger.info("Room created by {}: roomId={}, pin={}", authUser.username, roomDto.id, pin)
         return roomDto
     }
@@ -107,7 +108,7 @@ class WatchPartyRpcServiceImpl(
         val authUser = currentAuthorizedUser()
             ?: return JoinRoomResult.Error("Пользователь не авторизован")
         val cleanPin = pin.trim()
-        val room = watchRoomRepository.findRoomByPin(cleanPin)
+        val room = watchRoomRepository.findRoomByPin(RoomPin(cleanPin))
         val joinedRoom = room?.let { watchRoomSessionManager.joinRoom(it.id.value, authUser) }
 
         return when {
@@ -154,7 +155,7 @@ class WatchPartyRpcServiceImpl(
                 try {
                     val entityType = if (room.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
                     val key = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId)
-                    mediaCatalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
+                    val _ = mediaCatalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
                     watchRoomSessionManager.notifyRoomUpdated(room.id.value)
                 } catch (e: Exception) {
                     logger.debug("Failed background media enrichment for room {}: {}", room.id, e.message)
@@ -203,13 +204,8 @@ class WatchPartyRpcServiceImpl(
     override suspend fun updateRoomSource(request: UpdateRoomSourceRequest): Boolean {
         val authUser = currentAuthorizedUser() ?: return false
         return watchRoomSessionManager.updateRoomSource(
-            roomId = request.roomId.value,
             userId = authUser.userId.value,
-            sourceType = request.sourceType,
-            sourceId = request.sourceId,
-            sourceName = request.sourceName,
-            season = request.season,
-            episode = request.episode
+            request = request
         )
     }
 

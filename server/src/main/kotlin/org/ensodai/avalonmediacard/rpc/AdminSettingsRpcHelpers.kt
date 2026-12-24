@@ -52,7 +52,7 @@ internal suspend fun saveGlobalBooleanSettings(
     }
 }
 
-internal suspend inline fun probeAdminEndpoint(
+internal inline fun probeAdminEndpoint(
     serviceName: String,
     authErrorText: String,
     requestBlock: () -> HttpResponse
@@ -74,7 +74,7 @@ internal suspend inline fun probeAdminEndpoint(
     )
 }
 
-internal suspend inline fun runAdminAction(block: () -> AdminActionResponse): AdminActionResponse = try {
+internal inline fun runAdminAction(block: () -> AdminActionResponse): AdminActionResponse = try {
     block()
 } catch (e: Exception) {
     AdminActionResponse(success = false, error = e.message)

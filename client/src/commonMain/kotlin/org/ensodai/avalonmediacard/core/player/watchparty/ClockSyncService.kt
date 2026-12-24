@@ -95,7 +95,7 @@ class ClockSyncService(
 
         isSynchronized = true
         logger.i {
-            "[TrueSync:SNTP] Clock synchronized: offset = ${offset?.inWholeMilliseconds} ms " +
+            "[TrueSync:SNTP] Clock synchronized: offset = ${offset?.inWholeMilliseconds ?: "none"} ms " +
                 "(RTT = ${bestSample.rtt.inWholeMilliseconds} ms)"
         }
     }

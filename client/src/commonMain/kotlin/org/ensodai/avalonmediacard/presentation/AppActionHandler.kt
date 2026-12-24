@@ -19,7 +19,7 @@ private val logger = AppLogging.logger("AppActionHandler")
 class AppActionHandler(
     private val actionRpcService: ActionRpcService,
     private val navigation: NavigationAvalon,
-    private val dialogManager: DialogManager,
+    dialogManager: DialogManager,
     private val scope: CoroutineScope,
     private val onStatusChange: (String) -> Unit
 ) {
@@ -103,11 +103,11 @@ class AppActionHandler(
     private fun executeServerAction(action: ServerAction) {
         scope.launch {
             try {
-                actionRpcService.handleAction(action)
+                val _ = actionRpcService.handleAction(action)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                onStatusChange("Execution error: ${e.message}")
+                onStatusChange("Execution error: ${e.message.orEmpty()}")
                 logger.w(e) { "Failed to execute server action: $action" }
             }
         }

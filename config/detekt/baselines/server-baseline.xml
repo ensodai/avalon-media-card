@@ -1,0 +1,296 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:CoreIntegrations.kt:CoreIntegrations$private fun setupValidateTmdbCommand</ID>
+    <ID>CognitiveComplexMethod:DefaultRecommendationEngine.kt:DefaultRecommendationEngine$private fun resolveTabHeroTitle: String</ID>
+    <ID>DataClassShouldBeImmutable:ActivityHeatmapCalculator.kt:ActivityHeatmapCalculator.DayAccumulator$var count: Int = 0</ID>
+    <ID>DataClassShouldBeImmutable:ActivityHeatmapCalculator.kt:ActivityHeatmapCalculator.DayAccumulator$var totalSeconds: Long = 0L</ID>
+    <ID>DataClassShouldBeImmutable:CoreIntegrations.kt:CoreIntegrations.ValidateTmdbToken$override var userId: Uuid? = null</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var intent: WatchParticipantIntent = WatchParticipantIntent.WATCHING_ATTENTIVELY</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var isDesynced: Boolean = false</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var isOnline: Boolean = false</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var isReady: Boolean = false</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var lastPingAt: Long = Clock.System.now().toEpochMilliseconds()</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var playbackState: WatchRoomPlaybackState = WatchRoomPlaybackState.OFFLINE</ID>
+    <ID>DataClassShouldBeImmutable:WatchRoomSession.kt:ActiveParticipant$var role: WatchRoomParticipantRole</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:JsonSchemaGenerator.kt:JsonSchemaGenerator$when (descriptor.kind) { PrimitiveKind.STRING -> primitive("string") PrimitiveKind.INT, PrimitiveKind.LONG, PrimitiveKind.SHORT, PrimitiveKind.BYTE -> primitive("integer") PrimitiveKind.DOUBLE, PrimitiveKind.FLOAT -> primitive("number") PrimitiveKind.BOOLEAN -> primitive("boolean") SerialKind.ENUM -> enumSchema(descriptor) StructureKind.LIST -> arraySchema(descriptor) StructureKind.CLASS -> objectSchema(descriptor) else -> throw IllegalArgumentException("Unsupported kind ${descriptor.kind} for ${descriptor.serialName}") }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:SsrfIpValidator.kt:SsrfIpValidator$when (inetAddress) { is Inet4Address -> blockedIpv4Cidrs.none { (subnet, prefix) -> matchBytes(addressBytes, subnet, prefix) } is Inet6Address -> isAllowedIpv6(inetAddress, addressBytes) else -> true }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:TraktDataSyncSupport.kt:TraktFetchHelper$when (item.type) { TraktListItemType.MOVIE -> item.movie?.let { m -> m.ids?.tmdb?.let { id -> (id to MediaType.MOVIE) to m.title } } TraktListItemType.SHOW -> item.show?.let { s -> s.ids?.tmdb?.let { id -> (id to MediaType.TV) to s.title } } else -> null }</ID>
+    <ID>ForbiddenSuppress:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
+    <ID>ForbiddenSuppress:AiRecommendationsRpcServiceImpl.kt:AiRecommendationsRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
+    <ID>ForbiddenSuppress:CollectionSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:CustomListsSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$@Suppress("LongParameterList")</ID>
+    <ID>ForbiddenSuppress:HistorySyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:IntegrationSyncService.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:IntegrationSyncService.kt:IntegrationSyncService$@Suppress("LongParameterList")</ID>
+    <ID>ForbiddenSuppress:RatingSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:SyncWorker.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:TmdbMediaCatalog.kt:TmdbMediaCatalog$@Suppress("TooManyFunctions")</ID>
+    <ID>ForbiddenSuppress:TmdbMetadataMapper.kt:TmdbMetadataMapper$@Suppress("LongParameterList")</ID>
+    <ID>ForbiddenSuppress:TraktDataSyncProvider.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:TraktDataSyncSupport.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:TraktIntegrationProvider.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:TraktOAuthProvider.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:UserMovieServiceSyncSupport.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>ForbiddenSuppress:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
+    <ID>ForbiddenSuppress:WatchlistSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
+    <ID>LongParameterList:AdminRpcServiceImpl.kt:AdminRpcServiceImpl</ID>
+    <ID>LongParameterList:AiPipelineModels.kt:AuditItem</ID>
+    <ID>LongParameterList:AiPipelineModels.kt:CriticItem</ID>
+    <ID>LongParameterList:AiPipelineModels.kt:LatentVector</ID>
+    <ID>LongParameterList:AiPipelineModels.kt:LlmCandidate</ID>
+    <ID>LongParameterList:AiPipelineModels.kt:NarrativeDna</ID>
+    <ID>LongParameterList:AiProviderModels.kt:LlmStructuredRequest</ID>
+    <ID>LongParameterList:AiRecommendationRunManager.kt:ActiveRunSnapshot</ID>
+    <ID>LongParameterList:AiSettingsSupport.kt:PersonalRecord</ID>
+    <ID>LongParameterList:CoreIntegrations.kt:CoreIntegrations</ID>
+    <ID>LongParameterList:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker</ID>
+    <ID>LongParameterList:IntegrationSyncService.kt:IntegrationSyncService</ID>
+    <ID>LongParameterList:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl</ID>
+    <ID>LongParameterList:PluginContextDependencies.kt:PluginContextDependencies</ID>
+    <ID>LongParameterList:PluginManager.kt:PluginManager</ID>
+    <ID>LongParameterList:StreamProxyResponseSupport.kt:ProxyRequestSpec</ID>
+    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiMovieGroundingDetail</ID>
+    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiPersonCreditItem</ID>
+    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiTvGroundingDetail</ID>
+    <ID>LongParameterList:TmdbApiRawModels.kt:TmdbDiscoverItemRaw</ID>
+    <ID>LongParameterList:TmdbApiRawModels.kt:TmdbMultiSearchItemRaw</ID>
+    <ID>LongParameterList:TmdbEpisodeResponse.kt:TmdbEpisodeResponse</ID>
+    <ID>LongParameterList:TmdbGroundingModels.kt:HydratedInputMedia</ID>
+    <ID>LongParameterList:TmdbGroundingModels.kt:RawLlmCandidate</ID>
+    <ID>LongParameterList:TmdbGroundingModels.kt:VerifiedTmdbCandidate</ID>
+    <ID>LongParameterList:TmdbMediaCatalog.kt:TmdbMediaCatalog</ID>
+    <ID>LongParameterList:TmdbMovieDetailResponse.kt:TmdbMovieDetailResponse</ID>
+    <ID>LongParameterList:TmdbMovieResponse.kt:TmdbMovieResponse</ID>
+    <ID>LongParameterList:TmdbPersonCreditsResponse.kt:TmdbPersonCreditItem</ID>
+    <ID>LongParameterList:TmdbPersonDetailResponse.kt:TmdbPersonDetailResponse</ID>
+    <ID>LongParameterList:TmdbShowDetailResponse.kt:TmdbSeasonResponse</ID>
+    <ID>LongParameterList:TmdbShowDetailResponse.kt:TmdbShowDetailResponse</ID>
+    <ID>LongParameterList:TmdbShowResponse.kt:TmdbShowResponse</ID>
+    <ID>LongParameterList:UserCustomListRepository.kt:CustomList</ID>
+    <ID>LongParameterList:UserCustomListRepository.kt:CustomListItem</ID>
+    <ID>LongParameterList:UserExternalAuthRepository.kt:UserExternalAuth</ID>
+    <ID>LongParameterList:UserMovieService.kt:UserMovieService</ID>
+    <ID>LongParameterList:UserMovieServiceSyncSupport.kt:SyncEnqueueRequest</ID>
+    <ID>LongParameterList:UserStatsRepository.kt:DayActivityRawItem</ID>
+    <ID>LongParameterList:WatchRoomChatStore.kt:NewChatMessage</ID>
+    <ID>LongParameterList:WatchRoomSession.kt:ActiveParticipant</ID>
+    <ID>LongParameterList:WatchRoomSession.kt:WatchRoomSession</ID>
+    <ID>LongParameterList:WatchRoomSessionManager.kt:WatchRoomSessionManager.SoloSessionParams</ID>
+    <ID>MagicNumber:AiRecommendationSessionTable.kt:AiRecommendationSessionTable$20</ID>
+    <ID>MagicNumber:AiRecommendationSessionTable.kt:AiRecommendationSessionTable$24</ID>
+    <ID>MagicNumber:AiRecommendationSessionTable.kt:AiRecommendationSessionTable$255</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:0.7f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:0.8f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:0.9f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:1.1f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:1.2f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:1.3f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:1.5f</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:10749</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:10751</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:10752</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:14</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:16</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:18</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:27</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:28</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:35</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:36</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:37</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:53</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:80</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:878</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:9648</ID>
+    <ID>MagicNumber:CinematicArchetypeClassifier.kt:99</ID>
+    <ID>MagicNumber:MediaCountryTable.kt:MediaCountryTable$8</ID>
+    <ID>MagicNumber:MediaCreditTable.kt:MediaCreditTable$50</ID>
+    <ID>MagicNumber:MediaDiscoverCacheTable.kt:MediaDiscoverCacheTable$10</ID>
+    <ID>MagicNumber:MediaDiscoverCacheTable.kt:MediaDiscoverCacheTable$20</ID>
+    <ID>MagicNumber:MediaDiscoverCacheTable.kt:MediaDiscoverCacheTable$255</ID>
+    <ID>MagicNumber:MediaDiscoverCacheTable.kt:MediaDiscoverCacheTable$64</ID>
+    <ID>MagicNumber:MediaEpisodeTable.kt:MediaEpisodeTable$50</ID>
+    <ID>MagicNumber:MediaExternalIdTable.kt:MediaExternalIdTable$100</ID>
+    <ID>MagicNumber:MediaExternalIdTable.kt:MediaExternalIdTable$36</ID>
+    <ID>MagicNumber:MediaExternalIdTable.kt:MediaExternalIdTable$50</ID>
+    <ID>MagicNumber:MediaGenreDictionaryTable.kt:MediaGenreDictionaryTable$10</ID>
+    <ID>MagicNumber:MediaGenreDictionaryTable.kt:MediaGenreDictionaryTable$255</ID>
+    <ID>MagicNumber:MediaKeywordTable.kt:MediaKeywordTable$255</ID>
+    <ID>MagicNumber:MediaKeywordTable.kt:MediaKeywordTable$50</ID>
+    <ID>MagicNumber:MediaPersonTable.kt:MediaPersonTable$100</ID>
+    <ID>MagicNumber:MediaSeasonTable.kt:MediaSeasonTable$50</ID>
+    <ID>MagicNumber:MediaTable.kt:MediaTable$100</ID>
+    <ID>MagicNumber:MediaTable.kt:MediaTable$20</ID>
+    <ID>MagicNumber:MediaTable.kt:MediaTable$30</ID>
+    <ID>MagicNumber:MediaTable.kt:MediaTable$50</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaCreditTranslationTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaCreditTranslationTable$255</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaEpisodeTranslationTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaEpisodeTranslationTable$255</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaImageTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaImageTable$20</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaPersonTranslationTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaPersonTranslationTable$255</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaSeasonTranslationTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaSeasonTranslationTable$255</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaTranslationTable$10</ID>
+    <ID>MagicNumber:MediaTranslationTables.kt:MediaTranslationTable$255</ID>
+    <ID>MagicNumber:SourceMappingTable.kt:SourceMappingTable$256</ID>
+    <ID>MagicNumber:SourceMappingTable.kt:SourceMappingTable$32</ID>
+    <ID>MagicNumber:SourceMappingTable.kt:SourceMappingTable$64</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$10</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$100</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$12</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$127</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$15</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$16</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$18</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$32</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$4</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$64</ID>
+    <ID>MagicNumber:SsrfIpValidator.kt:SsrfIpValidator$8</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1970</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1979</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1980</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1989</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1990</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$1999</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$2000</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$2009</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$2010</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$2019</ID>
+    <ID>MagicNumber:StatsBreakdownCalculator.kt:StatsBreakdownCalculator$2020</ID>
+    <ID>MagicNumber:UserAiSettingsTable.kt:UserAiSettingsTable$128</ID>
+    <ID>MagicNumber:UserAiSettingsTable.kt:UserAiSettingsTable$32</ID>
+    <ID>MagicNumber:UserAiSettingsTable.kt:UserAiSettingsTable$512</ID>
+    <ID>MagicNumber:UserAiSettingsTable.kt:UserAiSettingsTable$64</ID>
+    <ID>MagicNumber:UserClickstreamTable.kt:UserClickstreamTable$50</ID>
+    <ID>MagicNumber:UserClickstreamTable.kt:UserClickstreamTable$512</ID>
+    <ID>MagicNumber:UserCustomListTable.kt:UserCustomListTable$100</ID>
+    <ID>MagicNumber:UserCustomListTable.kt:UserCustomListTable$20</ID>
+    <ID>MagicNumber:UserCustomListTable.kt:UserCustomListTable$200</ID>
+    <ID>MagicNumber:UserCustomListTable.kt:UserCustomListTable$50</ID>
+    <ID>MagicNumber:UserCustomListTable.kt:UserCustomListTable$500</ID>
+    <ID>MagicNumber:UserEpisodeNotificationTable.kt:UserEpisodeNotificationTable$30</ID>
+    <ID>MagicNumber:UserEpisodeNotificationTable.kt:UserEpisodeNotificationTable$50</ID>
+    <ID>MagicNumber:UserEpisodeTable.kt:UserEpisodeTable$100</ID>
+    <ID>MagicNumber:UserEpisodeTable.kt:UserEpisodeTable$255</ID>
+    <ID>MagicNumber:UserExternalAuthTable.kt:UserExternalAuthTable$50</ID>
+    <ID>MagicNumber:UserFeedSectionCacheTable.kt:UserFeedSectionCacheTable$10</ID>
+    <ID>MagicNumber:UserFeedSectionCacheTable.kt:UserFeedSectionCacheTable$32</ID>
+    <ID>MagicNumber:UserIntegrationSettingsTable.kt:UserIntegrationSettingsTable$128</ID>
+    <ID>MagicNumber:UserIntegrationSettingsTable.kt:UserIntegrationSettingsTable$255</ID>
+    <ID>MagicNumber:UserMediaBindingTable.kt:UserMediaBindingTable$64</ID>
+    <ID>MagicNumber:UserMediaSyncQueueTable.kt:UserMediaSyncQueueTable$20</ID>
+    <ID>MagicNumber:UserMediaSyncQueueTable.kt:UserMediaSyncQueueTable$50</ID>
+    <ID>MagicNumber:UserMediaSyncStatusTable.kt:UserMediaSyncStatusTable$20</ID>
+    <ID>MagicNumber:UserMediaSyncStatusTable.kt:UserMediaSyncStatusTable$50</ID>
+    <ID>MagicNumber:UserMovieTable.kt:UserMovieTable$100</ID>
+    <ID>MagicNumber:UserMovieTable.kt:UserMovieTable$20</ID>
+    <ID>MagicNumber:UserMovieTable.kt:UserMovieTable$255</ID>
+    <ID>MagicNumber:UserSettingsTable.kt:UserSettingsTable$10</ID>
+    <ID>MagicNumber:UserSettingsTable.kt:UserSettingsTable$20</ID>
+    <ID>MagicNumber:UserSettingsTable.kt:UserSettingsTable$512</ID>
+    <ID>MagicNumber:UserShowProgressTable.kt:UserShowProgressTable$255</ID>
+    <ID>MagicNumber:UserTable.kt:UserTable$100</ID>
+    <ID>MagicNumber:UserTable.kt:UserTable$20</ID>
+    <ID>MagicNumber:UserTable.kt:UserTable$255</ID>
+    <ID>MagicNumber:WatchRoomParticipantTable.kt:WatchRoomParticipantTable$20</ID>
+    <ID>MagicNumber:WatchRoomTable.kt:WatchRoomTable$10</ID>
+    <ID>MagicNumber:WatchRoomTable.kt:WatchRoomTable$20</ID>
+    <ID>MagicNumber:WatchRoomTable.kt:WatchRoomTable$200</ID>
+    <ID>MagicNumber:WatchRoomTable.kt:WatchRoomTable$64</ID>
+    <ID>MagicNumber:WidgetSettingsTable.kt:WidgetSettingsTable$100</ID>
+    <ID>NoDefaultParameterValues:ActivityHeatmapCalculator.kt:ActivityHeatmapCalculator.DayAccumulator$val ratings: MutableList&lt;Int> = mutableListOf()</ID>
+    <ID>NoDefaultParameterValues:ActivityHeatmapCalculator.kt:ActivityHeatmapCalculator.DayAccumulator$var count: Int = 0</ID>
+    <ID>NoDefaultParameterValues:ActivityHeatmapCalculator.kt:ActivityHeatmapCalculator.DayAccumulator$var totalSeconds: Long = 0L</ID>
+    <ID>NoDefaultParameterValues:AiPipelineModels.kt:AiPipelineException$cause: Throwable? = null</ID>
+    <ID>NoDefaultParameterValues:AiPipelineModels.kt:AiPipelineException$override val message: String = failure.toDiagnosticMessage().value</ID>
+    <ID>NoDefaultParameterValues:AiPipelineModels.kt:LatentProfileOutput$val sessionTitle: SessionTitleText = SessionTitleText("")</ID>
+    <ID>NoDefaultParameterValues:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$expectedEpisodeCount: Int? = null</ID>
+    <ID>NoDefaultParameterValues:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$now: Instant = Clock.System.now()</ID>
+    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbAuthException$cause: Throwable? = null</ID>
+    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbException$cause: Throwable? = null</ID>
+    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbNetworkException$cause: Throwable? = null</ID>
+    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbTimeoutException$cause: Throwable? = null</ID>
+    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$limit: Int = 50</ID>
+    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$offset: Long = 0</ID>
+    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$role: WatchRoomParticipantRole = WatchRoomParticipantRole.MEMBER</ID>
+    <ID>NoNullableTypesInDomain:AiInputSourceModels.kt:AiInputSourceId.Companion$AiInputSourceId?</ID>
+    <ID>NoNullableTypesInDomain:AiPipelineModels.kt:AiPipelineException$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:CinematicArchetypeClassifier.kt:CinematicArchetypeClassifier$ArchetypeDto?</ID>
+    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$Instant?</ID>
+    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$Int?</ID>
+    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$List&lt;EpisodeItem>?</ID>
+    <ID>NoNullableTypesInDomain:TmdbEntityTypeParser.kt:EntityType?</ID>
+    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbAuthException$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbException$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbNetworkException$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbTimeoutException$Throwable?</ID>
+    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HardExclusionSet$Int?</ID>
+    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HydratedInputMedia$Int?</ID>
+    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HydratedInputMedia$Long?</ID>
+    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:VerifiedTmdbCandidate$Int?</ID>
+    <ID>NoNullableTypesInDomain:TmdbMetadataMapper.kt:TmdbMetadataMapper$TmdbDetails.Show?</ID>
+    <ID>NoNullableTypesInDomain:TmdbMetadataMappingHelpers.kt:TmdbCrewResponse?</ID>
+    <ID>NoNullableTypesInDomain:TopPeopleCalculator.kt:RankedPersonCandidate$Double?</ID>
+    <ID>NoNullableTypesInDomain:UserStatsModels.kt:UserEpisodeStatSnapshot$Int?</ID>
+    <ID>NoNullableTypesInDomain:UserStatsModels.kt:UserMovieStatSnapshot$Int?</ID>
+    <ID>NoNullableTypesInDomain:UserStatsModels.kt:WatchActivityEvent$Int?</ID>
+    <ID>NoNullableTypesInDomain:WatchRoomRepository.kt:WatchRoomRepository$Int?</ID>
+    <ID>NoNullableTypesInDomain:WatchRoomRepository.kt:WatchRoomRepository$WatchRoomDto?</ID>
+    <ID>RedundantSuspendModifier:AdminSystemRpcDelegate.kt:AdminSystemRpcDelegate$suspend</ID>
+    <ID>RedundantSuspendModifier:AiTasteProfileStage.kt:AiTasteProfileStage$suspend</ID>
+    <ID>SpreadOperator:DatabaseSchemaSupport.kt:(*AllDatabaseTables)</ID>
+    <ID>SuspendFunWithFlowReturnType:WatchRoomStreamingSupport.kt:suspend</ID>
+    <ID>TooGenericExceptionCaught:AdminRpcServiceImpl.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AdminSettingsRpcDelegate.kt:AdminSettingsRpcDelegate$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AdminSettingsRpcHelpers.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AdminSystemRpcDelegate.kt:AdminSystemRpcDelegate$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AiRecommendationOrchestrator.kt:AiRecommendationOrchestrator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Application.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CoreSourceSearchSupport.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EnvHelper.kt:EnvHelper$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GeminiLlmClient.kt:GeminiLlmClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HttpClientExtensions.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ImageProxyRoute.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:IntegrationSyncService.kt:IntegrationSyncService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:JwtProvider.kt:JwtProvider$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MediaCountryBackfillWorker.kt:MediaCountryBackfillWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MediaDiscoverCacheRepository.kt:MediaDiscoverCacheRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MediaKeywordsEnrichmentWorker.kt:MediaKeywordsEnrichmentWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:OpenRouterLlmClient.kt:OpenRouterLlmClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PluginI18nLoader.kt:PluginI18nLoader$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PluginManager.kt:PluginManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PluginProxyService.kt:PluginProxyService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PluginRuntimeSupport.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SduiRpcServiceImpl.kt:SduiRpcServiceImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StreamProxyResponseSupport.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StreamProxyRoute.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StreamProxyService.kt:StreamProxyService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StreamTokenService.kt:StreamTokenService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SyncWorker.kt:SyncWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TmdbApi.kt:TmdbApi$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TmdbMediaCatalog.kt:TmdbMediaCatalog$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TraktDataSyncProvider.kt:TraktDataSyncProvider$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TraktDataSyncSupport.kt:TraktClientSupport$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TraktDataSyncSupport.kt:TraktFetchHelper$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TraktOAuthProvider.kt:TraktOAuthProvider$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserClickstreamRepository.kt:UserClickstreamRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserExternalAuthRepository.kt:UserExternalAuthRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserFeedCacheRepository.kt:UserFeedCacheRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserMovieHelpers.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserMovieService.kt:UserMovieService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:UserMovieServiceSyncSupport.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WatchRoomEventBus.kt:WatchRoomEventBus$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:WatchRoomProgressSupport.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WatchRoomSessionManager.kt:WatchRoomSessionManager$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

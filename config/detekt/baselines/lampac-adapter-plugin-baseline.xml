@@ -1,0 +1,150 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:LampacApiClient.kt:LampacApiClient$suspend fun fetchUrl: List&lt;LampacResponseDto></ID>
+    <ID>CognitiveComplexMethod:LampacApiClient.kt:LampacApiClient$suspend fun getAvailableBalancers: List&lt;LampacBalancerDto></ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$when (metadata.animeSubType) { AnimeSubType.JAPANESE_ANIME -> "ja" AnimeSubType.CHINESE_DONGHUA -> "zh" AnimeSubType.KOREAN_AENI -> "ko" else -> null }</ID>
+    <ID>LongParameterList:GetLampacPlaylistUseCase.kt:private fun buildSeasonEpisodeMediaStream: MediaStream</ID>
+    <ID>LongParameterList:LampacApiClient.kt:LampacApiClient$suspend fun fetchFromBalancer: List&lt;LampacResponseDto></ID>
+    <ID>LongParameterList:LampacApiClient.kt:LampacApiClient$suspend fun getAvailableBalancers: List&lt;LampacBalancerDto></ID>
+    <ID>LongParameterList:LampacApiClient.kt:private fun HttpRequestBuilder.appendMediaParams</ID>
+    <ID>LongParameterList:LampacDtos.kt:JacRedTorrentDto</ID>
+    <ID>LongParameterList:LampacDtos.kt:LampacItemDto</ID>
+    <ID>LongParameterList:LampacDtos.kt:LampacResponseDto</ID>
+    <ID>LongParameterList:LampacModels.kt:LampacEpisode</ID>
+    <ID>LongParameterList:LampacModels.kt:LampacSourceDescriptor</ID>
+    <ID>LongParameterList:LampacModels.kt:LampacStreamInfo</ID>
+    <ID>LongParameterList:LampacRepository.kt:LampacRepository$suspend fun getAvailableBalancers: List&lt;LampacBalancer></ID>
+    <ID>LongParameterList:LampacRepository.kt:LampacRepository$suspend fun getEpisodes: List&lt;LampacEpisode></ID>
+    <ID>LongParameterList:LampacRepository.kt:LampacRepository$suspend fun getMovieStreams: List&lt;LampacStreamInfo></ID>
+    <ID>LongParameterList:LampacRepository.kt:LampacRepository$suspend fun getSeasons: List&lt;LampacSeason></ID>
+    <ID>LongParameterList:LampacStreamMapper.kt:private suspend fun assembleResolvedStream: LampacStreamInfo</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacEpisode$val qualities: List&lt;VideoQuality> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacEpisode$val subtitles: List&lt;SubtitleTrack> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacEpisode$val translation: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacEpisode$val voices: List&lt;LampacVoice> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSeason$val maxQuality: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSeason$val voices: List&lt;LampacVoice> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val episode: Int? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val externalId: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val imdbId: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val isSerial: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val isTorrent: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val kinopoiskId: Long? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val magnetUri: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val originalTitle: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val season: Int? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val title: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val tmdbId: Long? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val translationId: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacSourceDescriptor$val year: Int? = null</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacStreamInfo$val audioTracks: List&lt;AudioTrack> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacStreamInfo$val headers: Map&lt;String, String> = emptyMap()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacStreamInfo$val qualities: List&lt;VideoQuality> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacStreamInfo$val subtitles: List&lt;SubtitleTrack> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:LampacModels.kt:LampacVoice$val isActive: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$imdbId: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$isAnime: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$isSerial: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$kinopoiskId: Long? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$originalLanguage: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$originalTitle: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$tmdbId: Long? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$translationId: String? = null</ID>
+    <ID>NoDefaultParameterValues:LampacRepository.kt:LampacRepository$year: Int? = null</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:EpisodeItem?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$Pair&lt;Int, Pair&lt;Int, EpisodeItem?>></ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$UserMovieItem?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:UserEpisodeProgress?</ID>
+    <ID>NoNullableTypesInDomain:GetLampacPlaylistUseCase.kt:UserMovieItem?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacEpisode$String?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacSeason$String?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacSourceDescriptor$Int?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacSourceDescriptor$Long?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacSourceDescriptor$String?</ID>
+    <ID>NoNullableTypesInDomain:LampacModels.kt:LampacStreamInfo$String?</ID>
+    <ID>NoNullableTypesInDomain:LampacRepository.kt:LampacRepository$Int?</ID>
+    <ID>NoNullableTypesInDomain:LampacRepository.kt:LampacRepository$LampacStreamInfo?</ID>
+    <ID>NoNullableTypesInDomain:LampacRepository.kt:LampacRepository$Long?</ID>
+    <ID>NoNullableTypesInDomain:LampacRepository.kt:LampacRepository$String?</ID>
+    <ID>NoNullableTypesInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$Uuid?</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$balancer: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$mainTitle: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$rawName: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$sourceId: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:balancer: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:episodeName: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:mainTitle: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:private fun formatEpisodeStreamTitle: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:private fun resolveEpisodeDisplayName: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:rawName: String</ID>
+    <ID>NoRawStringInDomain:GetLampacPlaylistUseCase.kt:sourceId: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacBalancer$val endpointUrl: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacBalancer$val id: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacBalancer$val name: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacEpisode$val name: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacEpisode$val title: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacEpisode$val translation: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacEpisode$val url: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSeason$val maxQuality: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSeason$val name: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSeason$val url: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val balancer: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val externalId: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val imdbId: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val magnetUri: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val originalTitle: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val title: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacSourceDescriptor$val translationId: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacStreamInfo$val streamUrl: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacStreamInfo$val title: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacStreamInfo$val translation: String?</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacVoice$val id: String</ID>
+    <ID>NoRawStringInDomain:LampacModels.kt:LampacVoice$val name: String</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$balancer: String</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$imdbId: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$originalLanguage: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$originalTitle: String? = null</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$title: String</ID>
+    <ID>NoRawStringInDomain:LampacRepository.kt:LampacRepository$translationId: String? = null</ID>
+    <ID>NoRawStringInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$private fun formatVoicesCountLabel: String</ID>
+    <ID>NoRawStringInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$private fun pluralizeVoices: String</ID>
+    <ID>NoRawStringInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$singleName: String?</ID>
+    <ID>NoRawStringInDomain:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$title: String</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$episode</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$season</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$title</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$tmdbId</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$translationId</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$$year</ID>
+    <ID>NullableToStringCall:LampacApiClient.kt:LampacApiClient$${error.message}</ID>
+    <ID>NullableToStringCall:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$$year</ID>
+    <ID>NullableToStringCall:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$${it.message}</ID>
+    <ID>UnusedImport:LampacRepositoryImpl.kt:import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacVoice</ID>
+    <ID>UnusedParameter:LampacPlaybackScreenPresenter.kt:LampacPlaybackScreenPresenter$userId: Uuid?</ID>
+    <ID>UnusedParameter:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$episode: Int?</ID>
+    <ID>UnusedParameter:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$season: Int?</ID>
+    <ID>UnusedParameter:SearchLampacStreamsUseCase.kt:SearchLampacStreamsUseCase$userId: Uuid?</ID>
+    <ID>UseOrEmpty:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$metadata?.seasons ?.filter { it.seasonNumber > 0 } ?.sortedBy { it.seasonNumber } ?: emptyList()</ID>
+    <ID>UseOrEmpty:GetLampacPlaylistUseCase.kt:GetLampacPlaylistUseCase$metadata?.title ?: ""</ID>
+    <ID>UseOrEmpty:LampacDtos.kt:LampacItemDto$name ?: ""</ID>
+    <ID>UseOrEmpty:LampacDtos.kt:LampacItemDto$title ?: ""</ID>
+    <ID>UseOrEmpty:LampacRepositoryImpl.kt:LampacRepositoryImpl$descriptor.title ?: ""</ID>
+    <ID>UseOrEmpty:LampacRepositoryImpl.kt:LampacRepositoryImpl$episodeResponse.data?.mapNotNull { item -> mapLampacEpisodeItem(item, season, episodeResponse.translate, voices, apiClient) } ?: emptyList()</ID>
+    <ID>UseOrEmpty:LampacRepositoryImpl.kt:LampacRepositoryImpl$item.url ?: ""</ID>
+    <ID>UseOrEmpty:LampacRepositoryImpl.kt:LampacRepositoryImpl$seasonResponse.data?.mapNotNull { item -> val sNum = item.seasonNumber ?: return@mapNotNull null LampacSeason( seasonNumber = sNum, name = item.title ?: item.name ?: "$sNum сезон", url = item.url ?: "", voices = voices, maxQuality = seasonResponse.maxquality ) } ?: emptyList()</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:headers ?: emptyMap()</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:headers ?: parent.headers ?: emptyMap()</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:item.stream ?: baseQualities.firstOrNull()?.url ?: item.url ?: ""</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:this?.map { (label, url) -> VideoQuality(label = label, url = url) } ?: emptyList()</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:this?.map { sub -> SubtitleTrack( id = sub.label, name = sub.label, language = sub.label, isExternal = true, url = sub.url ) } ?: emptyList()</ID>
+    <ID>UseOrEmpty:LampacStreamMapper.kt:this?.mapNotNull { voice -> val id = voice.id ?: return@mapNotNull null LampacVoice(id = id, name = voice.name ?: id, isActive = voice.active) } ?: emptyList()</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -16,6 +16,9 @@ import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.feature.stats.infrastructure.DayActivityRawItem
 
 
+@JvmInline
+internal value class ActivityDateKey(val value: String)
+
 /**
  * Чистый расчётчик тепловой карты активности (52 недели) и детализации активности за день.
  */
@@ -68,12 +71,12 @@ internal object ActivityHeatmapCalculator {
         rawItems.map(::parseMediaKey).distinct()
 
     fun calculateDayActivity(
-        date: String,
+        date: ActivityDateKey,
         rawItems: List<DayActivityRawItem>,
         detailsMap: Map<MediaKey, MediaMetadata>
     ): DayActivityDto {
         if (rawItems.isEmpty()) {
-            return DayActivityDto(date = date, totalMinutes = 0L, items = emptyList(), averageRating = null)
+            return DayActivityDto(date = date.value, totalMinutes = 0L, items = emptyList(), averageRating = null)
         }
 
         val ratings = mutableListOf<Int>()
@@ -105,7 +108,7 @@ internal object ActivityHeatmapCalculator {
             null
         }
         return DayActivityDto(
-            date = date,
+            date = date.value,
             totalMinutes = totalSeconds / SECONDS_PER_MINUTE,
             items = activityItems,
             averageRating = avgRating

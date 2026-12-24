@@ -4,8 +4,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,10 +68,11 @@ private class ActiveRecommendationRun(
  */
 @Single
 class AiRecommendationRunManager(
-    private val orchestrator: AiRecommendationOrchestrator
+    private val orchestrator: AiRecommendationOrchestrator,
+    appDispatchers: AppDispatchers
 ) {
     private val logger = LoggerFactory.getLogger(AiRecommendationRunManager::class.java)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + appDispatchers.pluginIo)
     private val activeRuns = ConcurrentHashMap<Uuid, ActiveRecommendationRun>()
 
     fun startOrAttach(
@@ -121,7 +122,7 @@ class AiRecommendationRunManager(
                 created = true
                 ActiveRecommendationRun(request)
             }
-        } ?: error("Failed to register active AI recommendation run")
+        } ?: throw AiRunRegistrationException("Failed to register active AI recommendation run")
 
         if (created) {
             launchBackgroundRun(userId, run, request)
@@ -153,3 +154,5 @@ class AiRecommendationRunManager(
         }
     }
 }
+
+class AiRunRegistrationException(message: String) : RuntimeException(message)

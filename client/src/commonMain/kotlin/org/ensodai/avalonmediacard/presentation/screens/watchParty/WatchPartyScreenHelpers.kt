@@ -37,7 +37,6 @@ import org.ensodai.avalonmediacard.presentation.screens.mediaSources.targets.tv.
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.targets.web.MediaSourcesLayoutWeb
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.initialize
-import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.onToggleSelectSource
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import kotlin.uuid.Uuid
 

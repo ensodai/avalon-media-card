@@ -17,6 +17,9 @@ import org.ensodai.avalonmediacard.contract.model.AiRecommendationProgressEvent
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationSessionStatus
 import org.ensodai.avalonmediacard.contract.model.StartAiRecommendationRequest
+import org.ensodai.avalonmediacard.domain.model.AiSessionId
+import org.ensodai.avalonmediacard.domain.model.AiSourceId
+import org.ensodai.avalonmediacard.domain.model.SearchQuery
 import org.ensodai.avalonmediacard.domain.repository.AiRecommendationsRepository
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseViewModel
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.action.AiRecommendationsActions
@@ -115,7 +118,7 @@ class AiRecommendationsViewModel(
                     )
                 }
             }.onFailure {
-                updateViewState { it.copy(isInitialLoading = false) }
+                updateViewState { current -> current.copy(isInitialLoading = false) }
             }
         }
     }
@@ -123,11 +126,11 @@ class AiRecommendationsViewModel(
     private fun selectSource(sourceId: String) {
         viewModelScope.launch {
             updateViewState { it.copy(selectedSourceId = sourceId, isLoadingSourceItems = true) }
-            suspendRunCatching { repository.getInputSourceItems(sourceId) }
+            suspendRunCatching { repository.getInputSourceItems(AiSourceId(sourceId)) }
                 .onSuccess { items ->
                     updateViewState { it.copy(isLoadingSourceItems = false, selectedItems = items) }
                 }
-                .onFailure { updateViewState { it.copy(isLoadingSourceItems = false) } }
+                .onFailure { updateViewState { current -> current.copy(isLoadingSourceItems = false) } }
         }
     }
 
@@ -142,9 +145,9 @@ class AiRecommendationsViewModel(
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             updateViewState { it.copy(isSearching = true) }
-            suspendRunCatching { repository.searchMediaForInput(trimmed) }
+            suspendRunCatching { repository.searchMediaForInput(SearchQuery(trimmed)) }
                 .onSuccess { results -> updateViewState { it.copy(isSearching = false, searchResults = results) } }
-                .onFailure { updateViewState { it.copy(isSearching = false) } }
+                .onFailure { updateViewState { current -> current.copy(isSearching = false) } }
         }
     }
 
@@ -250,7 +253,9 @@ class AiRecommendationsViewModel(
                 }
             )
         }
-        viewModelScope.launch { suspendRunCatching { repository.setSessionCollapsed(sessionId, collapsed) } }
+        viewModelScope.launch {
+            val _ = suspendRunCatching { repository.setSessionCollapsed(AiSessionId(sessionId), collapsed) }
+        }
     }
 
     private fun deleteSession(sessionId: String) {
@@ -265,7 +270,7 @@ class AiRecommendationsViewModel(
             }
             state.copy(sessions = remaining, activeSessionId = nextActiveId)
         }
-        viewModelScope.launch { suspendRunCatching { repository.deleteSession(sessionId) } }
+        viewModelScope.launch { val _ = suspendRunCatching { repository.deleteSession(AiSessionId(sessionId)) } }
     }
 
     private fun restoreSession(session: AiRecommendationSessionDto) {
@@ -295,8 +300,8 @@ private fun attachRunningSession(
         )
     }
     var receivedAny = false
-    suspendRunCatching {
-        repository.attachToSession(session.id).collect { event ->
+    val _ = suspendRunCatching {
+        repository.attachToSession(AiSessionId(session.id)).collect { event ->
             receivedAny = true
             onEvent(event)
         }

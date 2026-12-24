@@ -57,7 +57,7 @@ private class PortfolioAccumulator(
     }
 
     private fun hasCapacityFor(candidate: VerifiedTmdbCandidate): Boolean {
-        val directors = candidate.directors.map { it.lowercase() }
+        val directors = candidate.directors.map { it.value.lowercase() }
         val directorLimitOk = directors.count { it in usedDirectors } < AiPipelineConfig.MAX_PER_DIRECTOR
         val collectionOk = candidate.collectionId?.let { it !in usedCollections } ?: true
         val mainstreamOk = !AiPortfolioRules.isMainstream(candidate) ||
@@ -66,7 +66,7 @@ private class PortfolioAccumulator(
     }
 
     private fun record(pick: PortfolioPick, candidate: VerifiedTmdbCandidate) {
-        usedDirectors.addAll(candidate.directors.map { it.lowercase() })
+        usedDirectors.addAll(candidate.directors.map { it.value.lowercase() })
         candidate.collectionId?.let { usedCollections.add(it) }
         if (AiPortfolioRules.isMainstream(candidate)) mainstreamCount++
         accepted.add(pick)

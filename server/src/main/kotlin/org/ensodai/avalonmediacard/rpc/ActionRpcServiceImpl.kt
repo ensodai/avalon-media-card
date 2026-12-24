@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.rpc
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
@@ -22,7 +21,6 @@ class ActionRpcServiceImpl(
     private val userSettingsRepository: UserSettingsRepository
 ) : ActionRpcService {
 
-    private val logger = org.slf4j.LoggerFactory.getLogger(ActionRpcServiceImpl::class.java)
 
     private fun currentUserId(): Uuid? {
         val state = session.state.value

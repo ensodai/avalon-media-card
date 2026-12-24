@@ -83,7 +83,7 @@ class PersonDetailsPlugin : AvalonPlugin {
                 val bornStr = meta.birthday?.let { context.i18n.t("person.born_fmt", it) }
                 val taglineText = buildString {
                     if (bornStr != null) append("$bornStr ")
-                    if (meta.placeOfBirth != null) append("(${meta.placeOfBirth})")
+                    meta.placeOfBirth?.let { place -> append("($place)") }
                 }.takeIf { it.isNotBlank() }
 
                 SlotUpdate(
@@ -104,7 +104,7 @@ class PersonDetailsPlugin : AvalonPlugin {
 
     private fun buildBioFlow(stateFlow: MutableStateFlow<PersonDetailsState>): Flow<SlotUpdate> =
         stateFlow.map { state ->
-            val text = state.metadata?.biography ?: ""
+            val text = state.metadata?.biography.orEmpty()
             val slotState = when {
                 state.isLoading && text.isBlank() -> SlotState.Loading()
                 text.isNotBlank() -> SlotState.Content(SlotData.Text(text))
@@ -122,7 +122,7 @@ class PersonDetailsPlugin : AvalonPlugin {
         stateFlow: MutableStateFlow<PersonDetailsState>,
         context: PluginContext
     ): Flow<SlotUpdate> = stateFlow.map { state ->
-        val filmography = state.metadata?.filmography ?: emptyList()
+        val filmography = state.metadata?.filmography.orEmpty()
         val slotState = if (filmography.isEmpty()) {
             if (state.isLoading) SlotState.Loading() else SlotState.Empty
         } else {

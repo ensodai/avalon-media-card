@@ -48,7 +48,7 @@ internal fun mapTmdbRequestException(e: Exception): Throwable = when (e) {
     is CancellationException, is TmdbException -> e
     is SocketTimeoutException, is HttpRequestTimeoutException ->
         TmdbTimeoutException("Превышено время ожидания ответа от TMDB", e)
-    else -> TmdbNetworkException("Ошибка сети при запросе к TMDB: ${e.message}", e)
+    else -> TmdbNetworkException("Ошибка сети при запросе к TMDB: ${e.message.orEmpty()}", e)
 }
 
 @Serializable

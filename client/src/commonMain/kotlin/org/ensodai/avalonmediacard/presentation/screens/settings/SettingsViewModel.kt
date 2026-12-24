@@ -109,7 +109,7 @@ class SettingsViewModel(
                 overviewLanguage = currentState.overviewLanguage,
                 tmdbReadToken = currentState.tmdbReadToken
             )
-            updateUserSettingsUseCase(dto)
+            val _ = updateUserSettingsUseCase(dto)
             appSettingsStorage.notifySettingsChanged()
             if (showFeedback) {
                 val msg = getString(Res.string.admin_msg_settings_saved)

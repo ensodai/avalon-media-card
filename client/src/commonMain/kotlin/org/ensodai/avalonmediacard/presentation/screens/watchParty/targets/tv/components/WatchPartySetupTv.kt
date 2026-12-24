@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +60,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
@@ -71,7 +74,7 @@ fun WatchPartySetupTv(
     modifier: Modifier = Modifier
 ) {
     val initialFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { initialFocusRequester.safeRequestFocus() }
+    LaunchedEffect(Unit) { val _ = initialFocusRequester.safeRequestFocus() }
 
     Box(modifier = modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas)) {
         SetupBackButton(
@@ -251,18 +254,18 @@ private fun RoomTitleBasicField(
     focusManager: FocusManager,
     modifier: Modifier = Modifier
 ) {
+    val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = textFieldState,
         textStyle = AvalonTheme.typography.uiLabel.copy(color = Color.White),
         cursorBrush = SolidColor(AvalonTheme.colors.accentWatchParty),
         modifier = modifier
             .onFocusChanged { onFocusChange(it.isFocused) }
             .onPreviewKeyEvent { handleTitleFieldKeyNavigation(it, focusManager) },
-        singleLine = true,
-        decorationBox = { innerTextField ->
+        lineLimits = TextFieldLineLimits.SingleLine,
+        decorator = TextFieldDecorator { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
+                if (textFieldState.text.isEmpty()) {
                     AvalonText(
                         text = placeholder,
                         color = Color.White.copy(alpha = 0.4f),

@@ -27,7 +27,7 @@ class GlobalManifestRepository(private val sduiRpcService: SduiRpcService) {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.e(e) { "ERROR loading Global Manifest: ${e.message}" }
+            logger.e(e) { "ERROR loading Global Manifest: ${e.message.orEmpty()}" }
             // Even on error we might want to let the app load, just without skeleton
             _isLoaded.value = true
         }

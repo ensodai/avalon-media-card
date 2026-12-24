@@ -53,8 +53,8 @@ internal object TmdbMatchScorer {
     fun computeMatchScore(profile: CandidateMatchProfile, raw: RawLlmCandidate): Int =
         titleScore(profile.titles, raw) +
             yearScore(profile.releaseYear, raw.releaseYear) +
-            directorScore(profile.creators, raw.director) +
-            castScore(profile.cast, raw.leadActors)
+            directorScore(profile.creators, raw.director.value) +
+            castScore(profile.cast, raw.leadActors.map { it.value })
 
     fun <T> selectBestMatch(scored: List<ScoredCandidate<T>>): T? {
         val sorted = scored.sortedByDescending { it.score }
@@ -66,8 +66,8 @@ internal object TmdbMatchScorer {
     }
 
     private fun titleScore(candidateTitles: List<String>, raw: RawLlmCandidate): Int {
-        val targetOriginal = normalizeTitle(raw.originalTitle)
-        val targetEnglish = normalizeTitle(raw.englishTitle)
+        val targetOriginal = normalizeTitle(raw.originalTitle.value)
+        val targetEnglish = normalizeTitle(raw.englishTitle.value)
         val normalized = candidateTitles.map(::normalizeTitle).filter { it.isNotEmpty() }
         return when {
             normalized.any { it == targetOriginal || it == targetEnglish } -> EXACT_TITLE_SCORE

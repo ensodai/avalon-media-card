@@ -115,7 +115,7 @@ class PrepareStreamUseCase(
         for (f in missingFiles) {
             if (!isPrepareVideoFile(f.path)) continue
             val (seasons, episodes, isAbsolute) = extractParsedNumbers(matcher.parse(rootTitle, f.path))
-            context.torrentMappings.saveMapping(
+            val _ = context.torrentMappings.saveMapping(
                 torrentHash = hash,
                 filePath = f.path,
                 seasons = seasons,

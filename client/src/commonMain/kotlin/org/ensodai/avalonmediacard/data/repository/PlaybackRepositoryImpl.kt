@@ -5,6 +5,10 @@ import org.ensodai.avalonmediacard.contract.rpc.PlaybackMetadataResult
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
+import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.domain.repository.PlaybackRepository
 import org.koin.core.annotation.Single
 
@@ -17,30 +21,42 @@ class PlaybackRepositoryImpl(
         key: MediaKey,
         seasonNumber: Int?,
         episodeNumber: Int?,
-        sourceType: String?,
-        sourceId: String?
+        sourceType: OptionalMediaSourceType,
+        sourceId: OptionalMediaSourceId
     ): PlaybackMetadataResult {
-        return playbackRpcService.getPlaybackMetadata(key, seasonNumber, episodeNumber, sourceType, sourceId)
+        return playbackRpcService.getPlaybackMetadata(
+            key,
+            seasonNumber,
+            episodeNumber,
+            (sourceType as? OptionalMediaSourceType.Present)?.value?.value,
+            (sourceId as? OptionalMediaSourceId.Present)?.value?.value
+        )
     }
 
     override suspend fun getStreamUrl(
         key: MediaKey,
         seasonNumber: Int?,
         episodeNumber: Int?,
-        sourceType: String?,
-        sourceId: String?
+        sourceType: OptionalMediaSourceType,
+        sourceId: OptionalMediaSourceId
     ): StreamPlaybackResult {
-        return playbackRpcService.getStreamUrl(key, seasonNumber, episodeNumber, sourceType, sourceId)
+        return playbackRpcService.getStreamUrl(
+            key,
+            seasonNumber,
+            episodeNumber,
+            (sourceType as? OptionalMediaSourceType.Present)?.value?.value,
+            (sourceId as? OptionalMediaSourceId.Present)?.value?.value
+        )
     }
 
     override suspend fun selectSource(
         key: MediaKey,
-        providerId: String,
-        sourceId: String,
+        providerId: ProviderId,
+        sourceId: MediaSourceId,
         seasonNumber: Int?,
         episodeNumber: Int?
     ): SourceSelectionResult {
-        return playbackRpcService.selectSource(key, providerId, sourceId, seasonNumber, episodeNumber)
+        return playbackRpcService.selectSource(key, providerId.value, sourceId.value, seasonNumber, episodeNumber)
     }
 
     override suspend fun searchSources(

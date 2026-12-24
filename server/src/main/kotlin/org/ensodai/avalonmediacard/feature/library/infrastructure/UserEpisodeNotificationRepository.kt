@@ -63,7 +63,7 @@ class UserEpisodeNotificationRepository : UserEpisodeNotificationProvider {
     }
 
     override suspend fun markAllAsRead(userId: Uuid) {
-        dbQuery {
+        dbQuery<Unit> {
             UserEpisodeNotificationTable.update({
                 (UserEpisodeNotificationTable.userId eq userId) and
                     (UserEpisodeNotificationTable.isRead eq false)
@@ -75,7 +75,7 @@ class UserEpisodeNotificationRepository : UserEpisodeNotificationProvider {
     }
 
     override suspend fun markAsRead(userId: Uuid, notificationId: Uuid) {
-        dbQuery {
+        dbQuery<Unit> {
             UserEpisodeNotificationTable.update({
                 (UserEpisodeNotificationTable.userId eq userId) and
                     (UserEpisodeNotificationTable.id eq notificationId)
@@ -87,7 +87,7 @@ class UserEpisodeNotificationRepository : UserEpisodeNotificationProvider {
     }
 
     override suspend fun dismiss(userId: Uuid, notificationId: Uuid) {
-        dbQuery {
+        dbQuery<Unit> {
             UserEpisodeNotificationTable.update({
                 (UserEpisodeNotificationTable.userId eq userId) and
                     (UserEpisodeNotificationTable.id eq notificationId)

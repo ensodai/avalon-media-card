@@ -64,7 +64,7 @@ suspend fun UserEpisodeNotificationRepository.saveNotification(
     airDate: String?
 ) {
     val targetKey = "s${seasonNumber}_e$episodeNumber"
-    dbQuery {
+    dbQuery<Unit> {
         UserEpisodeNotificationTable.upsert(
             UserEpisodeNotificationTable.userId,
             UserEpisodeNotificationTable.mediaId,
@@ -87,7 +87,7 @@ suspend fun UserEpisodeNotificationRepository.saveMovieNotification(
     mediaId: Uuid,
     releaseDate: String?
 ) {
-    dbQuery {
+    dbQuery<Unit> {
         UserEpisodeNotificationTable.upsert(
             UserEpisodeNotificationTable.userId,
             UserEpisodeNotificationTable.mediaId,

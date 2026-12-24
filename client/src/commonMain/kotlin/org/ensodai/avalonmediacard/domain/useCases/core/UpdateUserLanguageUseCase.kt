@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.domain.useCases.core
 
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
+import org.ensodai.avalonmediacard.domain.model.LanguageCode
 import org.ensodai.avalonmediacard.domain.repository.UserSettingsRepository
 import org.koin.core.annotation.Factory
 
@@ -26,8 +27,8 @@ class UpdateUserSettingsUseCase(
 class UpdateUserLanguageUseCase(
     private val userSettingsRepository: UserSettingsRepository
 ) {
-    suspend operator fun invoke(languageCode: String): Boolean {
+    suspend operator fun invoke(languageCode: LanguageCode): Boolean {
         val current = userSettingsRepository.getUserSettings()
-        return userSettingsRepository.updateUserSettings(current.copy(uiLocale = languageCode))
+        return userSettingsRepository.updateUserSettings(current.copy(uiLocale = languageCode.value))
     }
 }

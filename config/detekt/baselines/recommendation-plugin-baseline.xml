@@ -1,0 +1,122 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:AffinityMediaCache.kt:when (mediaType) { MediaType.TV -> EntityType.TV else -> EntityType.MOVIE }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:AffinityMediaCache.kt:when (targetType) { ClickstreamTargetType.MEDIA_MOVIE -> MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, targetId) ClickstreamTargetType.MEDIA_TV -> MediaKey(MediaProvider.Tmdb, EntityType.TV, targetId) else -> null }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:AffinityVectorCalculator.kt:when (event.eventType) { ClickstreamEventType.PLAYBACK_STOP -> { val payload = event.payload as? ClickstreamPayload.PlaybackStop if (payload != null) { calculateWatchProgressWeightFromRatio(payload.completionPercentage) * wContext } else { wBase * wContext } } ClickstreamEventType.SCROLL -> { val payload = event.payload as? ClickstreamPayload.ScrollDepth val posMultiplier = if (payload != null &amp;&amp; payload.maxScrollDepthPercentage >= DEEP_SCROLL_THRESHOLD) { calculatePositionMultiplier(DEEP_SCROLL_POSITION_INDEX) } else { 1.0 } wBase * wContext * posMultiplier * dwellMultiplier } else -> { val payload = event.payload as? ClickstreamPayload.CarouselInteraction val posMultiplier = calculatePositionMultiplier(payload?.positionIndex) wBase * wContext * posMultiplier * dwellMultiplier } }</ID>
+    <ID>ElseCaseInsteadOfExhaustiveWhen:GenreTranslationLayer.kt:GenreTranslationLayer$when (targetType) { EntityType.MOVIE -> TV_TO_MOVIE_MAP[genreId] ?: genreId EntityType.TV -> MOVIE_TO_TV_MAP[genreId] ?: genreId else -> genreId }</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Вечерняя разгрузка" (TEMP_AFTER_WORK_DECOMPRESS) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Эго-истощение. Мозг отказывается принимать сложные решения после работы, * требуется гарантированное качество в максимально знакомом и надежном жанре. * Время активации: 18:00 - 21:00 (будни). * * Логика TMDB: * Берется самый любимый жанр (Top-1) зрителя, но строго исключаются документальные фильмы (`without_genres=99`), * так как они требуют слишком высокой концентрации внимания. Рейтинг ограничен `vote_average.gte=7.0`.</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Ночная меланхолия" (TEMP_MIDNIGHT_MELANCHOLY) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Эксплуатация ночной меланхолии и социальной изоляции. * Глубокое погружение, когда зритель никуда не торопится. * Время активации: 23:00 - 04:00. * * Логика TMDB: * Ищем фильмы с `with_runtime.gte=100` (длинные), с мрачными/атмосферными тегами (1701, 4152), * и опираемся на любовь зрителя к медленному темпу (`pacingWeights["slow"]`).</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Обеденный перерыв" (TEMP_LUNCH_BREAK) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Жесткий тайм-менеджмент. Зритель знает, что серия точно закончится до конца перерыва. * Время активации: 12:00 - 15:00. * * Логика TMDB: * Строгий фокус на телевизионный контент (Ситкомы, Процедуралы) через `with_type=4` (Scripted TV) * и жесткое ограничение хронометража до 25 минут. Сортировка по популярности, чтобы не тратить время на выбор.</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Утренняя спешка" (TEMP_MORNING_RUSH) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Снижение трения. Контент для фонового потребления во время сборов. * Время активации: 06:00 - 10:00 (только будни). * * Логика TMDB: * Мы намеренно хардкодим жанры (Анимация | Комедия) и ограничиваем хронометраж (&lt;= 30 мин), * так как утром зритель не готов к глубокому вовлечению в свои любимые серьезные жанры. * * Зависимость от вектора: Сила рекомендации напрямую зависит от вектора скорости (pacingWeights["fast"]).</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Уютный вечер воскресенья" (TEMP_SUNDAY_COZY) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Синдром вечера воскресенья (Sunday Scaries / утренняя тревога перед рабочей неделей). * Требуется максимально безопасный контент без лишнего напряжения, крови и драм. * День активации: Воскресенье (вторая половина дня). * * Логика TMDB: * Ищем фильмы жанров Семейное или Комедия (`with_genres=10751|35`), * жестко блокируем теги, связанные с выживанием и смертью (`without_keywords=10349`), * и пропускаем только легкие рейтинги (`certification=PG|PG-13`).</ID>
+    <ID>ForbiddenComment:DashboardBlueprints.kt:* Шаблон "Эпичные марафоны" (TEMP_WEEKEND_EPIC_BINGE) * * Группа 1: Синхронизация с циркадными ритмами. * Психологическое обоснование: Максимальная готовность к длительному вовлечению. * Выходные — идеальное время для длинных эпических полотен, которые зритель откладывает в будни. * День активации: Суббота / Воскресенье. * * Логика TMDB: * Ищем фильмы с хронометражем от 150 минут (`with_runtime.gte=150`). * Фокус на масштабные жанры — Фантастика или Приключения (`with_genres=12,878`), * и сортируем по кассовым сборам для гарантии зрелищности (`sort_by=revenue.desc`).</ID>
+    <ID>LongParameterList:InterpreterModels.kt:InterpreterContext</ID>
+    <ID>LongParameterList:InterpreterModels.kt:SemanticSegment</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.2</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.3</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.4</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.5</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.6</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.7</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.8</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:0.85</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:1.2</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:1.5</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:1.8</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:10</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:12</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:15</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:16</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:18</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:21</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:22</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:23</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:3</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:4</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:5</ID>
+    <ID>MagicNumber:DashboardBlueprints.kt:6</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.50</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.55</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.60</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.62</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.65</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.68</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.70</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.72</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.75</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.78</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.80</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.85</ID>
+    <ID>MagicNumber:MovieTabBlueprints.kt:0.95</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.1</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.10</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.12</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.15</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.20</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.25</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.30</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.35</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$0.8</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$1.2</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$1.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$1.8</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$10.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$14.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$15.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$180.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$2.5</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$3.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$4.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$5.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$6.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$7.0</ID>
+    <ID>MagicNumber:RecommendationMath.kt:RecSysConstants$90.0</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.50</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.55</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.60</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.62</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.65</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.68</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.70</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.72</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.75</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.78</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.80</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.85</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.90</ID>
+    <ID>MagicNumber:TrendTabBlueprints.kt:0.95</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.50</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.55</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.60</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.65</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.68</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.70</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.72</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.75</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.78</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.82</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.85</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.90</ID>
+    <ID>MagicNumber:TvShowTabBlueprints.kt:0.95</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DashboardBlueprints.kt:context.affinityVector.actorWeights[topActor]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DashboardBlueprints.kt:context.affinityVector.companyWeights[topCompanyId]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DashboardBlueprints.kt:context.affinityVector.companyWeights[topCompany]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DashboardBlueprints.kt:context.affinityVector.directorWeights[topDirectorId]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DashboardBlueprints.kt:context.affinityVector.directorWeights[topDirector]!!</ID>
+    <ID>NullableToStringCall:AffinityMediaCache.kt:AffinityMediaCache$${error.message}</ID>
+    <ID>NullableToStringCall:AffinityVectorCalculator.kt:AffinityVectorCalculator$$cachedEventCount</ID>
+    <ID>NullableToStringCall:SideTabGenerator.kt:${e.message}</ID>
+    <ID>TooGenericExceptionCaught:AffinityRecalculationWorker.kt:AffinityRecalculationWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AffinityVectorReader.kt:AffinityVectorReader$e: Exception</ID>
+    <ID>UnsafeCallOnNullableType:DashboardBlueprints.kt:context.affinityVector.actorWeights[topActor]!!</ID>
+    <ID>UnsafeCallOnNullableType:DashboardBlueprints.kt:context.affinityVector.companyWeights[topCompanyId]!!</ID>
+    <ID>UnsafeCallOnNullableType:DashboardBlueprints.kt:context.affinityVector.companyWeights[topCompany]!!</ID>
+    <ID>UnsafeCallOnNullableType:DashboardBlueprints.kt:context.affinityVector.directorWeights[topDirectorId]!!</ID>
+    <ID>UnsafeCallOnNullableType:DashboardBlueprints.kt:context.affinityVector.directorWeights[topDirector]!!</ID>
+    <ID>UnusedImport:DashboardGenerator.kt:import org.ensodai.avalonmediacard.contract.i18n.currentPluginLocale</ID>
+    <ID>UnusedImport:InterpreterModels.kt:import org.ensodai.avalonmediacard.contract.i18n.EmptyPluginI18n</ID>
+  </CurrentIssues>
+</SmellBaseline>

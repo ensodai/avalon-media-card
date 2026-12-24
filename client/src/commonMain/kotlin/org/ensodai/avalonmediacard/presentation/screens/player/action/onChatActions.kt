@@ -109,12 +109,12 @@ private fun PlayerViewModel.buildOptimisticChatMessage(
     posMs: Long
 ): PlayerChatUiMessage {
     val state = viewState.value
-    val currentUid = state.currentUserId ?: ""
+    val currentUid = state.currentUserId.orEmpty()
     val myUserUuid = Uuid.parseOrNull(currentUid) ?: Uuid.NIL
     val myUsername = state.watchRoomParticipants
         .find { it.userId.toString() == currentUid }
         ?.username
-        ?: ""
+        .orEmpty()
     return PlayerChatUiMessage(
         id = tempId,
         senderUserId = myUserUuid,

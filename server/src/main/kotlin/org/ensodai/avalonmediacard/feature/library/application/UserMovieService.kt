@@ -20,10 +20,8 @@ import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
-import org.ensodai.avalonmediacard.feature.library.infrastructure.addToSyncQueue
 import org.ensodai.avalonmediacard.feature.library.infrastructure.getCachedShowWatchedProgress
 import org.ensodai.avalonmediacard.feature.library.infrastructure.saveCachedShowWatchedProgress
-import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
@@ -96,7 +94,7 @@ class UserMovieService(
                 val entityType = if (item.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
                 val provider =
                     if (item.catalogId == "tmdb") MediaProvider.Tmdb else MediaProvider.Custom(item.catalogId)
-                mediaCatalog.getMediaDetails(MediaKey(provider, entityType, item.mediaId))
+                val _ = mediaCatalog.getMediaDetails(MediaKey(provider, entityType, item.mediaId))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -133,7 +131,7 @@ class UserMovieService(
                 userRating = rating,
                 lastWatchedAt = now
             )
-        updateUserMovie(item)
+        val _ = updateUserMovie(item)
     }
 
     suspend fun setStatus(userId: Uuid, mediaId: String, status: MediaStatus) {
@@ -149,7 +147,7 @@ class UserMovieService(
                 status = status,
                 lastWatchedAt = now
             )
-        updateUserMovie(item)
+        val _ = updateUserMovie(item)
     }
 
     suspend fun setInCollection(userId: Uuid, mediaId: String, inCollection: Boolean) {
@@ -169,6 +167,6 @@ class UserMovieService(
                 inCollection = inCollection,
                 lastWatchedAt = now
             )
-        updateUserMovie(item)
+        val _ = updateUserMovie(item)
     }
 }

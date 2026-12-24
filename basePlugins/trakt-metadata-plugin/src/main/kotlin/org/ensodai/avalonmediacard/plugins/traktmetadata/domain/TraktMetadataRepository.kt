@@ -13,6 +13,9 @@ import org.ensodai.avalonmediacard.contract.slot.CommentItem
 
 private const val DATE_PREFIX_LENGTH = 10
 
+@JvmInline
+private value class TraktClientId(val value: String)
+
 interface TraktMetadataRepository {
     suspend fun getComments(key: MediaKey, page: Int = 1, limit: Int = 10): List<CommentItem>
 }
@@ -21,10 +24,10 @@ class TraktMetadataRepositoryImpl(
     private val context: PluginContext
 ) : TraktMetadataRepository {
 
-    private val clientId = "5932b28446d655e166533aba62f6ef730aee104bf7f0021f6ad9d1d12858fe3c"
+    private val clientId = TraktClientId("5932b28446d655e166533aba62f6ef730aee104bf7f0021f6ad9d1d12858fe3c")
 
     private val trakt = Trakt {
-        this.clientId = this@TraktMetadataRepositoryImpl.clientId
+        this.clientId = this@TraktMetadataRepositoryImpl.clientId.value
     }
 
     override suspend fun getComments(key: MediaKey, page: Int, limit: Int): List<CommentItem> =

@@ -13,13 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.presentation.utils.plainTextClipEntry
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.watch_party_pin_copied
 import avalonmediacard.client.generated.resources.watch_party_pin_copy
@@ -45,7 +47,8 @@ fun WatchPartyPinCard(
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
     val elevation = AvalonTheme.elevation
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
 
     Row(
@@ -62,8 +65,10 @@ fun WatchPartyPinCard(
         PinCopyButton(
             copied = copied,
             onCopy = {
-                clipboard.setText(AnnotatedString(pin))
-                copied = true
+                scope.launch {
+                    clipboard.setClipEntry(plainTextClipEntry(pin))
+                    copied = true
+                }
             }
         )
     }

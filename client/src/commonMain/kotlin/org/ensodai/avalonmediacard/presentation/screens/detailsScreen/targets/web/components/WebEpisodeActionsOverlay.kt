@@ -187,14 +187,14 @@ private fun RatingPillRowContent(
     ) {
         AvalonIcon(
             imageVector = Lucide.Star,
-            contentDescription = if (hasRating) "$userRating" else null,
+            contentDescription = if (hasRating) "${userRating ?: "none"}" else null,
             tint = if (hasRating || isHovered) colors.accentGold else colors.textSecondary,
             modifier = Modifier.size(15.dp)
         )
         if (hasRating) {
             Spacer(modifier = Modifier.width(3.dp))
             AvalonText(
-                text = "$userRating",
+                text = "${userRating ?: "none"}",
                 style = AvalonTheme.typography.microCaption,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.accentGold

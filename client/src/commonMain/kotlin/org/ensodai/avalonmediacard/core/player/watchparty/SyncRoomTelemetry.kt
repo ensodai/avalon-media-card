@@ -102,7 +102,7 @@ internal class SyncRoomTelemetry(
         if (isBuffering == lastReportedBuffering) return
         lastReportedBuffering = isBuffering
         try {
-            rpcService.sendPlaybackCommand(
+            val _ = rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportBuffer(isBuffering = isBuffering)
             )
@@ -135,7 +135,7 @@ internal class SyncRoomTelemetry(
         reportedPos: Long
     ) {
         try {
-            rpcService.sendPlaybackCommand(
+            val _ = rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportMediaReady(positionMs = reportedPos)
             )

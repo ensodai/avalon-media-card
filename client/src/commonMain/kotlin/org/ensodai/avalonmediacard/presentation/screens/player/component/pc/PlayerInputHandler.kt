@@ -33,7 +33,7 @@ fun PlayerInputHandler(
 ) {
     LaunchedEffect(Unit, showUiOverlay) {
         if (!isChatInputFocused) {
-            focusRequester.safeRequestFocus()
+            val _ = focusRequester.safeRequestFocus()
         }
     }
 
@@ -82,7 +82,7 @@ private fun Modifier.playerPointerTracker(
                 lastX = position.x
                 lastY = position.y
                 onMouseMoved(position.x, position.y)
-                focusRequester.safeRequestFocus()
+                val _ = focusRequester.safeRequestFocus()
             }
         }
     }

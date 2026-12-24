@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
@@ -33,9 +32,9 @@ fun BackdropImageSlot(
     val imageUrl = state.data?.let { it.backgroundUrl ?: it.posterUrl }
     if (imageUrl != null) {
         logger.d {
-            val bg = state.data?.backgroundUrl
-            val poster = state.data?.posterUrl
-            "[PROFILING] BackdropImageSlot URL: $imageUrl (backgroundUrl: $bg, posterUrl: $poster)"
+            val bg = state.data.backgroundUrl
+            val poster = state.data.posterUrl
+            "[PROFILING] BackdropImageSlot URL: $imageUrl (backgroundUrl: ${bg ?: "none"}, posterUrl: ${poster ?: "none"})"
         }
     }
 

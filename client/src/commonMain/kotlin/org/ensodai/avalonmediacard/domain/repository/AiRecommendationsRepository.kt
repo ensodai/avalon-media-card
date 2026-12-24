@@ -11,6 +11,9 @@ import org.ensodai.avalonmediacard.contract.model.StartAiRecommendationRequest
 import org.ensodai.avalonmediacard.contract.model.TestAiConnectionRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateAdminAiSettingsRequest
 import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsRequest
+import org.ensodai.avalonmediacard.domain.model.AiSessionId
+import org.ensodai.avalonmediacard.domain.model.AiSourceId
+import org.ensodai.avalonmediacard.domain.model.SearchQuery
 
 @Suppress("TooManyFunctions")
 interface AiRecommendationsRepository {
@@ -20,13 +23,13 @@ interface AiRecommendationsRepository {
     suspend fun testAiConnection(request: TestAiConnectionRequest): AiConnectionTestResultDto
 
     suspend fun getRecommendationSessions(): List<AiRecommendationSessionDto>
-    suspend fun setSessionCollapsed(sessionId: String, collapsed: Boolean): Boolean
-    suspend fun deleteSession(sessionId: String): Boolean
+    suspend fun setSessionCollapsed(sessionId: AiSessionId, collapsed: Boolean): Boolean
+    suspend fun deleteSession(sessionId: AiSessionId): Boolean
 
     suspend fun getInputSources(): List<AiInputSourceDto>
-    suspend fun getInputSourceItems(sourceId: String): List<AiRecommendationInputItemDto>
-    suspend fun searchMediaForInput(query: String): List<AiRecommendationInputItemDto>
+    suspend fun getInputSourceItems(sourceId: AiSourceId): List<AiRecommendationInputItemDto>
+    suspend fun searchMediaForInput(query: SearchQuery): List<AiRecommendationInputItemDto>
 
     fun startRecommendationRun(request: StartAiRecommendationRequest): Flow<AiRecommendationProgressEvent>
-    fun attachToSession(sessionId: String): Flow<AiRecommendationProgressEvent>
+    fun attachToSession(sessionId: AiSessionId): Flow<AiRecommendationProgressEvent>
 }

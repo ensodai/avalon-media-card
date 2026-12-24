@@ -38,7 +38,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerNavigator

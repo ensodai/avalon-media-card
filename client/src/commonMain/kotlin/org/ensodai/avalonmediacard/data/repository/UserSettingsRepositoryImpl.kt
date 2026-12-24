@@ -5,6 +5,7 @@ import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.rpc.UserSettingsRpcService
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
+import org.ensodai.avalonmediacard.domain.model.LanguageCode
 import org.ensodai.avalonmediacard.domain.repository.UserSettingsRepository
 import org.koin.core.annotation.Single
 
@@ -16,8 +17,8 @@ class UserSettingsRepositoryImpl(
 
     override val language: Flow<String> = appSettingsStorage.language
 
-    override val cachedLanguage: String
-        get() = appSettingsStorage.cachedLanguage
+    override val cachedLanguage: LanguageCode
+        get() = LanguageCode(appSettingsStorage.cachedLanguage)
 
     override suspend fun getUserSettings(): UserSettingsDto {
         return suspendRunCatching {

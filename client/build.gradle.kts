@@ -163,7 +163,7 @@ kotlin {
 }
 
 koinCompiler {
-    userLogs = true
+    userLogs = false
     strictSafety = true
 }
 

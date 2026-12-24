@@ -25,9 +25,9 @@ fun PlayerScreen(
     onConfirmSource: (() -> Unit)? = null,
     onReturnToLobby: ((roomId: Uuid) -> Unit)? = null,
     viewModel: PlayerViewModel = koinViewModel(
-        key = "${params.mediaKey}_${params.targetSeason}_${params.targetEpisode}_" +
-            "${params.streamId}_${params.sourceType}_${params.sourceId}_" +
-            "${params.streamUrl?.hashCode()}_${params.mode}_${params.watchRoomId}"
+        key = "${params.mediaKey}_${params.targetSeason ?: "none"}_${params.targetEpisode ?: "none"}_" +
+            "${params.streamId ?: "none"}_${params.sourceType ?: "none"}_${params.sourceId ?: "none"}_" +
+            "${params.streamUrl?.hashCode() ?: "none"}_${params.mode}_${params.watchRoomId ?: "none"}"
     ) { parametersOf(params) }
 ) {
     PlayerCallbackBindingEffect(viewModel, onClose, onRequestOtherSource, onConfirmSource, onReturnToLobby)

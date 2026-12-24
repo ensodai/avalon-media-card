@@ -91,7 +91,7 @@ internal class AdminSystemRpcDelegate(
         AdminActionResponse(success = true, error = "Плагины успешно перезагружены (активно модулей: $count)")
     } catch (e: Exception) {
         logger.error("Failed to reload plugins", e)
-        AdminActionResponse(success = false, error = "Ошибка перезагрузки плагинов: ${e.message}")
+        AdminActionResponse(success = false, error = "Ошибка перезагрузки плагинов: ${e.message.orEmpty()}")
     }
 
     suspend fun getPluginProxySettings(): List<PluginProxySettingDto> =

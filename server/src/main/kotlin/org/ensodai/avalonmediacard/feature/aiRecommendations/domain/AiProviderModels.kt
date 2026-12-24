@@ -18,27 +18,53 @@ enum class AiModelTier {
     CRITIC
 }
 
+@JvmInline
+value class AiApiKey(val value: String)
+
+@JvmInline
+value class VertexLocation(val value: String)
+
+@JvmInline
+value class AiModelName(val value: String)
+
+@JvmInline
+value class AiUserPrompt(val value: String)
+
+@JvmInline
+value class AiSchemaName(val value: String)
+
+@JvmInline
+value class LlmRawJson(val value: String)
+
+@JvmInline
+value class LlmFailureCode(val value: String)
+
+@JvmInline
+value class LlmFailureMessage(val value: String)
+
 data class ResolvedAiCredentials(
     val provider: AiProviderType,
-    val apiKey: String,
-    val vertexLocation: String,
+    val apiKey: AiApiKey,
+    val vertexLocation: VertexLocation,
     val models: AiModelRoutingDto,
     val isAdminShared: Boolean
 ) {
-    fun modelFor(tier: AiModelTier): String = when (tier) {
-        AiModelTier.FAST -> models.fastModel
-        AiModelTier.BALANCED -> models.balancedModel
-        AiModelTier.DEEP -> models.deepModel
-        AiModelTier.CRITIC -> models.criticModel
-    }
+    fun modelFor(tier: AiModelTier): AiModelName = AiModelName(
+        when (tier) {
+            AiModelTier.FAST -> models.fastModel
+            AiModelTier.BALANCED -> models.balancedModel
+            AiModelTier.DEEP -> models.deepModel
+            AiModelTier.CRITIC -> models.criticModel
+        }
+    )
 }
 
 data class LlmStructuredRequest(
     val credentials: ResolvedAiCredentials,
     val tier: AiModelTier,
-    val systemPrompt: String,
-    val userPrompt: String,
-    val schemaName: String,
+    val systemPrompt: AiSystemPrompt,
+    val userPrompt: AiUserPrompt,
+    val schemaName: AiSchemaName,
     val jsonSchema: JsonObject,
     val thinkingLevel: AiThinkingLevel,
     val maxOutputTokens: Int
@@ -46,15 +72,15 @@ data class LlmStructuredRequest(
 
 sealed interface LlmCallResult {
     data class Success(
-        val rawJson: String,
-        val modelUsed: String,
+        val rawJson: LlmRawJson,
+        val modelUsed: AiModelName,
         val promptTokens: Long,
         val outputTokens: Long
     ) : LlmCallResult
 
     data class Failure(
-        val errorCode: String,
-        val message: String,
+        val errorCode: LlmFailureCode,
+        val message: LlmFailureMessage,
         val retryable: Boolean
     ) : LlmCallResult
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import org.ensodai.avalonmediacard.domain.model.ActivityDate
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_day_activity_empty
 import avalonmediacard.client.generated.resources.stats_loading_error
@@ -67,7 +68,7 @@ class DayActivityDrawerScreen(
                 isLoading = true
                 error = null
                 try {
-                    dayActivity = statsRepository.getDayActivity(date)
+                    dayActivity = statsRepository.getDayActivity(ActivityDate(date))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -160,7 +161,7 @@ private fun DayActivityContentView(
         }
         items(
             items = activity.items,
-            key = { "${it.mediaKey.id}_${it.seasonNumber}_${it.episodeNumber}_${it.isCompleted}" }
+            key = { "${it.mediaKey.id}_${it.seasonNumber ?: "none"}_${it.episodeNumber ?: "none"}_${it.isCompleted}" }
         ) { item ->
             DayActivityItemCard(item = item, onClick = { onItemClicked(item) })
         }

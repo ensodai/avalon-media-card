@@ -9,13 +9,13 @@ import org.ensodai.avalonmediacard.contract.model.TopPeopleStatsDto
 
 internal data class PersonCreditGroup(
     val personUuid: Uuid,
-    val tmdbPersonId: String,
+    val tmdbPersonId: TmdbPersonId,
     val credits: List<PersonMediaCredit>
 )
 
 internal data class RankedPersonCandidate(
     val personUuid: Uuid,
-    val tmdbPersonId: String,
+    val tmdbPersonId: TmdbPersonId,
     val watchedCount: Int,
     val averageRating: Double?
 )
@@ -26,11 +26,6 @@ internal data class RankedPersonCandidate(
 internal object TopPeopleCalculator {
     const val ROLE_DIRECTOR = "Director"
     const val ROLE_ACTOR = "Actor"
-
-    val SELF_ROLE_NAMES: Set<String> = setOf(
-        "self", "himself", "herself", "themselves",
-        "сам себя", "сама себя", "в роли самого себя", "в роли самой себя"
-    )
 
     private const val LARGE_LIBRARY_THRESHOLD = 10
     private const val MIN_COUNT_LARGE_LIBRARY = 2
@@ -135,7 +130,7 @@ internal object TopPeopleCalculator {
     ): List<PersonStatDto> = mapNotNull { candidate ->
         val name = namesMap[candidate.personUuid] ?: return@mapNotNull null
         PersonStatDto(
-            personId = PersonId.of(candidate.tmdbPersonId),
+            personId = PersonId.of(candidate.tmdbPersonId.value),
             name = name,
             photoUrl = photosMap[candidate.personUuid],
             watchedCount = candidate.watchedCount,

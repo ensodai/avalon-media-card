@@ -42,15 +42,20 @@ internal data class ProxyRequestSpec(
     val authHeader: String?
 )
 
+internal data class UpstreamResponseContext(
+    val targetUrl: String,
+    val effectiveHeaders: Map<String, String>,
+    val isHead: Boolean,
+    val proxyResponse: HttpResponse
+)
+
 internal suspend fun dispatchProxyResponse(
     spec: ProxyRequestSpec,
-    targetUrl: String,
-    effectiveHeaders: Map<String, String>,
-    isHead: Boolean,
-    proxyResponse: HttpResponse,
+    upstream: UpstreamResponseContext,
     tokenService: StreamTokenService,
     logger: Logger
 ) {
+    val proxyResponse = upstream.proxyResponse
     val redirectLocation = if (proxyResponse.status.value in REDIRECT_STATUS_MIN..REDIRECT_STATUS_MAX) {
         proxyResponse.headers[HttpHeaders.Location]
     } else {
@@ -58,16 +63,29 @@ internal suspend fun dispatchProxyResponse(
     }
     when {
         redirectLocation != null ->
-            respondWithTokenizedRedirect(spec, targetUrl, redirectLocation, effectiveHeaders, tokenService)
-        isHead -> respondHeadResponse(spec.call, proxyResponse)
+            respondWithTokenizedRedirect(
+                spec,
+                upstream.targetUrl,
+                redirectLocation,
+                upstream.effectiveHeaders,
+                tokenService
+            )
+        upstream.isHead -> respondHeadResponse(spec.call, proxyResponse)
         else -> {
             logger.debug(
                 "[STREAM_PROXY] Upstream response: status={}, contentType={}, targetUrl={}",
                 proxyResponse.status,
                 proxyResponse.contentType(),
-                targetUrl
+                upstream.targetUrl
             )
-            dispatchBodyResponse(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService, logger)
+            dispatchBodyResponse(
+                spec,
+                upstream.targetUrl,
+                upstream.effectiveHeaders,
+                proxyResponse,
+                tokenService,
+                logger
+            )
         }
     }
 }
@@ -165,11 +183,13 @@ private suspend fun respondRewrittenM3u8(
     )
     val rewrittenM3u8 = rewriteM3u8Playlist(
         content = m3u8Text,
-        baseUrlStr = targetUrl,
-        userId = spec.userId,
-        flags = spec.flags,
-        customHeaders = effectiveHeaders,
-        authHeader = spec.authHeader,
+        request = ManifestRewriteRequest(
+            baseUrlStr = targetUrl,
+            userId = spec.userId,
+            flags = spec.flags,
+            customHeaders = effectiveHeaders,
+            authHeader = spec.authHeader
+        ),
         tokenService = tokenService
     )
     logger.debug(
@@ -191,11 +211,13 @@ private suspend fun respondRewrittenM3u8OrMpd(
     val mpdText = String(decompressIfGzip(proxyResponse.bodyAsBytes()), Charsets.UTF_8)
     val rewrittenMpd = rewriteMpdManifest(
         content = mpdText,
-        baseUrlStr = targetUrl,
-        userId = spec.userId,
-        flags = spec.flags,
-        customHeaders = effectiveHeaders,
-        authHeader = spec.authHeader,
+        request = ManifestRewriteRequest(
+            baseUrlStr = targetUrl,
+            userId = spec.userId,
+            flags = spec.flags,
+            customHeaders = effectiveHeaders,
+            authHeader = spec.authHeader
+        ),
         tokenService = tokenService
     )
     spec.call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_BASIC)

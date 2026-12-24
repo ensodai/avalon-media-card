@@ -91,7 +91,7 @@ private suspend fun processOAuthCallback(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        onStatusChange(getString(Res.string.nav_oauth_auth_error, e.message ?: ""))
+        onStatusChange(getString(Res.string.nav_oauth_auth_error, e.message.orEmpty()))
     } finally {
         clearUrlQueryParameters()
     }
@@ -102,7 +102,7 @@ private suspend fun refreshIntegrationsAfterOAuth(
     state: String
 ) {
     try {
-        actionRpcService.handleAction(RefreshIntegrationsCommand(service = state))
+        val _ = actionRpcService.handleAction(RefreshIntegrationsCommand(service = state))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

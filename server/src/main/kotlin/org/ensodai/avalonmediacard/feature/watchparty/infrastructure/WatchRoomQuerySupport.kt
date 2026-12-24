@@ -143,7 +143,7 @@ internal fun loadWatchRoomMediaMeta(internalMediaIds: Collection<Uuid>): Pair<Ma
         .mapValues { (_, images) ->
             val backdrop = images.firstOrNull { it[MediaImageTable.imageType] == MediaImageType.BACKDROP }
             val poster = images.firstOrNull { it[MediaImageTable.imageType] == MediaImageType.POSTER }
-            (backdrop ?: poster)?.get(MediaImageTable.url)?.toProxyImageUrl("w1280") ?: ""
+            (backdrop ?: poster)?.get(MediaImageTable.url)?.toProxyImageUrl("w1280").orEmpty()
         }
         .filterValues { it.isNotBlank() }
 
@@ -152,7 +152,7 @@ internal fun loadWatchRoomMediaMeta(internalMediaIds: Collection<Uuid>): Pair<Ma
         .groupBy { it[MediaTranslationTable.mediaId].value }
         .mapValues { (_, trans) ->
             trans.firstOrNull { it[MediaTranslationTable.language] == "ru" }?.get(MediaTranslationTable.title)
-                ?: trans.firstOrNull()?.get(MediaTranslationTable.title) ?: ""
+                ?: trans.firstOrNull()?.get(MediaTranslationTable.title).orEmpty()
         }
         .filterValues { it.isNotBlank() }
 

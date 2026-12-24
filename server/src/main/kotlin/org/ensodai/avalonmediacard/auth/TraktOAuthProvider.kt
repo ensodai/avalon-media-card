@@ -31,10 +31,10 @@ class TraktOAuthProvider(
         "Синхронизируйте историю просмотров, прогресс воспроизведения и ваши оценки фильмов и сериалов."
 
     private val clientId: String
-        get() = EnvHelper.getEnv("TRAKT_CLIENT_ID") ?: ""
+        get() = EnvHelper.getEnv("TRAKT_CLIENT_ID").orEmpty()
 
     private val clientSecret: String
-        get() = EnvHelper.getEnv("TRAKT_CLIENT_SECRET") ?: ""
+        get() = EnvHelper.getEnv("TRAKT_CLIENT_SECRET").orEmpty()
 
     private val redirectUri: String
         get() = EnvHelper.getEnv("TRAKT_REDIRECT_URI") ?: "http://localhost:8081"
@@ -59,7 +59,7 @@ class TraktOAuthProvider(
         val validToken = checkNotNull(accessToken) { "AccessToken is null in response" }
         return TokenResponse(
             accessToken = validToken,
-            refreshToken = refreshToken ?: "",
+            refreshToken = refreshToken.orEmpty(),
             expiresIn = expiresIn?.toLong() ?: 0L
         )
     }

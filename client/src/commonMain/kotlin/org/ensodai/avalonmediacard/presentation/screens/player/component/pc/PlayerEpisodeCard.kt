@@ -178,8 +178,8 @@ private fun EpisodeMetadataRow(source: MediaStream) {
         if (source.isWatched) {
             EpisodeWatchedBadge()
         }
-        if (source.userRating != null) {
-            EpisodeRatingBadge(rating = source.userRating!!)
+        source.userRating?.let { rating ->
+            EpisodeRatingBadge(rating = rating)
         }
     }
 }

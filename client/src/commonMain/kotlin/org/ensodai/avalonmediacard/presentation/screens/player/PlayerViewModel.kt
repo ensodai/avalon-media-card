@@ -13,6 +13,10 @@ import org.ensodai.avalonmediacard.core.player.watchparty.ClockSyncService
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.MediaSourceType
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.playback.GetPlaybackMetadataUseCase
 import org.ensodai.avalonmediacard.domain.useCases.playback.GetPlaybackStreamUseCase
@@ -152,8 +156,10 @@ class PlayerViewModel(
                     key = currentParams.mediaKey,
                     seasonNumber = targetSeason,
                     episodeNumber = targetEpisode,
-                    sourceType = currentParams.sourceType,
-                    sourceId = currentParams.sourceId
+                    sourceType = currentParams.sourceType?.let { OptionalMediaSourceType.Present(MediaSourceType(it)) }
+                        ?: OptionalMediaSourceType.Absent,
+                    sourceId = currentParams.sourceId?.let { OptionalMediaSourceId.Present(MediaSourceId(it)) }
+                        ?: OptionalMediaSourceId.Absent
                 )
             )
         }
@@ -167,8 +173,10 @@ class PlayerViewModel(
                 key = currentParams.mediaKey,
                 seasonNumber = season ?: currentParams.targetSeason,
                 episodeNumber = episode ?: currentParams.targetEpisode,
-                sourceType = currentParams.sourceType,
-                sourceId = currentParams.sourceId
+                sourceType = currentParams.sourceType?.let { OptionalMediaSourceType.Present(MediaSourceType(it)) }
+                    ?: OptionalMediaSourceType.Absent,
+                sourceId = currentParams.sourceId?.let { OptionalMediaSourceId.Present(MediaSourceId(it)) }
+                    ?: OptionalMediaSourceId.Absent
             )
             handlePlaybackStreamResult(currentParams, result)
         }

@@ -6,7 +6,9 @@ import org.ensodai.avalonmediacard.contract.model.AiSettingsStateDto
 import org.ensodai.avalonmediacard.contract.model.UpdatePersonalAiSettingsRequest
 import org.ensodai.avalonmediacard.database.UserAiSettingsTable
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiDefaultModelPresets
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiApiKey
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VertexLocation
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 
@@ -97,8 +99,8 @@ internal fun toPersonalCredentials(personal: PersonalRecord): ResolvedAiCredenti
     ).orBlankNull() ?: return null
     return ResolvedAiCredentials(
         provider = personal.provider,
-        apiKey = secret,
-        vertexLocation = personal.vertexLocation.orFallback(DEFAULT_VERTEX_LOCATION),
+        apiKey = AiApiKey(secret),
+        vertexLocation = VertexLocation(personal.vertexLocation.orFallback(DEFAULT_VERTEX_LOCATION)),
         models = resolveModelRouting(
             provider = personal.provider,
             fastModel = personal.fastModel,

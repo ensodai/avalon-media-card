@@ -22,6 +22,7 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HardExclusio
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LatentProfileOutput
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.StrategistOutput
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalImagePath
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiRecommendationSessionRepository
 import org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.AiSettingsRepository
@@ -144,11 +145,11 @@ class AiRecommendationOrchestrator(
         val profileJson = ContractJson.encodeToString(LatentProfileOutput.serializer(), profileResult.profile)
         sessionRepository.updateRedThread(
             sessionId = sessionUuid,
-            redThreadSummary = profileResult.profile.redThreadSummary,
+            redThreadSummary = profileResult.profile.redThreadSummary.value,
             latentProfileJson = profileJson,
-            sessionTitle = profileResult.profile.sessionTitle
+            sessionTitle = profileResult.profile.sessionTitle.value
         )
-        emit(AiRecommendationProgressEvent.RedThreadDiscovered(sessionId, profileResult.profile.redThreadSummary))
+        emit(AiRecommendationProgressEvent.RedThreadDiscovered(sessionId, profileResult.profile.redThreadSummary.value))
 
         emit(wave(sessionId, AiRecommendationWave.SEARCH_STRATEGY))
         val strategy = tasteProfileStage.planStrategy(credentials, profileJson)
@@ -185,9 +186,9 @@ class AiRecommendationOrchestrator(
             AiCandidatePreviewDto(
                 tmdbId = candidate.tmdbId,
                 mediaType = candidate.mediaType,
-                title = candidate.title,
+                title = candidate.title.value,
                 releaseYear = candidate.releaseYear,
-                posterPath = candidate.posterPath
+                posterPath = (candidate.posterPath as? OptionalImagePath.Present)?.path?.value
             )
         }
         emit(AiRecommendationProgressEvent.CandidatePoolDiscovered(sessionId = sessionId, candidates = previews))
@@ -215,9 +216,9 @@ class AiRecommendationOrchestrator(
             val passed = candidate.tmdbId in survivorIds
             val item = criticById[candidate.tmdbId]
             val reason = if (passed) {
-                item?.defenseRebuttal.orEmpty()
+                item?.defenseRebuttal?.value.orEmpty()
             } else {
-                item?.devilsAdvocateAttack.orEmpty()
+                item?.devilsAdvocateAttack?.value.orEmpty()
             }
             AiCandidateVerdictDto(tmdbId = candidate.tmdbId, passed = passed, reason = reason)
         }
@@ -233,7 +234,8 @@ class AiRecommendationOrchestrator(
 
         emit(wave(sessionId, AiRecommendationWave.CARD_WRITING))
         val cards = selectionAndCardsStage.writeCards(
-            credentials, request.targetMediaType, picks, survivors, taste.anchorTitles, taste.profile.redThreadSummary
+            credentials, request.targetMediaType, picks, survivors, taste.anchorTitles,
+            taste.profile.redThreadSummary.value
         )
         if (cards.isEmpty()) {
             throw AiPipelineException(AiRecommendationFailure.StageError.CardGenerationEmpty)

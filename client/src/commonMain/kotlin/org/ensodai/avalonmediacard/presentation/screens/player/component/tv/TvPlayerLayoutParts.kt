@@ -231,7 +231,10 @@ private fun TvSeekAndTimeBlock(
                 WatchPartyReactionsBar(
                     isVisible = showReactionsBar,
                     firstItemFocusRequester = focusHolders.reactionFirstItem,
-                    onDismissRequest = { callbacks.onCloseReactionsBar(); focusHolders.smileButton.safeRequestFocus() },
+                    onDismissRequest = {
+                        callbacks.onCloseReactionsBar()
+                        val _ = focusHolders.smileButton.safeRequestFocus()
+                    },
                     onSendReaction = { emoji -> callbacks.onWakeUpUi(); actions.onSendReaction(emoji) }
                 )
             }

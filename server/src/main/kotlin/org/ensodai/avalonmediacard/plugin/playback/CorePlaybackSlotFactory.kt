@@ -92,7 +92,7 @@ class CorePlaybackSlotFactory(
     }
 
     private suspend fun buildSeriesSlot(key: MediaKey, userId: Uuid?, isEn: Boolean): SlotUpdate {
-        val userEpisodes = userId?.let { context.userEpisodes.getEpisodesProgress(it, key.id) } ?: emptyList()
+        val userEpisodes = userId?.let { context.userEpisodes.getEpisodesProgress(it, key.id) }.orEmpty()
         val (targetSeason, targetEpisode, hasActiveProgress) = resolveSeriesCursor(userEpisodes)
         val buttonLabel = formatSeriesButtonLabel(targetSeason, targetEpisode, hasActiveProgress, isEn)
 

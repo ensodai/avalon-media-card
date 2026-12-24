@@ -6,7 +6,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationFailure
@@ -74,7 +73,7 @@ class AiCandidateDiscoveryStage(
                         target = target,
                         profileJson = profileJson,
                         brief = brief,
-                        banalityWarnings = strategy.banalityWarnings,
+                        banalityWarnings = strategy.banalityWarnings.map { it.value },
                         anchorTitles = anchorTitles,
                         alreadyProposed = emptyList()
                     )
@@ -115,7 +114,7 @@ class AiCandidateDiscoveryStage(
             target = request.targetMediaType,
             profileJson = profileJson,
             strategy = strategy,
-            alreadyProposed = rawCandidates.map { it.englishTitle }
+            alreadyProposed = rawCandidates.map { it.englishTitle.value }
         )
         return if (backfill == null) {
             GroundedPool(first.verified, first.totalRawUnique)
@@ -166,7 +165,7 @@ class AiCandidateDiscoveryStage(
             target = target,
             profileJson = profileJson,
             brief = brief,
-            banalityWarnings = strategy.banalityWarnings,
+            banalityWarnings = strategy.banalityWarnings.map { it.value },
             anchorTitles = emptyList(),
             alreadyProposed = alreadyProposed
         )
@@ -202,9 +201,9 @@ class AiCandidateDiscoveryStage(
             }
         }
         val system = if (params.alreadyProposed.isEmpty()) {
-            AiPromptLibrary.researcherSystem(params.target)
+            AiPromptLibrary.researcherSystem(params.target).value
         } else {
-            AiPromptLibrary.backfillResearcherSystem(params.target)
+            AiPromptLibrary.backfillResearcherSystem(params.target).value
         }
         return stageRunner.run(credentials, spec, ResearcherOutput.serializer(), system, payload.toString())
     }

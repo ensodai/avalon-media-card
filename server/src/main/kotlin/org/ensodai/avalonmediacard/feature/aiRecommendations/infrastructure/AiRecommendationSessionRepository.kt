@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure
 
 import kotlin.uuid.Uuid
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationCardDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
@@ -49,7 +48,7 @@ class AiRecommendationSessionRepository {
             }.value
         }
         return getSession(userId, createdId)
-            ?: error("Created AI recommendation session $createdId not found")
+            ?: throw NoSuchElementException("Created AI recommendation session $createdId not found")
     }
 
     suspend fun updateRedThread(
@@ -59,7 +58,7 @@ class AiRecommendationSessionRepository {
         sessionTitle: String? = null
     ) {
         val cleanTitle = sessionTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_SESSION_TITLE_LENGTH)
-        dbQuery {
+        dbQuery<Unit> {
             AiRecommendationSessionTable.update({ AiRecommendationSessionTable.id eq sessionId }) {
                 it[AiRecommendationSessionTable.redThreadSummary] = redThreadSummary
                 it[AiRecommendationSessionTable.latentProfileJson] = latentProfileJson
@@ -76,7 +75,7 @@ class AiRecommendationSessionRepository {
         cards: List<AiRecommendationCardDto>
     ): AiRecommendationSessionDto {
         val resultsJson = ContractJson.encodeToString(cards)
-        dbQuery {
+        dbQuery<Unit> {
             AiRecommendationSessionTable.update({ AiRecommendationSessionTable.id eq sessionId }) {
                 it[AiRecommendationSessionTable.resultsJson] = resultsJson
                 it[AiRecommendationSessionTable.status] = AiRecommendationSessionStatus.COMPLETED
@@ -84,14 +83,14 @@ class AiRecommendationSessionRepository {
             }
         }
         return getSession(userId, sessionId)
-            ?: error("Completed AI recommendation session $sessionId not found")
+            ?: throw NoSuchElementException("Completed AI recommendation session $sessionId not found")
     }
 
     suspend fun markFailed(
         sessionId: Uuid,
         errorMessage: String
     ) {
-        dbQuery {
+        dbQuery<Unit> {
             AiRecommendationSessionTable.update({ AiRecommendationSessionTable.id eq sessionId }) {
                 it[AiRecommendationSessionTable.status] = AiRecommendationSessionStatus.FAILED
                 it[AiRecommendationSessionTable.errorMessage] = errorMessage
@@ -100,7 +99,7 @@ class AiRecommendationSessionRepository {
     }
 
     suspend fun markCancelled(sessionId: Uuid) {
-        dbQuery {
+        dbQuery<Unit> {
             AiRecommendationSessionTable.update({ AiRecommendationSessionTable.id eq sessionId }) {
                 it[AiRecommendationSessionTable.status] = AiRecommendationSessionStatus.CANCELLED
             }

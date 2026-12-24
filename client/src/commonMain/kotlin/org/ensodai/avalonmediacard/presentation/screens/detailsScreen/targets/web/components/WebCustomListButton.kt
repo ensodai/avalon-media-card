@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +96,7 @@ internal fun WebCustomListButton(
     }
 
     LaunchedEffect(isCreatingList) {
-        if (isCreatingList) focusRequester.safeRequestFocus()
+        if (isCreatingList) { val _ = focusRequester.safeRequestFocus() }
     }
 
     Box {
@@ -231,14 +233,14 @@ private fun CustomListCreateInputRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val textFieldState = rememberSyncedTextFieldState(value = listName, onValueChange = onListNameChange)
         BasicTextField(
-            value = listName,
-            onValueChange = onListNameChange,
+            state = textFieldState,
             textStyle = AvalonTheme.typography.uiLabel.copy(color = colors.textPrimary),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             cursorBrush = SolidColor(colors.accentPrimary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            onKeyboardAction = { onSubmit() },
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focusRequester)
@@ -247,8 +249,8 @@ private fun CustomListCreateInputRow(
                 .background(colors.textPrimary.copy(alpha = bgAlpha), AvalonTheme.shapes.segmentThumb)
                 .border(1.dp, borderColor, AvalonTheme.shapes.segmentThumb)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            decorationBox = { innerTextField ->
-                if (listName.isEmpty()) {
+            decorator = TextFieldDecorator { innerTextField ->
+                if (textFieldState.text.isEmpty()) {
                     AvalonText(
                         text = stringResource(Res.string.details_custom_list_name_placeholder),
                         color = colors.textMuted,

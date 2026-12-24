@@ -6,6 +6,7 @@ import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
+import org.ensodai.avalonmediacard.domain.model.ReactionEmoji
 import kotlin.uuid.Uuid
 
 interface WatchPartySessionRepository {
@@ -15,5 +16,5 @@ interface WatchPartySessionRepository {
     suspend fun triggerStartPlayback(roomId: Uuid): Boolean
     fun streamRoomEvents(roomId: Uuid): Flow<WatchRoomEvent>
     suspend fun sendPlaybackCommand(roomId: Uuid, command: RoomPlaybackCommand): Boolean
-    suspend fun sendReaction(roomId: Uuid, emoji: String): Boolean
+    suspend fun sendReaction(roomId: Uuid, emoji: ReactionEmoji): Boolean
 }

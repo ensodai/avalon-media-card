@@ -26,7 +26,7 @@ suspend fun PluginManager.buildGlobalManifest(userId: Uuid?): GlobalManifest {
     for (context in pluginContexts.values) {
         for ((screenClass, slotIds) in context.slots.declarations) {
             val screenName = screenClass.simpleName ?: continue
-            val layout = context.slots.getManifestLayoutBuilder(screenClass)?.invoke(userId) ?: emptyList()
+            val layout = context.slots.getManifestLayoutBuilder(screenClass)?.invoke(userId).orEmpty()
             val existing = screens.getOrPut(screenName) { ScreenManifest(emptyList(), emptyList()) }
             screens[screenName] = ScreenManifest(
                 slots = (existing.slots + slotIds).distinct(),
@@ -103,5 +103,5 @@ suspend fun PluginManager.handleAction(action: ServerAction, userId: Uuid?): Act
             return handler.invoke(action, userId)
         }
     }
-    return ActionResult.Error(HTTP_NOT_FOUND_STATUS, "No handler found for action ${actionClass.simpleName}")
+    return ActionResult.Error(HTTP_NOT_FOUND_STATUS, "No handler found for action ${actionClass.simpleName.orEmpty()}")
 }

@@ -17,15 +17,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,7 +47,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
@@ -66,7 +75,7 @@ fun AvalonTextField(
     errorMessage: String? = null,
     shape: Shape = AvalonTheme.shapes.control, // 10.dp
     focusRequester: FocusRequester? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    isPassword: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
@@ -91,7 +100,7 @@ fun AvalonTextField(
                 enabled = enabled,
                 focusRequester = effectiveRequester,
                 onFocusChanged = { isFocused = it },
-                visualTransformation = visualTransformation,
+                isPassword = isPassword,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions
             )
@@ -161,39 +170,94 @@ private fun RowScope.AvalonTextFieldInput(
     enabled: Boolean,
     focusRequester: FocusRequester,
     onFocusChanged: (Boolean) -> Unit,
-    visualTransformation: VisualTransformation,
+    isPassword: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions
 ) {
     val colors = AvalonTheme.colors
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = enabled,
-        textStyle = AvalonTheme.typography.uiLabel.copy(
-            color = if (enabled) colors.textPrimary else colors.textMuted
-        ),
-        cursorBrush = SolidColor(colors.accentPrimary),
-        singleLine = singleLine,
-        visualTransformation = visualTransformation,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        modifier = Modifier
-            .weight(1f)
-            .focusRequester(focusRequester)
-            .onFocusChanged { onFocusChanged(it.isFocused) },
-        decorationBox = { innerTextField ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    BasicText(
-                        text = placeholder,
-                        style = AvalonTheme.typography.uiLabel.copy(color = colors.textSecondary)
-                    )
-                }
-                innerTextField()
+    val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
+    val textStyle = AvalonTheme.typography.uiLabel.copy(color = if (enabled) colors.textPrimary else colors.textMuted)
+    val fieldModifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onFocusChanged(it.isFocused) }
+    val decorator = buildPlaceholderDecorator(textFieldState.text.isEmpty(), placeholder, colors.textSecondary)
+    val onKeyboardAction = buildKeyboardActionHandler(keyboardActions)
+
+    if (isPassword) {
+        BasicSecureTextField(
+            state = textFieldState,
+            enabled = enabled,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(colors.accentPrimary),
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            modifier = fieldModifier,
+            decorator = decorator
+        )
+    } else {
+        BasicTextField(
+            state = textFieldState,
+            enabled = enabled,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(colors.accentPrimary),
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            modifier = fieldModifier,
+            decorator = decorator
+        )
+    }
+}
+
+@Composable
+private fun rememberSyncedTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit
+) = rememberTextFieldState(initialText = value).also { textFieldState ->
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val latestValue by rememberUpdatedState(value)
+    LaunchedEffect(value) {
+        if (textFieldState.text.toString() != value) {
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { current ->
+            if (current != latestValue) {
+                latestOnValueChange(current)
             }
         }
-    )
+    }
+}
+
+private fun buildPlaceholderDecorator(
+    isEmpty: Boolean,
+    placeholder: String,
+    placeholderColor: Color
+): TextFieldDecorator = TextFieldDecorator { innerTextField ->
+    Box(contentAlignment = Alignment.CenterStart) {
+        if (isEmpty) {
+            BasicText(
+                text = placeholder,
+                style = AvalonTheme.typography.uiLabel.copy(color = placeholderColor)
+            )
+        }
+        innerTextField()
+    }
+}
+
+private fun buildKeyboardActionHandler(
+    keyboardActions: KeyboardActions
+): (performDefaultAction: () -> Unit) -> Unit = { performDefaultAction ->
+    val action = keyboardActions.onDone ?: keyboardActions.onSearch ?: keyboardActions.onGo
+        ?: keyboardActions.onSend ?: keyboardActions.onNext
+    if (action != null) {
+        action.invoke(object : KeyboardActionScope {
+            override fun defaultKeyboardAction(imeAction: ImeAction) {
+                performDefaultAction()
+            }
+        })
+    } else {
+        performDefaultAction()
+    }
 }
 
 @Composable
@@ -243,7 +307,6 @@ fun AvalonStarRating(
     showValueLabel: Boolean = false,
     onRatingSelected: ((Int) -> Unit)? = null
 ) {
-    val colors = AvalonTheme.colors
     var hoveredRating by remember { mutableStateOf<Int?>(null) }
     val effectiveRating = hoveredRating ?: rating
 

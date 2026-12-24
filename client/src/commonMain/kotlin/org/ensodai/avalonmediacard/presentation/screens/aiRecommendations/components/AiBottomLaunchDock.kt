@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.action.AiRecommendationsActions
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState.AiRecommendationsUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 private const val DOCK_HEIGHT_DP = 64
@@ -95,16 +98,16 @@ private fun InlineNoteInput(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AvalonIcon(Lucide.Pencil, null, modifier = Modifier.size(15.dp), tint = colors.textMuted)
+        val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
+            state = textFieldState,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = AvalonTheme.typography.bodyMedium.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.textPrimary),
             modifier = Modifier.fillMaxWidth(),
-            decorationBox = { innerTextField ->
+            decorator = TextFieldDecorator { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) {
+                    if (textFieldState.text.isEmpty()) {
                         AvalonText(
                             text = stringResource(Res.string.ai_recommendations_note_dock_placeholder),
                             style = AvalonTheme.typography.bodyMedium,

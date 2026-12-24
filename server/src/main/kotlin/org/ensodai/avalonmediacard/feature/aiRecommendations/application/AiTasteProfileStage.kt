@@ -57,7 +57,7 @@ class AiTasteProfileStage(
                         credentials,
                         spec,
                         DecomposerOutput.serializer(),
-                        AiPromptLibrary.decomposerSystem,
+                        AiPromptLibrary.decomposerSystem.value,
                         payload
                     )
                 }
@@ -109,7 +109,7 @@ class AiTasteProfileStage(
             credentials,
             spec,
             StrategistOutput.serializer(),
-            AiPromptLibrary.strategistSystem,
+            AiPromptLibrary.strategistSystem.value,
             profileJson
         )
         if (strategy.researchBriefs.isEmpty()) {
@@ -134,7 +134,7 @@ class AiTasteProfileStage(
             credentials,
             spec,
             ClusteringOutput.serializer(),
-            AiPromptLibrary.clusteringSystem,
+            AiPromptLibrary.clusteringSystem.value,
             payload.toString()
         )
     }
@@ -164,7 +164,7 @@ class AiTasteProfileStage(
             credentials,
             spec,
             LatentProfileOutput.serializer(),
-            AiPromptLibrary.profileSystem,
+            AiPromptLibrary.profileSystem.value,
             payload.toString()
         )
         if (profile.vectors.isEmpty()) {
@@ -179,9 +179,9 @@ class AiTasteProfileStage(
         hydrated: List<HydratedInputMedia>
     ): List<String> {
         val primary = profile.vectors.maxByOrNull { it.weight }?.sourceTmdbIds
-            ?.mapNotNull { mediaById[it]?.title }
+            ?.mapNotNull { mediaById[it]?.title?.value }
             .orEmpty()
-        val titles = primary.ifEmpty { hydrated.map { it.title } }
+        val titles = primary.ifEmpty { hydrated.map { it.title.value } }
         return titles.take(AiPipelineConfig.ANCHOR_TITLES_LIMIT)
     }
 }

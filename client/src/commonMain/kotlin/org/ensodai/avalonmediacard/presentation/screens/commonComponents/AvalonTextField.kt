@@ -15,14 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +53,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -77,7 +86,7 @@ fun AvalonTextField(
     initialFocus: Boolean = false,
     placeholder: String = "",
     leadingIcon: @Composable (() -> Unit)? = null,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    isPassword: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = true,
@@ -115,7 +124,7 @@ fun AvalonTextField(
     ) {
         AvalonTextFieldContent(
             value, onValueChange, effectiveRequester, initialFocus, placeholder, fontSize,
-            singleLine, showClearButton, isCompact, leadingIcon, visualTransformation,
+            singleLine, showClearButton, isCompact, leadingIcon, isPassword,
             keyboardOptions, keyboardActions, onFocusedChange = { isFocused = it }
         )
     }
@@ -134,7 +143,7 @@ private fun RowScope.AvalonTextFieldContent(
     showClearButton: Boolean,
     isCompact: Boolean,
     leadingIcon: @Composable (() -> Unit)?,
-    visualTransformation: VisualTransformation,
+    isPassword: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     onFocusedChange: (Boolean) -> Unit
@@ -142,7 +151,7 @@ private fun RowScope.AvalonTextFieldContent(
     leadingIcon?.invoke()
     TextFieldBasicInput(
         value, onValueChange, effectiveRequester, initialFocus, placeholder, fontSize,
-        singleLine, visualTransformation, keyboardOptions, keyboardActions, onFocusedChange
+        singleLine, isPassword, keyboardOptions, keyboardActions, onFocusedChange
     )
     if (showClearButton && value.isNotEmpty()) {
         TextFieldClearButton(isCompact = isCompact) {
@@ -162,7 +171,7 @@ private fun RowScope.TextFieldBasicInput(
     placeholder: String,
     fontSize: TextUnit,
     singleLine: Boolean,
-    visualTransformation: VisualTransformation,
+    isPassword: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
     onFocusedChange: (Boolean) -> Unit
@@ -170,30 +179,78 @@ private fun RowScope.TextFieldBasicInput(
     val colors = AvalonTheme.colors
     val focusManager = LocalFocusManager.current
     val resolvedSize = if (fontSize != TextUnit.Unspecified) fontSize else AvalonTheme.typography.pageTitle.fontSize
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = TextStyle(
-            color = colors.textPrimary,
-            fontSize = resolvedSize,
-            fontWeight = FontWeight.Medium
-        ),
-        cursorBrush = SolidColor(colors.accentPrimary),
-        modifier = Modifier
-            .weight(1f)
-            .pointerHoverIcon(PointerIcon.Text)
-            .focusRequester(effectiveRequester)
-            .initialFocus(effectiveRequester, enabled = initialFocus)
-            .onFocusChanged { onFocusedChange(it.isFocused) }
-            .onPreviewKeyEvent { event -> handleTextFieldKeyEvent(event, value, focusManager) },
-        singleLine = singleLine,
-        visualTransformation = visualTransformation,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        decorationBox = { innerTextField ->
-            TextFieldPlaceholderBox(value, placeholder, fontSize, innerTextField)
+    val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
+    val textStyle = TextStyle(color = colors.textPrimary, fontSize = resolvedSize, fontWeight = FontWeight.Medium)
+    val fieldModifier = Modifier
+        .weight(1f)
+        .pointerHoverIcon(PointerIcon.Text)
+        .focusRequester(effectiveRequester)
+        .initialFocus(effectiveRequester, enabled = initialFocus)
+        .onFocusChanged { onFocusedChange(it.isFocused) }
+        .onPreviewKeyEvent { event -> handleTextFieldKeyEvent(event, textFieldState.text.toString(), focusManager) }
+    val decorator = TextFieldDecorator { innerTextField ->
+        TextFieldPlaceholderBox(textFieldState.text.toString(), placeholder, fontSize, innerTextField)
+    }
+    val onKeyboardAction = buildKeyboardActionCallback(keyboardActions)
+    if (isPassword) {
+        BasicSecureTextField(
+            state = textFieldState,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(colors.accentPrimary),
+            modifier = fieldModifier,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            decorator = decorator
+        )
+    } else {
+        BasicTextField(
+            state = textFieldState,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(colors.accentPrimary),
+            modifier = fieldModifier,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            decorator = decorator
+        )
+    }
+}
+
+@Composable
+internal fun rememberSyncedTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit
+) = rememberTextFieldState(initialText = value).also { textFieldState ->
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val latestValue by rememberUpdatedState(value)
+    LaunchedEffect(value) {
+        if (textFieldState.text.toString() != value) {
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
         }
-    )
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { current ->
+            if (current != latestValue) {
+                latestOnValueChange(current)
+            }
+        }
+    }
+}
+
+private fun buildKeyboardActionCallback(
+    keyboardActions: KeyboardActions
+): (performDefaultAction: () -> Unit) -> Unit = { performDefaultAction ->
+    val action = keyboardActions.onDone ?: keyboardActions.onSearch ?: keyboardActions.onGo
+        ?: keyboardActions.onSend ?: keyboardActions.onNext
+    if (action != null) {
+        action.invoke(object : KeyboardActionScope {
+            override fun defaultKeyboardAction(imeAction: ImeAction) {
+                performDefaultAction()
+            }
+        })
+    } else {
+        performDefaultAction()
+    }
 }
 
 @Composable

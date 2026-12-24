@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ForbiddenMethodCall:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$error("Missing plugin resource: $path")</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$expiresHours: Long = 24</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewDocument$@SerialName("expires_only") val expiresOnly: Boolean = false</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewDocument$val sections: List&lt;SamsungPreviewSection> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewItem$val isPlayable: Boolean = true</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewItem$val subtitle: String? = null</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewSection$val position: String = "0"</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewSection$val tiles: List&lt;SamsungPreviewTile> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewTile$@SerialName("image_ratio") val imageRatio: String = "16by9"</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewTile$@SerialName("is_playable") val isPlayable: Boolean = true</ID>
+    <ID>NoDefaultParameterValues:SamsungPreviewModels.kt:SamsungPreviewTile$val subtitle: String? = null</ID>
+    <ID>NoDefaultParameterValues:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$@SerialName("public_base_url") val publicBaseUrl: String? = null</ID>
+    <ID>NoDefaultParameterValues:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$@SerialName("widget_enabled") val widgetEnabled: String? = null</ID>
+    <ID>NoDefaultParameterValues:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$previewJson: String = emptyPreviewJson()</ID>
+    <ID>NoDefaultParameterValues:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$previewUserId: Uuid? = null</ID>
+    <ID>NoDefaultParameterValues:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$publicBaseUrl: String = ""</ID>
+    <ID>NoNullableTypesInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$String?</ID>
+    <ID>NoNullableTypesInDomain:SamsungPreviewModels.kt:SamsungPreviewItem$String?</ID>
+    <ID>NoNullableTypesInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$String?</ID>
+    <ID>NoNullableTypesInDomain:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$String?</ID>
+    <ID>NoNullableTypesInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$Uuid?</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$fun encode: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$fun toAbsoluteUrl: String?</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$publicBaseUrl: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$sectionTitle: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewBuilder.kt:SamsungPreviewBuilder$url: String?</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewDocument$val expires: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewItem$val actionData: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewItem$val imageUrl: String?</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewItem$val subtitle: String? = null</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewItem$val title: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewSection$val position: String = "0"</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewSection$val title: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$@SerialName("action_data") val actionData: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$@SerialName("image_ratio") val imageRatio: String = "16by9"</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$@SerialName("image_url") val imageUrl: String</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$val subtitle: String? = null</ID>
+    <ID>NoRawStringInDomain:SamsungPreviewModels.kt:SamsungPreviewTile$val title: String</ID>
+    <ID>NoRawStringInDomain:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$@SerialName("public_base_url") val publicBaseUrl: String? = null</ID>
+    <ID>NoRawStringInDomain:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$@SerialName("widget_enabled") val widgetEnabled: String? = null</ID>
+    <ID>NoRawStringInDomain:SamsungTvCommands.kt:SaveSamsungTvSettingsCommand$key: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$content: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$path: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$previewJson: String = emptyPreviewJson()</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$private fun emptyPreviewJson: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$private fun loadResource: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$private suspend fun buildPreviewJson: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$private val pluginVersion: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$publicBaseUrl: String</ID>
+    <ID>NoRawStringInDomain:SamsungWidgetRegistrar.kt:SamsungWidgetRegistrar$publicBaseUrl: String = ""</ID>
+    <ID>NoRawStringInDomain:TizenWidgetManifest.kt:TizenWidgetManifest$fun renderConfigXml: String</ID>
+    <ID>NoRawStringInDomain:TizenWidgetManifest.kt:TizenWidgetManifest$fun renderMsxMenu: String</ID>
+    <ID>NoRawStringInDomain:TizenWidgetManifest.kt:TizenWidgetManifest$fun renderMsxStart: String</ID>
+    <ID>NoRawStringInDomain:TizenWidgetManifest.kt:TizenWidgetManifest$publicBaseUrl: String</ID>
+    <ID>NoRawStringInDomain:TizenWidgetManifest.kt:TizenWidgetManifest$version: String</ID>
+    <ID>UnusedImport:SamsungPreviewBuilder.kt:import kotlinx.serialization.encodeToString</ID>
+    <ID>UnusedParameter:SamsungTvScreenRegistry.kt:SamsungTvScreenRegistry$pluginId: String</ID>
+    <ID>UseOrEmpty:SamsungTvPaths.kt:SamsungTvPaths$raw?.trim()?.trimEnd('/') ?: ""</ID>
+  </CurrentIssues>
+</SmellBaseline>

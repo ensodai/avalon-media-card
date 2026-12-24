@@ -141,7 +141,7 @@ suspend fun TmdbApi.searchMovieForAi(query: String, language: String = "ru"): Li
         parameter("page", 1)
         parameter("language", language)
     }
-    return page?.results ?: emptyList()
+    return page?.results.orEmpty()
 }
 
 suspend fun TmdbApi.searchTvForAi(query: String, language: String = "ru"): List<TmdbAiSearchTvItem> {
@@ -151,7 +151,7 @@ suspend fun TmdbApi.searchTvForAi(query: String, language: String = "ru"): List<
         parameter("page", 1)
         parameter("language", language)
     }
-    return page?.results ?: emptyList()
+    return page?.results.orEmpty()
 }
 
 suspend fun TmdbApi.getMovieGroundingDetail(tmdbId: Int, language: String = "ru"): TmdbAiMovieGroundingDetail? {
@@ -174,7 +174,7 @@ suspend fun TmdbApi.searchPersonForAi(query: String): List<TmdbAiPersonSearchIte
         parameter("include_adult", false)
         parameter("page", 1)
     }
-    return page?.results ?: emptyList()
+    return page?.results.orEmpty()
 }
 
 suspend fun TmdbApi.getPersonCombinedCreditsForAi(personId: Int): TmdbAiPersonCombinedCredits? {

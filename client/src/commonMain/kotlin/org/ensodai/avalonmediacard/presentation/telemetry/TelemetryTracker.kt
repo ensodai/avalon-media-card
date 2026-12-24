@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
+import org.ensodai.avalonmediacard.presentation.navigation.MissingCompositionLocalException
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.model.ClickstreamEventType
 import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
@@ -156,5 +157,5 @@ class TelemetryTrackerImpl(
 }
 
 val LocalTelemetryTracker = compositionLocalOf<TelemetryTracker> {
-    error("No TelemetryTracker provided")
+    throw MissingCompositionLocalException("No TelemetryTracker provided")
 }

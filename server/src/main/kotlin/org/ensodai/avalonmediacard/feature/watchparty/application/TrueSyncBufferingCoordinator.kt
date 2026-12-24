@@ -162,5 +162,8 @@ internal class TrueSyncBufferingCoordinator(
 private fun playbackStateForPhase(phase: RoomPhase): WatchRoomPlaybackState = when (phase) {
     RoomPhase.PLAYING_IN_SYNC -> WatchRoomPlaybackState.PLAYING
     RoomPhase.FORCE_PAUSED -> WatchRoomPlaybackState.PAUSED
-    else -> WatchRoomPlaybackState.READY
+    RoomPhase.LOBBY,
+    RoomPhase.PREPARING,
+    RoomPhase.STARTING_SCHEDULED,
+    RoomPhase.PARTIAL_BUFFERING -> WatchRoomPlaybackState.READY
 }

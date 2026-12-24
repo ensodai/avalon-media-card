@@ -80,10 +80,10 @@ private fun AdminViewState.withProxyFields(
     editingPluginId = selectedPluginId,
     editProxyEnabled = setting?.isEnabled ?: false,
     editProxyType = setting?.type ?: ProxyType.HTTP,
-    editProxyHost = setting?.host ?: "",
+    editProxyHost = setting?.host.orEmpty(),
     editProxyPort = (setting?.port ?: DEFAULT_PROXY_PORT).toString(),
-    editProxyUsername = setting?.username ?: "",
-    editProxyPassword = setting?.password ?: ""
+    editProxyUsername = setting?.username.orEmpty(),
+    editProxyPassword = setting?.password.orEmpty()
 )
 
 fun AdminViewModel.testPluginProxy(testPluginProxyUseCase: TestPluginProxyUseCase) {

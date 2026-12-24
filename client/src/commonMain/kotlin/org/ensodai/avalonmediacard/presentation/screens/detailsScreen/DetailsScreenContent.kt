@@ -57,7 +57,7 @@ fun DetailsContent(
 ) {
     logger.d {
         val headerState = state.header?.state?.let { it::class.simpleName }
-        "[PROFILING] DetailsContent RECOMPOSE (Header state: $headerState): ${Clock.System.now()}"
+        "[PROFILING] DetailsContent RECOMPOSE (Header state: ${headerState ?: "none"}): ${Clock.System.now()}"
     }
     val callbacks = DetailsScreenCallbacks(
         onAction = onAction,

@@ -10,6 +10,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.ensodai.avalonmediacard.auth.ExternalDataSyncProvider
+import org.ensodai.avalonmediacard.auth.SyncMediaTarget
+import org.ensodai.avalonmediacard.auth.SyncProgress
 import org.ensodai.avalonmediacard.auth.OAuthProvider
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
@@ -18,6 +20,7 @@ import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.getPendingSyncItems
+import org.ensodai.avalonmediacard.feature.library.infrastructure.store.SyncTargetKey
 import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncItemStatus
 import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
@@ -94,12 +97,9 @@ class SyncWorker(
 
     private suspend fun recordQueueSuccess(item: UserMediaSyncQueueItem, now: kotlin.time.Instant) {
         logger.info("Successfully synced queue item ${item.id}")
-        userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.SUCCESS, item.attempts + 1, now)
-        userMovieRepository.updateSyncStatus(
-            userId = item.userId,
-            mediaId = item.mediaId,
-            mediaType = item.mediaType,
-            service = item.service,
+        val _ = userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.SUCCESS, item.attempts + 1, now)
+        val _ = userMovieRepository.updateSyncStatus(
+            target = SyncTargetKey(item.userId, item.mediaId, item.mediaType, item.service),
             status = SyncStatus.SUCCESS,
             lastSyncedAt = now
         )
@@ -111,12 +111,9 @@ class SyncWorker(
         now: kotlin.time.Instant,
         errorMessage: String
     ) {
-        userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.FAILED, attempts, now)
-        userMovieRepository.updateSyncStatus(
-            userId = item.userId,
-            mediaId = item.mediaId,
-            mediaType = item.mediaType,
-            service = item.service,
+        val _ = userMovieRepository.updateSyncItemStatus(item.id, SyncStatus.FAILED, attempts, now)
+        val _ = userMovieRepository.updateSyncStatus(
+            target = SyncTargetKey(item.userId, item.mediaId, item.mediaType, item.service),
             status = SyncStatus.FAILED,
             lastSyncedAt = now,
             errorMessage = errorMessage
@@ -139,13 +136,17 @@ class SyncWorker(
         return syncProvider.syncMediaItem(
             accessToken = accessToken,
             action = item.action,
-            mediaType = item.mediaType,
-            mediaId = item.mediaId,
-            progressSeconds = item.progressSeconds,
-            durationSeconds = item.durationSeconds,
-            rating = item.rating,
-            season = item.season,
-            episode = item.episode
+            target = SyncMediaTarget(
+                mediaType = item.mediaType,
+                mediaId = item.mediaId,
+                season = item.season,
+                episode = item.episode
+            ),
+            progress = SyncProgress(
+                progressSeconds = item.progressSeconds,
+                durationSeconds = item.durationSeconds
+            ),
+            rating = item.rating
         )
     }
 
@@ -165,7 +166,7 @@ class SyncWorker(
             )
             return try {
                 val tokenResponse = provider.refreshToken(auth.refreshToken)
-                userExternalAuthRepository.saveToken(
+                val _ = userExternalAuthRepository.saveToken(
                     userId = auth.userId,
                     service = IntegrationService.fromId(provider.serviceName) ?: IntegrationService.TRAKT,
                     accessToken = tokenResponse.accessToken,

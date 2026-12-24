@@ -21,7 +21,6 @@ import org.koin.core.annotation.Single
 class SourceMappingProviderImpl : SourceMappingProvider {
 
     private fun String.toIntList(): List<Int> = this.split(",").mapNotNull { it.trim().toIntOrNull() }
-    private fun List<Int>?.toCsv(): String? = this?.joinToString(",")
 
     override suspend fun getMappingsBySourceId(sourceId: String): List<SourceMapping> = dbQuery {
         (SourceMappingTable leftJoin MediaTable)
@@ -84,7 +83,7 @@ class SourceMappingProviderImpl : SourceMappingProvider {
     override suspend fun saveMappingsBatch(mappings: List<SourceMapping>) {
         if (mappings.isEmpty()) return
         for (m in mappings) {
-            saveMapping(m)
+            val _ = saveMapping(m)
         }
     }
 
@@ -98,7 +97,7 @@ class SourceMappingProviderImpl : SourceMappingProvider {
     }
 
     override suspend fun clearMappingsBySourceId(sourceId: String) {
-        dbQuery {
+        dbQuery<Unit> {
             SourceMappingTable.deleteWhere { SourceMappingTable.sourceId eq sourceId }
         }
     }

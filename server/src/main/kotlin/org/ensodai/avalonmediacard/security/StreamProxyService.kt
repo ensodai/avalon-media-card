@@ -128,9 +128,11 @@ class StreamProxyService(
                 streamTokenService.wrapUrl(
                     targetUrl = rawUrl,
                     userId = userId,
-                    filename = filename,
-                    streamType = streamType,
-                    headers = streamHeaders
+                    options = StreamTokenService.WrapUrlOptions(
+                        filename = filename,
+                        streamType = streamType,
+                        headers = streamHeaders
+                    )
                 )
             else -> rawUrl
         }
@@ -159,10 +161,12 @@ class StreamProxyService(
             streamTokenService.wrapUrl(
                 targetUrl = decodedTarget,
                 userId = userId,
-                filename = filename,
-                streamType = streamType,
-                headers = customHeaders,
-                authHeader = authHeader
+                options = StreamTokenService.WrapUrlOptions(
+                    filename = filename,
+                    streamType = streamType,
+                    headers = customHeaders,
+                    authHeader = authHeader
+                )
             )
         } catch (e: Exception) {
             logger.warn("Не удалось преобразовать старый URL стрим-прокси: {}", e.message)

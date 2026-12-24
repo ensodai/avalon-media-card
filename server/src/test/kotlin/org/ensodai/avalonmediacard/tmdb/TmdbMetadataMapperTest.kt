@@ -6,6 +6,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.ensodai.avalonmediacard.contract.classification.AnimeSubType
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbDetails
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalLanguage
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbLanguageCode
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMediaId
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMetadataMapper
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbCompanyResponse
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbGenreResponse
@@ -39,7 +42,13 @@ class TmdbMetadataMapperTest {
         )
 
         val details = TmdbDetails.Show(showResponse)
-        val metadata = mapper.mapMediaDetails(mediaId = "tv:85937", movie = details, language = "ru")
+        val metadata = mapper.mapMediaDetails(
+            mediaId = TmdbMediaId("tv:85937"),
+            movie = details,
+            recs = emptyList(),
+            similar = emptyList(),
+            language = OptionalLanguage.Explicit(TmdbLanguageCode("ru"))
+        )
 
         assertEquals("Клинок, рассекающий демонов", metadata.title)
         assertEquals("Kimetsu no Yaiba", metadata.originalTitle)
@@ -61,7 +70,13 @@ class TmdbMetadataMapperTest {
         )
 
         val details = TmdbDetails.Movie(movieResponse)
-        val metadata = mapper.mapMediaDetails(mediaId = "movie:346", movie = details, language = "ru")
+        val metadata = mapper.mapMediaDetails(
+            mediaId = TmdbMediaId("movie:346"),
+            movie = details,
+            recs = emptyList(),
+            similar = emptyList(),
+            language = OptionalLanguage.Explicit(TmdbLanguageCode("ru"))
+        )
 
         assertEquals("Семь самураев", metadata.title)
         assertEquals(AnimeSubType.NOT_ANIME, metadata.animeSubType)
@@ -89,7 +104,13 @@ class TmdbMetadataMapperTest {
         )
 
         val details = TmdbDetails.Show(showResponse)
-        val metadata = mapper.mapMediaDetails(mediaId = "tv:7046092", movie = details, language = "ru")
+        val metadata = mapper.mapMediaDetails(
+            mediaId = TmdbMediaId("tv:7046092"),
+            movie = details,
+            recs = emptyList(),
+            similar = emptyList(),
+            language = OptionalLanguage.Explicit(TmdbLanguageCode("ru"))
+        )
 
         assertEquals("Агент времени", metadata.title)
         assertEquals("时光代理人", metadata.originalTitle)
@@ -118,7 +139,13 @@ class TmdbMetadataMapperTest {
         )
 
         val details = TmdbDetails.Show(showResponse)
-        val metadata = mapper.mapMediaDetails(mediaId = "tv:94605", movie = details, language = "ru")
+        val metadata = mapper.mapMediaDetails(
+            mediaId = TmdbMediaId("tv:94605"),
+            movie = details,
+            recs = emptyList(),
+            similar = emptyList(),
+            language = OptionalLanguage.Explicit(TmdbLanguageCode("ru"))
+        )
 
         assertEquals("Аркейн", metadata.title)
         assertEquals(AnimeSubType.ANIME_INSPIRED, metadata.animeSubType)

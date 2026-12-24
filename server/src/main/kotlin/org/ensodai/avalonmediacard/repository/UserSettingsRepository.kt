@@ -56,7 +56,7 @@ class UserSettingsRepository {
 
     suspend fun saveUserSettings(userId: Uuid, settings: UserSettingsDto) {
         val titleModeVal = settings.titleLanguage ?: settings.titleMode.name
-        dbQuery {
+        dbQuery<Unit> {
             val exists = UserSettingsTable
                 .selectAll()
                 .where { UserSettingsTable.userId eq userId }
@@ -94,7 +94,7 @@ class UserSettingsRepository {
     }
 
     suspend fun saveUserLocale(userId: Uuid, locale: String) {
-        dbQuery {
+        dbQuery<Unit> {
             val exists = UserSettingsTable
                 .selectAll()
                 .where { UserSettingsTable.userId eq userId }

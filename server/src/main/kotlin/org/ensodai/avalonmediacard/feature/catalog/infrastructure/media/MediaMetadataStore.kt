@@ -10,7 +10,6 @@ import org.ensodai.avalonmediacard.database.MediaCountryTable
 import org.ensodai.avalonmediacard.database.MediaEpisodeTable
 import org.ensodai.avalonmediacard.database.MediaGenreTable
 import org.ensodai.avalonmediacard.database.MediaImageTable
-import org.ensodai.avalonmediacard.database.MediaKeywordTable
 import org.ensodai.avalonmediacard.database.MediaSeasonTable
 import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.MediaTranslationTable

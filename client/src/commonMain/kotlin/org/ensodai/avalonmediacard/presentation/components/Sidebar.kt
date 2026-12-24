@@ -154,7 +154,7 @@ private fun SidebarExpansionEffects(
     val contentFocusRequester = LocalContentFocusRequester.current
     LaunchedEffect(isExpanded) { onExpandedChange(isExpanded) }
     AvalonBackHandler(enabled = isExpanded) {
-        if (!focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
+        if (!focusManager.moveFocus(FocusDirection.Right)) { val _ = contentFocusRequester.safeRequestFocus() }
         onCollapseHover()
     }
 }

@@ -82,7 +82,7 @@ private fun rememberWatchRoomsPlayerLauncher(
             params = params,
             onClose = {
                 onPlayerOpenChanged(false)
-                contentFocusRequester.safeRequestFocus()
+                val _ = contentFocusRequester.safeRequestFocus()
             },
             onReturnToLobby = { roomId ->
                 onPlayerOpenChanged(false)

@@ -17,17 +17,22 @@ suspend inline fun <reified T> HttpClient.safeGet(
     url: String,
     logger: Logger,
     crossinline block: HttpRequestBuilder.() -> Unit = {}
-): T {
-    return try {
-        val response = get(url) { block() }
-        verifySafeGetResponse(url, response, logger)
-        response.body<T>()
-    } catch (e: Exception) {
-        if (e is CancellationException || e is TmdbNetworkException) throw e
-        val errorMsg = "Network request failed for URL: $url"
-        logger.error(errorMsg, e)
-        throw TmdbNetworkException(errorMsg, e)
-    }
+): T = try {
+    val response = get(url) { block() }
+    verifySafeGetResponse(url, response, logger)
+    response.body<T>()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: TmdbNetworkException) {
+    throw e
+} catch (e: Exception) {
+    throw wrapNetworkFailure(url, logger, e)
+}
+
+fun wrapNetworkFailure(url: String, logger: Logger, cause: Exception): TmdbNetworkException {
+    val errorMsg = "Network request failed for URL: $url"
+    logger.error(errorMsg, cause)
+    return TmdbNetworkException(errorMsg, cause)
 }
 
 suspend fun verifySafeGetResponse(url: String, response: HttpResponse, logger: Logger) {

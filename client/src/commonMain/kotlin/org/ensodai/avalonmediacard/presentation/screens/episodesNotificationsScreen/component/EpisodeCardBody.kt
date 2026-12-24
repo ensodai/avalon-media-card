@@ -133,7 +133,7 @@ private fun EpisodeCardMetadataRow(
         if (formattedDate != null) {
             AvalonText(text = formattedDate, style = AvalonTheme.typography.metadata, color = colors.textSecondary)
         }
-        if (hasRating && effectiveRating != null) {
+        if (hasRating) {
             if (formattedDate != null) {
                 AvalonText(
                     text = "·",

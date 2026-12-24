@@ -28,8 +28,8 @@ class UserAffinityVectorRepository : AffinityVectorStore {
         }
     }
 
-    override suspend fun saveVector(userId: Uuid, vector: AffinityVector, eventCount: Int): Unit {
-        dbQuery {
+    override suspend fun saveVector(userId: Uuid, vector: AffinityVector, eventCount: Int) {
+        dbQuery<Unit> {
             val jsonStr = json.encodeToString(vector)
             val now = Clock.System.now()
 

@@ -8,7 +8,6 @@ class VisualStateManager<T : NavKey> {
     val entries = mutableStateListOf<VisualEntry<T>>()
 
     private var zIndexCounter = 0f
-    private var idCounter = 0L
 
     fun sync(logicalStack: List<T>) {
         val activeEntries = entries.toList()

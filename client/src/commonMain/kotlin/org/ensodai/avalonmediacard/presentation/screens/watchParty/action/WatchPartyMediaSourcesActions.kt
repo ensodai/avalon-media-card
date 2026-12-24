@@ -10,6 +10,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.domain.model.RoomMediaId
 import org.ensodai.avalonmediacard.presentation.core.extractSlot
 import org.ensodai.avalonmediacard.presentation.core.extractSlots
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyViewModel
@@ -19,7 +20,7 @@ fun WatchPartyViewModel.loadSavedRooms(mediaId: String) {
     savedRoomsStreamJob = viewModelScope.launch {
         updateViewState { it.copy(isLoadingSavedRooms = true) }
         try {
-            getSavedWatchRoomsUseCase.stream(mediaId).collect { rooms ->
+            getSavedWatchRoomsUseCase.stream(RoomMediaId(mediaId)).collect { rooms ->
                 updateViewState { it.copy(savedRooms = rooms, isLoadingSavedRooms = false) }
             }
         } catch (e: CancellationException) {
@@ -33,7 +34,7 @@ fun WatchPartyViewModel.loadSavedRooms(mediaId: String) {
 fun WatchPartyViewModel.searchSources(key: MediaKey) {
     viewModelScope.launch {
         try {
-            searchMediaSourcesUseCase(key)
+            val _ = searchMediaSourcesUseCase(key)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -78,7 +79,7 @@ fun WatchPartyViewModel.onRefreshSources() {
     val key = viewState.value.mediaKey ?: return
     viewModelScope.launch {
         try {
-            searchMediaSourcesUseCase(key, forceRefresh = true)
+            val _ = searchMediaSourcesUseCase(key, forceRefresh = true)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -89,7 +90,7 @@ fun WatchPartyViewModel.onRefreshSources() {
 fun WatchPartyViewModel.onExecuteServerAction(action: ServerAction) {
     viewModelScope.launch {
         try {
-            executeServerActionUseCase(action)
+            val _ = executeServerActionUseCase(action)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -45,7 +45,7 @@ inline fun <reified T : SlotData> Map<SlotId, Map<String, SlotUpdate>>.extractSl
         val oldSlot = oldSlots.find { it.nodeId == update.nodeId }
         val oldData = oldSlot?.state?.data
         update.toSduiSlot<T>(oldData)
-    } ?: emptyList()
+    }.orEmpty()
 }
 
 /**

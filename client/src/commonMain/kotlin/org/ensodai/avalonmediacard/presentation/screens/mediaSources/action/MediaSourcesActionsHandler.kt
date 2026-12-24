@@ -8,6 +8,8 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.presentation.core.SduiSlot
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.MediaSourcesViewModel
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.MediaSourceUiItem
@@ -127,8 +129,8 @@ private fun MediaSourcesViewModel.selectOrPlaySource(
         try {
             val result = selectMediaSourceUseCase(
                 key,
-                target.providerId,
-                target.sourceId,
+                ProviderId(target.providerId),
+                MediaSourceId(target.sourceId),
                 target.seasonNumber,
                 target.episodeNumber
             )
@@ -193,7 +195,7 @@ fun MediaSourcesViewModel.onRefresh() {
     } else {
         val key = viewState.value.mediaKey ?: viewState.value.currentSlotData?.mediaKey ?: return
         viewModelScope.launch {
-            searchMediaSourcesUseCase(key, forceRefresh = true)
+            val _ = searchMediaSourcesUseCase(key, forceRefresh = true)
         }
     }
 }

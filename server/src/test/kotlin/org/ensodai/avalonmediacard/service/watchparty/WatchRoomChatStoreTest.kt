@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.feature.watchparty.application.EpisodeChatKey
+import org.ensodai.avalonmediacard.feature.watchparty.application.NewChatMessage
 import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomChatStore
 
 
@@ -16,14 +18,15 @@ class WatchRoomChatStoreTest {
         val userId1 = Uuid.random()
 
         store.addMessage(
-            roomId = roomId,
-            senderUserId = userId1,
-            senderUsername = "Alex",
-            senderAvatarUrl = null,
-            text = "Hello season 1 episode 1!",
-            playbackPositionMs = 120_000L,
-            season = 1,
-            episode = 1
+            NewChatMessage(
+                roomId = roomId,
+                senderUserId = userId1,
+                senderUsername = "Alex",
+                senderAvatarUrl = null,
+                text = "Hello season 1 episode 1!",
+                playbackPositionMs = 120_000L,
+                episodeKey = EpisodeChatKey(season = 1, episode = 1)
+            )
         )
 
         val history = store.getHistory(season = 1, episode = 1)
@@ -40,25 +43,27 @@ class WatchRoomChatStoreTest {
         val userId1 = Uuid.random()
 
         store.addMessage(
-            roomId = roomId,
-            senderUserId = userId1,
-            senderUsername = "Alex",
-            senderAvatarUrl = null,
-            text = "Msg in Episode 1",
-            playbackPositionMs = 5000L,
-            season = 1,
-            episode = 1
+            NewChatMessage(
+                roomId = roomId,
+                senderUserId = userId1,
+                senderUsername = "Alex",
+                senderAvatarUrl = null,
+                text = "Msg in Episode 1",
+                playbackPositionMs = 5000L,
+                episodeKey = EpisodeChatKey(season = 1, episode = 1)
+            )
         )
 
         store.addMessage(
-            roomId = roomId,
-            senderUserId = userId1,
-            senderUsername = "Alex",
-            senderAvatarUrl = null,
-            text = "Msg in Episode 2",
-            playbackPositionMs = 8000L,
-            season = 1,
-            episode = 2
+            NewChatMessage(
+                roomId = roomId,
+                senderUserId = userId1,
+                senderUsername = "Alex",
+                senderAvatarUrl = null,
+                text = "Msg in Episode 2",
+                playbackPositionMs = 8000L,
+                episodeKey = EpisodeChatKey(season = 1, episode = 2)
+            )
         )
 
         val ep1History = store.getHistory(season = 1, episode = 1)
@@ -83,14 +88,15 @@ class WatchRoomChatStoreTest {
 
         for (i in 1..5) {
             store.addMessage(
-                roomId = roomId,
-                senderUserId = userId1,
-                senderUsername = "User",
-                senderAvatarUrl = null,
-                text = "Message $i",
-                playbackPositionMs = i * 1000L,
-                season = 1,
-                episode = 1
+                NewChatMessage(
+                    roomId = roomId,
+                    senderUserId = userId1,
+                    senderUsername = "User",
+                    senderAvatarUrl = null,
+                    text = "Message $i",
+                    playbackPositionMs = i * 1000L,
+                    episodeKey = EpisodeChatKey(season = 1, episode = 1)
+                )
             )
         }
 
@@ -107,8 +113,8 @@ class WatchRoomChatStoreTest {
         val roomId = Uuid.random()
         val userId1 = Uuid.random()
 
-        store.addMessage(roomId, userId1, "A", null, "M1", 100L, 1, 1)
-        store.addMessage(roomId, userId1, "A", null, "M2", 200L, 1, 2)
+        store.addMessage(NewChatMessage(roomId, userId1, "A", null, "M1", 100L, EpisodeChatKey(1, 1)))
+        store.addMessage(NewChatMessage(roomId, userId1, "A", null, "M2", 200L, EpisodeChatKey(1, 2)))
 
         store.clearAll()
 

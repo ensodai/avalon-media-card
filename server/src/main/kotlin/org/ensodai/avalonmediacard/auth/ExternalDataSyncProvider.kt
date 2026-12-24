@@ -4,19 +4,27 @@ import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncAction
 
 
+data class SyncMediaTarget(
+    val mediaType: MediaType,
+    val mediaId: String,
+    val season: Int? = null,
+    val episode: Int? = null
+)
+
+data class SyncProgress(
+    val progressSeconds: Long?,
+    val durationSeconds: Long?
+)
+
 interface ExternalDataSyncProvider {
     val serviceName: String
 
     suspend fun syncMediaItem(
         accessToken: String,
         action: SyncAction,
-        mediaType: MediaType,
-        mediaId: String,
-        progressSeconds: Long?,
-        durationSeconds: Long?,
-        rating: Int?,
-        season: Int? = null,
-        episode: Int? = null
+        target: SyncMediaTarget,
+        progress: SyncProgress,
+        rating: Int?
     ): Boolean = true
 
     suspend fun fetchUserData(accessToken: String): ExternalUserData

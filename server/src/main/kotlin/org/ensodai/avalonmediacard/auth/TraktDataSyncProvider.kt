@@ -10,7 +10,6 @@ import app.moviebase.trakt.model.TraktSyncItems
 import app.moviebase.trakt.model.TraktSyncMovie
 import app.moviebase.trakt.model.TraktSyncShow
 import app.moviebase.trakt.model.TraktUserSlug
-import io.ktor.client.HttpClient
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncAction
 import org.ensodai.avalonmediacard.utils.EnvHelper
@@ -23,15 +22,13 @@ import org.slf4j.LoggerFactory
  * работает крайне медленно и приводит к таймаутам.
  */
 @Deprecated("Unused Trakt sync stub; disabled and excluded from Koin DI.")
-class TraktDataSyncProvider(
-    @Suppress("UNUSED_PRIVATE_PROPERTY") private val client: HttpClient
-) : ExternalDataSyncProvider, ExternalShowProgressProvider {
+class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProvider {
     private val logger = LoggerFactory.getLogger(TraktDataSyncProvider::class.java)
 
     override val serviceName: String = "trakt"
 
     private val clientId: String
-        get() = EnvHelper.getEnv("TRAKT_CLIENT_ID") ?: ""
+        get() = EnvHelper.getEnv("TRAKT_CLIENT_ID").orEmpty()
 
     private fun traktClient(accessToken: String): Trakt =
         TraktClientSupport.createTrakt(clientId, accessToken)
@@ -39,56 +36,50 @@ class TraktDataSyncProvider(
     override suspend fun syncMediaItem(
         accessToken: String,
         action: SyncAction,
-        mediaType: MediaType,
-        mediaId: String,
-        progressSeconds: Long?,
-        durationSeconds: Long?,
-        rating: Int?,
-        season: Int?,
-        episode: Int?
+        target: SyncMediaTarget,
+        progress: SyncProgress,
+        rating: Int?
     ): Boolean {
-        val tmdbId = mediaId.toIntOrNull()
+        val tmdbId = target.mediaId.toIntOrNull()
         if (tmdbId == null) {
-            logger.error("Failed to parse mediaId as Int: $mediaId")
+            logger.error("Failed to parse mediaId as Int: ${target.mediaId}")
             return false
         }
         val trakt = traktClient(accessToken)
+        val traktTarget = TraktMediaTarget(target.mediaType, tmdbId, target.season, target.episode)
         return when (action) {
             SyncAction.WATCH ->
-                TraktClientSupport.postMediaPayload(trakt, "sync/history", mediaType, tmdbId, season, episode)
+                TraktClientSupport.postMediaPayload(trakt, "sync/history", traktTarget)
             SyncAction.UNWATCH ->
-                TraktClientSupport.postMediaPayload(trakt, "sync/history/remove", mediaType, tmdbId, season, episode)
+                TraktClientSupport.postMediaPayload(trakt, "sync/history/remove", traktTarget)
             SyncAction.COLLECT ->
-                TraktClientSupport.postMediaPayload(trakt, "sync/collection", mediaType, tmdbId, season, episode)
+                TraktClientSupport.postMediaPayload(trakt, "sync/collection", traktTarget)
             SyncAction.UNCOLLECT ->
-                TraktClientSupport.postMediaPayload(trakt, "sync/collection/remove", mediaType, tmdbId, season, episode)
+                TraktClientSupport.postMediaPayload(trakt, "sync/collection/remove", traktTarget)
             SyncAction.RATE -> rating?.let {
-                TraktClientSupport.postMediaPayload(trakt, "sync/ratings", mediaType, tmdbId, null, null, it)
+                val ratingTarget = TraktMediaTarget(target.mediaType, tmdbId, null, null)
+                TraktClientSupport.postMediaPayload(trakt, "sync/ratings", ratingTarget, it)
             } ?: false
-            SyncAction.PROGRESS -> syncProgressItem(
-                trakt, mediaType, tmdbId, progressSeconds, durationSeconds, season, episode
-            )
+            SyncAction.PROGRESS -> syncProgressItem(trakt, traktTarget, progress)
         }
     }
 
     private suspend fun syncProgressItem(
         trakt: Trakt,
-        mediaType: MediaType,
-        tmdbId: Int,
-        progressSeconds: Long?,
-        durationSeconds: Long?,
-        season: Int?,
-        episode: Int?
+        target: TraktMediaTarget,
+        progressState: SyncProgress
     ): Boolean {
-        val progress = progressSeconds ?: 0L
-        val duration = durationSeconds ?: 0L
+        val progress = progressState.progressSeconds ?: 0L
+        val duration = progressState.durationSeconds ?: 0L
         if (duration <= 0L) {
             logger.warn("Progress sync ignored: duration is 0")
             return false
         }
         val progressPercent = ((progress.toDouble() / duration.toDouble()) * PERCENT_MAX)
             .coerceIn(PERCENT_MIN, PERCENT_MAX)
-        return TraktClientSupport.syncProgressScrobble(trakt, mediaType, tmdbId, progressPercent, season, episode)
+        return TraktClientSupport.syncProgressScrobble(
+            trakt, target.mediaType, target.tmdbId, progressPercent, target.season, target.episode
+        )
     }
 
     override suspend fun fetchUserData(accessToken: String): ExternalUserData = try {
@@ -203,7 +194,7 @@ class TraktDataSyncProvider(
         )
         true
     } catch (e: Exception) {
-        logger.error("addMediaToList FAILED: slug='$externalListId', tmdbId=$tmdbId, error=${e.message}", e)
+        logger.error("addMediaToList FAILED: slug='$externalListId', tmdbId=$tmdbId, error=${e.message.orEmpty()}", e)
         false
     }
 

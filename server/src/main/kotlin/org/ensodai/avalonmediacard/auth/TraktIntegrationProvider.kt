@@ -11,8 +11,7 @@ import org.koin.core.context.GlobalContext
 
 @Deprecated("Unused Trakt integration stub; disabled and excluded from Koin DI.")
 class TraktIntegrationProvider(
-    private val userExternalAuthRepository: UserExternalAuthRepository,
-    private val oauthProviders: List<OAuthProvider>
+    private val userExternalAuthRepository: UserExternalAuthRepository
 ) : IntegrationProvider {
 
     override val serviceName: String = "trakt"

@@ -3,6 +3,13 @@ package org.ensodai.avalonmediacard.feature.aiRecommendations.infrastructure.tmd
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HydratedInputMedia
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaOverviewText
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaStatusText
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTagText
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTitleText
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalOverview
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalStatus
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PersonNameText
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.extractTmdbNumericId
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.TmdbCrewResponse
@@ -22,7 +29,9 @@ class TmdbInputHydrator(
         val numericId = extractTmdbNumericId(item.mediaId) ?: return null
         return when (item.mediaType) {
             EntityType.TV -> hydrateTv(numericId, item)
-            else -> hydrateMovie(numericId, item)
+            EntityType.MOVIE,
+            EntityType.PERSON,
+            EntityType.CUSTOM -> hydrateMovie(numericId, item)
         }
     }
 
@@ -38,17 +47,18 @@ class TmdbInputHydrator(
         return HydratedInputMedia(
             tmdbId = detail.id,
             mediaType = EntityType.MOVIE,
-            title = detail.title ?: item.title,
-            originalTitle = detail.originalTitle ?: detail.title ?: item.title,
+            title = MediaTitleText(detail.title ?: item.title),
+            originalTitle = MediaTitleText(detail.originalTitle ?: detail.title ?: item.title),
             releaseYear = year,
-            overview = overview,
-            tagline = detail.tagline?.takeIf { it.isNotBlank() },
-            genres = detail.genres.map { it.name },
-            keywords = keywords,
-            directorOrCreators = directors,
-            leadActors = actors,
+            overview = MediaOverviewText(overview),
+            tagline = detail.tagline?.takeIf { it.isNotBlank() }
+                ?.let { OptionalOverview.Present(MediaOverviewText(it)) } ?: OptionalOverview.Absent,
+            genres = detail.genres.map { MediaTagText(it.name) },
+            keywords = keywords.map(::MediaTagText),
+            directorOrCreators = directors.map(::PersonNameText),
+            leadActors = actors.map(::PersonNameText),
             collectionId = detail.belongsToCollection?.id,
-            status = null,
+            status = OptionalStatus.Absent,
             numberOfSeasons = null,
             numberOfEpisodes = null,
             userRating = null,
@@ -61,32 +71,43 @@ class TmdbInputHydrator(
         val overview = detail.overview?.takeIf { it.isNotBlank() }
             ?: tmdbApi.getTvGroundingDetail(tmdbId, language = TMDB_ENGLISH_LANGUAGE)?.overview.orEmpty()
         val year = TmdbMatchScorer.parseYear(detail.firstAirDate) ?: item.releaseYear
-        val creators = detail.createdBy.map { it.name }.ifEmpty {
-            extractCrewByJobs(detail.credits?.crew, setOf(CREW_JOB_DIRECTOR, CREW_JOB_CREATOR))
-        }
+        val creators = resolveTvCreators(detail)
         val actors = detail.credits?.cast?.take(TOP_CAST_LIMIT)?.map { it.name }.orEmpty()
         val keywords = detail.keywords?.results?.map { it.name }.orEmpty()
+        val originalTitle = detail.originalName ?: detail.name ?: item.title
 
         return HydratedInputMedia(
             tmdbId = detail.id,
             mediaType = EntityType.TV,
-            title = detail.name ?: item.title,
-            originalTitle = detail.originalName ?: detail.name ?: item.title,
+            title = MediaTitleText(detail.name ?: item.title),
+            originalTitle = MediaTitleText(originalTitle),
             releaseYear = year,
-            overview = overview,
-            tagline = detail.tagline?.takeIf { it.isNotBlank() },
-            genres = detail.genres.map { it.name },
-            keywords = keywords,
-            directorOrCreators = creators,
-            leadActors = actors,
+            overview = MediaOverviewText(overview),
+            tagline = detail.tagline.toOptionalOverview(),
+            genres = detail.genres.map { MediaTagText(it.name) },
+            keywords = keywords.map(::MediaTagText),
+            directorOrCreators = creators.map(::PersonNameText),
+            leadActors = actors.map(::PersonNameText),
             collectionId = null,
-            status = detail.status,
+            status = detail.status.toOptionalStatus(),
             numberOfSeasons = detail.numberOfSeasons,
             numberOfEpisodes = detail.numberOfEpisodes,
             userRating = null,
             watchedAtEpochMs = null
         )
     }
+
+    private fun resolveTvCreators(detail: TmdbAiTvGroundingDetail): List<String> =
+        detail.createdBy.map { it.name }.ifEmpty {
+            extractCrewByJobs(detail.credits?.crew, setOf(CREW_JOB_DIRECTOR, CREW_JOB_CREATOR))
+        }
+
+    private fun String?.toOptionalOverview(): OptionalOverview =
+        this?.takeIf { it.isNotBlank() }
+            ?.let { OptionalOverview.Present(MediaOverviewText(it)) } ?: OptionalOverview.Absent
+
+    private fun String?.toOptionalStatus(): OptionalStatus =
+        if (this != null) OptionalStatus.Present(MediaStatusText(this)) else OptionalStatus.Absent
 
     private fun extractCrewByJobs(crew: List<TmdbCrewResponse>?, jobs: Set<String>): List<String> =
         crew?.filter { member -> jobs.any { job -> member.job.equals(job, ignoreCase = true) } }

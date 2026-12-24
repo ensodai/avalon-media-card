@@ -4,10 +4,13 @@ import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.model.RoomPlaybackCommand
 import org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest
+import org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
 
 suspend fun WatchRoomSessionManager.joinRoom(roomId: Uuid, user: AuthState.Authorized): WatchRoomDto? {
     val session = getOrCreateSession(roomId)
@@ -15,8 +18,8 @@ suspend fun WatchRoomSessionManager.joinRoom(roomId: Uuid, user: AuthState.Autho
     val role = if (isHost) WatchRoomParticipantRole.HOST else WatchRoomParticipantRole.MEMBER
 
     if (session != null) {
-        session.addOrUpdateParticipant(user.userId.value, user.username, role, isOnline = false)
-        watchRoomRepository.addParticipant(roomId, user.userId.value, role)
+        val _ = session.addOrUpdateParticipant(user.userId.value, user.username, role, isOnline = false)
+        val _ = watchRoomRepository.addParticipant(roomId, user.userId.value, role)
         notifyRoomUpdated(roomId)
     }
 
@@ -39,7 +42,7 @@ suspend fun WatchRoomSessionManager.joinRoom(roomId: Uuid, user: AuthState.Autho
 
 suspend fun WatchRoomSessionManager.leaveRoom(roomId: Uuid, userId: Uuid): Boolean {
     sessions[roomId]?.removeParticipant(userId)
-    watchRoomRepository.removeParticipant(roomId, userId)
+    val _ = watchRoomRepository.removeParticipant(roomId, userId)
     notifyRoomUpdated(roomId)
     return true
 }
@@ -61,24 +64,28 @@ suspend fun WatchRoomSessionManager.closeRoom(roomId: Uuid, hostUserId: Uuid): B
 }
 
 suspend fun WatchRoomSessionManager.updateRoomSource(
-    roomId: Uuid,
     userId: Uuid,
-    sourceType: String,
-    sourceId: String,
-    sourceName: String? = null,
-    season: Int? = null,
-    episode: Int? = null
+    request: UpdateRoomSourceRequest
 ): Boolean {
+    val roomId = request.roomId.value
     val session = sessions[roomId] ?: getOrCreateSession(roomId)
     val updated = if (session == null || session.hostUserId != userId) {
         if (session != null) {
             logger.warn("User {} tried to update source for room {} without host privileges", userId, roomId)
         }
         false
-    } else if (!watchRoomRepository.updateRoomSource(roomId, sourceType, sourceId, season, episode)) {
+    } else if (
+        !watchRoomRepository.updateRoomSource(
+            roomId,
+            RoomSourceType(request.sourceType),
+            RoomSourceId(request.sourceId),
+            request.season,
+            request.episode
+        )
+    ) {
         false
     } else {
-        session.updateSource(sourceType, sourceId, sourceName, season, episode)
+        session.updateSource(request.sourceType, request.sourceId, request.sourceName, request.season, request.episode)
         notifyRoomUpdated(roomId)
         true
     }

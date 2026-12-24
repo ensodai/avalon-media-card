@@ -134,7 +134,7 @@ private fun WebActorCard(
 
     AvalonPersonCard(
         name = member.name,
-        role = member.character ?: "",
+        role = member.character.orEmpty(),
         avatarSize = 64.dp,
         onClick = {
             onAction(ActionNavigate(Screen.Person(key = member.key, personName = member.name)))

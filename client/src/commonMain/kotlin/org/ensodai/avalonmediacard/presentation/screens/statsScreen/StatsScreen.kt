@@ -16,8 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import avalonmediacard.client.generated.resources.Res
-import avalonmediacard.client.generated.resources.stats_loading_error
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -30,7 +28,6 @@ import org.ensodai.avalonmediacard.presentation.screens.statsScreen.components.S
 import org.ensodai.avalonmediacard.presentation.screens.statsScreen.components.StatsHeader
 import org.ensodai.avalonmediacard.presentation.screens.statsScreen.components.StatsLoadingState
 import org.ensodai.avalonmediacard.presentation.screens.statsScreen.viewState.StatsViewState
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val MAX_CONTENT_WIDTH_DP = 1240
@@ -79,7 +76,7 @@ private fun StatsBodyContent(
     when {
         state.isLoading && stats == null -> StatsLoadingState()
         state.errorMessage != null && stats == null -> StatsErrorState(
-            errorMessage = state.errorMessage ?: stringResource(Res.string.stats_loading_error),
+            errorMessage = state.errorMessage,
             onRetry = actions.onRefresh
         )
 

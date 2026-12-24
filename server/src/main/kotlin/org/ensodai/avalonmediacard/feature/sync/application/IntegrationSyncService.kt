@@ -17,6 +17,7 @@ import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.getSyncStatuses
 import org.ensodai.avalonmediacard.feature.library.infrastructure.saveCachedShowWatchedProgress
+import org.ensodai.avalonmediacard.feature.library.infrastructure.store.SyncTargetKey
 import org.ensodai.avalonmediacard.feature.library.infrastructure.updateSyncStatus
 import org.ensodai.avalonmediacard.feature.sync.application.processors.CollectionSyncProcessor
 import org.ensodai.avalonmediacard.feature.sync.application.processors.CustomListsSyncProcessor
@@ -58,12 +59,9 @@ class IntegrationSyncService(
 
         val settings = readTraktSettings()
         logger.info("Starting sync for user $userId on service ${service.id}. Settings: $settings")
-        userMovieRepository.updateSyncStatus(
-            userId,
-            GLOBAL_SYNC_MEDIA_ID,
-            MediaType.MOVIE,
-            service.id,
-            SyncStatus.PENDING
+        val _ = userMovieRepository.updateSyncStatus(
+            target = SyncTargetKey(userId, GLOBAL_SYNC_MEDIA_ID, MediaType.MOVIE, service.id),
+            status = SyncStatus.PENDING
         )
 
         executeSyncPipeline(userId, service, accessToken, syncProvider, settings)
@@ -144,11 +142,8 @@ class IntegrationSyncService(
         status: SyncStatus,
         errorMessage: String? = null
     ) {
-        userMovieRepository.updateSyncStatus(
-            userId = userId,
-            mediaId = GLOBAL_SYNC_MEDIA_ID,
-            mediaType = MediaType.MOVIE,
-            service = serviceId,
+        val _ = userMovieRepository.updateSyncStatus(
+            target = SyncTargetKey(userId, GLOBAL_SYNC_MEDIA_ID, MediaType.MOVIE, serviceId),
             status = status,
             lastSyncedAt = Clock.System.now(),
             errorMessage = errorMessage
@@ -222,7 +217,7 @@ class IntegrationSyncService(
                 "Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing..."
             )
             val tokenResponse = provider.refreshToken(auth.refreshToken)
-            userExternalAuthRepository.saveToken(
+            val _ = userExternalAuthRepository.saveToken(
                 userId = auth.userId,
                 service = service,
                 accessToken = tokenResponse.accessToken,

@@ -61,7 +61,8 @@ internal class MediaPersonStore {
                     (MediaImageTable.personId inList personIds) and
                         (MediaImageTable.imageType eq MediaImageType.PROFILE)
                 }
-                .associateBy { it[MediaImageTable.personId]!! }
+                .mapNotNull { row -> row[MediaImageTable.personId]?.let { it to row } }
+                .toMap()
         }
 
         return CreditsBundle(
@@ -190,7 +191,7 @@ internal class MediaPersonStore {
                 (MediaPersonTranslationTable.personId eq personId) and
                     (MediaPersonTranslationTable.language eq ENGLISH_LANG)
             }
-            .firstOrNull() != null
+            .any()
         if (!englishExists) {
             MediaPersonTranslationTable.insert {
                 it[this.personId] = personId

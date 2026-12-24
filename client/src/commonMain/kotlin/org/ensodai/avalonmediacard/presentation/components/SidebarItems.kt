@@ -157,7 +157,9 @@ fun SidebarMenuItem(
         },
         onClick = {
             onSelected(item)
-            if (isTv && !focusManager.moveFocus(FocusDirection.Right)) contentFocusRequester.safeRequestFocus()
+            if (isTv && !focusManager.moveFocus(FocusDirection.Right)) {
+                val _ = contentFocusRequester.safeRequestFocus()
+            }
         }
     ) { tint ->
         SidebarMenuItemText(item = item, isSelected = isSelected, isMainGroup = isMainGroup, tint = tint)

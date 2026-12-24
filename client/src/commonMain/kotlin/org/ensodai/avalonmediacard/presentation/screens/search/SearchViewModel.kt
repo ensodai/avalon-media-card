@@ -65,7 +65,7 @@ class SearchViewModel(
                 .debounce(SEARCH_DEBOUNCE_MS.milliseconds)
                 .collect { query ->
                     telemetryTracker.logSearch(query)
-                    executeServerAction(SearchQueryCommand(query))
+                    val _ = executeServerAction(SearchQueryCommand(query))
                 }
         }
     }

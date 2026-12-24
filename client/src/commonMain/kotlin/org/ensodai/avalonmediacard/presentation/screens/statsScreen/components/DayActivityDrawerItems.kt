@@ -195,9 +195,9 @@ private fun RowScope.DayItemDetails(item: DayActivityItemDto) {
 private fun DayItemEpisodeSubtitle(item: DayActivityItemDto) {
     if (!item.isEpisode || item.seasonNumber == null || item.episodeNumber == null) return
     val epText = buildString {
-        append("S${item.seasonNumber} · E${item.episodeNumber}")
+        append("S${item.seasonNumber ?: "none"} · E${item.episodeNumber ?: "none"}")
         if (!item.episodeTitle.isNullOrBlank()) {
-            append(" «${item.episodeTitle}»")
+            append(" «${item.episodeTitle ?: "none"}»")
         }
     }
     AvalonText(

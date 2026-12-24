@@ -39,7 +39,7 @@ class DashboardViewModel(
 
     init {
         val manifest = manifestRepository.getScreenManifest("Dashboard")
-        val layout = manifest?.layout ?: emptyList()
+        val layout = manifest?.layout.orEmpty()
         val initialItems = layout.map(::createFeedItem)
 
         updateViewState { it.copy(feedItems = initialItems) }
@@ -63,7 +63,7 @@ class DashboardViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                logger.e(e) { "streamDashboardSlots error: ${e.message}" }
+                logger.e(e) { "streamDashboardSlots error: ${e.message.orEmpty()}" }
             }
         }
     }
@@ -89,7 +89,7 @@ class DashboardViewModel(
         val update = event.update
         logger.d {
             val stateName = update.state::class.simpleName
-            "Update received for slot=${update.slotId}, node=${update.nodeId}, stateClass=$stateName"
+            "Update received for slot=${update.slotId}, node=${update.nodeId}, stateClass=${stateName ?: "none"}"
         }
         updateViewState { state ->
             val newItems = state.feedItems.map { item ->

@@ -30,6 +30,13 @@ private const val HTTP_OK_MIN = 200
 private const val HTTP_OK_MAX = 299
 private const val TRAKT_PAGE_SIZE = 1000
 internal const val PERCENT_MIN = 0.0
+
+internal data class TraktMediaTarget(
+    val mediaType: MediaType,
+    val tmdbId: Int,
+    val season: Int?,
+    val episode: Int?
+)
 internal const val PERCENT_MAX = 100.0
 
 @Serializable
@@ -118,22 +125,24 @@ internal object TraktClientSupport {
     suspend fun postMediaPayload(
         trakt: Trakt,
         path: String,
-        mediaType: MediaType,
-        tmdbId: Int,
-        season: Int?,
-        episode: Int?,
+        target: TraktMediaTarget,
         ratingValue: Int? = null
     ): Boolean {
-        val payload = if (mediaType == MediaType.MOVIE) {
-            TraktHistoryPayload(movies = listOf(TraktMovieItem(ids = TraktIds(tmdbId), rating = ratingValue)))
+        val payload = if (target.mediaType == MediaType.MOVIE) {
+            TraktHistoryPayload(movies = listOf(TraktMovieItem(ids = TraktIds(target.tmdbId), rating = ratingValue)))
         } else {
-            val seasons = if (season != null && episode != null) {
-                listOf(TraktSeasonItem(number = season, episodes = listOf(TraktEpisodeItem(number = episode))))
+            val seasons = if (target.season != null && target.episode != null) {
+                listOf(
+                    TraktSeasonItem(
+                        number = target.season,
+                        episodes = listOf(TraktEpisodeItem(number = target.episode))
+                    )
+                )
             } else {
                 null
             }
             TraktHistoryPayload(
-                shows = listOf(TraktShowItem(ids = TraktIds(tmdbId), rating = ratingValue, seasons = seasons))
+                shows = listOf(TraktShowItem(ids = TraktIds(target.tmdbId), rating = ratingValue, seasons = seasons))
             )
         }
         return postTrakt(trakt, path, Json.encodeToJsonElement(payload))
@@ -246,7 +255,7 @@ internal object TraktFetchHelper {
                 item.seasons.flatMap { season ->
                     season.episodes?.map { ep ->
                         ExternalCollectionItem(showTmdbId, MediaType.TV, collectedAt, season.number, ep.number)
-                    } ?: emptyList()
+                    }.orEmpty()
                 }
             }
         }
@@ -288,12 +297,15 @@ internal object TraktPushHelper {
             TraktMovieItem(ids = TraktIds(it.tmdbId), watchedAt = it.watchedAt.toString())
         }
         val shows = items.filter { it.mediaType == MediaType.TV }.groupBy { it.tmdbId }.map { (showTmdbId, eps) ->
-            val seasons = eps.filter { it.season != null && it.episode != null }.groupBy { it.season!! }
+            val seasons = eps
+                .mapNotNull { item ->
+                    val season = item.season ?: return@mapNotNull null
+                    val episode = item.episode ?: return@mapNotNull null
+                    season to TraktEpisodeItem(episode, item.watchedAt.toString())
+                }
+                .groupBy(keySelector = { it.first }, valueTransform = { it.second })
                 .map { (seasonNum, seasonEps) ->
-                    TraktSeasonItem(
-                        number = seasonNum,
-                        episodes = seasonEps.map { TraktEpisodeItem(it.episode!!, it.watchedAt.toString()) }
-                    )
+                    TraktSeasonItem(number = seasonNum, episodes = seasonEps)
                 }
             TraktShowItem(ids = TraktIds(showTmdbId), seasons = seasons.takeIf { it.isNotEmpty() })
         }
@@ -313,14 +325,16 @@ internal object TraktPushHelper {
             .filter { it.mediaType == MediaType.TV && it.season != null && it.episode != null }
             .groupBy { it.tmdbId }
             .map { (showTmdbId, eps) ->
-                val seasons = eps.groupBy { it.season!! }.map { (seasonNum, seasonEps) ->
-                    TraktSeasonItem(
-                        number = seasonNum,
-                        episodes = seasonEps.map {
-                            TraktEpisodeItem(it.episode!!, rating = it.rating, ratedAt = it.ratedAt.toString())
-                        }
-                    )
-                }
+                val seasons = eps
+                    .mapNotNull { item ->
+                        val season = item.season ?: return@mapNotNull null
+                        val episode = item.episode ?: return@mapNotNull null
+                        season to TraktEpisodeItem(episode, rating = item.rating, ratedAt = item.ratedAt.toString())
+                    }
+                    .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+                    .map { (seasonNum, seasonEps) ->
+                        TraktSeasonItem(number = seasonNum, episodes = seasonEps)
+                    }
                 TraktShowItem(ids = TraktIds(showTmdbId), seasons = seasons)
             }
         val payload = TraktHistoryPayload(
@@ -344,12 +358,15 @@ internal object TraktPushHelper {
             TraktMovieItem(ids = TraktIds(it.tmdbId), watchedAt = it.addedAt.toString())
         }
         val shows = items.filter { it.mediaType == MediaType.TV }.groupBy { it.tmdbId }.map { (showTmdbId, eps) ->
-            val seasons = eps.filter { it.season != null && it.episode != null }.groupBy { it.season!! }
+            val seasons = eps
+                .mapNotNull { item ->
+                    val season = item.season ?: return@mapNotNull null
+                    val episode = item.episode ?: return@mapNotNull null
+                    season to TraktEpisodeItem(episode, item.addedAt.toString())
+                }
+                .groupBy(keySelector = { it.first }, valueTransform = { it.second })
                 .map { (seasonNum, seasonEps) ->
-                    TraktSeasonItem(
-                        number = seasonNum,
-                        episodes = seasonEps.map { TraktEpisodeItem(it.episode!!, it.addedAt.toString()) }
-                    )
+                    TraktSeasonItem(number = seasonNum, episodes = seasonEps)
                 }
             TraktShowItem(ids = TraktIds(showTmdbId), seasons = seasons.takeIf { it.isNotEmpty() })
         }

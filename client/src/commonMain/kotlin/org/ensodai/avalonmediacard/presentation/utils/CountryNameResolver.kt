@@ -1,7 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.utils
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 
 expect object CountryNameResolver {
     fun resolve(code: String, languageTag: String): String
@@ -9,14 +9,14 @@ expect object CountryNameResolver {
 
 @Composable
 fun rememberResolvedCountryName(code: String): String {
-    val languageTag = Locale.current.toLanguageTag()
+    val languageTag = LocalLocale.current.toLanguageTag()
     return CountryNameResolver.resolve(code, languageTag)
 }
 
 @Composable
 fun rememberResolvedCountryNames(codes: List<String>, maxCount: Int = 2): String? {
     if (codes.isEmpty()) return null
-    val languageTag = Locale.current.toLanguageTag()
+    val languageTag = LocalLocale.current.toLanguageTag()
     val resolved = codes
         .map { it.trim().uppercase() }
         .filter { it.isNotBlank() }

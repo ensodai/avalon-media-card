@@ -39,7 +39,7 @@ fun PlayerViewModel.persistProgress(state: PlayerViewState, force: Boolean = fal
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logger.e(e) { "Failed to persist progress: ${e.message}" }
+                logger.e(e) { "Failed to persist progress: ${e.message.orEmpty()}" }
             }
         }
     }
@@ -66,7 +66,7 @@ private suspend fun PlayerViewModel.sendProgressToServer(
     if (mediaKey.type == EntityType.TV) {
         saveTvEpisodeProgress(state, mediaKey, currentSeconds, duration)
     } else if (mediaKey.type == EntityType.MOVIE) {
-        executeServerAction(
+        val _ = executeServerAction(
             SaveMovieProgressCommand(
                 mediaId = mediaKey.id,
                 progressSeconds = currentSeconds,
@@ -87,7 +87,7 @@ private suspend fun PlayerViewModel.saveTvEpisodeProgress(
         ?: state.currentEpisode
     val season = playingEp?.seasonNumber ?: return
     val episode = playingEp.episodeNumber ?: return
-    executeServerAction(
+    val _ = executeServerAction(
         SaveEpisodeProgressCommand(
             mediaId = mediaKey.id,
             season = season,

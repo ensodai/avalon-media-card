@@ -1,6 +1,60 @@
 package org.ensodai.avalonmediacard.feature.aiRecommendations.domain
 
+import kotlinx.serialization.Serializable
 import org.ensodai.avalonmediacard.contract.model.EntityType
+
+@Serializable
+@JvmInline
+value class MediaTitleText(val value: String)
+
+@JvmInline
+value class NormalizedTitle(val value: String)
+
+@JvmInline
+value class MediaOverviewText(val value: String)
+
+@JvmInline
+value class MediaTagText(val value: String)
+
+@Serializable
+@JvmInline
+value class PersonNameText(val value: String)
+
+@JvmInline
+value class MediaStatusText(val value: String)
+
+@Serializable
+@JvmInline
+value class LanguageCode(val value: String)
+
+@JvmInline
+value class CountryCode(val value: String)
+
+@JvmInline
+value class ImagePath(val value: String)
+
+@Serializable
+@JvmInline
+value class MatchReasoningText(val value: String)
+
+@Serializable
+@JvmInline
+value class NoveltyTierClaim(val value: String)
+
+sealed interface OptionalOverview {
+    data object Absent : OptionalOverview
+    data class Present(val text: MediaOverviewText) : OptionalOverview
+}
+
+sealed interface OptionalStatus {
+    data object Absent : OptionalStatus
+    data class Present(val status: MediaStatusText) : OptionalStatus
+}
+
+sealed interface OptionalImagePath {
+    data object Absent : OptionalImagePath
+    data class Present(val path: ImagePath) : OptionalImagePath
+}
 
 enum class TmdbPopularityTier {
     DEEP_CUT,
@@ -11,17 +65,17 @@ enum class TmdbPopularityTier {
 data class HydratedInputMedia(
     val tmdbId: Int,
     val mediaType: EntityType,
-    val title: String,
-    val originalTitle: String,
+    val title: MediaTitleText,
+    val originalTitle: MediaTitleText,
     val releaseYear: Int?,
-    val overview: String,
-    val tagline: String?,
-    val genres: List<String>,
-    val keywords: List<String>,
-    val directorOrCreators: List<String>,
-    val leadActors: List<String>,
+    val overview: MediaOverviewText,
+    val tagline: OptionalOverview,
+    val genres: List<MediaTagText>,
+    val keywords: List<MediaTagText>,
+    val directorOrCreators: List<PersonNameText>,
+    val leadActors: List<PersonNameText>,
     val collectionId: Int?,
-    val status: String?,
+    val status: OptionalStatus,
     val numberOfSeasons: Int?,
     val numberOfEpisodes: Int?,
     val userRating: Int?,
@@ -32,14 +86,14 @@ data class HardExclusionSet(
     val excludedMovieTmdbIds: Set<Int>,
     val excludedTvTmdbIds: Set<Int>,
     val excludedCollectionIds: Set<Int>,
-    val excludedNormalizedTitles: Set<String>
+    val excludedNormalizedTitles: Set<NormalizedTitle>
 ) {
     fun isExcluded(
         tmdbId: Int,
         mediaType: EntityType,
         collectionId: Int?,
-        normalizedTitle: String,
-        normalizedOriginalTitle: String,
+        normalizedTitle: NormalizedTitle,
+        normalizedOriginalTitle: NormalizedTitle,
         includeRemakeOriginals: Boolean
     ): Boolean {
         val isIdExcluded = isTmdbIdExcluded(tmdbId, mediaType)
@@ -52,51 +106,52 @@ data class HardExclusionSet(
     private fun isTmdbIdExcluded(tmdbId: Int, mediaType: EntityType): Boolean = when (mediaType) {
         EntityType.MOVIE -> tmdbId in excludedMovieTmdbIds
         EntityType.TV -> tmdbId in excludedTvTmdbIds
-        else -> tmdbId in excludedMovieTmdbIds || tmdbId in excludedTvTmdbIds
+        EntityType.PERSON,
+        EntityType.CUSTOM -> tmdbId in excludedMovieTmdbIds || tmdbId in excludedTvTmdbIds
     }
 
     private fun isNormalizedTitleExcluded(
-        normalizedTitle: String,
-        normalizedOriginalTitle: String
+        normalizedTitle: NormalizedTitle,
+        normalizedOriginalTitle: NormalizedTitle
     ): Boolean =
         normalizedTitle in excludedNormalizedTitles || normalizedOriginalTitle in excludedNormalizedTitles
 }
 
 data class RawLlmCandidate(
-    val originalTitle: String,
-    val englishTitle: String,
+    val originalTitle: MediaTitleText,
+    val englishTitle: MediaTitleText,
     val releaseYear: Int,
-    val director: String,
-    val leadActors: List<String>,
-    val originalLanguage: String,
+    val director: PersonNameText,
+    val leadActors: List<PersonNameText>,
+    val originalLanguage: LanguageCode,
     val mediaType: EntityType,
-    val structuralMatchHypothesis: String,
-    val howItDivergesFromSurface: String,
-    val noveltyTierClaim: String
+    val structuralMatchHypothesis: MatchReasoningText,
+    val howItDivergesFromSurface: MatchReasoningText,
+    val noveltyTierClaim: NoveltyTierClaim
 )
 
 data class VerifiedTmdbCandidate(
     val tmdbId: Int,
     val mediaType: EntityType,
-    val title: String,
-    val originalTitle: String,
+    val title: MediaTitleText,
+    val originalTitle: MediaTitleText,
     val releaseYear: Int,
-    val overview: String,
-    val posterPath: String?,
-    val backdropPath: String?,
+    val overview: MediaOverviewText,
+    val posterPath: OptionalImagePath,
+    val backdropPath: OptionalImagePath,
     val voteAverage: Double,
     val voteCount: Int,
     val popularityTier: TmdbPopularityTier,
-    val originalLanguage: String,
-    val originCountries: List<String>,
-    val genres: List<String>,
-    val directors: List<String>,
+    val originalLanguage: LanguageCode,
+    val originCountries: List<CountryCode>,
+    val genres: List<MediaTagText>,
+    val directors: List<PersonNameText>,
     val collectionId: Int?,
-    val status: String?,
+    val status: OptionalStatus,
     val numberOfSeasons: Int?,
     val numberOfEpisodes: Int?,
-    val structuralMatchHypothesis: String,
-    val howItDivergesFromSurface: String
+    val structuralMatchHypothesis: MatchReasoningText,
+    val howItDivergesFromSurface: MatchReasoningText
 )
 
 data class TmdbResolutionBatchResult(

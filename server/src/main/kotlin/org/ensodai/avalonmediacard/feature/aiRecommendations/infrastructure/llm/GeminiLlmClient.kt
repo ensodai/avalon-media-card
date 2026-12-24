@@ -10,11 +10,13 @@ import com.google.genai.types.ThinkingConfig
 import com.google.genai.types.ThinkingLevel
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.model.AiConnectionTestResultDto
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiModelName
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmRawJson
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmStructuredRequest
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
 import org.koin.core.annotation.Single
@@ -34,15 +36,17 @@ private val GEMINI_RETRY_POLICY = LlmRetryPolicy(
 )
 
 @Single
-class GeminiLlmClient {
+class GeminiLlmClient(
+    private val appDispatchers: AppDispatchers
+) {
     private val logger = LoggerFactory.getLogger(GeminiLlmClient::class.java)
     private val clientRegistry = GeminiClientRegistry()
 
     suspend fun generateStructuredJson(request: LlmStructuredRequest): LlmCallResult {
-        val model = request.credentials.modelFor(request.tier)
+        val model = request.credentials.modelFor(request.tier).value
         val client = clientRegistry.getOrCreate(request.credentials)
         val schema = request.jsonSchema.toJavaValue()
-        val contents = buildGeminiUserContents(request.userPrompt)
+        val contents = buildGeminiUserContents(request.userPrompt.value)
         val thinkingConfig = buildGeminiThinkingConfig(request.thinkingLevel)
         val initialConfig = buildGeminiStructuredConfig(request, schema, thinkingConfig)
         val initialResult = runStructuredRetries(client, model, contents, initialConfig)
@@ -67,7 +71,11 @@ class GeminiLlmClient {
             throw e
         } catch (e: Exception) {
             val mapped = mapGeminiException(e)
-            logger.warn("Gemini/Vertex connection test failed [{}]: {}", mapped.errorCode, mapped.message)
+            logger.warn(
+                "Gemini/Vertex connection test failed [{}]: {}",
+                mapped.errorCode.value,
+                mapped.message.value
+            )
             mapped.toConnectionTestResult()
         }
     }
@@ -92,7 +100,7 @@ class GeminiLlmClient {
         config: GenerateContentConfig
     ): LlmCallResult =
         try {
-            val response = withContext(Dispatchers.IO) {
+            val response = withContext(appDispatchers.pluginIo) {
                 runInterruptible {
                     client.models.generateContent(model, contents, config)
                 }
@@ -115,8 +123,8 @@ class GeminiLlmClient {
             else -> {
                 val usage = response.usageMetadata().orElse(null)
                 LlmCallResult.Success(
-                    rawJson = text,
-                    modelUsed = model,
+                    rawJson = LlmRawJson(text),
+                    modelUsed = AiModelName(model),
                     promptTokens = usage?.promptTokenCount()?.orElse(0)?.toLong() ?: 0L,
                     outputTokens = usage?.candidatesTokenCount()?.orElse(0)?.toLong() ?: 0L
                 )
@@ -136,7 +144,7 @@ class GeminiLlmClient {
             .maxOutputTokens(LlmPingDefaults.GEMINI_MAX_TOKENS)
             .thinkingConfig(thinkingConfig)
             .build()
-        return withContext(Dispatchers.IO) {
+        return withContext(appDispatchers.pluginIo) {
             runInterruptible {
                 generateWithThinkingFallback(client, model, contents, configWithThinking)
             }
@@ -174,6 +182,6 @@ class GeminiLlmClient {
 
     private fun isThinkingRejected(result: LlmCallResult): Boolean =
         result is LlmCallResult.Failure &&
-            result.errorCode == LlmErrorCode.CLIENT_ERROR.code &&
-            result.message.contains(THINKING_KEYWORD, ignoreCase = true)
+            result.errorCode.value == LlmErrorCode.CLIENT_ERROR.code &&
+            result.message.value.contains(THINKING_KEYWORD, ignoreCase = true)
 }

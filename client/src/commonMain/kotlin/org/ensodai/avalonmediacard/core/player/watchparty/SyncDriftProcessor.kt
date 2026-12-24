@@ -154,7 +154,7 @@ internal class SyncDriftProcessor(
         onPrerollBufferStalled()
         coroutineScope.launch {
             try {
-                rpcService.sendPlaybackCommand(
+                val _ = rpcService.sendPlaybackCommand(
                     typedRoomId,
                     RoomPlaybackCommand.ReportBuffer(isBuffering = true)
                 )
@@ -175,7 +175,7 @@ internal class SyncDriftProcessor(
                 !isPrerolling &&
                 !controller.state.isBuffering &&
                 (controller.state.duration > 0.0 || currentPositionMs > 0L)
-        if (!isReadyToCorrect || state == null) return
+        if (state == null || !isReadyToCorrect) return
 
         val serverNow = clockSync.estimatedServerTime()
         val timePassedMs = (serverNow - state.anchorServerTime).inWholeMilliseconds

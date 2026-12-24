@@ -8,6 +8,10 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 
 internal class TestFakeWatchRoomRepository(
@@ -18,7 +22,7 @@ internal class TestFakeWatchRoomRepository(
     var lastSavedPositionSec: Long = -1L
     var lastSavedStatus: WatchRoomStatus? = null
 
-    override suspend fun createRoom(hostUserId: Uuid, request: CreateRoomRequest, pin: String): WatchRoomDto = TODO()
+    override suspend fun createRoom(hostUserId: Uuid, request: CreateRoomRequest, pin: RoomPin): WatchRoomDto = TODO()
 
     override suspend fun findRoomById(roomId: Uuid): WatchRoomDto? {
         val room = rooms.find { it.id.value == roomId } ?: return null
@@ -41,15 +45,15 @@ internal class TestFakeWatchRoomRepository(
         )
     }
 
-    override suspend fun findRoomByPin(pin: String): WatchRoomDto? = TODO()
+    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomDto? = TODO()
 
     override suspend fun getRoomsForMedia(
-        mediaId: String,
+        mediaId: RoomMediaId,
         currentUserId: Uuid,
         limit: Int,
         offset: Long
     ): List<WatchRoomSummaryDto> =
-        rooms.filter { it.mediaId == mediaId && it.status != WatchRoomStatus.ARCHIVED }
+        rooms.filter { it.mediaId == mediaId.value && it.status != WatchRoomStatus.ARCHIVED }
 
     override suspend fun getRoomsForUser(userId: Uuid, limit: Int, offset: Long): List<WatchRoomSummaryDto> = rooms
 
@@ -69,16 +73,16 @@ internal class TestFakeWatchRoomRepository(
 
     override suspend fun updateRoomSource(
         roomId: Uuid,
-        sourceType: String,
-        sourceId: String,
+        sourceType: RoomSourceType,
+        sourceId: RoomSourceId,
         season: Int?,
         episode: Int?
     ): Boolean {
         val idx = rooms.indexOfFirst { it.id.value == roomId }
         if (idx != -1) {
             rooms[idx] = rooms[idx].copy(
-                sourceType = sourceType,
-                sourceId = sourceId,
+                sourceType = sourceType.value,
+                sourceId = sourceId.value,
                 currentSeason = season ?: rooms[idx].currentSeason,
                 currentEpisode = episode ?: rooms[idx].currentEpisode
             )

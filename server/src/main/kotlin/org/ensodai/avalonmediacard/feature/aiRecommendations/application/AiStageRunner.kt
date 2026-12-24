@@ -8,6 +8,9 @@ import org.ensodai.avalonmediacard.contract.model.AiRecommendationFailure
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiModelTier
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiPipelineException
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiThinkingLevel
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiSchemaName
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiSystemPrompt
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiUserPrompt
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmStructuredRequest
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
@@ -80,9 +83,9 @@ class AiStageRunner(
     ): LlmStructuredRequest = LlmStructuredRequest(
         credentials = credentials,
         tier = spec.tier,
-        systemPrompt = systemPrompt,
-        userPrompt = userPrompt,
-        schemaName = spec.name,
+        systemPrompt = AiSystemPrompt(systemPrompt),
+        userPrompt = AiUserPrompt(userPrompt),
+        schemaName = AiSchemaName(spec.name),
         jsonSchema = JsonSchemaGenerator.fromDescriptor(serializer.descriptor),
         thinkingLevel = spec.thinkingLevel,
         maxOutputTokens = spec.maxOutputTokens
@@ -94,7 +97,7 @@ class AiStageRunner(
         attempt: Int,
         currentMaxTokens: Int
     ): Int {
-        if (failure.errorCode == LlmErrorCode.OUTPUT_TRUNCATED.code && attempt + 1 < PARSE_ATTEMPTS) {
+        if (failure.errorCode.value == LlmErrorCode.OUTPUT_TRUNCATED.code && attempt + 1 < PARSE_ATTEMPTS) {
             val expanded = (currentMaxTokens * RETRY_TOKEN_MULTIPLIER).coerceAtMost(MAX_RETRY_OUTPUT_TOKENS)
             logger.warn(
                 "AI stage {} truncated, retrying with maxOutputTokens={}",
@@ -103,16 +106,16 @@ class AiStageRunner(
             )
             return expanded
         }
-        val mappedFailure = if (failure.errorCode == LlmErrorCode.OUTPUT_TRUNCATED.code) {
+        val mappedFailure = if (failure.errorCode.value == LlmErrorCode.OUTPUT_TRUNCATED.code) {
             AiRecommendationFailure.RuntimeError.OutputTruncated(
                 stageName = spec.name,
-                detail = failure.message
+                detail = failure.message.value
             )
         } else {
             AiRecommendationFailure.RuntimeError.ProviderError(
-                errorCode = failure.errorCode,
+                errorCode = failure.errorCode.value,
                 stageName = spec.name,
-                detail = failure.message
+                detail = failure.message.value
             )
         }
         throw AiPipelineException(mappedFailure)
@@ -127,11 +130,11 @@ class AiStageRunner(
         logger.info(
             "AI stage {} ok via {} (in={}, out={})",
             spec.name,
-            result.modelUsed,
+            result.modelUsed.value,
             result.promptTokens,
             result.outputTokens
         )
-        StageDecodeResult.Decoded(ContractJson.decodeFromString(serializer, stripCodeFence(result.rawJson)))
+        StageDecodeResult.Decoded(ContractJson.decodeFromString(serializer, stripCodeFence(result.rawJson.value)))
     } catch (e: CancellationException) {
         throw e
     } catch (e: SerializationException) {

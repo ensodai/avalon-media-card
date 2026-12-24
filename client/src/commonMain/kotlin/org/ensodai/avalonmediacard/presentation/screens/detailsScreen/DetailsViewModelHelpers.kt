@@ -52,7 +52,7 @@ private fun DetailsViewModel.handleStreamEvent(
             val stateType = update.state::class.simpleName
             logger.d {
                 "[PROFILING] DetailsViewModel SlotUpdate" +
-                    "(${update.slotId}, $stateType): ${Clock.System.now()}"
+                    "(${update.slotId}, ${stateType ?: "none"}): ${Clock.System.now()}"
             }
             currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }[update.nodeId] = update
             stateUpdater { current ->

@@ -133,9 +133,9 @@ private fun TvDrawerRatingDialog(
 private fun formatDrawerSubtitle(episode: NewEpisodeCardItem): String {
     val episodePrefix = when {
         episode.seasonNumber != null && episode.episodeNumber != null -> {
-            "S${episode.seasonNumber} · E${episode.episodeNumber}"
+            "S${episode.seasonNumber ?: "none"} · E${episode.episodeNumber ?: "none"}"
         }
-        episode.episodeNumber != null -> "E${episode.episodeNumber}"
+        episode.episodeNumber != null -> "E${episode.episodeNumber ?: "none"}"
         else -> ""
     }
     return if (episodePrefix.isNotBlank()) "$episodePrefix · ${episode.showTitle}" else episode.showTitle

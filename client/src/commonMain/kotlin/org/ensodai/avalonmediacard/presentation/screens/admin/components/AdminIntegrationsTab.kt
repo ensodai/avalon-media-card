@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.admin_integrations_jackett_desc
@@ -228,7 +227,7 @@ private fun TorrServerCredentialsRow(
             value = state.torrServerPasswordInput,
             onValueChange = actions.onTorrServerPasswordChanged,
             placeholder = stringResource(Res.string.admin_integrations_password_optional),
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
             leadingIcon = { AdminFieldLeadingIcon(Lucide.Lock) },
             modifier = Modifier.weight(1f)
         )
@@ -263,7 +262,7 @@ private fun ProwlarrIntegrationSection(
             value = state.prowlarrApiKeyInput,
             onValueChange = actions.onProwlarrApiKeyChanged,
             placeholder = stringResource(Res.string.admin_integrations_prowlarr_key),
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
             leadingIcon = { AdminFieldLeadingIcon(Lucide.KeyRound) },
             modifier = Modifier.fillMaxWidth()
         )
@@ -304,7 +303,7 @@ private fun JackettIntegrationSection(
             value = state.jackettApiKeyInput,
             onValueChange = actions.onJackettApiKeyChanged,
             placeholder = stringResource(Res.string.admin_integrations_jackett_key),
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
             leadingIcon = { AdminFieldLeadingIcon(Lucide.KeyRound) },
             modifier = Modifier.fillMaxWidth()
         )

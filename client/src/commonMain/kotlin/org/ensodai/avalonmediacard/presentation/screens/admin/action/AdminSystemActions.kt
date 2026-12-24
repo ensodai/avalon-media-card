@@ -30,7 +30,7 @@ fun AdminViewModel.loadSystemInfo(getSystemInfoUseCase: GetSystemInfoUseCase) {
                 updateViewState { it.copy(isSystemLoading = false, systemInfo = info) }
             },
             onFailure = { error ->
-                val msg = getString(Res.string.admin_msg_error_load_system, error.message ?: "")
+                val msg = getString(Res.string.admin_msg_error_load_system, error.message.orEmpty())
                 updateViewState { it.copy(isSystemLoading = false, systemActionMessage = msg) }
             }
         )
@@ -101,7 +101,7 @@ private fun AdminViewModel.runSystemAction(
                 loadSystemInfo(getSystemInfoUseCase)
             },
             onFailure = { err ->
-                val msg = getString(errorFmtRes, err.message ?: "")
+                val msg = getString(errorFmtRes, err.message.orEmpty())
                 updateViewState {
                     it.copy(
                         isSystemActionLoading = false,

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NoDefaultParameterValues:GetMediaCommentsUseCase.kt:GetMediaCommentsUseCase$limit: Int = 10</ID>
+    <ID>NoDefaultParameterValues:GetMediaCommentsUseCase.kt:GetMediaCommentsUseCase$page: Int = 1</ID>
+    <ID>NoDefaultParameterValues:TraktMetadataRepository.kt:TraktMetadataRepository$limit: Int = 10</ID>
+    <ID>NoDefaultParameterValues:TraktMetadataRepository.kt:TraktMetadataRepository$page: Int = 1</ID>
+  </CurrentIssues>
+</SmellBaseline>

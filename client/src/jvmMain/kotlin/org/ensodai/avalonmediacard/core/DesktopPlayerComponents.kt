@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import java.awt.Frame
 import java.awt.GraphicsDevice
-import java.awt.GraphicsEnvironment
 import java.awt.KeyboardFocusManager
 import java.awt.Window
 import org.ensodai.avalonmediacard.core.player.DesktopMpvPlaybackController

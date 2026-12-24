@@ -175,7 +175,7 @@ class GetMappedStreamsUseCase(
     ) {
         if (aligned == null || mapping.isManual || mapping.episodes?.firstOrNull() == finalEpisodeNumber) return
         suspendRunCatching {
-            context.torrentMappings.saveMapping(
+            val _ = context.torrentMappings.saveMapping(
                 torrentHash = mapping.torrentHash,
                 filePath = mapping.filePath,
                 fileSize = mapping.fileSize,

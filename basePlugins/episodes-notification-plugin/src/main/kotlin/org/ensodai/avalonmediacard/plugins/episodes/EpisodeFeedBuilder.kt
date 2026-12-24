@@ -101,7 +101,7 @@ internal class EpisodeFeedBuilder(
         val showOlderEpisodes = mutableListOf<NewEpisodeCardItem>()
 
         for (item in showNotifications) {
-            val epKey = "${item.seasonNumber}_${item.episodeNumber}"
+            val epKey = "${item.seasonNumber ?: "none"}_${item.episodeNumber ?: "none"}"
             val epProgress = progressMap[epKey]
             val epDetail = seasonEpisodesMap[epKey]
             val episodeTitle = resolveEpisodeTitle(
@@ -199,7 +199,7 @@ private fun buildCardItem(
         episodeTitle = episodeTitle,
         seasonNumber = item.seasonNumber,
         episodeNumber = item.episodeNumber,
-        airDate = item.airDate ?: epDetail?.airDate ?: "",
+        airDate = item.airDate ?: epDetail?.airDate.orEmpty(),
         durationMinutes = resolveEpisodeDuration(itemIsMovie, mediaDetails, epDetail),
         stillUrl = resolveEpisodeStillUrl(itemIsMovie, mediaDetails, epDetail),
         overview = resolveEpisodeOverview(itemIsMovie, mediaDetails, epDetail),

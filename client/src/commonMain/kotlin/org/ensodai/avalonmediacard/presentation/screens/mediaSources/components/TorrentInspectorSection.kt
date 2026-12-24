@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +52,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.ButtonDefaults
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.jetbrains.compose.resources.stringResource
 
@@ -191,8 +195,8 @@ private fun TorrentVideoMappingControls(
     onAction: (Action) -> Unit,
     isTv: Boolean
 ) {
-    var season by remember(file) { mutableStateOf(file.mappedSeasons?.firstOrNull()?.toString() ?: "") }
-    var episode by remember(file) { mutableStateOf(file.mappedEpisodes?.firstOrNull()?.toString() ?: "") }
+    var season by remember(file) { mutableStateOf(file.mappedSeasons?.firstOrNull()?.toString().orEmpty()) }
+    var episode by remember(file) { mutableStateOf(file.mappedEpisodes?.firstOrNull()?.toString().orEmpty()) }
     var isSaved by remember(file) {
         mutableStateOf(file.mappedSeasons != null && file.mappedEpisodes != null)
     }
@@ -289,11 +293,17 @@ private fun SmallNumberInput(
     isTv: Boolean = false
 ) {
     val textStyle = AvalonTheme.typography.uiLabel
+    val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
     BasicTextField(
-        value = value,
-        onValueChange = { if (it.isEmpty() || it.all { c -> c.isDigit() }) onValueChange(it) },
+        state = textFieldState,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        inputTransformation = InputTransformation {
+            if (!asCharSequence().all { it.isDigit() }) {
+                revertAllChanges()
+            }
+        },
         textStyle = textStyle.copy(color = Color.White),
-        decorationBox = { innerTextField ->
+        decorator = TextFieldDecorator { innerTextField ->
             Box(
                 modifier = Modifier
                     .width(if (isTv) 72.dp else 60.dp)
@@ -301,7 +311,7 @@ private fun SmallNumberInput(
                     .padding(horizontal = 8.dp, vertical = if (isTv) 8.dp else 6.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (value.isEmpty()) {
+                if (textFieldState.text.isEmpty()) {
                     AvalonText(
                         text = placeholder,
                         color = Color.White.copy(alpha = 0.3f),

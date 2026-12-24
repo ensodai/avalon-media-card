@@ -39,7 +39,7 @@ data class TorrentSourceUiItem(
     val sourceName: String
 ) : MediaSourceUiItem {
     override val id: String = stream.id.ifBlank {
-        stream.url.ifBlank { "${title}_${sizeBytes}_$seeders" }
+        stream.url.ifBlank { "${title}_${sizeBytes ?: "none"}_${seeders ?: "none"}" }
     }
 }
 
@@ -56,7 +56,7 @@ data class MovieSourceUiItem(
     val channel: String?
 ) : MediaSourceUiItem {
     override val id: String = stream.id.ifBlank {
-        stream.url.ifBlank { "${title}_${channel}_$quality" }
+        stream.url.ifBlank { "${title}_${channel ?: "none"}_$quality" }
     }
 }
 
@@ -93,7 +93,7 @@ data class SingleEpisodeSourceUiItem(
     val channel: String?
 ) : MediaSourceUiItem {
     override val id: String = stream.id.ifBlank {
-        stream.url.ifBlank { "${title}_${seasonNumber}_${episodeNumber}_$channel" }
+        stream.url.ifBlank { "${title}_${seasonNumber ?: "none"}_${episodeNumber ?: "none"}_${channel ?: "none"}" }
     }
 }
 
@@ -146,7 +146,7 @@ private fun MediaStream.toMovieUiItem(): MovieSourceUiItem = MovieSourceUiItem(
 
 private fun MediaStream.toSingleEpisodeUiItem(): SingleEpisodeSourceUiItem {
     val fallbackChannel = if (seasonNumber != null && episodeNumber != null) {
-        "S${seasonNumber}E$episodeNumber"
+        "S${seasonNumber ?: "none"}E${episodeNumber ?: "none"}"
     } else {
         null
     }

@@ -11,7 +11,7 @@ class RemapTorrentUseCase(
         if (cmd.mediaId.isNotEmpty()) {
             context.logger.info("Сохраняем ручной маппинг для ${cmd.filePath} -> S${cmd.season}E${cmd.episode}")
 
-            context.torrentMappings.saveMapping(
+            val _ = context.torrentMappings.saveMapping(
                 torrentHash = cmd.hash,
                 filePath = cmd.filePath,
                 seasons = listOf(cmd.season),

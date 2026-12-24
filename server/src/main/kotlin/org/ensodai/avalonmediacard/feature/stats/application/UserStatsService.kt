@@ -9,6 +9,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaMetadata
 import org.ensodai.avalonmediacard.contract.model.TopPeopleStatsDto
 import org.ensodai.avalonmediacard.contract.model.UserStatsDto
+import org.ensodai.avalonmediacard.feature.stats.domain.ActivityDateKey
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityHeatmapCalculator
 import org.ensodai.avalonmediacard.feature.stats.domain.CinematicArchetypeClassifier
 import org.ensodai.avalonmediacard.feature.stats.domain.StatsBreakdownCalculator
@@ -106,7 +107,7 @@ class UserStatsService(
         val locale = resolveUserLocale(userId)
         val rawItems = userStatsRepository.getDayActivityRaw(userId, date, locale)
         if (rawItems.isEmpty()) {
-            return ActivityHeatmapCalculator.calculateDayActivity(date, rawItems, emptyMap())
+            return ActivityHeatmapCalculator.calculateDayActivity(ActivityDateKey(date), rawItems, emptyMap())
         }
 
         val keys = ActivityHeatmapCalculator.extractMediaKeys(rawItems)
@@ -119,7 +120,7 @@ class UserStatsService(
             )
         }.getOrDefault(emptyMap())
 
-        return ActivityHeatmapCalculator.calculateDayActivity(date, rawItems, detailsMap)
+        return ActivityHeatmapCalculator.calculateDayActivity(ActivityDateKey(date), rawItems, detailsMap)
     }
 
     private suspend fun loadTopPeople(
@@ -142,10 +143,7 @@ class UserStatsService(
         val directors = TopPeopleCalculator.rankDirectors(directorCredits, watchedMediaIds.size, ratingsMap)
         val actorPreCandidates = TopPeopleCalculator.selectActorPreCandidates(actorCredits, watchedMediaIds.size)
         val preCandidateCreditIds = actorPreCandidates.flatMap { group -> group.credits.map { it.creditId } }
-        val selfCreditIds = statsMetadataRepository.findSelfCreditIds(
-            preCandidateCreditIds,
-            TopPeopleCalculator.SELF_ROLE_NAMES
-        )
+        val selfCreditIds = statsMetadataRepository.findSelfCreditIds(preCandidateCreditIds)
         val actors = TopPeopleCalculator.rankActors(
             actorGroups = actorPreCandidates,
             selfCreditIds = selfCreditIds,

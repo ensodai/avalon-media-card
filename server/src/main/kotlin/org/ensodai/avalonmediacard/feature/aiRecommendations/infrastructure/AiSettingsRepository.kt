@@ -10,7 +10,9 @@ import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.database.UserAiSettingsTable
 import org.ensodai.avalonmediacard.database.dbQuery
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiDefaultModelPresets
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiApiKey
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.ResolvedAiCredentials
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VertexLocation
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserRepository
 import org.jetbrains.exposed.v1.core.eq
@@ -56,8 +58,8 @@ class AiSettingsRepository(
         val fastModel = request.fastModel.trim().ifEmpty { defaults.fastModel }
         return ResolvedAiCredentials(
             provider = request.provider,
-            apiKey = secret,
-            vertexLocation = request.vertexLocation.trim().ifEmpty { DEFAULT_VERTEX_LOCATION },
+            apiKey = AiApiKey(secret),
+            vertexLocation = VertexLocation(request.vertexLocation.trim().ifEmpty { DEFAULT_VERTEX_LOCATION }),
             models = defaults.copy(fastModel = fastModel),
             isAdminShared = request.isAdminScope
         )
@@ -67,7 +69,7 @@ class AiSettingsRepository(
         userId: Uuid,
         request: UpdatePersonalAiSettingsRequest
     ): AiSettingsStateDto {
-        dbQuery {
+        dbQuery<Unit> {
             val existing = UserAiSettingsTable
                 .selectAll()
                 .where { UserAiSettingsTable.userId eq userId }
@@ -118,8 +120,8 @@ class AiSettingsRepository(
         return if (allowed) {
             ResolvedAiCredentials(
                 provider = admin.provider,
-                apiKey = adminSecret,
-                vertexLocation = admin.vertexLocation,
+                apiKey = AiApiKey(adminSecret),
+                vertexLocation = VertexLocation(admin.vertexLocation),
                 models = admin.models,
                 isAdminShared = true
             )

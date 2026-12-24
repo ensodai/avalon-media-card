@@ -16,6 +16,7 @@ import org.ensodai.avalonmediacard.contract.model.LobbyEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMode
@@ -32,7 +33,7 @@ suspend fun WatchRoomSessionManager.getSavedRoomsForMedia(
     mediaId: String,
     currentUserId: Uuid
 ): List<WatchRoomSummaryDto> {
-    val dbRooms = watchRoomRepository.getRoomsForMedia(mediaId, currentUserId)
+    val dbRooms = watchRoomRepository.getRoomsForMedia(RoomMediaId(mediaId), currentUserId)
     return enrichRoomsWithLiveSessionState(dbRooms)
 }
 
@@ -97,7 +98,7 @@ suspend fun WatchRoomSessionManager.streamEvents(
         WatchRoomParticipantRole.MEMBER
     }
     val connectionId = Uuid.random()
-    session.handleClientConnected(user.userId.value, user.username, role, connectionId)
+    val _ = session.handleClientConnected(user.userId.value, user.username, role, connectionId)
     if (session.mode == RoomMode.SOLO) {
         soloCleanupJobs.remove(roomId)?.cancel()
     }
@@ -149,7 +150,7 @@ suspend fun WatchRoomSessionManager.streamLobbyState(
         WatchRoomParticipantRole.MEMBER
     }
     val connectionId = Uuid.random()
-    session.handleClientConnected(user.userId.value, user.username, role, connectionId)
+    val _ = session.handleClientConnected(user.userId.value, user.username, role, connectionId)
 
     return session.subscribeLobby().onCompletion {
         withContext(NonCancellable) {

@@ -47,8 +47,8 @@ class CustomListViewModel(
 
         viewModelScope.launch {
             appSettingsStorage.settingsVersion.drop(1).collect {
-                updateViewState {
-                    it.copy(
+                updateViewState { current ->
+                    current.copy(
                         grids = listOf(
                             SduiSlot("mirage", SlotUiState(isLoading = true))
                         )

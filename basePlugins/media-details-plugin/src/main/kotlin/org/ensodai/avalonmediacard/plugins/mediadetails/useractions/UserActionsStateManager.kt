@@ -133,7 +133,7 @@ class UserActionsStateManager(
                 val existing = episodes.find { it.season == seasonNumber && it.episode == episodeNumber }
                 val item = buildUserEpisodeItem(userId, key, seasonNumber, episodeNumber, existing)
                     .copy(isWatched = isWatched, lastWatchedAt = Clock.System.now())
-                userMovieProvider.updateUserEpisode(item)
+                val _ = userMovieProvider.updateUserEpisode(item)
 
                 if (isWatched) {
                     ensureShowIsWatching(userMovieProvider, userId, key) { newStatus ->
@@ -154,7 +154,7 @@ class UserActionsStateManager(
                 val existing = episodes.find { it.season == seasonNumber && it.episode == episodeNumber }
                 val item = buildUserEpisodeItem(userId, key, seasonNumber, episodeNumber, existing)
                     .copy(userRating = rating, lastWatchedAt = Clock.System.now())
-                userMovieProvider.updateUserEpisode(item)
+                val _ = userMovieProvider.updateUserEpisode(item)
                 userMovieProvider.notifyUpdate()
             }.onFailure { error ->
                 logger.w { "Failed to rate episode S${seasonNumber}E$episodeNumber: ${error.message}" }
@@ -173,7 +173,7 @@ class UserActionsStateManager(
                     }
                     val updated = buildUserEpisodeItem(userId, key, seasonNumber, ep.episodeNumber, existing)
                         .copy(isWatched = isWatched, lastWatchedAt = Clock.System.now())
-                    userMovieProvider.updateUserEpisode(updated)
+                    val _ = userMovieProvider.updateUserEpisode(updated)
                 }
                 if (isWatched) {
                     ensureShowIsWatching(userMovieProvider, userId, key) { newStatus ->

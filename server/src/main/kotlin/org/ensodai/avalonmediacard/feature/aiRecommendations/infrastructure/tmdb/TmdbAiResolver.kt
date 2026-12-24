@@ -10,6 +10,7 @@ import org.ensodai.avalonmediacard.contract.model.AiRecommendationInputItemDto
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HardExclusionSet
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HydratedInputMedia
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.NormalizedTitle
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.RawLlmCandidate
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbResolutionBatchResult
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
@@ -60,7 +61,7 @@ class TmdbAiResolver(
         includeRemakeOriginals: Boolean
     ): TmdbResolutionBatchResult = coroutineScope {
         val deduplicatedRaw = rawCandidates.distinctBy {
-            val normalizedTitle = TmdbMatchScorer.normalizeTitle(it.originalTitle)
+            val normalizedTitle = TmdbMatchScorer.normalizeTitle(it.originalTitle.value)
             val yearBucket = it.releaseYear / YEAR_BUCKET_DIVISOR
             "${it.mediaType.name}:$normalizedTitle:$yearBucket"
         }
@@ -90,8 +91,8 @@ class TmdbAiResolver(
         val inputCollections = hydrated.mapNotNull { it.collectionId }
         val inputTitles = hydrated.flatMap {
             listOf(
-                TmdbMatchScorer.normalizeTitle(it.title),
-                TmdbMatchScorer.normalizeTitle(it.originalTitle)
+                TmdbMatchScorer.normalizeTitle(it.title.value),
+                TmdbMatchScorer.normalizeTitle(it.originalTitle.value)
             )
         }.filter { it.isNotEmpty() }
 
@@ -99,7 +100,7 @@ class TmdbAiResolver(
             excludedMovieTmdbIds = baseExclusions.movieIds + inputMovieIds,
             excludedTvTmdbIds = baseExclusions.tvIds + inputTvIds,
             excludedCollectionIds = inputCollections.toSet(),
-            excludedNormalizedTitles = inputTitles.toSet()
+            excludedNormalizedTitles = inputTitles.map(::NormalizedTitle).toSet()
         )
     }
 
@@ -123,8 +124,10 @@ class TmdbAiResolver(
                     tmdbId = resolved.tmdbId,
                     mediaType = resolved.mediaType,
                     collectionId = resolved.collectionId,
-                    normalizedTitle = TmdbMatchScorer.normalizeTitle(resolved.title),
-                    normalizedOriginalTitle = TmdbMatchScorer.normalizeTitle(resolved.originalTitle),
+                    normalizedTitle = NormalizedTitle(TmdbMatchScorer.normalizeTitle(resolved.title.value)),
+                    normalizedOriginalTitle = NormalizedTitle(
+                        TmdbMatchScorer.normalizeTitle(resolved.originalTitle.value)
+                    ),
                     includeRemakeOriginals = includeRemakeOriginals
                 )
                 if (isExcluded) {

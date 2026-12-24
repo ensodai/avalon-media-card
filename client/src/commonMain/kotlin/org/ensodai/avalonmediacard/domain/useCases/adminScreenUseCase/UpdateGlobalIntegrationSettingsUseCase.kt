@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase
 
-import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.data.repository.AdminRepository
 import org.koin.core.annotation.Factory

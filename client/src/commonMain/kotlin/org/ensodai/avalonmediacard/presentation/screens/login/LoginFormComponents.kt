@@ -19,12 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.login_btn_have_account
@@ -231,7 +228,6 @@ private fun LoginInputField(
     icon: ImageVector,
     isPassword: Boolean = false
 ) {
-    val visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None
     val keyboardOptions = if (isPassword) {
         KeyboardOptions(keyboardType = KeyboardType.Password)
     } else {
@@ -241,7 +237,7 @@ private fun LoginInputField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,
-        visualTransformation = visualTransformation,
+        isPassword = isPassword,
         keyboardOptions = keyboardOptions,
         leadingIcon = {
             AvalonIcon(

@@ -19,7 +19,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import okhttp3.Authenticator as OkHttpAuthenticator
 import okhttp3.Credentials
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse

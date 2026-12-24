@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,7 @@ import org.ensodai.avalonmediacard.contract.slot.withParameter
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvAndWebHoverEffect
 import org.jetbrains.compose.resources.stringResource
@@ -283,14 +285,14 @@ private fun CreateListTextField(
     val bgColor = if (isInputFocused) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.08f)
     val borderColor = if (isInputFocused) AvalonTheme.colors.primary else Color.Transparent
 
+    val textFieldState = rememberSyncedTextFieldState(value = listName, onValueChange = onListNameChange)
     BasicTextField(
-        value = listName,
-        onValueChange = onListNameChange,
+        state = textFieldState,
         textStyle = AvalonTheme.typography.uiLabel.copy(color = Color.White),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(AvalonTheme.colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+        onKeyboardAction = { onSubmit() },
         modifier = modifier
             .focusRequester(focusRequester)
             .onFocusChanged { onFocusChange(it.isFocused) }
@@ -306,8 +308,8 @@ private fun CreateListTextField(
             .background(color = bgColor, shape = AvalonTheme.shapes.segmentThumb)
             .border(width = 1.dp, color = borderColor, shape = AvalonTheme.shapes.segmentThumb)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        decorationBox = { innerTextField ->
-            if (listName.isEmpty()) {
+        decorator = TextFieldDecorator { innerTextField ->
+            if (textFieldState.text.isEmpty()) {
                 AvalonText(
                     stringResource(Res.string.details_custom_list_name_placeholder),
                     color = Color.White.copy(alpha = 0.5f),

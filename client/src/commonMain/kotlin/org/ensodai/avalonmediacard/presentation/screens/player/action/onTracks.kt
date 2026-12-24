@@ -7,9 +7,10 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackSta
 
 fun PlayerViewModel.onAudioTrackSelected(track: AudioTrack) {
     val trackIndex = track.id.toIntOrNull() ?: track.id.substringAfterLast(":").toIntOrNull()
-    if (!track.url.isNullOrBlank()) {
+    val trackUrl = track.url
+    if (!trackUrl.isNullOrBlank()) {
         val currentSec = viewState.value.currentTime
-        val fullUrl = resolveAbsoluteUrl(track.url!!)
+        val fullUrl = resolveAbsoluteUrl(trackUrl)
         updateViewState { state ->
             state.copy(
                 currentStreamUrl = fullUrl,

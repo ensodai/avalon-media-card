@@ -38,7 +38,7 @@ class TmdbApi(
 ) {
     internal val logger = LoggerFactory.getLogger(TmdbApi::class.java)
 
-    suspend fun resetClient() {
+    fun resetClient() {
         logger.info("TMDB client reset. (No cache in V2)")
     }
 
@@ -176,7 +176,7 @@ class TmdbApi(
         val body = getOptionalTmdb<TmdbKeywordsResponseRaw>("$TMDB_BASE_URL/$type/$cleanId/keywords") {
             parameter("language", "en-US")
         }
-        val list = body?.keywords ?: body?.results ?: emptyList()
+        val list = body?.keywords ?: body?.results.orEmpty()
         return list.map { KeywordMetadata(id = it.id, name = it.name) }
     }
 
@@ -185,6 +185,6 @@ class TmdbApi(
         val body = getOptionalTmdb<TmdbGenresResponseRaw>("$TMDB_BASE_URL/genre/$type/list") {
             parameter("language", language)
         }
-        return body?.genres ?: emptyList()
+        return body?.genres.orEmpty()
     }
 }

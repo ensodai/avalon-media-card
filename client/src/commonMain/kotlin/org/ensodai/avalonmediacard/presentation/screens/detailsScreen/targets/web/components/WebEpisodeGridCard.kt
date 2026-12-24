@@ -286,7 +286,7 @@ private fun WebEpisodeMetadataRow(episode: EpisodeItem) {
     val tmdbRating = episode.voteAverage
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (hasAirDate && airDate != null) {
+        if (hasAirDate) {
             AvalonText(
                 text = formatHumanDate(airDate),
                 style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),

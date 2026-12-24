@@ -20,7 +20,6 @@ import org.ensodai.avalonmediacard.presentation.screens.player.PlayerScreen
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerInitParams
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.WatchPartyActions
-import org.ensodai.avalonmediacard.presentation.screens.watchParty.action.onToggleSelectSource
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.tv.WatchPartyLayoutTv
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.targets.web.WatchPartyLayoutWeb
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep

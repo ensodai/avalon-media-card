@@ -59,7 +59,7 @@ open class RpcConnectionManager(
 
     init {
         scope.launch {
-            suspendRunCatching { getActiveClient() }
+            val _ = suspendRunCatching { getActiveClient() }
         }
     }
 
@@ -89,7 +89,7 @@ open class RpcConnectionManager(
             createRpcClient()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            logger.e(e) { "🔴 Failed to open WebSocket connection: ${e.message}" }
+            logger.e(e) { "🔴 Failed to open WebSocket connection: ${e.message.orEmpty()}" }
             mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Connection error")
             throw e
         }
@@ -131,7 +131,7 @@ open class RpcConnectionManager(
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            logger.w(e) { "Transient network error during auth: ${e.message}. Keeping stored token." }
+            logger.w(e) { "Transient network error during auth: ${e.message.orEmpty()}. Keeping stored token." }
             safelyCloseRpcClient(client, logger)
             mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Auth error")
             throw e
@@ -158,7 +158,7 @@ open class RpcConnectionManager(
     fun start() {
         logger.d { "🚀 Start called -> warming up connection..." }
         scope.launch {
-            suspendRunCatching { getActiveClient() }
+            val _ = suspendRunCatching { getActiveClient() }
         }
     }
 
@@ -172,7 +172,7 @@ open class RpcConnectionManager(
         invalidate()
         reconnectSignal.tryEmit(Unit)
         scope.launch {
-            suspendRunCatching { getActiveClient() }
+            val _ = suspendRunCatching { getActiveClient() }
         }
     }
 
@@ -220,7 +220,7 @@ fun RpcConnectionManager.onNetworkAvailable() = triggerInstantReconnect()
 
 fun RpcConnectionManager.notifyStreamFailure(e: Throwable) {
     AppLogging.logger("RpcConnectionManager").w(e) {
-        "⚠️ Stream failure reported: ${e.message}. Reconnecting..."
+        "⚠️ Stream failure reported: ${e.message.orEmpty()}. Reconnecting..."
     }
     triggerInstantReconnect()
 }
@@ -231,6 +231,6 @@ private fun safelyCloseRpcClient(client: RpcClient?, logger: org.ensodai.avalonm
         if (client is AutoCloseable) client.close()
         (client as? KrpcClient)?.close()
     } catch (e: Exception) {
-        logger.w(e) { "Failed to close RPC client: ${e.message}" }
+        logger.w(e) { "Failed to close RPC client: ${e.message.orEmpty()}" }
     }
 }

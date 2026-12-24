@@ -82,7 +82,9 @@ private suspend fun emitMediaSourcesContent(
 }
 
 internal fun buildSubFilters(streams: List<MediaStream>, key: MediaKey): List<SlotData.SourceSubFilter> {
-    val explicitGroups = streams.filter { !it.subFilterId.isNullOrBlank() }.groupBy { it.subFilterId!! }
+    val explicitGroups = streams
+        .mapNotNull { stream -> stream.subFilterId?.takeIf { it.isNotBlank() }?.let { it to stream } }
+        .groupBy(keySelector = { it.first }, valueTransform = { it.second })
     val result = when {
         explicitGroups.isNotEmpty() -> explicitGroups.map { (id, list) ->
             SlotData.SourceSubFilter(id = id, label = list.firstOrNull()?.subFilterLabel ?: id, count = list.size)
@@ -94,7 +96,10 @@ internal fun buildSubFilters(streams: List<MediaStream>, key: MediaKey): List<Sl
 }
 
 private fun buildSeasonSubFilters(streams: List<MediaStream>): List<SlotData.SourceSubFilter> {
-    val seasonGroups = streams.filter { it.seasonNumber != null }.groupBy { it.seasonNumber!! }.toSortedMap()
+    val seasonGroups = streams
+        .mapNotNull { stream -> stream.seasonNumber?.let { it to stream } }
+        .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+        .toSortedMap()
     if (seasonGroups.size <= 1) return emptyList()
     return seasonGroups.map { (season, list) ->
         SlotData.SourceSubFilter(id = "season_$season", label = "Season $season", count = list.size)

@@ -44,7 +44,7 @@ class MediaKeywordRepository {
     }
 
     suspend fun saveKeywords(mediaId: String, keywords: List<KeywordMetadata>) = dbQuery {
-        val parsed = MediaTable.insertIgnore {
+        MediaTable.insertIgnore {
             it[id] = Uuid.random()
             it[catalogId] = "tmdb"
             it[externalId] = mediaId

@@ -44,17 +44,17 @@ class AniLibriaRepositoryImpl(
 
     override suspend fun getReleaseDetails(releaseId: Long): AniLibriaReleaseDetails? {
         val dto = apiClient.getReleaseDetails(releaseId) ?: return null
-        val episodes = dto.episodes?.map { epDto ->
+        val episodes = dto.episodes.map { epDto ->
             AniLibriaEpisode(
                 id = epDto.id,
-                ordinal = epDto.ordinal ?: 1,
+                ordinal = epDto.ordinal,
                 name = epDto.name,
                 durationSeconds = epDto.duration,
                 hls480 = epDto.hls480,
                 hls720 = epDto.hls720,
                 hls1080 = epDto.hls1080
             )
-        } ?: emptyList()
+        }
 
         return AniLibriaReleaseDetails(
             id = dto.id,

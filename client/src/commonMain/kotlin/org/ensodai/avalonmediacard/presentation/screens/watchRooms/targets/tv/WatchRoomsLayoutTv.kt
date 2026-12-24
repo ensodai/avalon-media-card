@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -117,7 +116,7 @@ private fun WatchRoomsTvFocusEffect(
     LaunchedEffect(roomsSize, isPlayerOpen) {
         if (!isPlayerOpen && !targetRequester.safeRequestFocus()) {
             delay(FOCUS_RETRY_DELAY_MS)
-            targetRequester.safeRequestFocus()
+            val _ = targetRequester.safeRequestFocus()
         }
     }
 }

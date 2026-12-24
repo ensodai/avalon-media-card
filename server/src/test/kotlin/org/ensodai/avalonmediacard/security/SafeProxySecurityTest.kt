@@ -9,6 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.ensodai.avalonmediacard.routes.ManifestRewriteRequest
 import org.ensodai.avalonmediacard.routes.rewriteM3u8Playlist
 
 
@@ -121,11 +122,13 @@ class SafeProxySecurityTest {
 
         val rewritten = rewriteM3u8Playlist(
             content = sampleM3u8,
-            baseUrlStr = "https://origin.cdn.com/video/master.m3u8",
-            userId = userId,
-            flags = 0x00,
-            customHeaders = emptyMap(),
-            authHeader = null,
+            request = ManifestRewriteRequest(
+                baseUrlStr = "https://origin.cdn.com/video/master.m3u8",
+                userId = userId,
+                flags = 0x00,
+                customHeaders = emptyMap(),
+                authHeader = null
+            ),
             tokenService = tokenService
         )
 
@@ -163,11 +166,13 @@ class SafeProxySecurityTest {
 
         val rewritten = rewriteM3u8Playlist(
             content = sampleSubM3u8,
-            baseUrlStr = "http://torrserver:8090/gst/abc/subs/0.m3u8",
-            userId = userId,
-            flags = 0x00,
-            customHeaders = emptyMap(),
-            authHeader = null,
+            request = ManifestRewriteRequest(
+                baseUrlStr = "http://torrserver:8090/gst/abc/subs/0.m3u8",
+                userId = userId,
+                flags = 0x00,
+                customHeaders = emptyMap(),
+                authHeader = null
+            ),
             tokenService = tokenService
         )
 
@@ -202,11 +207,13 @@ class SafeProxySecurityTest {
 
         val rewritten = org.ensodai.avalonmediacard.routes.rewriteMpdManifest(
             content = sampleMpd,
-            baseUrlStr = "https://dash.cdn.com/content/manifest.mpd",
-            userId = userId,
-            flags = 0x00,
-            customHeaders = emptyMap(),
-            authHeader = null,
+            request = ManifestRewriteRequest(
+                baseUrlStr = "https://dash.cdn.com/content/manifest.mpd",
+                userId = userId,
+                flags = 0x00,
+                customHeaders = emptyMap(),
+                authHeader = null
+            ),
             tokenService = tokenService
         )
 

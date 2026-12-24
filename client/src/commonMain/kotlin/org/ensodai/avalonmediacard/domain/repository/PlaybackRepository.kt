@@ -4,28 +4,32 @@ import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackMetadataResult
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
+import org.ensodai.avalonmediacard.domain.model.ProviderId
 
 interface PlaybackRepository {
     suspend fun getPlaybackMetadata(
         key: MediaKey,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null,
-        sourceType: String? = null,
-        sourceId: String? = null
+        sourceType: OptionalMediaSourceType,
+        sourceId: OptionalMediaSourceId
     ): PlaybackMetadataResult
 
     suspend fun getStreamUrl(
         key: MediaKey,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null,
-        sourceType: String? = null,
-        sourceId: String? = null
+        sourceType: OptionalMediaSourceType,
+        sourceId: OptionalMediaSourceId
     ): StreamPlaybackResult
 
     suspend fun selectSource(
         key: MediaKey,
-        providerId: String,
-        sourceId: String,
+        providerId: ProviderId,
+        sourceId: MediaSourceId,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null
     ): SourceSelectionResult

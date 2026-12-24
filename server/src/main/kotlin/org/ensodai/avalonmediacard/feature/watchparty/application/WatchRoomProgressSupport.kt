@@ -41,7 +41,7 @@ internal fun WatchRoomSessionManager.createPartySession(
             )
         },
         onHostMigrated = { newHostId ->
-            watchRoomRepository.transferHost(roomDto.id.value, newHostId)
+            val _ = watchRoomRepository.transferHost(roomDto.id.value, newHostId)
         },
         onRoomStateChanged = { updatedRoomId -> notifyRoomUpdated(updatedRoomId) },
         mode = RoomMode.PARTY,
@@ -81,7 +81,7 @@ private suspend fun WatchRoomSessionManager.persistParticipantProgress(
     val now = Clock.System.now()
     if (mediaType == MediaType.MOVIE) {
         participants.forEach { p ->
-            userMovieRepository.updateUserMovie(
+            val _ = userMovieRepository.updateUserMovie(
                 UserMovieItem(
                     id = Uuid.random(),
                     userId = p.userId.value,

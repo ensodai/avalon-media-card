@@ -86,7 +86,7 @@ internal class UserEpisodeProgressStore(
         showTmdbId: Int,
         progress: WatchedProgress?
     ) {
-        dbWriteQuery {
+        dbWriteQuery<Unit> {
             if (progress == null) {
                 UserShowProgressTable.deleteWhere {
                     (UserShowProgressTable.userId eq userId) and (UserShowProgressTable.showTmdbId eq showTmdbId)

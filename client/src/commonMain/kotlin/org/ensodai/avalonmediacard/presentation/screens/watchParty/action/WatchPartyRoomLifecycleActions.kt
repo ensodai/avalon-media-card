@@ -17,6 +17,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaProvider
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
+import org.ensodai.avalonmediacard.domain.model.WatchRoomPin
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyViewModel
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
@@ -34,7 +35,7 @@ fun WatchPartyViewModel.onJoinByPin() {
             return@launch
         }
         updateViewState { it.copy(isJoining = true, joinError = null) }
-        handleJoinRoomResult(joinWatchRoomByPinUseCase(pin))
+        handleJoinRoomResult(joinWatchRoomByPinUseCase(WatchRoomPin(pin)))
     }
 }
 
@@ -112,7 +113,7 @@ fun WatchPartyViewModel.onSelectSource(
                 val request = UpdateRoomSourceRequest(
                     currentRoom.id, sourceType, sourceId, sourceName, targetSeason, targetEpisode
                 )
-                updateWatchRoomSourceUseCase(request)
+                val _ = updateWatchRoomSourceUseCase(request)
             }
         }
     }
@@ -212,7 +213,7 @@ private suspend fun buildCreateRoomRequest(
 fun WatchPartyViewModel.onLeaveRoom() {
     val room = viewState.value.activeRoom ?: return
     viewModelScope.launch {
-        runCatchingNetwork { leaveWatchRoomUseCase(room.id.value) }
+        runCatchingNetwork { val _ = leaveWatchRoomUseCase(room.id.value) }
         eventStreamJob?.cancel()
         eventStreamJob = null
         savedRoomsStreamJob?.cancel()

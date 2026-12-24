@@ -12,6 +12,8 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.CriticItem
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.CriticVerdict
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HydratedInputMedia
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.NarrativeDna
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalOverview
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalStatus
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbPopularityTier
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
 
@@ -21,16 +23,16 @@ object AiPromptInputs {
     fun filmFacts(media: HydratedInputMedia): JsonObject = buildJsonObject {
         put("tmdbId", media.tmdbId)
         put("mediaType", media.mediaType.name)
-        put("title", media.title)
-        put("originalTitle", media.originalTitle)
+        put("title", media.title.value)
+        put("originalTitle", media.originalTitle.value)
         media.releaseYear?.let { put("year", it) }
-        put("overview", media.overview)
-        media.tagline?.let { put("tagline", it) }
-        putStrings("genres", media.genres)
-        putStrings("keywords", media.keywords)
-        putStrings("directorsOrCreators", media.directorOrCreators)
-        putStrings("leadActors", media.leadActors)
-        media.status?.let { put("status", it) }
+        put("overview", media.overview.value)
+        if (media.tagline is OptionalOverview.Present) put("tagline", media.tagline.text.value)
+        putStrings("genres", media.genres.map { it.value })
+        putStrings("keywords", media.keywords.map { it.value })
+        putStrings("directorsOrCreators", media.directorOrCreators.map { it.value })
+        putStrings("leadActors", media.leadActors.map { it.value })
+        if (media.status is OptionalStatus.Present) put("status", media.status.status.value)
         media.numberOfSeasons?.let { put("seasons", it) }
         media.numberOfEpisodes?.let { put("episodes", it) }
         media.userRating?.let { put("userRating", it) }
@@ -39,11 +41,11 @@ object AiPromptInputs {
 
     fun compactDna(dna: NarrativeDna, media: HydratedInputMedia?): JsonObject = buildJsonObject {
         put("tmdbId", dna.tmdbId)
-        put("title", dna.title)
-        put("settingStrippedCore", dna.settingStrippedCore)
-        putStrings("microTropes", dna.verifiedMicroTropes.map { it.tropeLabel })
-        put("powerDynamic", dna.powerDynamic)
-        put("engagementEngine", dna.engagementEngine)
+        put("title", dna.title.value)
+        put("settingStrippedCore", dna.settingStrippedCore.value)
+        putStrings("microTropes", dna.verifiedMicroTropes.map { it.tropeLabel.value })
+        put("powerDynamic", dna.powerDynamic.value)
+        put("engagementEngine", dna.engagementEngine.value)
         media?.userRating?.let { put("userRating", it) }
         media?.watchedAtEpochMs?.let { put("watchedAt", Instant.fromEpochMilliseconds(it).toString()) }
     }
@@ -51,20 +53,20 @@ object AiPromptInputs {
     fun candidateFacts(candidate: VerifiedTmdbCandidate): JsonObject = buildJsonObject {
         put("tmdbId", candidate.tmdbId)
         put("mediaType", candidate.mediaType.name)
-        put("title", candidate.title)
-        put("originalTitle", candidate.originalTitle)
+        put("title", candidate.title.value)
+        put("originalTitle", candidate.originalTitle.value)
         put("year", candidate.releaseYear)
-        put("tmdbOverview", candidate.overview)
+        put("tmdbOverview", candidate.overview.value)
         put("voteCount", candidate.voteCount)
         put("popularityTier", candidate.popularityTier.name)
-        put("originalLanguage", candidate.originalLanguage)
-        putStrings("originCountries", candidate.originCountries)
-        putStrings("genres", candidate.genres)
-        putStrings("directorsOrCreators", candidate.directors)
-        candidate.status?.let { put("status", it) }
+        put("originalLanguage", candidate.originalLanguage.value)
+        putStrings("originCountries", candidate.originCountries.map { it.value })
+        putStrings("genres", candidate.genres.map { it.value })
+        putStrings("directorsOrCreators", candidate.directors.map { it.value })
+        if (candidate.status is OptionalStatus.Present) put("status", candidate.status.status.value)
         candidate.numberOfSeasons?.let { put("seasons", it) }
         candidate.numberOfEpisodes?.let { put("episodes", it) }
-        put("researcherHypothesis", candidate.structuralMatchHypothesis)
+        put("researcherHypothesis", candidate.structuralMatchHypothesis.value)
     }
 
     private fun JsonObjectBuilder.putStrings(key: String, values: List<String>) {
@@ -113,6 +115,7 @@ object AiPortfolioRules {
         when (candidate.mediaType) {
             EntityType.TV -> allowTv
             EntityType.MOVIE -> allowMovie
-            else -> false
+            EntityType.PERSON,
+            EntityType.CUSTOM -> false
         }
 }

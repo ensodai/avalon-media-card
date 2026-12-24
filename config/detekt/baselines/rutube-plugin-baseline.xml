@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:RutubeQueryBuilder.kt:RutubeQueryBuilder$fun buildMovieQueries: List&lt;String></ID>
+    <ID>LongParameterList:RutubeDto.kt:RutubeVideoDto</ID>
+    <ID>LongParameterList:RutubePlaylistMappers.kt:internal fun toMappedSeasonStream: MediaStream</ID>
+    <ID>LongParameterList:RutubeSeasonReleaseBuilder.kt:SeasonReleaseConfig</ID>
+    <ID>LongParameterList:RutubeSeasonSearchCoordinator.kt:SeasonSearchRequest</ID>
+    <ID>LongParameterList:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext</ID>
+    <ID>NoDefaultParameterValues:RutubeModels.kt:RutubeStreamInfo$val qualities: List&lt;VideoQuality> = emptyList()</ID>
+    <ID>NoDefaultParameterValues:RutubeModels.kt:RutubeVideoItem$val authorId: String? = null</ID>
+    <ID>NoDefaultParameterValues:RutubeRepository.kt:RutubeRepository$duration: String? = null</ID>
+    <ID>NoDefaultParameterValues:RutubeRepository.kt:RutubeRepository$limit: Int = 100</ID>
+    <ID>NoDefaultParameterValues:RutubeRepository.kt:RutubeRepository$limit: Int = 50</ID>
+    <ID>NoDefaultParameterValues:RutubeRepository.kt:RutubeRepository$page: Int = 1</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonReleaseBuilder.kt:ReleaseBuildState$val seasonsWithFullReleases: MutableSet&lt;Int> = mutableSetOf()</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonReleaseBuilder.kt:ReleaseBuildState$val streams: MutableList&lt;MediaStream> = mutableListOf()</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val mainNorm: String = normalizeTitleForSearch(request.mainTitle)</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val mainWords: List&lt;String> = extractSearchTitleKeywords(mainNorm)</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val origNorm: String = normalizeTitleForSearch(request.originalTitle ?: "")</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val parsedEpisodes: MutableList&lt;ParsedRutubeEpisode> = mutableListOf()</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val seasonMetadataMap: Map&lt;Int, SeasonMetadata> = request.metadataSeasons.associateBy { it.seasonNumber }</ID>
+    <ID>NoDefaultParameterValues:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val seenIds: MutableSet&lt;String> = mutableSetOf()</ID>
+    <ID>NoNullableTypesInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$Uuid?</ID>
+    <ID>NoNullableTypesInDomain:RutubeModels.kt:RutubeVideoItem$String?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistLoaders.kt:MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistLoaders.kt:UserMovieItem?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistLoaders.kt:Uuid?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistMappers.kt:MediaMetadata?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistMappers.kt:RutubeMappedEpisode?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistMappers.kt:String?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistMappers.kt:UserEpisodeProgress?</ID>
+    <ID>NoNullableTypesInDomain:RutubePlaylistMappers.kt:UserMovieItem?</ID>
+    <ID>NoNullableTypesInDomain:RutubeQueryBuilder.kt:RutubeQueryBuilder$Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeQueryBuilder.kt:RutubeQueryBuilder$String?</ID>
+    <ID>NoNullableTypesInDomain:RutubeRepository.kt:RutubeRepository$RutubeStreamInfo?</ID>
+    <ID>NoNullableTypesInDomain:RutubeRepository.kt:RutubeRepository$String?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonReleaseBuilder.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonReleaseBuilder.kt:SeasonReleaseConfig$Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$SeasonMetadata?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonSearchCoordinator.kt:SeasonAuthorSummary$String?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonSearchCoordinator.kt:SeasonSearchRequest$Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeSeasonSearchCoordinator.kt:SeasonSearchRequest$String?</ID>
+    <ID>NoNullableTypesInDomain:RutubeVideoMatcher.kt:Int?</ID>
+    <ID>NoNullableTypesInDomain:RutubeVideoMatcher.kt:ParsedRutubeEpisode?</ID>
+    <ID>NoNullableTypesInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$() -> String?</ID>
+    <ID>NoNullableTypesInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$Int?</ID>
+    <ID>NoNullableTypesInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$String?</ID>
+    <ID>NoNullableTypesInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$Uuid?</ID>
+    <ID>NoRawStringInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$mainTitle: String</ID>
+    <ID>NoRawStringInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$originalTitle: String?</ID>
+    <ID>NoRawStringInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$query</ID>
+    <ID>NoRawStringInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$sourceId: String</ID>
+    <ID>NoRawStringInDomain:GetRutubePlaylistUseCase.kt:GetRutubePlaylistUseCase$userLang: String</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeStreamInfo$val masterHlsUrl: String</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeStreamInfo$val title: String</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeStreamInfo$val videoId: String</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeVideoItem$val authorId: String? = null</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeVideoItem$val authorName: String?</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeVideoItem$val id: String</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeVideoItem$val posterUrl: String?</ID>
+    <ID>NoRawStringInDomain:RutubeModels.kt:RutubeVideoItem$val title: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistLoaders.kt:internal suspend fun resolveUserLocale: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistLoaders.kt:language: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistMappers.kt:mainTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistMappers.kt:originalTitle: String?</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistMappers.kt:sourceId: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistMappers.kt:userLang: String</ID>
+    <ID>NoRawStringInDomain:RutubePlaylistMappers.kt:videoId: String</ID>
+    <ID>NoRawStringInDomain:RutubeQueryBuilder.kt:RutubeQueryBuilder$mainTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeQueryBuilder.kt:RutubeQueryBuilder$originalTitle: String?</ID>
+    <ID>NoRawStringInDomain:RutubeRepository.kt:RutubeRepository$authorId: String</ID>
+    <ID>NoRawStringInDomain:RutubeRepository.kt:RutubeRepository$duration: String? = null</ID>
+    <ID>NoRawStringInDomain:RutubeRepository.kt:RutubeRepository$query: String</ID>
+    <ID>NoRawStringInDomain:RutubeRepository.kt:RutubeRepository$videoId: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$author: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$quality</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$quality: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$streamId: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:SeasonReleaseConfig$val mainTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:private fun formatEpisodeCountLabel: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonReleaseBuilder.kt:private fun pluralizeEpisodes: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$authorId: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$query</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$todayStr: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeasonAuthorSummary$val dominantAuthorId: String?</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeasonAuthorSummary$val dominantAuthorName: String?</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeasonSearchRequest$val mainTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeasonSearchRequest$val originalTitle: String?</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val mainNorm: String = normalizeTitleForSearch(request.mainTitle)</ID>
+    <ID>NoRawStringInDomain:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$val origNorm: String = normalizeTitleForSearch(request.originalTitle ?: "")</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:internal fun normalizeTitleForSearch: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:mainNorm: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:mainNormalizedTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:mainTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:origNorm: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:rootTitle: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:text: String</ID>
+    <ID>NoRawStringInDomain:RutubeVideoMatcher.kt:titleLower: String</ID>
+    <ID>NoRawStringInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$duration: String?</ID>
+    <ID>NoRawStringInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$idPrefix: String</ID>
+    <ID>NoRawStringInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$mainTitle: String</ID>
+    <ID>NoRawStringInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$originalTitle: String?</ID>
+    <ID>NoRawStringInDomain:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$query</ID>
+    <ID>NullableToStringCall:RutubeApiClient.kt:RutubeApiClient$${e.message}</ID>
+    <ID>NullableToStringCall:RutubePlaylistLoaders.kt:${e.message}</ID>
+    <ID>NullableToStringCall:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$$expectedEpisodesCount</ID>
+    <ID>NullableToStringCall:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$${error.message}</ID>
+    <ID>NullableToStringCall:RutubeSeasonSearchCoordinator.kt:RutubeSeasonSearchCoordinator$${summary.dominantAuthorName}</ID>
+    <ID>NullableToStringCall:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$${error.message}</ID>
+    <ID>UnusedParameter:RutubePlaybackScreenPresenter.kt:RutubePlaybackScreenPresenter$userId: Uuid?</ID>
+    <ID>UnusedParameter:SearchRutubeStreamsUseCase.kt:SearchRutubeStreamsUseCase$userId: Uuid?</ID>
+    <ID>UnusedPrivateProperty:RutubePlaybackScreenPresenter.kt:RutubePlaybackScreenPresenter$private val context: PluginContext</ID>
+    <ID>UseOrEmpty:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$streamInfo?.masterHlsUrl ?: ""</ID>
+    <ID>UseOrEmpty:RutubeSeasonReleaseBuilder.kt:RutubeSeasonReleaseBuilder$streamInfo?.qualities ?: emptyList()</ID>
+    <ID>UseOrEmpty:RutubeSeasonSearchCoordinator.kt:SeriesSearchContext$request.originalTitle ?: ""</ID>
+    <ID>UseOrEmpty:RutubeVideoMatcher.kt:video.authorName ?: ""</ID>
+  </CurrentIssues>
+</SmellBaseline>

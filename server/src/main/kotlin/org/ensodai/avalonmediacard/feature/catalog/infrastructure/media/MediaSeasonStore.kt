@@ -63,7 +63,8 @@ internal class MediaSeasonStore {
                     (MediaImageTable.seasonId inList seasonIds) and
                         (MediaImageTable.imageType eq MediaImageType.POSTER)
                 }
-                .associateBy { it[MediaImageTable.seasonId]!! }
+                .mapNotNull { row -> row[MediaImageTable.seasonId]?.let { it to row } }
+                .toMap()
         } else {
             emptyMap()
         }

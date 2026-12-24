@@ -20,7 +20,7 @@ class TripleBufferPool(val width: Int, val height: Int) {
 
     val nativePointers: Array<Pointer> = Array(3) { index ->
         val pixmap = bitmaps[index].peekPixels()
-            ?: throw IllegalStateException("Failed to peek pixels for buffer $index")
+            ?: throw BufferAllocationException("Failed to peek pixels for buffer $index")
         Pointer(pixmap.addr)
     }
 
@@ -77,3 +77,5 @@ class TripleBufferPool(val width: Int, val height: Int) {
         }
     }
 }
+
+class BufferAllocationException(message: String) : RuntimeException(message)

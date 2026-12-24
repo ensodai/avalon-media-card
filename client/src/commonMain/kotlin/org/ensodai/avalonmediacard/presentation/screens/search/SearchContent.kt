@@ -82,7 +82,7 @@ private fun SearchHeader(
     onQueryChange: (String) -> Unit
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.safeRequestFocus() }
+    LaunchedEffect(Unit) { val _ = focusRequester.safeRequestFocus() }
     Row(
         modifier = Modifier
             .fillMaxWidth()

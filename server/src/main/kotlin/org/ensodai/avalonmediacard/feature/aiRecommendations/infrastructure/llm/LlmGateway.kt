@@ -24,7 +24,7 @@ class LlmGateway(
             AiProviderType.GEMINI,
             AiProviderType.VERTEX_AI -> geminiLlmClient.testConnection(credentials)
             AiProviderType.OPENROUTER -> openRouterLlmClient.testConnection(
-                apiKey = credentials.apiKey,
+                apiKey = credentials.apiKey.value,
                 fastModel = credentials.models.fastModel
             )
         }

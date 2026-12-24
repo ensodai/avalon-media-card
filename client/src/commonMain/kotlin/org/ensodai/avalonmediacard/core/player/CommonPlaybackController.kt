@@ -15,11 +15,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.core.PlaybackState
 
+private val playbackLogger = AppLogging.logger("CommonPlaybackController")
 private const val MILLIS_PER_SECOND = 1000L
 
 abstract class CommonPlaybackController : PlaybackController {
@@ -106,7 +108,7 @@ abstract class CommonPlaybackController : PlaybackController {
         }
 
         val url = track.url
-        println("[SUBTITLE DEBUG] selectSubtitleTrack: name='${track.name}', url='$url'")
+        playbackLogger.d { "selectSubtitleTrack: name='${track.name}', url='${url ?: "none"}'" }
         if (!url.isNullOrBlank() && !url.contains(".m3u8") && !url.contains("/subs/")) {
             loadExternalSubtitle(url)
         }
@@ -116,16 +118,14 @@ abstract class CommonPlaybackController : PlaybackController {
         playbackScope.launch {
             try {
                 val rawText = httpClient.get(url).bodyAsText()
-                println("[SUBTITLE DEBUG] Fetched raw VTT text bytes=${rawText.length}")
+                playbackLogger.d { "Fetched raw VTT text bytes=${rawText.length}" }
                 activeSubtitleCues = UniversalSubtitleParser.parseSubtitle(rawText)
-                println(
-                    "[SUBTITLE DEBUG] Parsed activeSubtitleCues count=${activeSubtitleCues.size}"
-                )
+                playbackLogger.d { "Parsed activeSubtitleCues count=${activeSubtitleCues.size}" }
                 updateSubtitleForTime(state.currentTime)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                println("[SUBTITLE DEBUG] Failed to fetch/parse subtitle: ${e.message}")
+                playbackLogger.w { "Failed to fetch/parse subtitle: ${e.message.orEmpty()}" }
                 activeSubtitleCues = emptyList()
                 state.currentSubtitleText = null
             }

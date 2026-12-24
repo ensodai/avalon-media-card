@@ -79,14 +79,14 @@ fun TvModalSurface(
     val contentFocusRequester = LocalContentFocusRequester.current
     val safeDismiss: () -> Unit = {
         val targetRequester = callerFocusRequester ?: contentFocusRequester
-        targetRequester.safeRequestFocus()
+        val _ = targetRequester.safeRequestFocus()
         onDismissRequest()
     }
 
     DisposableEffect(Unit) {
         onDispose {
             val targetRequester = callerFocusRequester ?: contentFocusRequester
-            targetRequester.safeRequestFocus()
+            val _ = targetRequester.safeRequestFocus()
         }
     }
 
@@ -140,7 +140,7 @@ private fun TvModalPopupBody(
             }
             LaunchedEffect(Unit) {
                 val target = initialFocusRequester ?: modalContainerRequester
-                target.safeRequestFocus()
+                val _ = target.safeRequestFocus()
             }
         }
     }

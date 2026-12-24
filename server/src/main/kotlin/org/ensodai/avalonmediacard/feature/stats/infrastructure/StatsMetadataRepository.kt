@@ -15,6 +15,7 @@ import org.ensodai.avalonmediacard.database.MediaPersonTranslationTable
 import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.dbReadQuery
 import org.ensodai.avalonmediacard.feature.stats.domain.PersonMediaCredit
+import org.ensodai.avalonmediacard.feature.stats.domain.TmdbPersonId
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -22,6 +23,11 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.select
 import org.koin.core.annotation.Single
 
+
+private val TMDB_SELF_CREDIT_MARKERS: Set<String> = setOf(
+    "self", "himself", "herself", "themselves",
+    "сам себя", "сама себя", "в роли самого себя", "в роли самой себя"
+)
 
 /**
  * Репозиторий чтения метаданных каталога для расчёта статистики (жанры, страны, годы, кредиты и фото).
@@ -98,7 +104,7 @@ class StatsMetadataRepository {
                 .map { row ->
                     PersonMediaCredit(
                         personUuid = row[MediaPersonTable.id].value,
-                        tmdbPersonId = row[MediaPersonTable.personId],
+                        tmdbPersonId = TmdbPersonId(row[MediaPersonTable.personId]),
                         mediaId = row[MediaCreditTable.mediaId].value,
                         creditId = row[MediaCreditTable.id].value
                     )
@@ -106,7 +112,7 @@ class StatsMetadataRepository {
         }
     }
 
-    suspend fun findSelfCreditIds(creditIds: List<Uuid>, selfRoleMarkers: Set<String>): Set<Uuid> = dbReadQuery {
+    suspend fun findSelfCreditIds(creditIds: List<Uuid>): Set<Uuid> = dbReadQuery {
         if (creditIds.isEmpty()) return@dbReadQuery emptySet()
 
         val result = mutableSetOf<Uuid>()
@@ -119,7 +125,7 @@ class StatsMetadataRepository {
                 }
                 .forEach { row ->
                     val charName = row[MediaCreditTranslationTable.characterName]?.trim()?.lowercase()
-                    if (charName != null && selfRoleMarkers.any { charName.contains(it) }) {
+                    if (charName != null && TMDB_SELF_CREDIT_MARKERS.any { charName.contains(it) }) {
                         result.add(row[MediaCreditTranslationTable.creditId].value)
                     }
                 }

@@ -91,7 +91,7 @@ fun AiCardDetailDrawerOverlay(
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         AnimatedVisibility(visible = isOpen, enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
-            if (activeCard != null && selectedIndex != null) {
+            if (activeCard != null) {
                 DetailDrawerPanel(
                     card = activeCard,
                     selectedIndex = selectedIndex,

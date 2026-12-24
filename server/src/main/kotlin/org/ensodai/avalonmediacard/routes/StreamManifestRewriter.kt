@@ -9,13 +9,17 @@ private const val URI_ATTR_PREFIX = "URI=\""
 private val MPD_BASE_URL_REGEX = Regex("<BaseURL>([^<]+)</BaseURL>")
 private val MPD_LOCATION_REGEX = Regex("<Location>([^<]+)</Location>")
 
-private data class ManifestRewriteContext(
-    val baseUrl: URI?,
+data class ManifestRewriteRequest(
     val baseUrlStr: String,
     val userId: Uuid?,
     val flags: Byte,
     val customHeaders: Map<String, String>,
-    val authHeader: String?,
+    val authHeader: String?
+)
+
+private data class ManifestRewriteContext(
+    val baseUrl: URI?,
+    val request: ManifestRewriteRequest,
     val tokenService: StreamTokenService
 ) {
     fun resolveAndTokenize(rawUri: String): Pair<String, String> {
@@ -30,10 +34,10 @@ private data class ManifestRewriteContext(
         }
         val token = tokenService.generateToken(
             targetUrl = resolved,
-            userId = userId,
-            flags = flags,
-            headers = customHeaders,
-            authHeader = authHeader
+            userId = request.userId,
+            flags = request.flags,
+            headers = request.customHeaders,
+            authHeader = request.authHeader
         )
         return resolved to token
     }
@@ -44,20 +48,12 @@ private data class ManifestRewriteContext(
  */
 fun rewriteM3u8Playlist(
     content: String,
-    baseUrlStr: String,
-    userId: Uuid?,
-    flags: Byte,
-    customHeaders: Map<String, String>,
-    authHeader: String?,
+    request: ManifestRewriteRequest,
     tokenService: StreamTokenService
 ): String {
     val ctx = ManifestRewriteContext(
-        baseUrl = runCatchingUri(baseUrlStr),
-        baseUrlStr = baseUrlStr,
-        userId = userId,
-        flags = flags,
-        customHeaders = customHeaders,
-        authHeader = authHeader,
+        baseUrl = runCatchingUri(request.baseUrlStr),
+        request = request,
         tokenService = tokenService
     )
     val sb = StringBuilder(content.length + M3U8_BUFFER_SLACK)
@@ -166,20 +162,12 @@ private fun resolveSegmentExtension(resolved: String): String {
  */
 fun rewriteMpdManifest(
     content: String,
-    baseUrlStr: String,
-    userId: Uuid?,
-    flags: Byte,
-    customHeaders: Map<String, String>,
-    authHeader: String?,
+    request: ManifestRewriteRequest,
     tokenService: StreamTokenService
 ): String {
     val ctx = ManifestRewriteContext(
-        baseUrl = runCatchingUri(baseUrlStr),
-        baseUrlStr = baseUrlStr,
-        userId = userId,
-        flags = flags,
-        customHeaders = customHeaders,
-        authHeader = authHeader,
+        baseUrl = runCatchingUri(request.baseUrlStr),
+        request = request,
         tokenService = tokenService
     )
     var result = if (content.contains("<BaseURL>")) {
@@ -203,7 +191,7 @@ fun rewriteMpdManifest(
 }
 
 private fun insertFallbackMpdBaseUrl(content: String, ctx: ManifestRewriteContext): String {
-    val (_, baseToken) = ctx.resolveAndTokenize(ctx.baseUrlStr)
+    val (_, baseToken) = ctx.resolveAndTokenize(ctx.request.baseUrlStr)
     val proxyBaseTag = "\n  <BaseURL>/api/stream-proxy/$baseToken/</BaseURL>"
     val mpdTagIndex = content.indexOf("<MPD")
     val closeIndex = if (mpdTagIndex != -1) content.indexOf(">", mpdTagIndex) else -1

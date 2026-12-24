@@ -6,16 +6,17 @@ import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
-import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
-import org.ensodai.avalonmediacard.contract.model.WatchRoomPlaybackState
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.database.MediaTable
-import org.ensodai.avalonmediacard.database.UserTable
 import org.ensodai.avalonmediacard.database.WatchRoomParticipantTable
 import org.ensodai.avalonmediacard.database.WatchRoomTable
 import org.ensodai.avalonmediacard.database.dbQuery
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -24,7 +25,6 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -39,13 +39,14 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
     override suspend fun createRoom(
         hostUserId: Uuid,
         request: CreateRoomRequest,
-        pin: String
+        pin: RoomPin
     ): WatchRoomDto = dbQuery {
         val newRoomId = Uuid.random()
         val internalMediaId = ensureMediaRecord(request)
         val roomTitle = request.title?.trim()?.takeIf { it.isNotEmpty() } ?: "Комната просмотра"
-        val hostParticipant = insertWatchRoomAndHost(newRoomId, roomTitle, internalMediaId, hostUserId, pin, request)
-        logger.info("Watch party room created: id={}, pin={}, mediaId={}", newRoomId, pin, request.mediaId)
+        val hostParticipant =
+            insertWatchRoomAndHost(newRoomId, roomTitle, internalMediaId, hostUserId, pin.value, request)
+        logger.info("Watch party room created: id={}, pin={}, mediaId={}", newRoomId, pin.value, request.mediaId)
 
         val (backdrops, titles) = loadWatchRoomMediaMeta(listOf(internalMediaId))
         val reqMediaTitle = request.mediaTitle
@@ -62,7 +63,7 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
             hostUserId = UserId(hostUserId),
             sourceType = request.sourceType,
             sourceId = request.sourceId,
-            joinPin = pin,
+            joinPin = pin.value,
             controlMode = request.controlMode,
             status = WatchRoomStatus.ACTIVE,
             isPrivate = request.isPrivate,
@@ -83,10 +84,10 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
         mapToWatchRoomDto(row, participants, backdrops[internalMediaId], titles[internalMediaId])
     }
 
-    override suspend fun findRoomByPin(pin: String): WatchRoomDto? = dbQuery {
+    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomDto? = dbQuery {
         val row = (WatchRoomTable innerJoin MediaTable)
             .selectAll()
-            .where { (WatchRoomTable.joinPin eq pin) and (WatchRoomTable.status neq WatchRoomStatus.ARCHIVED) }
+            .where { (WatchRoomTable.joinPin eq pin.value) and (WatchRoomTable.status neq WatchRoomStatus.ARCHIVED) }
             .singleOrNull() ?: return@dbQuery null
         val roomId = row[WatchRoomTable.id].value
         val participants = loadWatchRoomParticipants(roomId, isOnline = true)
@@ -96,13 +97,13 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
     }
 
     override suspend fun getRoomsForMedia(
-        mediaId: String,
+        mediaId: RoomMediaId,
         currentUserId: Uuid,
         limit: Int,
         offset: Long
     ): List<WatchRoomSummaryDto> = dbQuery {
         val internalMediaId = MediaTable.selectAll()
-            .where { MediaTable.externalId eq mediaId }
+            .where { MediaTable.externalId eq mediaId.value }
             .limit(1)
             .map { it[MediaTable.id].value }
             .singleOrNull() ?: return@dbQuery emptyList()
@@ -177,14 +178,14 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
 
     override suspend fun updateRoomSource(
         roomId: Uuid,
-        sourceType: String,
-        sourceId: String,
+        sourceType: RoomSourceType,
+        sourceId: RoomSourceId,
         season: Int?,
         episode: Int?
     ): Boolean = dbQuery {
         WatchRoomTable.update({ WatchRoomTable.id eq roomId }) {
-            it[this.sourceType] = sourceType
-            it[this.sourceId] = sourceId
+            it[this.sourceType] = sourceType.value
+            it[this.sourceId] = sourceId.value
             if (season != null) it[currentSeason] = season
             if (episode != null) it[currentEpisode] = episode
         } > 0
@@ -196,7 +197,7 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
         episode: Int?,
         positionSeconds: Long
     ) {
-        dbQuery {
+        dbQuery<Unit> {
             WatchRoomTable.update({ WatchRoomTable.id eq roomId }) {
                 it[currentSeason] = season
                 it[currentEpisode] = episode
@@ -207,7 +208,7 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
     }
 
     override suspend fun updateRoomStatus(roomId: Uuid, status: WatchRoomStatus) {
-        dbQuery {
+        dbQuery<Unit> {
             WatchRoomTable.update({ WatchRoomTable.id eq roomId }) {
                 it[this.status] = status
                 if (status == WatchRoomStatus.ARCHIVED) {

@@ -82,11 +82,11 @@ open class RpcCallExecutor(
         }
         if (!isNetworkCancellation(e) || isTerminalError(e) || attempt >= maxAttempts) {
             val durationMs = (Clock.System.now() - start).inWholeMilliseconds
-            logger.e(e) { "<-- $method FAILED permanently [${durationMs}ms]: ${e.message}" }
+            logger.e(e) { "<-- $method FAILED permanently [${durationMs}ms]: ${e.message.orEmpty()}" }
             throw e
         }
         logger.w(e) {
-            "⚠️ Network drop during $method (attempt $attempt/$maxAttempts, error: ${e.message}). Retrying..."
+            "⚠️ Network drop during $method (attempt $attempt/$maxAttempts, error: ${e.message.orEmpty()}). Retrying..."
         }
         manager.invalidate()
         val jitter = Random.nextLong(0, 100)

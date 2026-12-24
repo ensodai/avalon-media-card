@@ -16,6 +16,7 @@ import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
 import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager
+import org.ensodai.avalonmediacard.feature.watchparty.application.WatchRoomSessionManager.SoloSessionParams
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.plugin.getPlaylistForMedia
 import org.ensodai.avalonmediacard.plugin.prepareStream
@@ -66,8 +67,8 @@ class PlaybackRpcServiceImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.error("Ошибка получения метаданных воспроизведения для key=${key.id}: ${e.message}", e)
-            PlaybackMetadataResult.Error("Ошибка получения метаданных: ${e.message}")
+            logger.error("Ошибка получения метаданных воспроизведения для key=${key.id}: ${e.message.orEmpty()}", e)
+            PlaybackMetadataResult.Error("Ошибка получения метаданных: ${e.message.orEmpty()}")
         }
     }
 
@@ -155,8 +156,8 @@ class PlaybackRpcServiceImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.error("Ошибка подготовки потока для key=${key.id}: ${e.message}", e)
-            StreamPlaybackResult.Error("Ошибка подготовки потока: ${e.message}")
+            logger.error("Ошибка подготовки потока для key=${key.id}: ${e.message.orEmpty()}", e)
+            StreamPlaybackResult.Error("Ошибка подготовки потока: ${e.message.orEmpty()}")
         }
     }
 
@@ -182,23 +183,29 @@ class PlaybackRpcServiceImpl(
             else -> prepareReadyStreamResult(
                 userId = userId,
                 key = key,
-                resolvedProviderId = binding.first,
-                resolvedSourceId = binding.second,
-                targetSeason = targetSeason,
-                targetEpisode = targetEpisode,
+                target = ReadyStreamTarget(
+                    providerId = binding.first,
+                    sourceId = binding.second,
+                    season = targetSeason,
+                    episode = targetEpisode
+                ),
                 mappedStreams = mappedStreams,
                 targetPair = targetPair
             )
         }
     }
 
+    private data class ReadyStreamTarget(
+        val providerId: String,
+        val sourceId: String,
+        val season: Int?,
+        val episode: Int?
+    )
+
     private suspend fun prepareReadyStreamResult(
         userId: Uuid,
         key: MediaKey,
-        resolvedProviderId: String,
-        resolvedSourceId: String,
-        targetSeason: Int?,
-        targetEpisode: Int?,
+        target: ReadyStreamTarget,
         mappedStreams: List<MediaStream>,
         targetPair: Pair<MediaStream, StreamCursor?>
     ): StreamPlaybackResult.Ready {
@@ -215,13 +222,15 @@ class PlaybackRpcServiceImpl(
                 .getOrNull()?.runtime?.takeIf { it > 0 }?.let { (it * SECONDS_PER_MINUTE).toDouble() }
         val soloSession = watchRoomSessionManager.getOrCreateSoloSession(
             userId = userId,
-            mediaId = key.id,
-            title = targetStream.title,
-            sourceType = resolvedProviderId,
-            sourceId = resolvedSourceId,
-            season = targetSeason,
-            episode = targetEpisode,
-            startPositionSeconds = targetPair.second?.progressSeconds ?: 0L
+            params = SoloSessionParams(
+                    mediaId = key.id,
+                    title = targetStream.title,
+                    sourceType = target.providerId,
+                    sourceId = target.sourceId,
+                    season = target.season,
+                    episode = target.episode,
+                    startPositionSeconds = targetPair.second?.progressSeconds ?: 0L
+                )
         )
         return StreamPlaybackResult.Ready(
             streamUrl = sanitizedTarget.url,

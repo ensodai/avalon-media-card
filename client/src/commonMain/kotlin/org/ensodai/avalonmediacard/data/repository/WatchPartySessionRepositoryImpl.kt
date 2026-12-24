@@ -8,6 +8,7 @@ import org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest
 import org.ensodai.avalonmediacard.contract.model.UpdateRoomSourceRequest
 import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
+import org.ensodai.avalonmediacard.domain.model.ReactionEmoji
 import org.ensodai.avalonmediacard.domain.repository.WatchPartySessionRepository
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
@@ -35,6 +36,6 @@ class WatchPartySessionRepositoryImpl(
     override suspend fun sendPlaybackCommand(roomId: Uuid, command: RoomPlaybackCommand): Boolean =
         rpcService.sendPlaybackCommand(WatchRoomId(roomId), command)
 
-    override suspend fun sendReaction(roomId: Uuid, emoji: String): Boolean =
-        rpcService.sendReaction(WatchRoomId(roomId), emoji)
+    override suspend fun sendReaction(roomId: Uuid, emoji: ReactionEmoji): Boolean =
+        rpcService.sendReaction(WatchRoomId(roomId), emoji.value)
 }

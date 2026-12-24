@@ -1,0 +1,99 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:AvalonInputModality.kt:@Composable fun AvalonInputModalityProvider</ID>
+    <ID>CognitiveComplexMethod:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
+    <ID>CognitiveComplexMethod:AvalonMenus.kt:AvalonSideAnchorPopupPositionProvider$override fun calculatePosition: IntOffset</ID>
+    <ID>CognitiveComplexMethod:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
+    <ID>CognitiveComplexMethod:AvalonTabsAndBadges.kt:@Composable private fun &lt;T> AvalonTabItem</ID>
+    <ID>ExplicitCollectionElementAccessMethod:Font0.commonMain.kt:map.put("geist_mono_medium", Res.font.geist_mono_medium)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:Font0.commonMain.kt:map.put("geist_mono_regular", Res.font.geist_mono_regular)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:Font0.commonMain.kt:map.put("onest_medium", Res.font.onest_medium)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:Font0.commonMain.kt:map.put("onest_regular", Res.font.onest_regular)</ID>
+    <ID>ExplicitCollectionElementAccessMethod:Font0.commonMain.kt:map.put("onest_semibold", Res.font.onest_semibold)</ID>
+    <ID>FunctionNaming:Font0.commonMain.kt:@InternalResourceApi internal fun _collectCommonMainFont0Resources</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonButton</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonIconButton</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonSplitButton</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun AvalonButtonCore</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun ButtonRowContent</ID>
+    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun SplitChevronButton</ID>
+    <ID>LongParameterList:AvalonCarousel.kt:@Composable fun AvalonCarousel</ID>
+    <ID>LongParameterList:AvalonFoundationControls.kt:@Composable fun AvalonButton</ID>
+    <ID>LongParameterList:AvalonInputs.kt:@Composable fun AvalonTextField</ID>
+    <ID>LongParameterList:AvalonInputs.kt:@Composable private fun RowScope.AvalonTextFieldInput</ID>
+    <ID>LongParameterList:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
+    <ID>LongParameterList:AvalonMediaCards.kt:@Composable fun AvalonEpisodeCard</ID>
+    <ID>LongParameterList:AvalonMenus.kt:@Composable fun AvalonDropdownMenu</ID>
+    <ID>LongParameterList:AvalonMenus.kt:@Composable fun AvalonDropdownMenuItem</ID>
+    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable fun AvalonDialog</ID>
+    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable fun AvalonRightDrawer</ID>
+    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable private fun ModalOverlayScaffold</ID>
+    <ID>LongParameterList:AvalonSurfaceAndCard.kt:@Composable fun AvalonCard</ID>
+    <ID>LongParameterList:AvalonSurfaceAndCard.kt:@Composable fun AvalonSurface</ID>
+    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonScrollableTabRow</ID>
+    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
+    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable private fun &lt;T> AvalonTabItem</ID>
+    <ID>LongParameterList:AvalonTextAndIcon.kt:@Composable fun AvalonText</ID>
+    <ID>LongParameterList:AvalonTheme.kt:AvalonColors</ID>
+    <ID>LongParameterList:AvalonTheme.kt:AvalonSpacing</ID>
+    <ID>LongParameterList:AvalonTypography.kt:AvalonTypography</ID>
+    <ID>LongParameterList:AvalonTypography.kt:TypographyScaleSpec</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.015f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.040f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.085f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.100f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.155f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.200f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.250f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.300f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.370f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.400f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.500f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.515f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.600f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.675f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.700f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.800f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.805f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.875f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.910f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.935f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.970f</ID>
+    <ID>MagicNumber:AvalonGradients.kt:AvalonGradients$0.975f</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF000000</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF08080A</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF0B0B0D</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF131316</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF17171C</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF1B1B1F</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF232328</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF26262C</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF323235</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF34343C</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF6BCB8B</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF6C63FF</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF6E6E78</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF82828E</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF8C82FF</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF8C8C98</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFF9C9CA6</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFD0D0D8</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFDCDCE0</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFE06C6C</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFE09F5A</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFE5B85B</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFF2F2F4</ID>
+    <ID>MagicNumber:AvalonTheme.kt:AvalonPalette$0xFFFFFFFF</ID>
+    <ID>MagicNumber:Font0.commonMain.kt:1_149_689_243</ID>
+    <ID>MagicNumber:Font0.commonMain.kt:223_203_649</ID>
+    <ID>MagicNumber:Font0.commonMain.kt:623_702_891</ID>
+    <ID>MagicNumber:Font0.commonMain.kt:855_836_119</ID>
+    <ID>MagicNumber:Font0.commonMain.kt:96_020_214</ID>
+    <ID>MaxLineLength:AvalonInputs.kt:val fieldModifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onFocusChanged(it.isFocused) }</ID>
+    <ID>MaxLineLength:Res.kt:Res$public</ID>
+    <ID>MaxLineLength:Res.kt:Res$public suspend</ID>
+    <ID>UseEmptyCounterpart:Font0.commonMain.kt:setOf()</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -127,7 +127,7 @@ internal fun EpisodeDialogMetaRow(
     ) {
         if (hasDate) {
             AvalonText(
-                text = formatHumanDate(airDate!!),
+                text = formatHumanDate(airDate),
                 style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
                 color = colors.textSecondary
             )
@@ -135,7 +135,7 @@ internal fun EpisodeDialogMetaRow(
         if (hasDuration) {
             if (hasDate) EpisodeMetaSeparator()
             AvalonText(
-                text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes!!),
+                text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
                 style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
                 color = colors.textSecondary
             )
@@ -267,7 +267,7 @@ private fun RowScope.EpisodeRateButtonWithPopup(
     val colors = AvalonTheme.colors
     val hasUserRating = userRating != null && userRating > 0
     val rateLabel = if (hasUserRating) {
-        stringResource(Res.string.details_rating_my, userRating!!)
+        stringResource(Res.string.details_rating_my, userRating)
     } else {
         stringResource(Res.string.details_episodes_rate)
     }

@@ -32,7 +32,7 @@ internal fun MainAppScreenContent(
     allSidebarItems: List<SidebarItem>
 ) {
     val tabItem = currentSidebarItems.find { it.itemId == tabId }
-    val tabTitle = tabItem?.let { getLocalizedSidebarTitle(it) } ?: ""
+    val tabTitle = tabItem?.let { getLocalizedSidebarTitle(it) }.orEmpty()
     val tabCount = tabItem?.itemsCount
 
     MainAppCatalogScreen(screen, tabTitle)

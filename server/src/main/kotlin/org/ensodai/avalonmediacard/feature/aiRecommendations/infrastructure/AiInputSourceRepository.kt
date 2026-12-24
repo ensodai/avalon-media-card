@@ -13,6 +13,8 @@ import org.ensodai.avalonmediacard.database.UserMovieTable
 import org.ensodai.avalonmediacard.database.dbQuery
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceId
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceTitleResolver
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalTmdbMediaType
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbMediaTypeRaw
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.parseTmdbEntityType
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.searchMulti
@@ -82,7 +84,8 @@ class AiInputSourceRepository(
             AiInputSourceId.RecentWatched -> recentWatchedCondition(userId)
             AiInputSourceId.HighRated -> highRatedCondition(userId)
             AiInputSourceId.Planned -> plannedCondition(userId)
-            is AiInputSourceId.CustomList -> error("Custom list is not a built-in source: $sourceId")
+            is AiInputSourceId.CustomList ->
+                throw IllegalArgumentException("Custom list is not a built-in source: $sourceId")
         }
         val count = UserMovieTable.selectAll().where { condition }.count().toInt()
         val previewMediaIds = UserMovieTable
@@ -94,8 +97,8 @@ class AiInputSourceRepository(
         val postersById = loadPosters(previewMediaIds)
         val previewPosters = previewMediaIds.mapNotNull { postersById[it] }
         return AiInputSourceDto(
-            id = sourceId.toWireId(),
-            title = titleResolver.resolve(kind),
+            id = sourceId.toWireId().value,
+            title = titleResolver.resolve(kind).value,
             kind = kind,
             itemCount = count,
             previewPosterPaths = previewPosters
@@ -124,7 +127,7 @@ class AiInputSourceRepository(
             val listUuid = row[UserCustomListTable.id].value
             val sourceId = AiInputSourceId.CustomList(listUuid)
             AiInputSourceDto(
-                id = sourceId.toWireId(),
+                id = sourceId.toWireId().value,
                 title = row[UserCustomListTable.name],
                 kind = AiInputSourceKind.CUSTOM_LIST,
                 itemCount = realCounts[listUuid] ?: 0,
@@ -146,7 +149,9 @@ class AiInputSourceRepository(
             .orderBy(UserCustomListItemTable.rank to SortOrder.ASC)
             .limit(MAX_SOURCE_ITEMS)
             .map { row ->
-                val entityType = parseTmdbEntityType(row[MediaTable.mediaType].lowercase()) ?: EntityType.MOVIE
+                val entityType = parseTmdbEntityType(
+                    OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(row[MediaTable.mediaType].lowercase()))
+                ) ?: EntityType.MOVIE
                 row[MediaTable.id].value to MediaMeta(
                     externalId = row[MediaTable.externalId],
                     entityType = entityType,

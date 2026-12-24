@@ -12,13 +12,13 @@ internal fun verifyDatabaseSchemaAlignment() {
     val criticalStatements = (createStatements + dropStatements)
         .filter { it.startsWith("CREATE ") || it.startsWith("ALTER ") }
 
-    if (criticalStatements.isNotEmpty()) {
+    check(criticalStatements.isEmpty()) {
         val errorMsg =
             "Критическая ошибка старта: Схема БД (Flyway) не совпадает с кодом (Exposed Table)! " +
                 "Отсутствуют миграции для:\n" +
                 criticalStatements.joinToString("\n")
         schemaLogger.error(errorMsg)
-        throw IllegalStateException(errorMsg)
+        errorMsg
     }
 }
 

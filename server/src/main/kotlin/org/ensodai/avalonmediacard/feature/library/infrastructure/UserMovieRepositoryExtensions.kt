@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.feature.library.infrastructure
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.auth.WatchedProgress
-import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncServiceStatus
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
@@ -26,15 +25,12 @@ suspend fun UserMovieRepository.getSyncStatuses(userId: Uuid, mediaId: String): 
     syncQueueStore.getSyncStatuses(userId, mediaId)
 
 suspend fun UserMovieRepository.updateSyncStatus(
-    userId: Uuid,
-    mediaId: String,
-    mediaType: MediaType,
-    service: String,
+    target: SyncTargetKey,
     status: SyncStatus,
     lastSyncedAt: Instant? = null,
     errorMessage: String? = null
 ): Boolean = syncQueueStore.updateSyncStatus(
-    target = SyncTargetKey(userId, mediaId, mediaType, service),
+    target = target,
     status = status,
     lastSyncedAt = lastSyncedAt,
     errorMessage = errorMessage

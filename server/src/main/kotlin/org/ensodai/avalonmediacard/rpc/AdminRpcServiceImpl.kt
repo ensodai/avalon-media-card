@@ -69,6 +69,13 @@ class AdminRpcServiceImpl(
         mediaRepository = mediaRepository
     )
 
+    private fun requireAdmin() {
+        val authState = session.state.value
+        if (authState !is AuthState.Authorized || authState.role != UserRole.ADMIN) {
+            throw SecurityException("Forbidden: Administrator access required")
+        }
+    }
+
     private fun getCallerAdmin(): AuthState.Authorized {
         val authState = session.state.value
         if (authState !is AuthState.Authorized || authState.role != UserRole.ADMIN) {
@@ -78,12 +85,12 @@ class AdminRpcServiceImpl(
     }
 
     override suspend fun uploadPlugin(fileName: String, fileContent: ByteArray): Boolean {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.uploadPlugin(fileName, fileContent)
     }
 
     override suspend fun createUser(request: CreateUserRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         val usernameTrimmed = request.username.trim()
         val validationError = when {
             usernameTrimmed.length < MIN_USERNAME_LENGTH ->
@@ -97,13 +104,13 @@ class AdminRpcServiceImpl(
             AdminActionResponse(success = false, error = validationError)
         } else {
             val passwordHash = PasswordHasher.hash(request.passwordRaw)
-            userRepository.createUser(usernameTrimmed, passwordHash, request.role)
+            val _ = userRepository.createUser(usernameTrimmed, passwordHash, request.role)
             AdminActionResponse(success = true)
         }
     }
 
     override suspend fun getUsers(): List<UserDto> {
-        getCallerAdmin()
+        requireAdmin()
         return userRepository.getAllUsers().map {
             UserDto(id = it.id, username = it.username, role = it.role, status = it.status)
         }
@@ -140,7 +147,7 @@ class AdminRpcServiceImpl(
     }
 
     override suspend fun resetUserPassword(userId: UserId, newPasswordRaw: String): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return executeUserMutation {
             val newHash = PasswordHasher.hash(newPasswordRaw)
             userRepository.updatePasswordHashById(userId.value, newHash)
@@ -148,39 +155,39 @@ class AdminRpcServiceImpl(
     }
 
     override suspend fun getGlobalIntegrationSettings(): GlobalIntegrationSettingsDto {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.getGlobalIntegrationSettings()
     }
 
     override suspend fun updateGlobalIntegrationSettings(
         request: UpdateGlobalIntegrationSettingsRequest
     ): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.updateGlobalIntegrationSettings(request)
     }
 
     override suspend fun updateTmdbSettings(request: UpdateTmdbSettingsRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.updateTmdbSettings(request)
     }
 
     override suspend fun updateTorrServerSettings(request: UpdateTorrServerSettingsRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.updateTorrServerSettings(request)
     }
 
     override suspend fun updateProwlarrSettings(request: UpdateProwlarrSettingsRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.updateProwlarrSettings(request)
     }
 
     override suspend fun updateJackettSettings(request: UpdateJackettSettingsRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.updateJackettSettings(request)
     }
 
     override suspend fun testTmdbConnection(token: String): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.testTmdbConnection(token)
     }
 
@@ -189,62 +196,62 @@ class AdminRpcServiceImpl(
         login: String?,
         password: String?
     ): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.testTorrServerConnection(host, login, password)
     }
 
     override suspend fun testProwlarrConnection(url: String, apiKey: String): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.testProwlarrConnection(url, apiKey)
     }
 
     override suspend fun testJackettConnection(url: String, apiKey: String): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return settingsDelegate.testJackettConnection(url, apiKey)
     }
 
     override suspend fun getSystemInfo(): ServerSystemInfoDto {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.getSystemInfo()
     }
 
     override suspend fun clearDiscoverCache(): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.clearDiscoverCache()
     }
 
     override suspend fun clearFeedCache(): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.clearFeedCache()
     }
 
     override suspend fun clearMediaCache(): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.clearMediaCache()
     }
 
     override suspend fun reloadPlugins(): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.reloadPlugins()
     }
 
     override suspend fun getPluginProxySettings(): List<PluginProxySettingDto> {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.getPluginProxySettings()
     }
 
     override suspend fun updatePluginProxySetting(request: UpdatePluginProxyRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.updatePluginProxySetting(request)
     }
 
     override suspend fun testPluginProxy(request: TestPluginProxyRequest): AdminActionResponse {
-        getCallerAdmin()
+        requireAdmin()
         return systemDelegate.testPluginProxy(request)
     }
 }
 
-private suspend inline fun executeUserMutation(block: () -> Boolean): AdminActionResponse = try {
+private inline fun executeUserMutation(block: () -> Boolean): AdminActionResponse = try {
     if (block()) {
         AdminActionResponse(success = true)
     } else {

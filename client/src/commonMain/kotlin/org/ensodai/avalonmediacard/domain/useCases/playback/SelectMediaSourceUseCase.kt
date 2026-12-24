@@ -2,6 +2,8 @@ package org.ensodai.avalonmediacard.domain.useCases.playback
 
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.domain.repository.PlaybackRepository
 import org.koin.core.annotation.Factory
 
@@ -11,8 +13,8 @@ class SelectMediaSourceUseCase(
 ) {
     suspend operator fun invoke(
         key: MediaKey,
-        providerId: String,
-        sourceId: String,
+        providerId: ProviderId,
+        sourceId: MediaSourceId,
         seasonNumber: Int? = null,
         episodeNumber: Int? = null
     ): SourceSelectionResult {

@@ -144,7 +144,7 @@ class WatchRoomSessionLobbyLifecycleTest {
 
     @Test
     fun test_disconnect_during_preparing_conserves_state_and_flushes_progress() = runTest {
-        var persistedPos: Long? = null
+        var persistedPos: Long?
         val (session, hostId, _) = createSession(this, initialPositionSeconds = 250L) { _, _, pos ->
             persistedPos = pos
         }

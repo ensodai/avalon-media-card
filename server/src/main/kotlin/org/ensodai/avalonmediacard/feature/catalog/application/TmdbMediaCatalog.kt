@@ -18,6 +18,9 @@ import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.catalog.domain.FreshnessStatus
 import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonFreshnessPolicy
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalLanguage
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbLanguageCode
+import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMediaId
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMetadataMapper
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaDiscoverCacheRepository
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaRepository
@@ -146,7 +149,13 @@ class TmdbMediaCatalog(
             val tmdbId = formatTmdbMediaId(key)
             val details = repository.getMovieDetails(tmdbId, requireVideos, language)
                 ?: throw NoSuchElementException("Медиа не найдено в TMDB: $tmdbId")
-            val metadata = mapper.mapMediaDetails(key.id, details, language = language)
+            val metadata = mapper.mapMediaDetails(
+                mediaId = TmdbMediaId(key.id),
+                movie = details,
+                recs = emptyList(),
+                similar = emptyList(),
+                language = OptionalLanguage.Explicit(TmdbLanguageCode(language))
+            )
             enqueueMetadataPersistence(key, metadata, language)
             metadata
         }.also {
@@ -306,7 +315,7 @@ class TmdbMediaCatalog(
 
         val job = supervisor.scope.launch(appDispatchers.pluginIo) {
             try {
-                fetchAndCacheSeasonDetails(key, seasonNumber, language)
+                val _ = fetchAndCacheSeasonDetails(key, seasonNumber, language)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

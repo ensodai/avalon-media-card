@@ -4,6 +4,8 @@ import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.contract.model.AiConnectionTestResultDto
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmFailureCode
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmFailureMessage
 import org.slf4j.Logger
 
 internal data class LlmRetryPolicy(
@@ -53,8 +55,8 @@ internal enum class LlmErrorCode(
     SERVER_ERROR("SERVER_ERROR", retryable = true);
 
     fun toFailure(message: String): LlmCallResult.Failure = LlmCallResult.Failure(
-        errorCode = code,
-        message = message,
+        errorCode = LlmFailureCode(code),
+        message = LlmFailureMessage(message),
         retryable = retryable
     )
 }
@@ -101,8 +103,8 @@ internal object LlmPingDefaults {
 
 internal fun httpStatusFailure(statusCode: Int, message: String): LlmCallResult.Failure =
     LlmCallResult.Failure(
-        errorCode = "HTTP_$statusCode",
-        message = message,
+        errorCode = LlmFailureCode("HTTP_$statusCode"),
+        message = LlmFailureMessage(message),
         retryable = false
     )
 
@@ -113,8 +115,8 @@ internal fun failureConnectionTestResult(errorCode: String, message: String): Ai
     AiConnectionTestResultDto.Failed(errorCode = errorCode, detail = message)
 
 internal fun LlmCallResult.toConnectionTestResult(): AiConnectionTestResultDto = when (this) {
-    is LlmCallResult.Success -> successConnectionTestResult(modelUsed)
-    is LlmCallResult.Failure -> failureConnectionTestResult(errorCode, message)
+    is LlmCallResult.Success -> successConnectionTestResult(modelUsed.value)
+    is LlmCallResult.Failure -> failureConnectionTestResult(errorCode.value, message.value)
 }
 
 internal fun containsAnyKeyword(message: String, keywords: List<String>): Boolean =

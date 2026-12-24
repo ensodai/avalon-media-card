@@ -58,7 +58,7 @@ class UserEpisodeRepository : UserEpisodeProvider {
         durationSeconds: Long,
         isWatched: Boolean
     ) {
-        dbQuery {
+        dbQuery<Unit> {
             val internalMediaId = resolveOrInsertTvMediaId(catalogId, mediaId)
             val seasonId = resolveOrInsertSeasonId(internalMediaId, season)
             val episodeId = resolveOrInsertEpisodeId(seasonId, episode)

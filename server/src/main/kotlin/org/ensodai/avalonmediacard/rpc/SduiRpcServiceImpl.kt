@@ -149,12 +149,7 @@ class SduiRpcServiceImpl(
                 send(ScreenStreamEvent.Layout(mergedLayout))
             }
 
-            val screenKey = when (screen) {
-                is Screen.MovieDetails -> screen.key
-                is Screen.TvShowDetails -> screen.key
-                is Screen.Person -> screen.key
-                else -> null
-            }
+            val screenKey = resolveScreenKey(screen)
 
             val dynamicUpdatesFlow: Flow<ScreenStreamEvent> = if (screenKey != null) {
                 pluginManager.slotUpdates
@@ -169,7 +164,7 @@ class SduiRpcServiceImpl(
             } + listOf(dynamicUpdatesFlow)
 
             if (allFlows.isNotEmpty()) {
-                merge(*allFlows.toTypedArray()).collect { event -> send(event) }
+                allFlows.merge().collect { event -> send(event) }
             }
         }
     }
@@ -204,4 +199,28 @@ class SduiRpcServiceImpl(
             false
         }
     }
+}
+
+private fun resolveScreenKey(screen: Screen) = when (screen) {
+    is Screen.MovieDetails -> screen.key
+    is Screen.TvShowDetails -> screen.key
+    is Screen.Person -> screen.key
+    Screen.Dashboard,
+    Screen.Movies,
+    Screen.TvShows,
+    Screen.Trends,
+    Screen.Settings,
+    Screen.Integrations,
+    Screen.MyCollection,
+    Screen.Stats,
+    Screen.Admin,
+    Screen.EpisodesNotifications,
+    Screen.WatchRooms,
+    Screen.AiRecommendations,
+    is Screen.Search,
+    is Screen.CustomList,
+    is Screen.PluginHome,
+    is Screen.Dynamic,
+    is Screen.MediaList,
+    is Screen.UserMediaList -> null
 }

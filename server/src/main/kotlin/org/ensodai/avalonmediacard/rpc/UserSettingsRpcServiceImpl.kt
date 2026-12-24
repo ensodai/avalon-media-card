@@ -9,6 +9,9 @@ import org.ensodai.avalonmediacard.repository.UserSettingsRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
+import org.slf4j.LoggerFactory
+
+private val logger = LoggerFactory.getLogger(UserSettingsRpcServiceImpl::class.java)
 
 
 @Factory
@@ -29,6 +32,7 @@ class UserSettingsRpcServiceImpl(
         val userId = (state as? AuthState.Authorized)?.userId?.value ?: return false
         userSettingsRepository.saveUserSettings(userId, settings)
         suspendRunCatching { userFeedCacheRepository.invalidateUser(userId) }
+            .onFailure { logger.warn("Failed to invalidate feed cache for user $userId", it) }
         return true
     }
 }

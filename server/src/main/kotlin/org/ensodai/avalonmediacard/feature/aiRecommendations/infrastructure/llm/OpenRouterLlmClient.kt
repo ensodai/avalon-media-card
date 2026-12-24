@@ -55,7 +55,7 @@ class OpenRouterLlmClient(
     private val logger = LoggerFactory.getLogger(OpenRouterLlmClient::class.java)
 
     suspend fun generateStructuredJson(request: LlmStructuredRequest): LlmCallResult {
-        val model = request.credentials.modelFor(request.tier)
+        val model = request.credentials.modelFor(request.tier).value
         val serializedBody = encodeOpenRouterChatRequest(request, model)
         return executeLlmWithRetries(
             providerLabel = OPENROUTER_PROVIDER_LABEL,
@@ -63,7 +63,7 @@ class OpenRouterLlmClient(
             logger = logger
         ) {
             executeAttempt(
-                apiKey = request.credentials.apiKey,
+                apiKey = request.credentials.apiKey.value,
                 model = model,
                 serializedBody = serializedBody
             )

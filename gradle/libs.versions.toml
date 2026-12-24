@@ -37,7 +37,7 @@ mpvLib = "0.1.12"
 kermit = "2.2.0"
 avalon-core-contract = "1.2.1"
 java-jwt = "4.6.2"
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 konsist = "1.0.0-beta.1"
 
 [libraries]

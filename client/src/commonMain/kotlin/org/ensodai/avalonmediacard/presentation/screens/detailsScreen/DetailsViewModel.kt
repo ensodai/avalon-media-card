@@ -15,6 +15,8 @@ import org.ensodai.avalonmediacard.contract.slot.ActionResult
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
+import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.playback.SearchMediaSourcesUseCase
@@ -42,7 +44,7 @@ class DetailsViewModel(
     init {
         logger.d { "[PROFILING] DetailsViewModel INIT: ${Clock.System.now()}" }
         val screenName = DetailsSlotMapper.detailsScreenName(mediaKey)
-        val layout = manifestRepository.getScreenManifest(screenName)?.layout ?: emptyList()
+        val layout = manifestRepository.getScreenManifest(screenName)?.layout.orEmpty()
         logger.d { "[MANIFEST_DUMP] $screenName Layout at Frame 0: $layout" }
         updateViewState { DetailsSlotMapper.createInitialMirageState(mediaKey, layout) }
         loadDetailsSlots()
@@ -102,7 +104,7 @@ class DetailsViewModel(
     }
 
     fun refreshSources(forceRefresh: Boolean = false) {
-        viewModelScope.launch { searchMediaSources(mediaKey, forceRefresh) }
+        viewModelScope.launch { val _ = searchMediaSources(mediaKey, forceRefresh) }
     }
 
     fun openSourcesSheet(forceRefresh: Boolean = false) {
@@ -122,8 +124,8 @@ class DetailsViewModel(
             try {
                 val result = selectMediaSource(
                     mediaKey,
-                    providerId,
-                    sourceId,
+                    ProviderId(providerId),
+                    MediaSourceId(sourceId),
                     seasonNumber,
                     episodeNumber
                 )

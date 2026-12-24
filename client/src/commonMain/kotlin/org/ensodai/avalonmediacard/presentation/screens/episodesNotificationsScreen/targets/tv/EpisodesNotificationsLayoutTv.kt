@@ -143,12 +143,12 @@ private fun TvFeedBody(
     }
     when {
         isLoading && slotData == null -> TvLoadingSkeleton(expectedItemsCount, modifier)
-        isFeedEmpty || (filteredSections.isEmpty() && slotData?.rollups.isNullOrEmpty()) -> {
+        isFeedEmpty || (filteredSections.isEmpty() && slotData.rollups.isEmpty()) -> {
             EpisodesNotificationsEmptyState(onAction = onAction, modifier = modifier.padding(horizontal = 16.dp))
         }
         else -> TvFeedList(
             filteredSections = filteredSections,
-            rollups = slotData?.rollups.orEmpty(),
+            rollups = slotData.rollups,
             showRollups = selectedFilter == EpisodeFilter.ALL,
             onAction = onAction,
             onEpisodeOptions = onEpisodeOptions,

@@ -27,18 +27,18 @@ fun AdminViewModel.loadGlobalIntegrations(
                 updateViewState {
                     it.copy(
                         isIntegrationsLoading = false,
-                        tmdbReadTokenInput = settings.tmdbReadToken ?: "",
+                        tmdbReadTokenInput = settings.tmdbReadToken.orEmpty(),
                         tmdbShareWithUsers = settings.tmdbShareWithUsers,
-                        torrServerHostInput = settings.torrServerHost ?: "",
-                        torrServerLoginInput = settings.torrServerLogin ?: "",
-                        torrServerPasswordInput = settings.torrServerPassword ?: "",
+                        torrServerHostInput = settings.torrServerHost.orEmpty(),
+                        torrServerLoginInput = settings.torrServerLogin.orEmpty(),
+                        torrServerPasswordInput = settings.torrServerPassword.orEmpty(),
                         torrServerShareWithUsers = settings.torrServerShareWithUsers,
                         torrServerUseGst = settings.torrServerUseGst,
-                        prowlarrUrlInput = settings.prowlarrUrl ?: "",
-                        prowlarrApiKeyInput = settings.prowlarrApiKey ?: "",
+                        prowlarrUrlInput = settings.prowlarrUrl.orEmpty(),
+                        prowlarrApiKeyInput = settings.prowlarrApiKey.orEmpty(),
                         prowlarrShareWithUsers = settings.prowlarrShareWithUsers,
-                        jackettUrlInput = settings.jackettUrl ?: "",
-                        jackettApiKeyInput = settings.jackettApiKey ?: "",
+                        jackettUrlInput = settings.jackettUrl.orEmpty(),
+                        jackettApiKeyInput = settings.jackettApiKey.orEmpty(),
                         jackettShareWithUsers = settings.jackettShareWithUsers
                     )
                 }

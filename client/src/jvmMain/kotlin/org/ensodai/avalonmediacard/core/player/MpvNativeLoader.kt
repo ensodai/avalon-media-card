@@ -1,9 +1,13 @@
 package org.ensodai.avalonmediacard.core.player
 
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
+
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.Platform
 import java.io.File
+
+private val mpvLogger = AppLogging.logger("MpvNativeLoader")
 
 internal object MpvNativeLoader {
 
@@ -22,12 +26,12 @@ internal object MpvNativeLoader {
                 try {
                     val lcNumeric =
                         if (Platform.isWindows()) WINDOWS_LC_NUMERIC else POSIX_LC_NUMERIC
-                    INSTANCE?.setlocale(lcNumeric, "C")
-                    println("[MPV] Initialized LC_NUMERIC locale to C")
+                    val _ = INSTANCE?.setlocale(lcNumeric, "C")
+                    mpvLogger.d { "[MPV] Initialized LC_NUMERIC locale to C" }
                 } catch (e: UnsatisfiedLinkError) {
-                    println("[LibC] Failed to setlocale: ${e.message}")
+                    mpvLogger.d { "[LibC] Failed to setlocale: ${e.message.orEmpty()}" }
                 } catch (e: SecurityException) {
-                    println("[LibC] Failed to setlocale: ${e.message}")
+                    mpvLogger.d { "[LibC] Failed to setlocale: ${e.message.orEmpty()}" }
                 }
             }
 
@@ -35,10 +39,10 @@ internal object MpvNativeLoader {
                 val libName = if (Platform.isWindows()) "msvcrt" else "c"
                 Native.load(libName, LibC::class.java)
             } catch (e: UnsatisfiedLinkError) {
-                println("[LibC] Failed to load libc: ${e.message}")
+                mpvLogger.d { "[LibC] Failed to load libc: ${e.message.orEmpty()}" }
                 null
             } catch (e: SecurityException) {
-                println("[LibC] Failed to load libc: ${e.message}")
+                mpvLogger.d { "[LibC] Failed to load libc: ${e.message.orEmpty()}" }
                 null
             }
         }
@@ -59,14 +63,14 @@ internal object MpvNativeLoader {
 
     private fun tryLoadPath(path: String, label: String, state: LoaderState): MpvNative? = try {
         val loaded = Native.load(path, MpvNative::class.java)
-        println("[MPV] Successfully loaded from $label: $path")
+        mpvLogger.d { "[MPV] Successfully loaded from $label: $path" }
         loaded
     } catch (e: UnsatisfiedLinkError) {
-        println("[MPV] Failed to load from $label ($path): ${e.message}")
+        mpvLogger.d { "[MPV] Failed to load from $label ($path): ${e.message.orEmpty()}" }
         state.lastError = e
         null
     } catch (e: Exception) {
-        println("[MPV] Failed to load from $label ($path): ${e.message}")
+        mpvLogger.d { "[MPV] Failed to load from $label ($path): ${e.message.orEmpty()}" }
         state.lastError = e
         null
     }

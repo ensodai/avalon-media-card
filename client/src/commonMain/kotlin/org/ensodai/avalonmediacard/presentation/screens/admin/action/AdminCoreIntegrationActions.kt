@@ -13,6 +13,12 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
+import org.ensodai.avalonmediacard.domain.model.OptionalPasswordRaw
+import org.ensodai.avalonmediacard.domain.model.OptionalServiceLogin
+import org.ensodai.avalonmediacard.domain.model.PasswordRaw
+import org.ensodai.avalonmediacard.domain.model.ServerHost
+import org.ensodai.avalonmediacard.domain.model.ServiceLogin
+import org.ensodai.avalonmediacard.domain.model.ServiceToken
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestTmdbConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestTorrServerConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateTmdbSettingsUseCase
@@ -113,7 +119,7 @@ fun AdminViewModel.testTmdbConnection(
             current.copy(isTmdbTesting = false, tmdbTestSuccess = success, tmdbTestResult = message)
         }
     ) {
-        testTmdbConnectionUseCase(token)
+        testTmdbConnectionUseCase(ServiceToken(token))
     }
 }
 
@@ -135,9 +141,11 @@ fun AdminViewModel.testTorrServerConnection(
         }
     ) {
         testTorrServerConnectionUseCase(
-            host = state.torrServerHostInput,
-            login = state.torrServerLoginInput.takeIf { it.isNotBlank() },
+            host = ServerHost(state.torrServerHostInput),
+            login = state.torrServerLoginInput.takeIf { it.isNotBlank() }
+                ?.let { OptionalServiceLogin.Present(ServiceLogin(it)) } ?: OptionalServiceLogin.Absent,
             password = state.torrServerPasswordInput.takeIf { it.isNotBlank() }
+                ?.let { OptionalPasswordRaw.Present(PasswordRaw(it)) } ?: OptionalPasswordRaw.Absent
         )
     }
 }

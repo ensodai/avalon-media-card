@@ -16,6 +16,8 @@ import org.ensodai.avalonmediacard.contract.model.JoinRoomResult
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.contract.rpc.WatchPartyRpcService
+import org.ensodai.avalonmediacard.domain.model.RoomMediaId
+import org.ensodai.avalonmediacard.domain.model.WatchRoomPin
 import org.ensodai.avalonmediacard.domain.repository.WatchPartyRepository
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
@@ -42,31 +44,35 @@ class WatchPartyRepositoryImpl(
 
     override suspend fun createRoom(request: CreateRoomRequest): WatchRoomDto {
         val room = rpcService.createRoom(request)
-        suspendRunCatching { refreshUserRooms() }
+        val _ = suspendRunCatching { refreshUserRooms() }
         return room
     }
 
-    override suspend fun joinRoomByPin(pin: String): JoinRoomResult =
-        rpcService.joinRoomByPin(pin)
+    override suspend fun joinRoomByPin(pin: WatchRoomPin): JoinRoomResult =
+        rpcService.joinRoomByPin(pin.value)
 
     override suspend fun joinRoomById(roomId: Uuid): JoinRoomResult =
         rpcService.joinRoomById(WatchRoomId(roomId))
 
-    override suspend fun getSavedRoomsForMedia(mediaId: String): List<WatchRoomSummaryDto> =
-        rpcService.getSavedRoomsForMedia(mediaId)
+    override suspend fun getSavedRoomsForMedia(mediaId: RoomMediaId): List<WatchRoomSummaryDto> =
+        rpcService.getSavedRoomsForMedia(mediaId.value)
 
-    override fun streamSavedRoomsForMedia(mediaId: String): Flow<List<WatchRoomSummaryDto>> =
-        rpcService.streamSavedRoomsForMedia(mediaId)
+    override fun streamSavedRoomsForMedia(mediaId: RoomMediaId): Flow<List<WatchRoomSummaryDto>> =
+        rpcService.streamSavedRoomsForMedia(mediaId.value)
 
     override suspend fun leaveRoom(roomId: Uuid): Boolean {
         val result = rpcService.leaveRoom(WatchRoomId(roomId))
-        if (result) suspendRunCatching { refreshUserRooms() }
+        if (result) {
+            val _ = suspendRunCatching { refreshUserRooms() }
+        }
         return result
     }
 
     override suspend fun closeRoom(roomId: Uuid): Boolean {
         val result = rpcService.closeRoom(WatchRoomId(roomId))
-        if (result) suspendRunCatching { refreshUserRooms() }
+        if (result) {
+            val _ = suspendRunCatching { refreshUserRooms() }
+        }
         return result
     }
 }

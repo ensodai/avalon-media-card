@@ -9,7 +9,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.feature.catalog.domain.EpisodeTitle
 import org.ensodai.avalonmediacard.feature.catalog.domain.FreshnessStatus
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalEpisodeTitle
 import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonFreshnessPolicy
 
 
@@ -39,18 +41,18 @@ class SeasonFreshnessPolicyTest {
 
     @Test
     fun testIsPlaceholderTitle() {
-        assertTrue(policy.isPlaceholderTitle("Эпизод 8"))
-        assertTrue(policy.isPlaceholderTitle("Эпизод 10"))
-        assertTrue(policy.isPlaceholderTitle("Episode 1"))
-        assertTrue(policy.isPlaceholderTitle("Серия 5"))
-        assertTrue(policy.isPlaceholderTitle(""))
-        assertTrue(policy.isPlaceholderTitle("   "))
-        assertTrue(policy.isPlaceholderTitle(null))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Эпизод 8"))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Эпизод 10"))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Episode 1"))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Серия 5"))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle(""))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("   "))))
+        assertTrue(policy.isPlaceholderTitle(OptionalEpisodeTitle.Absent))
 
-        assertFalse(policy.isPlaceholderTitle("Серая слизь"))
-        assertFalse(policy.isPlaceholderTitle("Прощание"))
-        assertFalse(policy.isPlaceholderTitle("Трой"))
-        assertFalse(policy.isPlaceholderTitle("Пилотная серия"))
+        assertFalse(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Серая слизь"))))
+        assertFalse(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Прощание"))))
+        assertFalse(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Трой"))))
+        assertFalse(policy.isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle("Пилотная серия"))))
     }
 
     @Test

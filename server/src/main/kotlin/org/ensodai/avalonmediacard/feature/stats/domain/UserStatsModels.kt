@@ -29,9 +29,12 @@ internal data class WatchActivityEvent(
     val userRating: Int?
 )
 
+@JvmInline
+internal value class TmdbPersonId(val value: String)
+
 internal data class PersonMediaCredit(
     val personUuid: Uuid,
-    val tmdbPersonId: String,
+    val tmdbPersonId: TmdbPersonId,
     val mediaId: Uuid,
     val creditId: Uuid
 )

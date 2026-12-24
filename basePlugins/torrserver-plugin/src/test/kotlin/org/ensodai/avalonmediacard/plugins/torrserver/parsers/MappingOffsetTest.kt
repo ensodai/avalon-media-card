@@ -11,11 +11,12 @@ import org.ensodai.avalonmediacard.contract.parsers.EpisodeMatcher
 import org.ensodai.avalonmediacard.contract.parsers.MappingResult
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlin.test.Ignore
 import kotlin.test.Test
 
 private data class TmdbOffsetEpisode(val episodeNumber: Int, val name: String)
+private val tmdbJsonParser = Json { ignoreUnknownKeys = true }
 
 @Ignore
 class MappingOffsetTest {
@@ -46,7 +47,7 @@ private fun fetchTmdbSeason(
     season: Int,
     token: String
 ): List<TmdbOffsetEpisode> = seasonCache.getOrPut(season) {
-    val connection = URL("https://api.themoviedb.org/3/tv/580/season/$season?language=en-US").openConnection()
+    val connection = URI("https://api.themoviedb.org/3/tv/580/season/$season?language=en-US").toURL().openConnection()
         as HttpURLConnection
     connection.requestMethod = "GET"
     connection.setRequestProperty("Authorization", "Bearer $token")
@@ -59,7 +60,7 @@ private fun fetchTmdbSeason(
         "{}"
     }
 
-    val tmdbJson = Json { ignoreUnknownKeys = true }.parseToJsonElement(tmdbResponse).jsonObject
+    val tmdbJson = tmdbJsonParser.parseToJsonElement(tmdbResponse).jsonObject
     val tmdbEpisodesArray = tmdbJson["episodes"]?.jsonArray ?: buildJsonArray {}
     tmdbEpisodesArray.map { epElement ->
         val epObj = epElement.jsonObject

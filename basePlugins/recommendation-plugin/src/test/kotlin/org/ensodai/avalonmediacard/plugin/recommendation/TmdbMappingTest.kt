@@ -2,7 +2,7 @@ package org.ensodai.avalonmediacard.plugin.recommendation
 
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,7 +33,7 @@ class TmdbMappingTest {
             println("Skipping TmdbMappingTest: TMDB_READ_TOKEN not configured")
             return
         }
-        val url = URL("https://api.themoviedb.org/3/genre/movie/list?language=en-US")
+        val url = URI("https://api.themoviedb.org/3/genre/movie/list?language=en-US").toURL()
         val connection = url.openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.setRequestProperty("Authorization", "Bearer $token")

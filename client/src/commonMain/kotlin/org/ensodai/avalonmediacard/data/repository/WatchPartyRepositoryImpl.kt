@@ -44,7 +44,7 @@ class WatchPartyRepositoryImpl(
 
     override suspend fun createRoom(request: CreateRoomRequest): WatchRoomDto {
         val room = rpcService.createRoom(request)
-        val _ = suspendRunCatching { refreshUserRooms() }
+        suspendRunCatching { refreshUserRooms() }.let { }
         return room
     }
 
@@ -63,7 +63,7 @@ class WatchPartyRepositoryImpl(
     override suspend fun leaveRoom(roomId: Uuid): Boolean {
         val result = rpcService.leaveRoom(WatchRoomId(roomId))
         if (result) {
-            val _ = suspendRunCatching { refreshUserRooms() }
+            suspendRunCatching { refreshUserRooms() }.let { }
         }
         return result
     }
@@ -71,7 +71,7 @@ class WatchPartyRepositoryImpl(
     override suspend fun closeRoom(roomId: Uuid): Boolean {
         val result = rpcService.closeRoom(WatchRoomId(roomId))
         if (result) {
-            val _ = suspendRunCatching { refreshUserRooms() }
+            suspendRunCatching { refreshUserRooms() }.let { }
         }
         return result
     }

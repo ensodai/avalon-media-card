@@ -1,9 +1,9 @@
 package org.ensodai.avalonmediacard.core
 
 import kotlinx.browser.window
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.await
 import kotlinx.coroutines.withTimeoutOrNull
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import kotlin.time.Duration.Companion.milliseconds
 import org.ensodai.avalonmediacard.core.player.SubtitleSanitizer
 
@@ -97,21 +97,17 @@ object VttSubtitleFetcher {
     }
 
     @OptIn(ExperimentalWasmJsInterop::class)
-    suspend fun fetchSubtitleChunks(m3u8Url: String): List<SubtitleChunk> {
-        return try {
+    suspend fun fetchSubtitleChunks(m3u8Url: String): List<SubtitleChunk> =
+        suspendRunCatching {
             withTimeoutOrNull(PLAYLIST_FETCH_TIMEOUT_MS.milliseconds) {
                 val response = window.fetch(m3u8Url).await()
                 if (!response.ok) return@withTimeoutOrNull emptyList()
                 val text = response.text().await().toString()
                 parsePlaylistChunks(text, m3u8Url)
             } ?: emptyList()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             println("Failed to fetch M3U8 subtitle playlist: ${e.message}")
-            emptyList()
-        }
-    }
+        }.getOrElse { emptyList() }
 
     private fun parsePlaylistChunks(text: String, m3u8Url: String): List<SubtitleChunk> {
         val baseUrl = m3u8Url.substringBeforeLast("/") + "/"
@@ -142,21 +138,17 @@ object VttSubtitleFetcher {
     }
 
     @OptIn(ExperimentalWasmJsInterop::class)
-    suspend fun fetchAndParseVtt(url: String): List<SubtitleCue>? {
-        return try {
+    suspend fun fetchAndParseVtt(url: String): List<SubtitleCue>? =
+        suspendRunCatching {
             withTimeoutOrNull(VTT_FETCH_TIMEOUT_MS.milliseconds) {
                 val response = window.fetch(url).await()
                 if (!response.ok) return@withTimeoutOrNull null
                 val text = response.text().await().toString()
                 parseVttContent(text)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             println("Failed to fetch VTT: ${e.message}")
-            null
-        }
-    }
+        }.getOrNull()
 
     private fun parseVttContent(content: String): List<SubtitleCue> {
         val cues = mutableListOf<SubtitleCue>()

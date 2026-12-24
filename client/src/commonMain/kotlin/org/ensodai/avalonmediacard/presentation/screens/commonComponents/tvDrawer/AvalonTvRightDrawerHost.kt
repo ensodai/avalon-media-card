@@ -107,8 +107,8 @@ private fun DrawerSyncEffects(
     }
     LaunchedEffect(state.isOpen) {
         if (!state.isOpen) {
-            val _ = resolveCloseCallerFocusRequester(state, activeCallerFocusRequester, contentFocusRequester)
-                .safeRequestFocus()
+            resolveCloseCallerFocusRequester(state, activeCallerFocusRequester, contentFocusRequester)
+                .safeRequestFocus().let { }
         }
     }
 }

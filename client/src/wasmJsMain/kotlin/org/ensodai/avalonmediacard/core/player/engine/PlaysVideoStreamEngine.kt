@@ -37,7 +37,7 @@ class PlaysVideoStreamEngine(
             handleReadyEvent(event)
         }
 
-        val options = createEmptyLoadOptionsWasm() as EngineLoadOptions
+        val options = createEmptyLoadOptionsWasm()
         if (audioTrackIndex != null) {
             options.audioTrackIndex = audioTrackIndex.toJsNumber()
         }
@@ -99,7 +99,7 @@ class PlaysVideoStreamEngine(
         pendingRestoreTime = if (currentTime > 0.0) currentTime else null
         currentAudioTrackIndex = trackId
 
-        val options = createEmptyLoadOptionsWasm() as EngineLoadOptions
+        val options = createEmptyLoadOptionsWasm()
         options.audioTrackIndex = trackId.toJsNumber()
         engine.loadUrl(url, options)
 
@@ -144,4 +144,4 @@ private external fun getAudioUnsupportedWasm(event: JsAny): Boolean
 private external fun extractDurationFromEventWasm(event: JsAny): Double
 
 @JsFun("() => { return {}; }")
-private external fun createEmptyLoadOptionsWasm(): JsAny
+private external fun createEmptyLoadOptionsWasm(): EngineLoadOptions

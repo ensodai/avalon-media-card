@@ -79,7 +79,7 @@ fun WatchPartyPinEntryTv(
     modifier: Modifier = Modifier
 ) {
     val firstButtonFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { val _ = firstButtonFocusRequester.safeRequestFocus() }
+    LaunchedEffect(Unit) { firstButtonFocusRequester.safeRequestFocus().let { } }
 
     val onAppendDigit: (String) -> Unit = { digit ->
         if (state.pinInput.length < PIN_LENGTH) actions.onPinChanged(state.pinInput + digit)

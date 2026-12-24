@@ -116,7 +116,7 @@ private fun WatchRoomsTvFocusEffect(
     LaunchedEffect(roomsSize, isPlayerOpen) {
         if (!isPlayerOpen && !targetRequester.safeRequestFocus()) {
             delay(FOCUS_RETRY_DELAY_MS)
-            val _ = targetRequester.safeRequestFocus()
+            targetRequester.safeRequestFocus().let { }
         }
     }
 }

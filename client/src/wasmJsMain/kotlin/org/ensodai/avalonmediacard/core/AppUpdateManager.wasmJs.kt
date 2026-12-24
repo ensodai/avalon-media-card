@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package org.ensodai.avalonmediacard.core
 
 import kotlinx.browser.document

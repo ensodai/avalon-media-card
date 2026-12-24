@@ -104,7 +104,7 @@ class DetailsViewModel(
     }
 
     fun refreshSources(forceRefresh: Boolean = false) {
-        viewModelScope.launch { val _ = searchMediaSources(mediaKey, forceRefresh) }
+        viewModelScope.launch { searchMediaSources(mediaKey, forceRefresh).let { } }
     }
 
     fun openSourcesSheet(forceRefresh: Boolean = false) {

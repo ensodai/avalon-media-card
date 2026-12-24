@@ -113,7 +113,7 @@ fun WatchPartyViewModel.onSelectSource(
                 val request = UpdateRoomSourceRequest(
                     currentRoom.id, sourceType, sourceId, sourceName, targetSeason, targetEpisode
                 )
-                val _ = updateWatchRoomSourceUseCase(request)
+                updateWatchRoomSourceUseCase(request).let { }
             }
         }
     }
@@ -213,7 +213,7 @@ private suspend fun buildCreateRoomRequest(
 fun WatchPartyViewModel.onLeaveRoom() {
     val room = viewState.value.activeRoom ?: return
     viewModelScope.launch {
-        runCatchingNetwork { val _ = leaveWatchRoomUseCase(room.id.value) }
+        runCatchingNetwork { leaveWatchRoomUseCase(room.id.value).let { } }
         eventStreamJob?.cancel()
         eventStreamJob = null
         savedRoomsStreamJob?.cancel()

@@ -86,7 +86,7 @@ fun StatusDropdownButton(
                 onAction = onAction,
                 onDismiss = {
                     expanded = false
-                    val _ = buttonFocusRequester.safeRequestFocus()
+                    buttonFocusRequester.safeRequestFocus().let { }
                 }
             )
         }
@@ -129,7 +129,7 @@ fun RatingDropdownButton(
                 onAction = onAction,
                 onDismiss = {
                     expanded = false
-                    val _ = buttonFocusRequester.safeRequestFocus()
+                    buttonFocusRequester.safeRequestFocus().let { }
                 }
             )
         }

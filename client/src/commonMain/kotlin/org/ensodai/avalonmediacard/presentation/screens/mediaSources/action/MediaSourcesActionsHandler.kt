@@ -195,7 +195,7 @@ fun MediaSourcesViewModel.onRefresh() {
     } else {
         val key = viewState.value.mediaKey ?: viewState.value.currentSlotData?.mediaKey ?: return
         viewModelScope.launch {
-            val _ = searchMediaSourcesUseCase(key, forceRefresh = true)
+            searchMediaSourcesUseCase(key, forceRefresh = true).let { }
         }
     }
 }

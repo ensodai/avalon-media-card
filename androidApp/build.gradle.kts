@@ -71,12 +71,17 @@ fun gradleInt(name: String, fallback: String? = null, default: Int = 1): Int =
 val androidVersionName = gradleString("android.versionName", fallback = "app.versionName", default = "1.0.0")
 val androidVersionCode = gradleInt("android.versionCode", fallback = "app.versionCode", default = 1)
 val androidCompileSdk = gradleInt("android.compileSdk", fallback = "app.compileSdk", default = 37)
+val androidCompileSdkMinor = gradleInt("android.compileSdkMinor", fallback = "app.compileSdkMinor", default = 1)
 val androidMinSdk = gradleInt("android.minSdk", fallback = "app.minSdk", default = 26)
 val androidTargetSdk = gradleInt("android.targetSdk", fallback = "app.targetSdk", default = 37)
 
 android {
     namespace = "org.ensodai.avalonmediacard"
-    compileSdk = androidCompileSdk
+    compileSdk {
+        version = release(androidCompileSdk) {
+            minorApiLevel = androidCompileSdkMinor
+        }
+    }
 
     defaultConfig {
         applicationId = "org.ensodai.avalonmediacard"

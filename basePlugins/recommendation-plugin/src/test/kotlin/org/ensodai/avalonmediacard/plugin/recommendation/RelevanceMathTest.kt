@@ -125,7 +125,7 @@ class RelevanceMathTest {
         )
 
         // Днем на выходных побеждают обычные или дневные блюпринты
-        val dayTop = evaluatePersona(vector, hour = 14, isWeekend = true)
+        assertTrue(evaluatePersona(vector, hour = 14, isWeekend = true).isNotEmpty())
 
         // Ночью (23:00) ночной меланхоличный блюпринт должен взлететь в топ благодаря темпу и множителю
         val nightTop = evaluatePersona(vector, hour = 23, isWeekend = false)

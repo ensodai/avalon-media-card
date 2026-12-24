@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package org.ensodai.avalonmediacard.presentation.utils
 
 actual object CountryNameResolver {

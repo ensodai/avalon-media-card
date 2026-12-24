@@ -13,6 +13,7 @@ object MediaTable : BaseUuidTable("media") {
     val tmdbRating = double("tmdb_rating").nullable()
     val status = varchar("status", 50).nullable()
     val animeSubType = enumerationByName("anime_sub_type", 30, AnimeSubType::class).default(AnimeSubType.NOT_ANIME)
+    val countriesBackfilled = bool("countries_backfilled").default(false)
 
     init {
         uniqueIndex(catalogId, externalId, mediaType)

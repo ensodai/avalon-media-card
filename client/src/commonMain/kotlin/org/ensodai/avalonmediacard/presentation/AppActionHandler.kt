@@ -103,7 +103,7 @@ class AppActionHandler(
     private fun executeServerAction(action: ServerAction) {
         scope.launch {
             try {
-                val _ = actionRpcService.handleAction(action)
+                actionRpcService.handleAction(action).let { }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

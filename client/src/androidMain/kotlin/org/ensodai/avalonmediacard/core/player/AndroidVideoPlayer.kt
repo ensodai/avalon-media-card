@@ -67,10 +67,8 @@ internal fun AndroidVideoPlayerContent(
     }
     val activeController: PlaybackController =
         if (currentEngine == PlayerEngine.MEDIA3) exoController else mpvControllerLazy.value
-    AndroidPlayerBindings(
-        activeController, resolvedUrl, currentEngine, state, actions,
-        fallbackTimeMs, exoPlayer, mpvControllerLazy
-    ) { fallbackTimeMs = it }
+    val loadContext = AndroidMediaLoadContext(exoPlayer, mpvControllerLazy, fallbackTimeMs) { fallbackTimeMs = it }
+    AndroidPlayerBindings(activeController, resolvedUrl, currentEngine, state, actions, loadContext)
     DisposableEffect(Unit) {
         onDispose {
             exoController.release()
@@ -116,7 +114,13 @@ private fun rememberExoFallbackController(
     )
 }
 
-@Suppress("LongParameterList")
+private data class AndroidMediaLoadContext(
+    val exoPlayer: ExoPlayer,
+    val mpvControllerLazy: Lazy<MpvPlaybackController>,
+    val fallbackTimeMs: Long,
+    val onUpdateFallbackTime: (Long) -> Unit
+)
+
 @Composable
 private fun AndroidPlayerBindings(
     activeController: PlaybackController,
@@ -124,16 +128,10 @@ private fun AndroidPlayerBindings(
     currentEngine: PlayerEngine,
     state: PlayerViewState,
     actions: PlayerActions,
-    fallbackTimeMs: Long,
-    exoPlayer: ExoPlayer,
-    mpvControllerLazy: Lazy<MpvPlaybackController>,
-    onUpdateFallbackTime: (Long) -> Unit
+    loadContext: AndroidMediaLoadContext
 ) {
     ControllerBindingsEffect(activeController, state, resolvedUrl, actions)
-    MediaLoadEffect(
-        resolvedUrl, currentEngine, state, fallbackTimeMs, exoPlayer,
-        mpvControllerLazy, onUpdateFallbackTime
-    )
+    MediaLoadEffect(resolvedUrl, currentEngine, state, loadContext)
 }
 
 @Composable
@@ -196,16 +194,12 @@ private fun ControllerBindingsEffect(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MediaLoadEffect(
     resolvedUrl: String?,
     currentEngine: PlayerEngine,
     state: PlayerViewState,
-    fallbackTimeMs: Long,
-    exoPlayer: ExoPlayer,
-    mpvControllerLazy: Lazy<MpvPlaybackController>,
-    onUpdateFallbackTime: (Long) -> Unit
+    loadContext: AndroidMediaLoadContext
 ) {
     var lastLoadedUrl by remember { mutableStateOf<String?>(null) }
 
@@ -214,9 +208,9 @@ private fun MediaLoadEffect(
             val startPosMs = if (lastLoadedUrl != resolvedUrl) {
                 lastLoadedUrl = resolvedUrl
                 (state.currentTime * MILLIS_PER_SECOND.toDouble()).toLong().coerceAtLeast(0L)
-                    .also(onUpdateFallbackTime)
+                    .also(loadContext.onUpdateFallbackTime)
             } else {
-                fallbackTimeMs
+                loadContext.fallbackTimeMs
             }
             val shouldAutoPlay =
                 state.mode != PlayerMode.WATCH_PARTY && state.status != PlaybackStatus.PAUSED
@@ -225,8 +219,7 @@ private fun MediaLoadEffect(
                 resolvedUrl = resolvedUrl,
                 startPosMs = startPosMs,
                 shouldAutoPlay = shouldAutoPlay,
-                exoPlayer = exoPlayer,
-                mpvControllerLazy = mpvControllerLazy
+                loadContext = loadContext
             )
         }
         onDispose {
@@ -235,15 +228,15 @@ private fun MediaLoadEffect(
     }
 }
 
-@Suppress("LongParameterList")
 private fun loadMediaIntoEngine(
     engine: PlayerEngine,
     resolvedUrl: String,
     startPosMs: Long,
     shouldAutoPlay: Boolean,
-    exoPlayer: ExoPlayer,
-    mpvControllerLazy: Lazy<MpvPlaybackController>
+    loadContext: AndroidMediaLoadContext
 ) {
+    val exoPlayer = loadContext.exoPlayer
+    val mpvControllerLazy = loadContext.mpvControllerLazy
     when (engine) {
         PlayerEngine.MEDIA3 -> {
             val currentUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()

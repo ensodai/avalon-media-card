@@ -14,12 +14,13 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDe
 import org.koin.plugin.module.dsl.startKoin
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.ShadowRoot
 import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.KeyboardEvent
 
-private external interface ShadowRootExt {
-    val activeElement: Element?
-}
+@OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+private fun getShadowActiveElement(shadow: ShadowRoot): Element? =
+    js("shadow ? shadow.activeElement : null")
 
 internal fun findComposeCanvas(root: HTMLElement): HTMLElement? {
     val direct = root.querySelector("canvas") as? HTMLElement
@@ -53,7 +54,7 @@ internal fun getDeepActiveElement(): Element? {
     var el = document.activeElement
     while (el != null) {
         val shadow = el.shadowRoot ?: break
-        val inner = (shadow as? ShadowRootExt)?.activeElement ?: break
+        val inner = getShadowActiveElement(shadow) ?: break
         el = inner
     }
     return el

@@ -6,6 +6,7 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -17,6 +18,8 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
 import java.net.URI
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.slf4j.LoggerFactory
 
@@ -25,6 +28,11 @@ private val logger = LoggerFactory.getLogger("StreamProxyRoute")
 private const val SOCKET_TIMEOUT_MS = 60_000L
 private const val CONNECT_TIMEOUT_MS = 15_000L
 private const val TOKEN_LOG_PREVIEW = 20
+private const val GST_PATH_MARKER = "/gst/"
+private const val GST_MAX_RETRY_ATTEMPTS = 3
+private const val GST_RETRY_DELAY_MS = 1_200L
+private const val GST_RETRY_LOG_PREVIEW = 200
+private const val GST_EOS_ERROR_MARKER = "end of stream is exhausted"
 private const val CHROME_FALLBACK_USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -38,6 +46,18 @@ private val STRIPPED_REQUEST_HEADERS = setOf(
     "connection", "range", "if-range", "referer", "origin", "accept-encoding"
 )
 private val IGNORED_PROXY_QUERY_PARAMS = setOf("token", "filename", "gst")
+private val RETRYABLE_GST_STATUSES = setOf(
+    HttpStatusCode.BadGateway,
+    HttpStatusCode.ServiceUnavailable,
+    HttpStatusCode.GatewayTimeout
+)
+
+private data class UpstreamTarget(
+    val targetUrl: String,
+    val effectiveTargetUrl: String,
+    val effectiveHeaders: Map<String, String>,
+    val isHead: Boolean
+)
 
 fun Route.streamProxyRoutes(
     tokenService: StreamTokenService,
@@ -91,25 +111,79 @@ private suspend fun handleProxyRequest(
     val effectiveTargetUrl = appendForwardedQueryParams(targetUrl, spec.call)
     val effectiveHeaders = buildUpstreamHeaders(effectiveTargetUrl, spec.customHeaders)
     val isHead = spec.call.request.httpMethod == HttpMethod.Head
+    val target = UpstreamTarget(targetUrl, effectiveTargetUrl, effectiveHeaders, isHead)
+    val maxAttempts = if (effectiveTargetUrl.contains(GST_PATH_MARKER)) GST_MAX_RETRY_ATTEMPTS else 1
 
-    try {
-        val statement = proxyHttpClient.prepareRequest(effectiveTargetUrl) {
-            configureUpstreamRequest(spec.call, isHead, effectiveHeaders, spec.authHeader)
-        }
-        statement.execute { proxyResponse ->
-            dispatchProxyResponse(
-                spec,
-                UpstreamResponseContext(targetUrl, effectiveHeaders, isHead, proxyResponse),
-                tokenService,
-                logger
-            )
-        }
-    } catch (e: Exception) {
-        if (!isClientDisconnectException(e)) {
-            logger.error("Stream proxy error for target {}: {}", targetUrl, e.message)
-            respondBadGatewaySafe(spec.call)
-        }
+    for (attempt in 1..maxAttempts) {
+        val shouldRetry = attemptUpstreamRequest(spec, target, tokenService, proxyHttpClient, attempt, maxAttempts)
+        if (!shouldRetry) return
+        delay(GST_RETRY_DELAY_MS)
     }
+}
+
+private suspend fun attemptUpstreamRequest(
+    spec: ProxyRequestSpec,
+    target: UpstreamTarget,
+    tokenService: StreamTokenService,
+    proxyHttpClient: HttpClient,
+    attempt: Int,
+    maxAttempts: Int
+): Boolean = try {
+    val statement = proxyHttpClient.prepareRequest(target.effectiveTargetUrl) {
+        configureUpstreamRequest(spec.call, target.isHead, target.effectiveHeaders, spec.authHeader)
+    }
+    statement.execute { proxyResponse ->
+        if (attempt < maxAttempts && proxyResponse.status in RETRYABLE_GST_STATUSES) {
+            val errorBody = proxyResponse.bodyAsText()
+            if (!errorBody.contains(GST_EOS_ERROR_MARKER, ignoreCase = true)) {
+                logger.warn(
+                    "[STREAM_PROXY] Transient GST {} (attempt {}/{}) for {}: {}",
+                    proxyResponse.status.value,
+                    attempt,
+                    maxAttempts,
+                    target.targetUrl,
+                    errorBody.take(GST_RETRY_LOG_PREVIEW)
+                )
+                return@execute true
+            }
+            respondUpstreamErrorBody(spec.call, proxyResponse, errorBody, logger)
+            return@execute false
+        }
+        dispatchProxyResponse(
+            spec,
+            UpstreamResponseContext(target.targetUrl, target.effectiveHeaders, target.isHead, proxyResponse),
+            tokenService,
+            logger
+        )
+        false
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    handleUpstreamException(spec.call, target.targetUrl, e, attempt, maxAttempts)
+}
+
+private suspend fun handleUpstreamException(
+    call: ApplicationCall,
+    targetUrl: String,
+    error: Exception,
+    attempt: Int,
+    maxAttempts: Int
+): Boolean {
+    if (isClientDisconnectException(error)) return false
+    if (attempt < maxAttempts) {
+        logger.warn(
+            "[STREAM_PROXY] Transient upstream error (attempt {}/{}) for {}: {}",
+            attempt,
+            maxAttempts,
+            targetUrl,
+            error.message
+        )
+        return true
+    }
+    logger.error("Stream proxy error for target {}: {}", targetUrl, error.message)
+    respondBadGatewaySafe(call)
+    return false
 }
 
 private suspend fun resolveTargetUrl(spec: ProxyRequestSpec): String? {

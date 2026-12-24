@@ -46,7 +46,11 @@ val generateClientVersion = tasks.register("generateClientVersion") {
 kotlin {
     android {
         namespace = "org.ensodai.avalonmediacard.client"
-        compileSdk = (project.findProperty("android.compileSdk") ?: project.findProperty("app.compileSdk") ?: "37").toString().toInt()
+        compileSdk {
+            version = release((project.findProperty("android.compileSdk") ?: project.findProperty("app.compileSdk") ?: "37").toString().toInt()) {
+                minorApiLevel = (project.findProperty("android.compileSdkMinor") ?: project.findProperty("app.compileSdkMinor") ?: "1").toString().toInt()
+            }
+        }
         minSdk = (project.findProperty("android.minSdk") ?: project.findProperty("app.minSdk") ?: "26").toString().toInt()
     }
 

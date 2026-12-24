@@ -12,6 +12,7 @@ import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.CountryBackfillTarget
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaRepository
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbNotFoundException
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbRepository
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
@@ -99,6 +100,7 @@ class MediaCountryBackfillWorker(
             )
             val countries = details?.originCountry?.map { it.value }.orEmpty()
             if (countries.isEmpty()) {
+                mediaRepository.markCountriesBackfilled(target.mediaId)
                 BackfillItemResult.EMPTY
             } else {
                 mediaRepository.saveProductionCountries(target.mediaId, countries)
@@ -106,6 +108,10 @@ class MediaCountryBackfillWorker(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (_: TmdbNotFoundException) {
+            mediaRepository.markCountriesBackfilled(target.mediaId)
+            logger.debug("TMDB resource {} not found (404), marked as backfilled", tmdbId)
+            BackfillItemResult.EMPTY
         } catch (e: Exception) {
             logger.warn("Failed to backfill countries for tmdbId={}: {}", tmdbId, e.message)
             BackfillItemResult.ERROR

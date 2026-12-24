@@ -89,8 +89,12 @@ fun PlayerViewModel.onSendReaction(emoji: String) {
     }
     viewModelScope.launch {
         try {
-            val _ = syncController?.sendReaction(emoji)
-                ?: rpcService.sendReaction(WatchRoomId(roomId), emoji)
+            val controller = syncController
+            if (controller != null) {
+                controller.sendReaction(emoji).let { }
+            } else {
+                rpcService.sendReaction(WatchRoomId(roomId), emoji).let { }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -103,10 +107,10 @@ fun PlayerViewModel.onReturnToLobby() {
     val roomId = viewState.value.watchRoomId ?: return
     viewModelScope.launch {
         try {
-            val _ = rpcService.sendPlaybackCommand(
+            rpcService.sendPlaybackCommand(
                 WatchRoomId(roomId),
                 RoomPlaybackCommand.ReturnToLobby
-            )
+            ).let { }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -158,7 +158,7 @@ fun SidebarMenuItem(
         onClick = {
             onSelected(item)
             if (isTv && !focusManager.moveFocus(FocusDirection.Right)) {
-                val _ = contentFocusRequester.safeRequestFocus()
+                contentFocusRequester.safeRequestFocus().let { }
             }
         }
     ) { tint ->

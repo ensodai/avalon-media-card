@@ -102,7 +102,7 @@ private suspend fun refreshIntegrationsAfterOAuth(
     state: String
 ) {
     try {
-        val _ = actionRpcService.handleAction(RefreshIntegrationsCommand(service = state))
+        actionRpcService.handleAction(RefreshIntegrationsCommand(service = state)).let { }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

@@ -56,7 +56,7 @@ fun Modifier.initialFocus(
                 if (!hasRequested) {
                     hasRequested = true
                     logger.d { "[INITIAL_FOCUS] Requesting initial focus" }
-                    val _ = focusRequester.safeRequestFocus()
+                    focusRequester.safeRequestFocus().let { }
                 }
             }
     } else {

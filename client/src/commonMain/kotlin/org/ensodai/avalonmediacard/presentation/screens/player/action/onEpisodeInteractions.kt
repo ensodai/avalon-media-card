@@ -52,18 +52,18 @@ fun PlayerViewModel.onToggleEpisodeWatched(episode: MediaStream) {
     viewModelScope.launch {
         if (isMovie) {
             val status = if (newWatched) MediaStatus.COMPLETED else MediaStatus.NONE
-            val _ = executeServerAction(SetStatusCommand(key = mediaKey, status = status))
+            executeServerAction(SetStatusCommand(key = mediaKey, status = status)).let { }
         } else {
             val season = episode.seasonNumber ?: 1
             val epNum = episode.episodeNumber ?: 1
-            val _ = executeServerAction(
+            executeServerAction(
                 ToggleEpisodeWatchedCommand(
                     key = mediaKey,
                     seasonNumber = season,
                     episodeNumber = epNum,
                     isWatched = newWatched
                 )
-            )
+            ).let { }
         }
     }
 }
@@ -87,18 +87,18 @@ fun PlayerViewModel.onRateEpisode(episode: MediaStream, rating: Int) {
 
     viewModelScope.launch {
         if (isMovie) {
-            val _ = executeServerAction(SetRatingCommand(key = mediaKey, rating = rating))
+            executeServerAction(SetRatingCommand(key = mediaKey, rating = rating)).let { }
         } else {
             val season = episode.seasonNumber ?: 1
             val epNum = episode.episodeNumber ?: 1
-            val _ = executeServerAction(
+            executeServerAction(
                 RateEpisodeCommand(
                     key = mediaKey,
                     seasonNumber = season,
                     episodeNumber = epNum,
                     rating = rating
                 )
-            )
+            ).let { }
         }
     }
 }

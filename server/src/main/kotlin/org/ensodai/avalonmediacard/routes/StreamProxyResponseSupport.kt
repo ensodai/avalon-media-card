@@ -155,6 +155,15 @@ private suspend fun respondUpstreamError(
     logger: Logger
 ) {
     val errorBody = proxyResponse.bodyAsText()
+    respondUpstreamErrorBody(call, proxyResponse, errorBody, logger)
+}
+
+internal suspend fun respondUpstreamErrorBody(
+    call: ApplicationCall,
+    proxyResponse: HttpResponse,
+    errorBody: String,
+    logger: Logger
+) {
     logger.warn(
         "[STREAM_PROXY] Upstream error (status={}): {}",
         proxyResponse.status,

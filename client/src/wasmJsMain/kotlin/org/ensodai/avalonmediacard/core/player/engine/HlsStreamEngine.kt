@@ -116,6 +116,13 @@ class HlsStreamEngine(
                 retryNetworkLoad(hls, url, details)
             }
             isFragError -> handleFragmentError(hls, details, httpCode)
+            isManifestError && httpCode in TRANSIENT_UPSTREAM_HTTP_CODES -> {
+                consoleWarnWasm(
+                    "[HlsStreamEngine] Fatal manifest/level error with transient code $httpCode ($details). " +
+                        "Retrying manifest load."
+                )
+                retryNetworkLoad(hls, url, details)
+            }
             isManifestError && httpCode in HTTP_ERROR_MIN..HTTP_ERROR_MAX -> failHlsPlayback(
                 controller = controller,
                 hls = hls,
@@ -197,6 +204,7 @@ class HlsStreamEngine(
         const val MAX_NETWORK_RETRIES = 3
         const val READY_STATE_FUTURE_DATA = 3
         val SESSION_RECOVERY_HTTP_CODES = setOf(404, 502, 503, 504)
+        val TRANSIENT_UPSTREAM_HTTP_CODES = setOf(502, 503, 504)
     }
 }
 

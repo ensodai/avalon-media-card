@@ -254,7 +254,7 @@ class AiRecommendationsViewModel(
             )
         }
         viewModelScope.launch {
-            val _ = suspendRunCatching { repository.setSessionCollapsed(AiSessionId(sessionId), collapsed) }
+            suspendRunCatching { repository.setSessionCollapsed(AiSessionId(sessionId), collapsed) }.let { }
         }
     }
 
@@ -270,7 +270,7 @@ class AiRecommendationsViewModel(
             }
             state.copy(sessions = remaining, activeSessionId = nextActiveId)
         }
-        viewModelScope.launch { val _ = suspendRunCatching { repository.deleteSession(AiSessionId(sessionId)) } }
+        viewModelScope.launch { suspendRunCatching { repository.deleteSession(AiSessionId(sessionId)) }.let { } }
     }
 
     private fun restoreSession(session: AiRecommendationSessionDto) {
@@ -300,12 +300,12 @@ private fun attachRunningSession(
         )
     }
     var receivedAny = false
-    val _ = suspendRunCatching {
+    suspendRunCatching {
         repository.attachToSession(AiSessionId(session.id)).collect { event ->
             receivedAny = true
             onEvent(event)
         }
-    }
+    }.let { }
     if (!receivedAny) {
         updateState { it.copy(isRunning = false, runProgress = null) }
     }

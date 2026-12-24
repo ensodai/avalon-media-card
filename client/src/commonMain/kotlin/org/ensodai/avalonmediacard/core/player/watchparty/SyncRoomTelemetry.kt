@@ -102,10 +102,10 @@ internal class SyncRoomTelemetry(
         if (isBuffering == lastReportedBuffering) return
         lastReportedBuffering = isBuffering
         try {
-            val _ = rpcService.sendPlaybackCommand(
+            rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportBuffer(isBuffering = isBuffering)
-            )
+            ).let { }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -135,10 +135,10 @@ internal class SyncRoomTelemetry(
         reportedPos: Long
     ) {
         try {
-            val _ = rpcService.sendPlaybackCommand(
+            rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportMediaReady(positionMs = reportedPos)
-            )
+            ).let { }
             val state = latestSyncState() ?: return
             if (state.isPlaying && !isPrerolling()) {
                 controller.play()

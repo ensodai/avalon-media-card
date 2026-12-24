@@ -65,7 +65,6 @@ subprojects {
             compilerOptions {
                 allWarningsAsErrors.set(true)
                 extraWarnings.set(true)
-                freeCompilerArgs.add("-Xstrict-equality-for-structural-classes")
             }
         }
         extensions.findByType<KotlinMultiplatformExtension>()?.apply {
@@ -73,7 +72,6 @@ subprojects {
                 allWarningsAsErrors.set(true)
                 extraWarnings.set(true)
                 freeCompilerArgs.addAll(
-                    "-Xstrict-equality-for-structural-classes",
                     "-Xexpect-actual-classes",
                     "-Xwarning-level=REDUNDANT_VISIBILITY_MODIFIER:disabled"
                 )

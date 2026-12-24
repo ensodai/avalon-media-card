@@ -25,6 +25,9 @@ internal const val TMDB_SOCKET_TIMEOUT_MS = 15_000L
 internal const val HTTP_OK_STATUS = 200
 internal const val HTTP_UNAUTHORIZED_STATUS = 401
 internal const val HTTP_FORBIDDEN_STATUS = 403
+internal const val HTTP_NOT_FOUND_STATUS = 404
+
+class TmdbNotFoundException(message: String) : TmdbException(message)
 
 internal fun extractTmdbNumericId(id: String): Int? = id.substringAfterLast(":").toIntOrNull()
 
@@ -36,6 +39,11 @@ internal suspend fun verifyTmdbResponseStatus(url: String, response: HttpRespons
         HTTP_OK_STATUS -> Unit
         HTTP_UNAUTHORIZED_STATUS, HTTP_FORBIDDEN_STATUS ->
             throw TmdbAuthException("Ошибка авторизации TMDB (неверный токен)")
+        HTTP_NOT_FOUND_STATUS -> {
+            val errorBody = response.bodyAsText()
+            logger.debug("TMDB resource not found (404): $url. Body: $errorBody")
+            throw TmdbNotFoundException("Ресурс TMDB не найден (404)")
+        }
         else -> {
             val errorBody = response.bodyAsText()
             logger.warn("TMDB request failed: $url with status ${response.status}. Body: $errorBody")

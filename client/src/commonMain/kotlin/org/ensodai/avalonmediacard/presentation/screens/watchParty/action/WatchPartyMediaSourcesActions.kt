@@ -34,7 +34,7 @@ fun WatchPartyViewModel.loadSavedRooms(mediaId: String) {
 fun WatchPartyViewModel.searchSources(key: MediaKey) {
     viewModelScope.launch {
         try {
-            val _ = searchMediaSourcesUseCase(key)
+            searchMediaSourcesUseCase(key).let { }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -79,7 +79,7 @@ fun WatchPartyViewModel.onRefreshSources() {
     val key = viewState.value.mediaKey ?: return
     viewModelScope.launch {
         try {
-            val _ = searchMediaSourcesUseCase(key, forceRefresh = true)
+            searchMediaSourcesUseCase(key, forceRefresh = true).let { }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -90,7 +90,7 @@ fun WatchPartyViewModel.onRefreshSources() {
 fun WatchPartyViewModel.onExecuteServerAction(action: ServerAction) {
     viewModelScope.launch {
         try {
-            val _ = executeServerActionUseCase(action)
+            executeServerActionUseCase(action).let { }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

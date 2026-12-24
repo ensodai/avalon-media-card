@@ -59,7 +59,10 @@ class MpvPlaybackController(
             mpv.addObserver(delegate.eventObserver)
             delegate.observeCoreProperties()
             isInitialized = true
-        } catch (e: Exception) {
+        } catch (e: UnsatisfiedLinkError) {
+            Log.e("MpvPlaybackController", "Failed to initialize MPV", e)
+            state.playbackError = "MPV initialization error: ${e.message}"
+        } catch (e: IllegalStateException) {
             Log.e("MpvPlaybackController", "Failed to initialize MPV", e)
             state.playbackError = "MPV initialization error: ${e.message}"
         }
@@ -95,7 +98,9 @@ class MpvPlaybackController(
                 mpv.command("loadfile", url)
                 mpv.setPropertyBoolean("pause", !autoPlay)
                 mpv.setPropertyString("vo", "gpu")
-            } catch (e: Exception) {
+            } catch (e: IllegalStateException) {
+                Log.e("MpvPlaybackController", "Failed to loadfile in MPV", e)
+            } catch (e: IllegalArgumentException) {
                 Log.e("MpvPlaybackController", "Failed to loadfile in MPV", e)
             }
         }
@@ -168,7 +173,9 @@ class MpvPlaybackController(
             mpv.removeObserver(delegate.eventObserver)
             mpv.command("stop")
             mpv.destroy()
-        } catch (e: Exception) {
+        } catch (e: IllegalStateException) {
+            Log.e("MpvPlaybackController", "Error during MPV stop/destroy", e)
+        } catch (e: UnsatisfiedLinkError) {
             Log.e("MpvPlaybackController", "Error during MPV stop/destroy", e)
         }
     }

@@ -166,7 +166,7 @@ internal class MediaMetadataStore(
 
         MediaTable
             .select(MediaTable.id, MediaTable.mediaType, MediaTable.externalId)
-            .where { MediaTable.catalogId eq TMDB_CATALOG_ID }
+            .where { (MediaTable.catalogId eq TMDB_CATALOG_ID) and (MediaTable.countriesBackfilled eq false) }
             .mapNotNull { row ->
                 if (row[MediaTable.id].value in mediaIdsWithCountries) {
                     null
@@ -187,6 +187,15 @@ internal class MediaMetadataStore(
             ?: return@dbWriteQuery
 
         replaceProductionCountries(mediaEntityId, countries)
+        val _ = MediaTable.update({ MediaTable.id eq mediaId }) {
+            it[countriesBackfilled] = true
+        }
+    }
+
+    suspend fun markCountriesBackfilled(mediaId: Uuid): Unit = dbWriteQuery {
+        val _ = MediaTable.update({ MediaTable.id eq mediaId }) {
+            it[countriesBackfilled] = true
+        }
     }
 
     suspend fun count(): Long = dbReadQuery {

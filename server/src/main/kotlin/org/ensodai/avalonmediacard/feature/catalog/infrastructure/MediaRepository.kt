@@ -110,6 +110,9 @@ class MediaRepository(
     suspend fun saveProductionCountries(mediaId: Uuid, countries: List<String>) =
         metadataStore.saveProductionCountries(mediaId, countries)
 
+    suspend fun markCountriesBackfilled(mediaId: Uuid): Unit =
+        metadataStore.markCountriesBackfilled(mediaId)
+
     suspend fun count(): Long = metadataStore.count()
 
     suspend fun clearAll(): Int = metadataStore.clearAll()

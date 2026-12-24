@@ -84,7 +84,7 @@ private fun TvPlayerInputContainer(
         isReactionsVisible = uiState.showReactionsBar,
         onCloseChat = { actions.chat.onToggleChatVisibility() },
         onCloseParticipants = { actions.onToggleParticipantsPanel() },
-        onCloseReactions = { uiState.showReactionsBar = false; val _ = focusHolders.smileButton.safeRequestFocus() },
+        onCloseReactions = { uiState.showReactionsBar = false; focusHolders.smileButton.safeRequestFocus().let { } },
         onWakeUpUi = { uiState.wakeUpUi() },
         onHideUi = { uiState.isUiVisible = false },
         onToggleShelf = {
@@ -107,7 +107,7 @@ private fun TvPlayerFocusEffects(
     LaunchedEffect(uiState.showReactionsBar) {
         if (uiState.showReactionsBar) {
             delay(REACTIONS_FOCUS_DELAY_MS.milliseconds)
-            val _ = focusHolders.reactionFirstItem.safeRequestFocus()
+            focusHolders.reactionFirstItem.safeRequestFocus().let { }
         }
     }
     var wasDrawerOpen by remember { mutableStateOf(false) }
@@ -117,12 +117,12 @@ private fun TvPlayerFocusEffects(
         } else if (wasDrawerOpen) {
             wasDrawerOpen = false
             uiState.wakeUpUi()
-            val _ = focusHolders.settingsButton.safeRequestFocus()
+            focusHolders.settingsButton.safeRequestFocus().let { }
         }
     }
     LaunchedEffect(uiState.isUiVisible) {
         val target = if (uiState.isUiVisible) focusHolders.playPause else focusHolders.mainInput
-        val _ = target.safeRequestFocus()
+        target.safeRequestFocus().let { }
     }
 }
 

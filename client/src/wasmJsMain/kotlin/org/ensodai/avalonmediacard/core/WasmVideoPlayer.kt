@@ -105,14 +105,16 @@ internal fun WasmVideoPlayerContent(
     WasmSubtitleSetupEffect(url, state, controller, subtitleSessionCache) { activeTrackCache = it }
     WasmSubtitlePrefetchEffect(activeTrackCache, videoElement, lastKnownTime.value)
     WasmEngineLifecycleEffect(
-        url = url,
-        audioTrackIndex = state.selectedAudioTrackIndex,
-        startPositionSeconds = state.currentTime.toInt(),
-        videoElement = videoElement,
-        container = container,
-        controller = controller,
-        actions = actions,
-        lastKnownTime = lastKnownTime,
+        config = WasmEngineConfig(
+            url = url,
+            audioTrackIndex = state.selectedAudioTrackIndex,
+            startPositionSeconds = state.currentTime.toInt(),
+            videoElement = videoElement,
+            container = container,
+            controller = controller,
+            actions = actions,
+            lastKnownTime = lastKnownTime
+        ),
         onActiveEngineChanged = { activeEngine = it }
     )
     WasmPositionAndCueSyncEffect(controller, videoElement, activeTrackCache, lastKnownTime)
@@ -150,25 +152,33 @@ private fun WasmTrackSyncEffects(
     WasmTracksMergeEffect(state, controller)
 }
 
-@Suppress("LongParameterList")
+private data class WasmEngineConfig(
+    val url: String?,
+    val audioTrackIndex: Int?,
+    val startPositionSeconds: Int,
+    val videoElement: HTMLVideoElement,
+    val container: HTMLElement,
+    val controller: VideoElementPlaybackController,
+    val actions: PlayerActions,
+    val lastKnownTime: MutableState<Double>
+)
+
 @Composable
 private fun WasmEngineLifecycleEffect(
-    url: String?,
-    audioTrackIndex: Int?,
-    startPositionSeconds: Int,
-    videoElement: HTMLVideoElement,
-    container: HTMLElement,
-    controller: VideoElementPlaybackController,
-    actions: PlayerActions,
-    lastKnownTime: MutableState<Double>,
+    config: WasmEngineConfig,
     onActiveEngineChanged: (WasmStreamEngine?) -> Unit
 ) {
+    val url = config.url
+    val videoElement = config.videoElement
+    val container = config.container
+    val controller = config.controller
+    val lastKnownTime = config.lastKnownTime
     DisposableEffect(url) {
         controller.setBuffering(true)
         container.appendChild(videoElement)
-        val listeners = createWasmVideoListeners(videoElement, controller, actions)
+        val listeners = createWasmVideoListeners(videoElement, controller, config.actions)
         listeners.forEach { (name, cb) -> videoElement.addEventListener(name, cb) }
-        val engine = startWasmStreamEngine(url, audioTrackIndex, videoElement, controller, lastKnownTime)
+        val engine = startWasmStreamEngine(url, config.audioTrackIndex, videoElement, controller, lastKnownTime)
         val visibility: (Event) -> Unit = { engine?.onVisibilityChanged(isDocumentVisibleWasm()) }
         document.addEventListener("visibilitychange", visibility)
         onActiveEngineChanged(engine)
@@ -182,7 +192,7 @@ private fun WasmEngineLifecycleEffect(
         }
     }
 
-    val initialStartPos = remember(url) { startPositionSeconds }
+    val initialStartPos = remember(url) { config.startPositionSeconds }
     DisposableEffect(url, initialStartPos) {
         var hasSeeked = false
         val listener: (Event) -> Unit = {
@@ -207,19 +217,28 @@ private fun WasmPositionAndCueSyncEffect(
 ) {
     LaunchedEffect(controller, activeTrackCache) {
         while (true) {
-            controller.evaluateBufferState()
-            val pState = controller.state
-            if (!controller.isSeeking) {
-                pState.currentTime = videoElement.currentTime
-                if (videoElement.readyState > 0) lastKnownTime.value = videoElement.currentTime
-            }
-            if (videoElement.duration > 0 && !videoElement.duration.isNaN()) {
-                pState.duration = videoElement.duration
-            }
-            pState.isMuted = videoElement.muted
-            pState.volume = videoElement.volume
-            updateActiveSubtitleText(pState, activeTrackCache, videoElement.currentTime)
+            syncWasmPlayerStateSnapshot(controller, videoElement, activeTrackCache, lastKnownTime)
             delay(SUBTITLE_POLL_INTERVAL_MS.milliseconds)
         }
     }
+}
+
+private fun syncWasmPlayerStateSnapshot(
+    controller: VideoElementPlaybackController,
+    videoElement: HTMLVideoElement,
+    activeTrackCache: TrackCache?,
+    lastKnownTime: MutableState<Double>
+) {
+    controller.evaluateBufferState()
+    val pState = controller.state
+    if (!controller.isSeeking) {
+        pState.currentTime = videoElement.currentTime
+        if (videoElement.readyState > 0) lastKnownTime.value = videoElement.currentTime
+    }
+    if (videoElement.duration > 0 && !videoElement.duration.isNaN()) {
+        pState.duration = videoElement.duration
+    }
+    pState.isMuted = videoElement.muted
+    pState.volume = videoElement.volume
+    updateActiveSubtitleText(pState, activeTrackCache, videoElement.currentTime)
 }

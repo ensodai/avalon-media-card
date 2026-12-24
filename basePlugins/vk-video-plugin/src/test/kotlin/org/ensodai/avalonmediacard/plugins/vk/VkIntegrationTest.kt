@@ -111,7 +111,7 @@ class VkIntegrationTest {
     fun testAlbumMappingAndPlaylistBuilding() = runBlocking {
         val client = HttpClient(CIO)
         val apiClient = VkApiClient(client, testLogger)
-        val repo = VkRepositoryImpl(apiClient)
+        VkRepositoryImpl(apiClient)
 
         val albumDto = org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkAlbumDto(
             id = 36L,

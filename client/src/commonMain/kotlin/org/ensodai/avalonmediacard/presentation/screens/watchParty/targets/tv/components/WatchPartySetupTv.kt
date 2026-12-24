@@ -74,7 +74,7 @@ fun WatchPartySetupTv(
     modifier: Modifier = Modifier
 ) {
     val initialFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { val _ = initialFocusRequester.safeRequestFocus() }
+    LaunchedEffect(Unit) { initialFocusRequester.safeRequestFocus().let { } }
 
     Box(modifier = modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas)) {
         SetupBackButton(

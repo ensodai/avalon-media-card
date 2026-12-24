@@ -66,14 +66,14 @@ private suspend fun PlayerViewModel.sendProgressToServer(
     if (mediaKey.type == EntityType.TV) {
         saveTvEpisodeProgress(state, mediaKey, currentSeconds, duration)
     } else if (mediaKey.type == EntityType.MOVIE) {
-        val _ = executeServerAction(
+        executeServerAction(
             SaveMovieProgressCommand(
                 mediaId = mediaKey.id,
                 progressSeconds = currentSeconds,
                 durationSeconds = duration.toLong(),
                 isWatched = state.currentTime >= duration * WATCHED_THRESHOLD
             )
-        )
+        ).let { }
     }
 }
 
@@ -87,7 +87,7 @@ private suspend fun PlayerViewModel.saveTvEpisodeProgress(
         ?: state.currentEpisode
     val season = playingEp?.seasonNumber ?: return
     val episode = playingEp.episodeNumber ?: return
-    val _ = executeServerAction(
+    executeServerAction(
         SaveEpisodeProgressCommand(
             mediaId = mediaKey.id,
             season = season,
@@ -96,5 +96,5 @@ private suspend fun PlayerViewModel.saveTvEpisodeProgress(
             durationSeconds = duration.toLong(),
             isWatched = playingEp.isWatched || (state.currentTime >= duration * WATCHED_THRESHOLD)
         )
-    )
+    ).let { }
 }

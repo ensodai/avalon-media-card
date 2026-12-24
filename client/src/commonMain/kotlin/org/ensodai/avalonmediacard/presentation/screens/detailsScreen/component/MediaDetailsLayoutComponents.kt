@@ -93,7 +93,7 @@ internal fun MediaDetailsTvScaffold(
     val headerFocusState = remember { mutableStateOf(true) }
 
     LaunchedEffect(isPlayerOpen) {
-        if (!isPlayerOpen) { val _ = buttonsFocusRequester.safeRequestFocus() }
+        if (!isPlayerOpen) { buttonsFocusRequester.safeRequestFocus().let { } }
     }
 
     val dynamicSpec = remember {

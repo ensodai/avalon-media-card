@@ -247,12 +247,12 @@ private fun ModalOverlayScaffold(
     body: @Composable BoxScope.(safeDismiss: () -> Unit) -> Unit
 ) {
     val safeDismiss: () -> Unit = {
-        val _ = callerFocusRequester.safeRequestFocus()
+        callerFocusRequester.safeRequestFocus().let { }
         onDismissRequest()
     }
 
     DisposableEffect(Unit) {
-        onDispose { val _ = callerFocusRequester.safeRequestFocus() }
+        onDispose { callerFocusRequester.safeRequestFocus().let { } }
     }
 
     Popup(
@@ -267,7 +267,7 @@ private fun ModalOverlayScaffold(
             contentAlignment = contentAlignment
         ) {
             body(safeDismiss)
-            LaunchedEffect(Unit) { val _ = (initialFocusRequester ?: fallbackFocusRequester).safeRequestFocus() }
+            LaunchedEffect(Unit) { (initialFocusRequester ?: fallbackFocusRequester).safeRequestFocus().let { } }
         }
     }
 }

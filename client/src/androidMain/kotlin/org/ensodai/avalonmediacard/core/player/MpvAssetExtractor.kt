@@ -6,6 +6,7 @@ import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.cert.X509Certificate
 
@@ -164,7 +165,9 @@ internal object MpvAssetExtractor {
             }
             destFile.writeText(pemBuilder.toString())
             logger.d { "Exported $count Android system CAs to ${destFile.path}" }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            logger.e(e) { "Failed to export combined TLS certificates" }
+        } catch (e: GeneralSecurityException) {
             logger.e(e) { "Failed to export combined TLS certificates" }
         }
     }

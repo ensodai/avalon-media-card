@@ -100,9 +100,9 @@ private class UnknownSlotDeserializer(
     override fun deserialize(decoder: Decoder): SlotData.Unsupported {
         val jsonDecoder = decoder as? JsonDecoder
         if (jsonDecoder != null) {
-            val _ = jsonDecoder.decodeJsonElement()
+            jsonDecoder.decodeJsonElement().let { }
         } else {
-            val _ = delegate.deserialize(decoder)
+            delegate.deserialize(decoder).let { }
         }
         return SlotData.Unsupported(rawKind = rawKind)
     }

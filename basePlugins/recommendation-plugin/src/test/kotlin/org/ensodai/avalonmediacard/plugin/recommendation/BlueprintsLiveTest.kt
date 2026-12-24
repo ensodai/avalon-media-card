@@ -48,7 +48,7 @@ import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.blueprints.
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.blueprints.TempWeekendEpicBingeBlueprint
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -215,7 +215,7 @@ private fun verifyDiscoverRequest(blueprintId: String, segment: SemanticSegment,
     }
     val urlString = "https://api.themoviedb.org/3/discover/$typeStr?language=ru-RU$querySuffix"
     return try {
-        val connection = URL(urlString).openConnection() as HttpURLConnection
+        val connection = URI(urlString).toURL().openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.setRequestProperty("Authorization", "Bearer $token")
         connection.setRequestProperty("Accept", "application/json")

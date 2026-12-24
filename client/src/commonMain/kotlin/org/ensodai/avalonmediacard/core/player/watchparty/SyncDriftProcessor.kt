@@ -154,10 +154,10 @@ internal class SyncDriftProcessor(
         onPrerollBufferStalled()
         coroutineScope.launch {
             try {
-                val _ = rpcService.sendPlaybackCommand(
+                rpcService.sendPlaybackCommand(
                     typedRoomId,
                     RoomPlaybackCommand.ReportBuffer(isBuffering = true)
-                )
+                ).let { }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -154,7 +154,7 @@ private fun TvDrawerScreenPage(
         yield()
         val target = screen.initialFocusRequester ?: screenFocusRequester
         if (!target.safeRequestFocus()) {
-            val _ = focusManager.safeMoveFocus(FocusDirection.Enter)
+            focusManager.safeMoveFocus(FocusDirection.Enter).let { }
         }
     }
 

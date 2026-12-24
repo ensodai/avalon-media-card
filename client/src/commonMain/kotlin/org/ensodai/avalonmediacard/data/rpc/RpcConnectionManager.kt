@@ -59,7 +59,7 @@ open class RpcConnectionManager(
 
     init {
         scope.launch {
-            val _ = suspendRunCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }.let { }
         }
     }
 
@@ -158,7 +158,7 @@ open class RpcConnectionManager(
     fun start() {
         logger.d { "🚀 Start called -> warming up connection..." }
         scope.launch {
-            val _ = suspendRunCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }.let { }
         }
     }
 
@@ -172,7 +172,7 @@ open class RpcConnectionManager(
         invalidate()
         reconnectSignal.tryEmit(Unit)
         scope.launch {
-            val _ = suspendRunCatching { getActiveClient() }
+            suspendRunCatching { getActiveClient() }.let { }
         }
     }
 

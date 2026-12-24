@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
@@ -47,17 +48,18 @@ private fun readFileAndUpload(file: File, onResult: (Boolean, String) -> Unit) {
         onResult(true, "Uploading plugin via RPC...")
 
         uploadScope.launch {
-            try {
+            suspendRunCatching {
                 val adminRpcService = GlobalContext.get().get<AdminRpcService>()
-                val success = adminRpcService.uploadPlugin(file.name, byteArray)
+                adminRpcService.uploadPlugin(file.name, byteArray)
+            }.onSuccess { success ->
                 if (success) {
                     onResult(true, "Plugin ${file.name} successfully uploaded and activated!")
                 } else {
                     onResult(false, "Error: server failed to load plugin")
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 onResult(false, "RPC Error: ${e.message}")
-            }
+            }.let { }
         }
     }
     reader.onerror = {

@@ -96,7 +96,7 @@ internal fun WebCustomListButton(
     }
 
     LaunchedEffect(isCreatingList) {
-        if (isCreatingList) { val _ = focusRequester.safeRequestFocus() }
+        if (isCreatingList) { focusRequester.safeRequestFocus().let { } }
     }
 
     Box {

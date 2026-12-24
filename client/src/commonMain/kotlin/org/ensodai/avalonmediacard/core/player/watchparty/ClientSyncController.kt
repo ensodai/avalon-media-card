@@ -87,7 +87,7 @@ class ClientSyncController(
     fun start() {
         if (isAttached) return
         isAttached = true
-        val _ = clockSync.startPeriodicSync(coroutineScope)
+        clockSync.startPeriodicSync(coroutineScope).let { }
         telemetry.start()
         logger.i { "TrueSync started for room $roomId" }
     }
@@ -134,13 +134,13 @@ class ClientSyncController(
     suspend fun sendPlay() {
         val currentMs = underlyingController.getCurrentPositionMs()
         logger.i { "[TrueSync:Client] Sending Play command to room $roomId at pos $currentMs ms" }
-        val _ = rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Play(currentMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Play(currentMs)).let { }
     }
 
     suspend fun sendPause() {
         val currentMs = underlyingController.getCurrentPositionMs()
         logger.i { "[TrueSync:Client] Sending Pause command to room $roomId at pos $currentMs ms" }
-        val _ = rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Pause(currentMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Pause(currentMs)).let { }
     }
 
     suspend fun sendSeek(targetSeconds: Double) {
@@ -150,18 +150,18 @@ class ClientSyncController(
             "[TrueSync:Client] Sending Seek command to room $roomId " +
                 "to $targetSeconds s ($targetMs ms)"
         }
-        val _ = rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Seek(targetMs))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.Seek(targetMs)).let { }
     }
 
     suspend fun sendReaction(emoji: String) {
-        val _ = rpcService.sendReaction(typedRoomId, emoji)
+        rpcService.sendReaction(typedRoomId, emoji).let { }
     }
 
     suspend fun sendChangeEpisode(season: Int?, episode: Int?) {
         val s = season ?: 1
         val e = episode ?: 1
         logger.i { "[TrueSync:Client] Sending ChangeEpisode to room $roomId (S${s}E$e)" }
-        val _ = rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.ChangeEpisode(s, e))
+        rpcService.sendPlaybackCommand(typedRoomId, RoomPlaybackCommand.ChangeEpisode(s, e)).let { }
     }
 
     fun createInterceptingController(): PlaybackController = InterceptingPlaybackController(

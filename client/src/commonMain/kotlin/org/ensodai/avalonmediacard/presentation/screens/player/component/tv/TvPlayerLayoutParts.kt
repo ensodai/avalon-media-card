@@ -233,7 +233,7 @@ private fun TvSeekAndTimeBlock(
                     firstItemFocusRequester = focusHolders.reactionFirstItem,
                     onDismissRequest = {
                         callbacks.onCloseReactionsBar()
-                        val _ = focusHolders.smileButton.safeRequestFocus()
+                        focusHolders.smileButton.safeRequestFocus().let { }
                     },
                     onSendReaction = { emoji -> callbacks.onWakeUpUi(); actions.onSendReaction(emoji) }
                 )

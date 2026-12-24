@@ -31,11 +31,7 @@ private const val OPENROUTER_CRITIC_MODEL = "deepseek/deepseek-r1"
 internal fun buildEditorFromSettings(settings: AiSettingsStateDto, isOpen: Boolean): AiSettingsEditorUiState =
     AiSettingsEditorUiState(
         isOpen = isOpen,
-        activeTab = if (settings.isAdmin && !settings.hasPersonalKey) {
-            AiSettingsTab.ADMIN
-        } else {
-            AiSettingsTab.PERSONAL
-        },
+        activeTab = AiSettingsTab.PERSONAL,
         personalProvider = settings.personalProvider,
         personalVertexLocation = settings.personalVertexLocation,
         personalModels = settings.personalModels,

@@ -1,5 +1,11 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,9 +26,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.ai_recommendations_advanced_models_summary_fmt
+import avalonmediacard.client.generated.resources.ai_recommendations_advanced_models_toggle
 import avalonmediacard.client.generated.resources.ai_recommendations_api_key_label
 import avalonmediacard.client.generated.resources.ai_recommendations_api_key_placeholder
 import avalonmediacard.client.generated.resources.ai_recommendations_api_key_saved_hint
@@ -37,9 +44,9 @@ import avalonmediacard.client.generated.resources.ai_recommendations_model_fast_
 import avalonmediacard.client.generated.resources.ai_recommendations_models_by_role_title
 import avalonmediacard.client.generated.resources.ai_recommendations_provider_label
 import avalonmediacard.client.generated.resources.ai_recommendations_service_account_json_label
-import avalonmediacard.client.generated.resources.ai_recommendations_vertex_key_placeholder
-import avalonmediacard.client.generated.resources.ai_recommendations_vertex_key_saved_hint
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.AiModelRoutingDto
@@ -50,8 +57,10 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSegmentedControl
+import org.ensodai.avalonmediacard.designsystem.components.AvalonSurface
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.toLabelRes
 import org.jetbrains.compose.resources.stringResource
@@ -91,22 +100,29 @@ internal fun ApiKeyBlock(
     onChange: (String) -> Unit,
     onClear: () -> Unit
 ) {
-    val isVertex = provider == AiProviderType.VERTEX_AI
-    val placeholderRes = when {
-        hasExistingKey && isVertex -> Res.string.ai_recommendations_vertex_key_saved_hint
-        hasExistingKey -> Res.string.ai_recommendations_api_key_saved_hint
-        isVertex -> Res.string.ai_recommendations_vertex_key_placeholder
-        else -> Res.string.ai_recommendations_api_key_placeholder
+    if (provider == AiProviderType.VERTEX_AI) {
+        VertexServiceAccountBlock(
+            keyInput = keyInput,
+            hasExistingKey = hasExistingKey,
+            onChange = onChange,
+            onClear = onClear
+        )
+        return
+    }
+    val placeholderRes = if (hasExistingKey) {
+        Res.string.ai_recommendations_api_key_saved_hint
+    } else {
+        Res.string.ai_recommendations_api_key_placeholder
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ApiKeyHeaderRow(isVertex = isVertex, hasExistingKey = hasExistingKey, onClear = onClear)
+        ApiKeyHeaderRow(isVertex = false, hasExistingKey = hasExistingKey, onClear = onClear)
         AvalonTextField(
             value = keyInput,
             onValueChange = onChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = stringResource(placeholderRes),
-            singleLine = !isVertex,
-            visualTransformation = if (isVertex) VisualTransformation.None else PasswordVisualTransformation()
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
         )
     }
 }
@@ -154,7 +170,74 @@ internal fun ModelsRoutingBlock(
     onChange: (AiModelRoutingDto) -> Unit,
     onReset: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AdvancedModelsToggleHeader(models = models, expanded = expanded, onToggle = { expanded = !expanded })
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            ModelsRoutingExpandedFields(
+                models = models,
+                onChange = onChange,
+                onReset = onReset,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdvancedModelsToggleHeader(
+    models: AiModelRoutingDto,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val colors = AvalonTheme.colors
+    AvalonSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AvalonTheme.shapes.control,
+        color = colors.bgElevated,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+        onClick = onToggle,
+        role = AvalonInteractiveRole.Control
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AvalonText(
+                    text = stringResource(Res.string.ai_recommendations_advanced_models_toggle),
+                    style = AvalonTheme.typography.uiLabel,
+                    color = colors.textPrimary
+                )
+                val summary = stringResource(
+                    Res.string.ai_recommendations_advanced_models_summary_fmt,
+                    models.fastModel, models.balancedModel
+                )
+                AvalonText(text = summary, style = AvalonTheme.typography.metadata, color = colors.textSecondary)
+            }
+            AvalonIcon(
+                imageVector = if (expanded) Lucide.ChevronUp else Lucide.ChevronDown,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelsRoutingExpandedFields(
+    models: AiModelRoutingDto,
+    onChange: (AiModelRoutingDto) -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

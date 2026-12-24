@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.aiRecommendations.viewState
 
 import androidx.compose.runtime.Immutable
+import org.ensodai.avalonmediacard.contract.model.AiCandidatePreviewDto
+import org.ensodai.avalonmediacard.contract.model.AiCandidateVerdictDto
 import org.ensodai.avalonmediacard.contract.model.AiInputSourceDto
 import org.ensodai.avalonmediacard.contract.model.AiModelRoutingDto
 import org.ensodai.avalonmediacard.contract.model.AiProviderType
@@ -38,7 +40,9 @@ data class AiRunProgressUiState(
     val detail: String = "",
     val redThreadSummary: String? = null,
     val groundingStatsText: String? = null,
-    val criticSummaryText: String? = null
+    val criticSummaryText: String? = null,
+    val candidatePool: List<AiCandidatePreviewDto> = emptyList(),
+    val criticVerdicts: Map<Int, AiCandidateVerdictDto> = emptyMap()
 )
 
 @Immutable

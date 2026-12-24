@@ -197,27 +197,30 @@ class AiRecommendationsViewModel(
                 val display = resolveWaveDisplayText(event.wave)
                 updateProgress { it.withResolvedWave(event, display) }
             }
-            is AiRecommendationProgressEvent.RedThreadDiscovered -> updateProgress {
-                it.copy(redThreadSummary = event.summary)
-            }
+            is AiRecommendationProgressEvent.RedThreadDiscovered ->
+                updateProgress { it.copy(redThreadSummary = event.summary) }
             is AiRecommendationProgressEvent.TmdbGroundingStats -> {
-                val fmt = Res.string.ai_recommendations_grounding_stats_fmt
-                val stats = getString(fmt, event.totalCandidates, event.verifiedCount, event.filteredOutCount)
+                val stats = getString(
+                    Res.string.ai_recommendations_grounding_stats_fmt,
+                    event.totalCandidates, event.verifiedCount, event.filteredOutCount
+                )
                 updateProgress { it.copy(groundingStatsText = stats) }
             }
             is AiRecommendationProgressEvent.CriticSummary -> {
-                val fmt = Res.string.ai_recommendations_critic_summary_fmt
-                val summary = getString(fmt, event.rejectedCount, event.passedCount)
+                val summary = getString(
+                    Res.string.ai_recommendations_critic_summary_fmt, event.rejectedCount, event.passedCount
+                )
                 updateProgress { it.copy(criticSummaryText = summary) }
             }
+            is AiRecommendationProgressEvent.CandidatePoolDiscovered ->
+                updateProgress { it.copy(candidatePool = event.candidates) }
+            is AiRecommendationProgressEvent.CriticVerdictsDiscovered ->
+                updateProgress { it.copy(criticVerdicts = event.verdicts.associateBy { v -> v.tmdbId }) }
             is AiRecommendationProgressEvent.Completed -> updateViewState { state ->
                 val updated = listOf(event.session) + state.sessions.filterNot { it.id == event.session.id }
                 state.copy(
-                    isRunning = false,
-                    runProgress = null,
-                    sessions = updated,
-                    activeSessionId = event.session.id,
-                    justCompletedSessionId = event.session.id
+                    isRunning = false, runProgress = null, sessions = updated,
+                    activeSessionId = event.session.id, justCompletedSessionId = event.session.id
                 )
             }
             is AiRecommendationProgressEvent.Failed -> {

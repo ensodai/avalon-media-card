@@ -22,6 +22,8 @@ private data class ActiveRunSnapshot(
     val sessionId: String = "",
     val lastWave: AiRecommendationProgressEvent.WaveStarted? = null,
     val redThread: AiRecommendationProgressEvent.RedThreadDiscovered? = null,
+    val candidatePool: AiRecommendationProgressEvent.CandidatePoolDiscovered? = null,
+    val criticVerdicts: AiRecommendationProgressEvent.CriticVerdictsDiscovered? = null,
     val groundingStats: AiRecommendationProgressEvent.TmdbGroundingStats? = null,
     val criticSummary: AiRecommendationProgressEvent.CriticSummary? = null,
     val terminal: AiRecommendationProgressEvent? = null
@@ -31,6 +33,10 @@ private data class ActiveRunSnapshot(
         return when (event) {
             is AiRecommendationProgressEvent.WaveStarted -> copy(sessionId = nextSessionId, lastWave = event)
             is AiRecommendationProgressEvent.RedThreadDiscovered -> copy(sessionId = nextSessionId, redThread = event)
+            is AiRecommendationProgressEvent.CandidatePoolDiscovered ->
+                copy(sessionId = nextSessionId, candidatePool = event)
+            is AiRecommendationProgressEvent.CriticVerdictsDiscovered ->
+                copy(sessionId = nextSessionId, criticVerdicts = event)
             is AiRecommendationProgressEvent.TmdbGroundingStats ->
                 copy(sessionId = nextSessionId, groundingStats = event)
             is AiRecommendationProgressEvent.CriticSummary -> copy(sessionId = nextSessionId, criticSummary = event)
@@ -40,7 +46,7 @@ private data class ActiveRunSnapshot(
     }
 
     fun toOrderedEvents(): List<AiRecommendationProgressEvent> =
-        listOfNotNull(lastWave, redThread, groundingStats, criticSummary, terminal)
+        listOfNotNull(lastWave, redThread, candidatePool, groundingStats, criticVerdicts, criticSummary, terminal)
 }
 
 private class ActiveRecommendationRun(

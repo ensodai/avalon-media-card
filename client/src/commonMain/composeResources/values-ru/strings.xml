@@ -925,4 +925,23 @@
     <string name="ai_recommendations_count_one_fmt">%1$d тайтл</string>
     <string name="ai_recommendations_count_few_fmt">%1$d тайтла</string>
     <string name="ai_recommendations_count_many_fmt">%1$d тайтлов</string>
+    <string name="ai_recommendations_casting_pool_fmt">Пул кандидатов: %1$d</string>
+    <string name="ai_recommendations_casting_filtered_fmt">Финалисты: %1$d из %2$d</string>
+    <string name="ai_recommendations_casting_passed">Прошёл</string>
+    <string name="ai_recommendations_casting_rejected">Отсеян</string>
+    <string name="ai_recommendations_vertex_upload_json">Загрузить .json файл</string>
+    <string name="ai_recommendations_vertex_paste_json">Вставить JSON</string>
+    <string name="ai_recommendations_vertex_hide_paste">Скрыть поле</string>
+    <string name="ai_recommendations_vertex_replace_json">Заменить</string>
+    <string name="ai_recommendations_vertex_saved_badge">Сервисный аккаунт сохранён</string>
+    <string name="ai_recommendations_vertex_valid_badge">JSON валиден и готов к сохранению</string>
+    <string name="ai_recommendations_vertex_project_fmt">Проект: %1$s</string>
+    <string name="ai_recommendations_vertex_email_fmt">Аккаунт: %1$s</string>
+    <string name="ai_recommendations_vertex_invalid_json">Невалидный JSON: нужны project_id, client_email и private_key</string>
+    <string name="ai_recommendations_advanced_models_toggle">Расширенные настройки (модели)</string>
+    <string name="ai_recommendations_advanced_models_summary_fmt">Быстрая: %1$s · Баланс: %2$s</string>
+    <string name="ai_recommendations_using_server_key_banner">Сейчас используется общий ключ сервера. При желании ниже можно подключить свой.</string>
+    <string name="ai_recommendations_admin_section_title">ИИ-провайдер (подборки)</string>
+    <string name="ai_recommendations_admin_section_desc">Общий ключ Gemini, Vertex AI или OpenRouter для ИИ-подбора фильмов</string>
+    <string name="ai_recommendations_admin_moved_hint">Общие серверные настройки ИИ перенесены в Админку → Интеграции.</string>
 </resources>

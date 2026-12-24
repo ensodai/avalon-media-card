@@ -73,6 +73,12 @@ fun AiRunProgressCard(
         progress.redThreadSummary?.let { summary ->
             EarlyRedThreadReveal(summary = summary)
         }
+        if (progress.candidatePool.isNotEmpty()) {
+            AiLiveCastingBoard(
+                candidates = progress.candidatePool,
+                verdicts = progress.criticVerdicts
+            )
+        }
         MilestonesRow(
             groundingStats = progress.groundingStatsText,
             criticSummary = progress.criticSummaryText

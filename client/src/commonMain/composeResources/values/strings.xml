@@ -926,4 +926,23 @@
     <string name="ai_recommendations_count_one_fmt">%1$d title</string>
     <string name="ai_recommendations_count_few_fmt">%1$d titles</string>
     <string name="ai_recommendations_count_many_fmt">%1$d titles</string>
+    <string name="ai_recommendations_casting_pool_fmt">Candidate pool: %1$d</string>
+    <string name="ai_recommendations_casting_filtered_fmt">Finalists: %1$d of %2$d</string>
+    <string name="ai_recommendations_casting_passed">Selected</string>
+    <string name="ai_recommendations_casting_rejected">Filtered out</string>
+    <string name="ai_recommendations_vertex_upload_json">Upload .json file</string>
+    <string name="ai_recommendations_vertex_paste_json">Paste JSON</string>
+    <string name="ai_recommendations_vertex_hide_paste">Hide text field</string>
+    <string name="ai_recommendations_vertex_replace_json">Replace</string>
+    <string name="ai_recommendations_vertex_saved_badge">Service account saved</string>
+    <string name="ai_recommendations_vertex_valid_badge">Valid service account JSON</string>
+    <string name="ai_recommendations_vertex_project_fmt">Project: %1$s</string>
+    <string name="ai_recommendations_vertex_email_fmt">Account: %1$s</string>
+    <string name="ai_recommendations_vertex_invalid_json">Invalid JSON: expected project_id, client_email and private_key</string>
+    <string name="ai_recommendations_advanced_models_toggle">Advanced settings (models)</string>
+    <string name="ai_recommendations_advanced_models_summary_fmt">Fast: %1$s · Balanced: %2$s</string>
+    <string name="ai_recommendations_using_server_key_banner">Using the server shared AI key. You can optionally override it with your own key below.</string>
+    <string name="ai_recommendations_admin_section_title">AI Provider (Recommendations)</string>
+    <string name="ai_recommendations_admin_section_desc">Shared Gemini, Vertex AI, or OpenRouter credentials for AI movie recommendations</string>
+    <string name="ai_recommendations_admin_moved_hint">Server-wide AI provider settings are managed in Admin → Integrations.</string>
 </resources>

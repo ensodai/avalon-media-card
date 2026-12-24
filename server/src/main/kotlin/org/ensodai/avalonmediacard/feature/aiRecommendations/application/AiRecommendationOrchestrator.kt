@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.contract.model.AiCandidatePreviewDto
+import org.ensodai.avalonmediacard.contract.model.AiCandidateVerdictDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationCardDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationFailure
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationProgressEvent
@@ -179,6 +181,16 @@ class AiRecommendationOrchestrator(
         if (grounded.verified.isEmpty()) {
             throw AiPipelineException(AiRecommendationFailure.StageError.NoGroundedCandidates)
         }
+        val previews = grounded.verified.map { candidate ->
+            AiCandidatePreviewDto(
+                tmdbId = candidate.tmdbId,
+                mediaType = candidate.mediaType,
+                title = candidate.title,
+                releaseYear = candidate.releaseYear,
+                posterPath = candidate.posterPath
+            )
+        }
+        emit(AiRecommendationProgressEvent.CandidatePoolDiscovered(sessionId = sessionId, candidates = previews))
         return evaluateAndFormatCards(sessionId, credentials, request, taste, grounded.verified)
     }
 
@@ -197,6 +209,19 @@ class AiRecommendationOrchestrator(
         if (survivors.isEmpty()) {
             throw AiPipelineException(AiRecommendationFailure.StageError.CriticRejectedAll)
         }
+        val survivorIds = survivors.map { it.candidate.tmdbId }.toSet()
+        val criticById = critic.associateBy { it.tmdbId }
+        val verdicts = verified.map { candidate ->
+            val passed = candidate.tmdbId in survivorIds
+            val item = criticById[candidate.tmdbId]
+            val reason = if (passed) {
+                item?.defenseRebuttal.orEmpty()
+            } else {
+                item?.devilsAdvocateAttack.orEmpty()
+            }
+            AiCandidateVerdictDto(tmdbId = candidate.tmdbId, passed = passed, reason = reason)
+        }
+        emit(AiRecommendationProgressEvent.CriticVerdictsDiscovered(sessionId = sessionId, verdicts = verdicts))
         emit(
             AiRecommendationProgressEvent.CriticSummary(
                 sessionId = sessionId,

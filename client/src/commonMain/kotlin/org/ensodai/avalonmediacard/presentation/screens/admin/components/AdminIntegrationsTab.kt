@@ -99,6 +99,7 @@ fun AdminIntegrationsTab(
         TorrServerIntegrationSection(state = state, actions = actions)
         ProwlarrIntegrationSection(state = state, actions = actions)
         JackettIntegrationSection(state = state, actions = actions)
+        AdminAiProviderSection()
         Spacer(modifier = Modifier.height(32.dp))
     }
 }

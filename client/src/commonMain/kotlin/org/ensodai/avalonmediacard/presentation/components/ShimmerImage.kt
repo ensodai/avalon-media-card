@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,7 +51,8 @@ fun ShimmerImage(
     isLoading: Boolean = false,
     errorIcon: ImageVector = Lucide.Film,
     errorIconTint: Color? = null,
-    errorBackground: Color? = null
+    errorBackground: Color? = null,
+    colorFilter: ColorFilter? = null
 ) {
     val tokenStorage = koinInject<TokenStorage>()
     val serverUrlState by tokenStorage.serverUrl.collectAsState()
@@ -79,7 +81,8 @@ fun ShimmerImage(
         shape = shape,
         errorIcon = errorIcon,
         errorIconTint = actualErrorTint,
-        errorBackground = actualErrorBg
+        errorBackground = actualErrorBg,
+        colorFilter = colorFilter
     )
 }
 
@@ -102,7 +105,8 @@ private fun ShimmerAsyncImageBody(
     shape: Shape,
     errorIcon: ImageVector,
     errorIconTint: Color,
-    errorBackground: Color
+    errorBackground: Color,
+    colorFilter: ColorFilter? = null
 ) {
     SubcomposeAsyncImage(
         model = resolvedModel,
@@ -119,18 +123,20 @@ private fun ShimmerAsyncImageBody(
             },
             label = "ImageLoadTransition"
         ) { targetState ->
-            ShimmerAsyncImageStateContent(targetState, shape, errorIcon, errorIconTint, errorBackground)
+            ShimmerAsyncImageStateContent(targetState, shape, errorIcon, errorIconTint, errorBackground, colorFilter)
         }
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
     targetState: AsyncImagePainter.State,
     shape: Shape,
     errorIcon: ImageVector,
     errorIconTint: Color,
-    errorBackground: Color
+    errorBackground: Color,
+    colorFilter: ColorFilter? = null
 ) {
     when (targetState) {
         is AsyncImagePainter.State.Loading -> Box(
@@ -147,6 +153,6 @@ private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
                 modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp)
             )
         }
-        else -> SubcomposeAsyncImageContent()
+        else -> SubcomposeAsyncImageContent(colorFilter = colorFilter)
     }
 }

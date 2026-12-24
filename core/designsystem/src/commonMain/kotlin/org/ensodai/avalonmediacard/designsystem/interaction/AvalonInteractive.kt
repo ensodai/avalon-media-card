@@ -52,6 +52,7 @@ private const val TV_PRESS_SCALE = 0.96f
 private const val POINTER_PRESS_SCALE = 0.98f
 private const val CARD_POINTER_PRESS_SCALE = 0.992f
 private const val GROW_DP = 8
+private const val MEDIA_GROW_DP = 24
 private const val TV_SHRINK_DP = 4
 private const val WEB_SHRINK_DP = 2
 private const val TV_MIN_PRESS_SCALE = 0.85f
@@ -238,16 +239,17 @@ private fun resolveTargetScale(
         computePressScale(maxDimensionPx, density, isTv = false, fallback = CARD_POINTER_PRESS_SCALE)
     flags.isPressed ->
         computePressScale(maxDimensionPx, density, isTv = false, fallback = POINTER_PRESS_SCALE)
-    flags.isTvActive -> computeHoverScale(maxDimensionPx, density, role.tvScale)
+    flags.isTvActive -> computeHoverScale(maxDimensionPx, density, role)
     else -> 1.0f
 }
 
-private fun computeHoverScale(maxDimensionPx: Float, density: Density, scaleTarget: Float): Float =
+private fun computeHoverScale(maxDimensionPx: Float, density: Density, role: AvalonInteractiveRole): Float =
     if (maxDimensionPx <= 0f) {
-        scaleTarget
+        role.tvScale
     } else {
-        val growPx = with(density) { GROW_DP.dp.toPx() }
-        minOf(1f + (growPx / maxDimensionPx), scaleTarget)
+        val growDp = if (role.isMediaCard) MEDIA_GROW_DP.dp else GROW_DP.dp
+        val growPx = with(density) { growDp.toPx() }
+        minOf(1f + (growPx / maxDimensionPx), role.tvScale)
     }
 
 private fun computePressScale(

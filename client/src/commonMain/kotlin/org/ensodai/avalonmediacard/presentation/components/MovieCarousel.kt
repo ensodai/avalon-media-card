@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
@@ -52,11 +55,11 @@ private const val ERROR_PADDING_V_DP = 8
 private const val CAROUSEL_VERTICAL_PADDING_DP = 24
 private const val HEADER_SPACING_DP = 16
 private const val CARD_SPACING_DP = 16
+private const val TV_CARD_SPACING_DP = 20
 private const val TARGET_VISIBLE_ITEMS = 6.25f
 private const val VISIBLE_GAP_COUNT = 6
 private const val MIN_CARD_WIDTH_DP = 90
 private const val SKELETON_COUNT = 10
-private const val TV_PIVOT_FRACTION = 0.5f
 private const val NAV_OVERLAY_WIDTH_DP = 72
 private const val LOAD_MORE_PREFETCH_THRESHOLD = 15
 
@@ -101,6 +104,8 @@ private fun MovieCarouselInternal(
     val loadMore = if (isLoading) null else component.loadMoreAction
     val triggeredActions = remember { mutableSetOf<Action>() }
     val context = component.telemetryContext ?: ClickstreamContext.CAROUSEL_DISCOVER
+    val isTv = LocalDeviceTarget.current.isTv
+    var focusedItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
 
     CarouselLoadMoreEffect(scrollState, loadMore, triggeredActions, onAction)
     TrackCarouselImpressions(scrollState, context)
@@ -123,8 +128,14 @@ private fun MovieCarouselInternal(
         Spacer(modifier = Modifier.height(HEADER_SPACING_DP.dp))
         CarouselRowContainer(
             component, isLoading, context, scrollState,
-            horizontalPadding, loadMore, triggeredActions, onAction
+            horizontalPadding, loadMore, triggeredActions, onAction,
+            onFocusItemChange = { item, active ->
+                focusedItem = if (active) item else if (focusedItem?.key == item.key) null else focusedItem
+            }
         )
+        if (isTv && !isLoading) {
+            TvCarouselFocusedCaption(focusedItem, Modifier.padding(horizontal = horizontalPadding))
+        }
     }
 }
 
@@ -160,7 +171,8 @@ private fun CarouselRowContainer(
     horizontalPadding: Dp,
     loadMore: Action?,
     triggeredActions: MutableSet<Action>,
-    onAction: (Action) -> Unit
+    onAction: (Action) -> Unit,
+    onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -173,7 +185,7 @@ private fun CarouselRowContainer(
     ) {
         val cardWidth = calculateCardWidth(horizontalPadding)
         CarouselLazyRowContent(
-            component, isLoading, context, scrollState, horizontalPadding, cardWidth, onAction
+            component, isLoading, context, scrollState, horizontalPadding, cardWidth, onAction, onFocusItemChange
         )
         CarouselScrollButtons(
             canScrollBackward = canScrollBackward && !isLoading,
@@ -230,21 +242,23 @@ private fun CarouselLazyRowContent(
     scrollState: LazyListState,
     horizontalPadding: Dp,
     cardWidth: Dp,
-    onAction: (Action) -> Unit
+    onAction: (Action) -> Unit,
+    onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
+    val isTv = LocalDeviceTarget.current.isTv
     val row: @Composable () -> Unit = {
         LazyRow(
             state = scrollState,
-            horizontalArrangement = Arrangement.spacedBy(CARD_SPACING_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isTv) TV_CARD_SPACING_DP.dp else CARD_SPACING_DP.dp),
             contentPadding = PaddingValues(horizontal = horizontalPadding),
             modifier = Modifier.fillMaxWidth()
         ) {
-            renderCarouselItems(component, isLoading, context, cardWidth, onAction)
+            renderCarouselItems(component, isLoading, context, cardWidth, !isTv, onAction, onFocusItemChange)
         }
     }
 
-    if (LocalDeviceTarget.current.isTv) {
-        TvHorizontalFocusProvider(pivotFraction = TV_PIVOT_FRACTION) { row() }
+    if (isTv) {
+        TvHorizontalFocusProvider(startPadding = horizontalPadding) { row() }
     } else {
         row()
     }
@@ -255,7 +269,9 @@ private fun LazyListScope.renderCarouselItems(
     isLoading: Boolean,
     context: ClickstreamContext,
     cardWidth: Dp,
-    onAction: (Action) -> Unit
+    showTitleOverlay: Boolean,
+    onAction: (Action) -> Unit,
+    onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
     if (isLoading) {
         items(SKELETON_COUNT) { MovieSkeletonCard(cardWidth = cardWidth) }
@@ -271,7 +287,9 @@ private fun LazyListScope.renderCarouselItems(
                 carouselContext = context,
                 positionIndex = index,
                 cardWidth = cardWidth,
-                onAction = onAction
+                onAction = onAction,
+                showTitleOverlay = showTitleOverlay,
+                onFocusActiveChange = { active -> onFocusItemChange(item, active) }
             )
         }
     }

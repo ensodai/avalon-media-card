@@ -36,28 +36,33 @@ fun composeResourcesSyncTaskFor(buildType: String): TaskProvider<SyncComposeReso
         registerComposeResourcesSyncTask(buildType)
     }
 
-fun getLocalIp(): String {
-    try {
-        val interfaces = NetworkInterface.getNetworkInterfaces()
-        for (networkInterface in interfaces) {
-            if (networkInterface.isLoopback || !networkInterface.isUp) continue
-            val name = networkInterface.name
-            if (name.startsWith("docker") || name.startsWith("tun") || name.startsWith("virbr") || name.startsWith("br-") || name.startsWith("veth") || name.startsWith("tailscale")) {
-                continue
-            }
-            for (address in networkInterface.inetAddresses) {
-                if (address is Inet4Address) {
-                    val ip = address.hostAddress
-                    if (ip.startsWith("192.168.") || ip.startsWith("10.")) {
-                        return ip
+abstract class LocalIpValueSource : ValueSource<String, ValueSourceParameters.None> {
+    override fun obtain(): String {
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()
+            for (networkInterface in interfaces) {
+                if (networkInterface.isLoopback || !networkInterface.isUp) continue
+                val name = networkInterface.name.lowercase()
+                if (name.contains("docker") || name.contains("tun") || name.contains("tap") ||
+                    name.contains("virbr") || name.contains("br-") || name.contains("veth") ||
+                    name.contains("tailscale") || name.contains("vpn") || name.contains("wireguard")
+                ) {
+                    continue
+                }
+                for (address in networkInterface.inetAddresses) {
+                    if (address is Inet4Address) {
+                        val ip = address.hostAddress
+                        if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) {
+                            return ip
+                        }
                     }
                 }
             }
+        } catch (e: Exception) {
+            // ignore
         }
-    } catch (e: Exception) {
-        // ignore
+        return "10.0.2.2"
     }
-    return "10.0.2.2"
 }
 
 fun gradleString(name: String, fallback: String? = null, default: String = ""): String =
@@ -108,7 +113,7 @@ android {
             initWith(buildTypes.getByName("debug"))
             matchingFallbacks += listOf("debug")
             versionNameSuffix = "-debugLocal"
-            val localIp = getLocalIp()
+            val localIp = providers.of(LocalIpValueSource::class) {}.get()
             buildConfigField("String", "SERVER_URL", "\"ws://$localIp:8080/api/rpc\"")
         }
         release {

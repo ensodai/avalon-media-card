@@ -4,12 +4,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -62,6 +66,10 @@ private const val POSTER_ASPECT_RATIO = 2f / 3f
 private const val RESTING_VEIL_ALPHA = 0.06f
 private const val HOVER_SCRIM_ALPHA = 0.88f
 private const val CARD_TITLE_PADDING_DP = 10
+private const val TV_CAPTION_TOP_PADDING_DP = 20
+private const val TV_CAPTION_HEIGHT_DP = 24
+private const val TV_CAPTION_ALPHA_MS = 180
+private const val TV_CAPTION_BADGE_SPACING_DP = 8
 
 @Composable
 internal fun CarouselHeader(
@@ -141,7 +149,9 @@ internal fun MovieCard(
     carouselContext: ClickstreamContext,
     positionIndex: Int,
     cardWidth: Dp,
-    onAction: (Action) -> Unit
+    onAction: (Action) -> Unit,
+    showTitleOverlay: Boolean = true,
+    onFocusActiveChange: (Boolean) -> Unit = {}
 ) {
     val telemetry = LocalTelemetryTracker.current
     var isHoveredOrFocused by remember { mutableStateOf(false) }
@@ -158,7 +168,10 @@ internal fun MovieCard(
             .avalonInteractive(
                 role = AvalonInteractiveRole.MediaPoster,
                 shape = shapes.media,
-                onStateChange = { isHoveredOrFocused = it },
+                onStateChange = { active ->
+                    isHoveredOrFocused = active
+                    onFocusActiveChange(active)
+                },
                 onClick = { handleMovieCardClick(telemetry, item, carouselContext, positionIndex, onAction) }
             ),
         contentAlignment = Alignment.Center
@@ -170,7 +183,7 @@ internal fun MovieCard(
             modifier = Modifier.fillMaxSize(),
             shape = shapes.media
         )
-        MovieCardOverlays(item.title, veilAlpha, isHoveredOrFocused)
+        MovieCardOverlays(item.title, veilAlpha, isHoveredOrFocused, showTitleOverlay)
     }
 }
 
@@ -203,7 +216,8 @@ private fun handleMovieCardClick(
 private fun BoxScope.MovieCardOverlays(
     title: String,
     veilAlpha: Float,
-    isHoveredOrFocused: Boolean
+    isHoveredOrFocused: Boolean,
+    showTitleOverlay: Boolean
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
@@ -221,7 +235,49 @@ private fun BoxScope.MovieCardOverlays(
             .fillMaxSize()
             .border(AvalonTheme.elevation.borderWidth, colors.mediaHairline, shapes.media)
     )
-    MovieCardHoverOverlay(title = title, visible = isHoveredOrFocused)
+    if (showTitleOverlay) {
+        MovieCardHoverOverlay(title = title, visible = isHoveredOrFocused)
+    }
+}
+
+@Composable
+internal fun TvCarouselFocusedCaption(
+    focusedItem: MovieCarouselItem?,
+    modifier: Modifier = Modifier
+) {
+    val colors = AvalonTheme.colors
+    var lastShownItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
+    if (focusedItem != null) {
+        lastShownItem = focusedItem
+    }
+    val captionAlpha by animateFloatAsState(
+        targetValue = if (focusedItem != null) 1f else 0f,
+        animationSpec = tween(durationMillis = TV_CAPTION_ALPHA_MS),
+        label = "tv_carousel_caption_alpha"
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = TV_CAPTION_TOP_PADDING_DP.dp)
+            .height(TV_CAPTION_HEIGHT_DP.dp)
+            .alpha(captionAlpha),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val item = lastShownItem ?: return@Box
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TV_CAPTION_BADGE_SPACING_DP.dp)
+        ) {
+            AvalonText(
+                item.title, color = colors.textPrimary, style = AvalonTheme.typography.cardTitle,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (item.badges.isNotEmpty()) {
+                val badges = item.badges.joinToString(" · ")
+                AvalonText(badges, color = colors.textSecondary, style = AvalonTheme.typography.metadata, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable

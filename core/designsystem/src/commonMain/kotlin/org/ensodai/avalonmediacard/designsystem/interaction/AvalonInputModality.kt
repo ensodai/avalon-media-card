@@ -43,8 +43,8 @@ enum class AvalonInteractiveRole(
     Tab(tvScale = 1.04f),
     Card(tvScale = 1.04f),
     Row(tvScale = 1.02f),
-    MediaWide(tvScale = 1.06f, isMediaCard = true),
-    MediaPoster(tvScale = 1.08f, isMediaCard = true)
+    MediaWide(tvScale = 1.12f, isMediaCard = true),
+    MediaPoster(tvScale = 1.14f, isMediaCard = true)
 }
 
 @Immutable

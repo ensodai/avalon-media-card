@@ -120,9 +120,7 @@ private fun MovieCarouselInternal(
     ) {
         CarouselHeader(
             title = component.title,
-            titleAction = component.titleAction,
             isLoading = isLoading,
-            onAction = onAction,
             modifier = Modifier.padding(horizontal = horizontalPadding)
         )
         Spacer(modifier = Modifier.height(HEADER_SPACING_DP.dp))

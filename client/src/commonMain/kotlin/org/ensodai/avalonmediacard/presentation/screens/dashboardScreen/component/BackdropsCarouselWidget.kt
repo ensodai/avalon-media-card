@@ -52,6 +52,7 @@ import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
+import org.ensodai.avalonmediacard.presentation.components.TvCarouselFocusedCaption
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
@@ -61,11 +62,11 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHoriz
 private const val SKELETON_ITEMS_COUNT = 4
 private const val TARGET_VISIBLE_ITEMS = 3.5f
 private const val ASPECT_RATIO_16_9 = 16f / 9f
-private const val TV_PIVOT_FRACTION = 0.5f
 private const val SCRIM_MAX_ALPHA = 0.85f
 private const val HORIZONTAL_PADDING_DP = 32
 private const val DOUBLE_HORIZONTAL_PADDING_DP = 64
 private const val ITEM_SPACING_DP = 16
+private const val TV_ITEM_SPACING_DP = 20
 private const val MIN_CARD_WIDTH_DP = 220
 private const val OVERLAY_WIDTH_DP = 72
 private const val CARD_TITLE_PADDING_DP = 14
@@ -127,38 +128,27 @@ private fun BackdropsCarouselContent(
     val scrollState = rememberLazyListState()
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
+    val isTv = LocalDeviceTarget.current.isTv
+    var focusedItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
 
     Column(modifier = modifier.fillMaxWidth()) {
         AvalonText(
-            text = data.title,
-            color = AvalonTheme.colors.textPrimary,
-            style = AvalonTheme.typography.sectionTitle,
-            modifier = Modifier
-                .padding(horizontal = HORIZONTAL_PADDING_DP.dp)
-                .padding(bottom = ITEM_SPACING_DP.dp)
+            text = data.title, color = AvalonTheme.colors.textPrimary, style = AvalonTheme.typography.sectionTitle,
+            modifier = Modifier.padding(horizontal = HORIZONTAL_PADDING_DP.dp).padding(bottom = ITEM_SPACING_DP.dp)
         )
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .hoverable(interactionSource)
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().hoverable(interactionSource)) {
             val spacingTotal = ITEM_SPACING_DP.dp * TARGET_VISIBLE_ITEMS.toInt()
             val rawWidth = (maxWidth - DOUBLE_HORIZONTAL_PADDING_DP.dp - spacingTotal) / TARGET_VISIBLE_ITEMS
             val cardWidth = rawWidth.coerceAtLeast(MIN_CARD_WIDTH_DP.dp)
-            val cardHeight = cardWidth / ASPECT_RATIO_16_9
-
             BackdropsCarouselRow(
-                items = data.items,
-                scrollState = scrollState,
-                cardWidth = cardWidth,
-                cardHeight = cardHeight,
-                onAction = onAction
-            )
-            BackdropsNavigationOverlays(
-                scrollState = scrollState,
-                isLoading = isLoading,
-                isHovered = isHovered
-            )
+                data.items, scrollState, cardWidth, cardWidth / ASPECT_RATIO_16_9, onAction
+            ) { item, active ->
+                focusedItem = if (active) item else if (focusedItem?.key == item.key) null else focusedItem
+            }
+            BackdropsNavigationOverlays(scrollState, isLoading, isHovered)
+        }
+        if (isTv && !isLoading) {
+            TvCarouselFocusedCaption(focusedItem, Modifier.padding(horizontal = HORIZONTAL_PADDING_DP.dp))
         }
     }
 }
@@ -169,13 +159,14 @@ private fun BackdropsCarouselRow(
     scrollState: LazyListState,
     cardWidth: Dp,
     cardHeight: Dp,
-    onAction: (Action) -> Unit
+    onAction: (Action) -> Unit,
+    onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
     val isTv = LocalDeviceTarget.current.isTv
     val rowContent: @Composable () -> Unit = {
         LazyRow(
             state = scrollState,
-            horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isTv) TV_ITEM_SPACING_DP.dp else ITEM_SPACING_DP.dp),
             contentPadding = PaddingValues(horizontal = HORIZONTAL_PADDING_DP.dp, vertical = 4.dp)
         ) {
             itemsIndexed(items, key = { index, item -> "${item.key.id}_$index" }) { _, item ->
@@ -183,6 +174,8 @@ private fun BackdropsCarouselRow(
                     item = item,
                     cardWidth = cardWidth,
                     cardHeight = cardHeight,
+                    showTitleOverlay = !isTv,
+                    onFocusActiveChange = { active -> onFocusItemChange(item, active) },
                     onAction = onAction
                 )
             }
@@ -190,7 +183,7 @@ private fun BackdropsCarouselRow(
     }
 
     if (isTv) {
-        TvHorizontalFocusProvider(pivotFraction = TV_PIVOT_FRACTION) { rowContent() }
+        TvHorizontalFocusProvider(startPadding = HORIZONTAL_PADDING_DP.dp) { rowContent() }
     } else {
         rowContent()
     }
@@ -247,6 +240,8 @@ private fun BackdropCard(
     item: MovieCarouselItem,
     cardWidth: Dp,
     cardHeight: Dp,
+    showTitleOverlay: Boolean,
+    onFocusActiveChange: (Boolean) -> Unit,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -259,9 +254,12 @@ private fun BackdropCard(
             .width(cardWidth)
             .height(cardHeight)
             .avalonInteractive(
-                role = AvalonInteractiveRole.MediaPoster,
+                role = AvalonInteractiveRole.MediaWide,
                 shape = shapes.media,
-                onStateChange = { isActive = it },
+                onStateChange = { active ->
+                    isActive = active
+                    onFocusActiveChange(active)
+                },
                 onClick = { onAction(ActionNavigate(Screen.Details(item.key))) }
             )
     ) {
@@ -272,20 +270,12 @@ private fun BackdropCard(
             shape = shapes.media,
             modifier = Modifier.fillMaxSize()
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(
-                    width = AvalonTheme.elevation.borderWidth,
-                    color = colors.mediaHairline,
-                    shape = shapes.media
-                )
-        )
-        BackdropTitleOverlay(
-            title = item.title,
-            isActive = isActive,
-            modifier = Modifier.align(Alignment.BottomStart)
-        )
+        val borderMod = Modifier.fillMaxSize()
+            .border(AvalonTheme.elevation.borderWidth, colors.mediaHairline, shapes.media)
+        Box(modifier = borderMod)
+        if (showTitleOverlay) {
+            BackdropTitleOverlay(item.title, isActive, Modifier.align(Alignment.BottomStart))
+        }
     }
 }
 

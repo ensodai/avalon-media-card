@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -181,13 +182,13 @@ private fun TvSeasonChipsRow(
     onSeasonSelected: suspend (Int) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
-    TvHorizontalFocusProvider(pivotFraction = 0.5f) {
+    TvHorizontalFocusProvider(startPadding = 24.dp) {
         LazyRow(
             state = tabState,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 2.dp)
                 .focusGroup(),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -243,15 +244,15 @@ private fun ColumnScope.TvEpisodeStripRow(
     currentUrl: String?,
     onEpisodeClick: ((MediaStream) -> Unit)?
 ) {
-    TvHorizontalFocusProvider(pivotFraction = 0.5f) {
+    TvHorizontalFocusProvider(startPadding = 24.dp) {
         LazyRow(
             state = episodesListState,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 24.dp)
                 .focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.Top
         ) {
             grouped.forEach { (seasonNum, eps) ->

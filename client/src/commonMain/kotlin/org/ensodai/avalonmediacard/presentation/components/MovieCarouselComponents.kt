@@ -1,8 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -15,16 +13,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +33,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
 import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
@@ -49,7 +41,6 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
@@ -58,10 +49,6 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.telemetry.LocalTelemetryTracker
 import org.ensodai.avalonmediacard.presentation.telemetry.TelemetryTracker
 
-private const val INACTIVE_HEADER_ALPHA = 0.85f
-private const val HEADER_ARROW_OFFSET_DP = 4
-private const val HEADER_ICON_SPACING_DP = 6
-private const val HEADER_ICON_SIZE_DP = 18
 private const val POSTER_ASPECT_RATIO = 2f / 3f
 private const val RESTING_VEIL_ALPHA = 0.06f
 private const val HOVER_SCRIM_ALPHA = 0.88f
@@ -74,73 +61,15 @@ private const val TV_CAPTION_BADGE_SPACING_DP = 8
 @Composable
 internal fun CarouselHeader(
     title: String,
-    titleAction: Action?,
     isLoading: Boolean,
-    onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (titleAction != null && !isLoading) {
-        InteractiveCarouselHeader(
-            title = title,
-            titleAction = titleAction,
-            onAction = onAction,
-            modifier = modifier
-        )
-    } else {
-        AvalonText(
-            text = title,
-            style = AvalonTheme.typography.sectionTitle,
-            color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
-            modifier = modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
-        )
-    }
-}
-
-@Composable
-private fun InteractiveCarouselHeader(
-    title: String,
-    titleAction: Action,
-    onAction: (Action) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var isHeaderActive by remember { mutableStateOf(false) }
-    val headerColor by animateColorAsState(
-        targetValue = if (isHeaderActive) {
-            AvalonTheme.colors.textPrimary
-        } else {
-            AvalonTheme.colors.textPrimary.copy(alpha = INACTIVE_HEADER_ALPHA)
-        },
-        label = "header_color"
+    AvalonText(
+        text = title,
+        style = AvalonTheme.typography.sectionTitle,
+        color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
+        modifier = modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
     )
-    val arrowOffset by animateDpAsState(
-        targetValue = if (isHeaderActive) HEADER_ARROW_OFFSET_DP.dp else 0.dp,
-        label = "arrow_offset"
-    )
-
-    Row(
-        modifier = modifier
-            .wrapContentSize()
-            .avalonInteractive(
-                role = AvalonInteractiveRole.Row,
-                shape = AvalonTheme.shapes.control,
-                onStateChange = { isHeaderActive = it },
-                onClick = { onAction(titleAction) }
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AvalonText(
-            text = title,
-            style = AvalonTheme.typography.sectionTitle,
-            color = headerColor
-        )
-        Spacer(modifier = Modifier.width(HEADER_ICON_SPACING_DP.dp))
-        AvalonIcon(
-            imageVector = Lucide.ChevronRight,
-            contentDescription = null,
-            tint = AvalonTheme.colors.textSecondary,
-            modifier = Modifier.size(HEADER_ICON_SIZE_DP.dp).offset(x = arrowOffset)
-        )
-    }
 }
 
 @Composable

@@ -49,7 +49,9 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDe
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.TvHorizontalFocusProvider
 
 private const val CAST_SKELETON_COUNT = 6
-private const val CAST_TV_PIVOT_FRACTION = 0.5f
+private const val CAST_HORIZONTAL_PADDING_DP = 40
+private const val CAST_ITEM_SPACING_DP = 16
+private const val CAST_TV_ITEM_SPACING_DP = 20
 
 @Composable
 fun CastSlotContent(
@@ -108,8 +110,10 @@ private fun CastCarouselRow(
     val lazyRowContent: @Composable () -> Unit = {
         LazyRow(
             state = scrollState,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(horizontal = 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(
+                if (isTv) CAST_TV_ITEM_SPACING_DP.dp else CAST_ITEM_SPACING_DP.dp
+            ),
+            contentPadding = PaddingValues(horizontal = CAST_HORIZONTAL_PADDING_DP.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             if (isLoading) {
@@ -123,7 +127,7 @@ private fun CastCarouselRow(
     }
 
     if (isTv) {
-        TvHorizontalFocusProvider(pivotFraction = CAST_TV_PIVOT_FRACTION) {
+        TvHorizontalFocusProvider(startPadding = CAST_HORIZONTAL_PADDING_DP.dp) {
             lazyRowContent()
         }
     } else {

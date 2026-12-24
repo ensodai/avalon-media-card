@@ -162,7 +162,7 @@ internal class MediaDetailsRelatedFlows(
                         title = resolvedTitle,
                         items = items,
                         loadMoreAction = loadMore,
-                        titleAction = ActionNavigate(Screen.MediaList(key, config.listType, resolvedTitle)),
+                        titleAction = null,
                         telemetryContext = config.telemetryContext
                     )
                 )

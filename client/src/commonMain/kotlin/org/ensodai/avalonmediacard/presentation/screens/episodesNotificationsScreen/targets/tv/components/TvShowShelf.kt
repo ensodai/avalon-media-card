@@ -54,7 +54,7 @@ private const val NEW_BADGE_BG_ALPHA = 0.2f
 private const val NEW_BADGE_BORDER_ALPHA = 0.5f
 private const val BUTTON_BORDER_ALPHA = 0.3f
 private const val BUTTON_BG_ALPHA = 0.6f
-private const val TV_SHELF_PIVOT_FRACTION = 0.5f
+private const val TV_SHELF_START_PADDING_DP = 16
 
 @Composable
 internal fun formatTvEpisodeCount(count: Int): String {
@@ -241,10 +241,15 @@ private fun TvShowShelfEpisodesRow(
     onAction: (Action) -> Unit,
     onEpisodeOptionsClick: ((NewEpisodeCardItem) -> Unit)?
 ) {
-    TvHorizontalFocusProvider(pivotFraction = TV_SHELF_PIVOT_FRACTION) {
+    TvHorizontalFocusProvider(startPadding = TV_SHELF_START_PADDING_DP.dp) {
         LazyRow(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(
+                start = TV_SHELF_START_PADDING_DP.dp,
+                end = TV_SHELF_START_PADDING_DP.dp,
+                top = 6.dp,
+                bottom = 6.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(

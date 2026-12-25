@@ -54,6 +54,7 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.ambient.AmbientTvFocusSource
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.TvCarouselFocusedCaption
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
@@ -136,6 +137,10 @@ private fun ExplorationContent(
     val isTv = LocalDeviceTarget.current.isTv
     var focusedItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
 
+    AmbientTvFocusSource(
+        imageUrl = focusedItem?.posterUrl ?: focusedItem?.backdropUrl,
+        isFocused = focusedItem != null
+    )
     Column(modifier = modifier.fillMaxWidth()) {
         AvalonText(
             text = data.title, color = AvalonTheme.colors.textPrimary, style = AvalonTheme.typography.sectionTitle,

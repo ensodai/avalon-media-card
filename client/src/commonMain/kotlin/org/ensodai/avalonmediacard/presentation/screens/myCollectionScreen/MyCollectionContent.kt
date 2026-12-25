@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.myCollectionScreen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +25,7 @@ fun MyCollectionContent(
     onAction: (Action) -> Unit,
     expectedItemsCount: Int? = null
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AvalonTheme.colors.bgCanvas)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

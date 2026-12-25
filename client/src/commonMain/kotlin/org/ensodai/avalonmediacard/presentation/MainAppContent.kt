@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +43,7 @@ import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.domain.repository.WatchPartyRepository
+import org.ensodai.avalonmediacard.presentation.ambient.AmbientBackgroundHost
 import org.ensodai.avalonmediacard.presentation.navigation.AvalonNavController
 import org.ensodai.avalonmediacard.presentation.navigation.ScreenKey
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalContentFocusRequester
@@ -59,10 +60,10 @@ internal const val WATCH_ROOMS_TAB_ID = "watch_rooms"
 internal const val AI_RECOMMENDATIONS_TAB_ID = "ai_recommendations"
 private const val FALLBACK_WATCH_ROOMS_ORDER = 100
 private const val FALLBACK_AI_REC_ORDER = 95
-private const val CONTENT_START_PADDING_DP = 88
-private const val CONTENT_TOP_PADDING_DP = 8
-private const val CONTENT_END_PADDING_DP = 24
+internal const val CONTENT_START_PADDING_DP = 88
 private const val EMPTY_TITLE_SIZE_SP = 20
+
+val LocalSidebarInset = compositionLocalOf { 0.dp }
 private const val EMPTY_DESC_SIZE_SP = 14
 private const val EMPTY_SPACER_HEIGHT_DP = 8
 private val logger = AppLogging.logger("MainAppContent")
@@ -241,7 +242,7 @@ private fun MainAppShellLayout(
     val tabNavControllers = remember { mutableMapOf<String, AvalonNavController<ScreenKey>>() }
     val sidebarFocusRequester = remember { FocusRequester() }
 
-    Box(modifier = Modifier.fillMaxSize().background(AvalonTheme.colors.bgCanvas)) {
+    AmbientBackgroundHost {
         MainAppContentArea(
             activeTabState, currentSidebarItems, allSidebarItems, saveableStateHolder,
             configuration, tabNavControllers, canGoBackState, activePopActionState,
@@ -277,17 +278,14 @@ private fun MainAppContentArea(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                start = CONTENT_START_PADDING_DP.dp,
-                top = CONTENT_TOP_PADDING_DP.dp,
-                end = CONTENT_END_PADDING_DP.dp
-            )
             .focusDomain(domainRequester = contentFocusRequester),
         contentAlignment = Alignment.TopStart
     ) {
         val isSystemScreen = activeTabState.value.isSystemTab()
         if (currentSidebarItems.isEmpty() && !isSystemScreen) {
-            EmptyPluginsPlaceholder()
+            Box(modifier = Modifier.fillMaxSize().padding(start = CONTENT_START_PADDING_DP.dp)) {
+                EmptyPluginsPlaceholder()
+            }
         } else {
             MainAppTabsContainer(
                 activeTabState, currentSidebarItems, allSidebarItems, saveableStateHolder,

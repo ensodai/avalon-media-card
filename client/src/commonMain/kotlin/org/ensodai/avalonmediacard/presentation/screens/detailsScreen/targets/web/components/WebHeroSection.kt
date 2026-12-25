@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,21 +32,26 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 
 private const val HERO_PARALLAX_FACTOR = 0.45f
 private const val HERO_FADE_DISTANCE_PX = 750f
-private const val LEFT_FEATHER_MID_STOP = 0.03f
-private const val LEFT_FEATHER_MID_ALPHA = 0.70f
-private const val LEFT_FEATHER_END_STOP = 0.08f
+private const val LEFT_SCRIM_ALPHA = 0.56f
+private const val LEFT_SCRIM_END_STOP = 0.20f
 private const val TOP_VIGNETTE_ALPHA = 0.25f
 private const val TOP_VIGNETTE_END_STOP = 0.08f
-private const val BOTTOM_FADE_CLEAR_STOP = 0.45f
-private const val BOTTOM_FADE_MID_STOP = 0.65f
-private const val BOTTOM_FADE_MID_ALPHA = 0.55f
-private const val BOTTOM_FADE_DEEP_STOP = 0.82f
-private const val BOTTOM_FADE_DEEP_ALPHA = 0.92f
+private const val BOTTOM_FADE_CLEAR_STOP = 0.42f
+private const val BOTTOM_FADE_MID_STOP = 0.68f
+private const val BOTTOM_FADE_MID_ALPHA = 0.48f
+private const val BOTTOM_FADE_DEEP_STOP = 0.85f
+private const val BOTTOM_FADE_DEEP_ALPHA = 0.68f
+private const val MASK_SOLID_END = 0.45f
+private const val MASK_MID_STOP = 0.70f
+private const val MASK_MID_ALPHA = 0.58f
+private const val MASK_LATE_STOP = 0.88f
+private const val MASK_LATE_ALPHA = 0.18f
 private const val HERO_CROSSFADE_MS = 300
 private const val SKELETON_DESC_LINE1_WIDTH = 0.85f
 private const val SKELETON_DESC_LINE2_WIDTH = 0.55f
@@ -107,13 +115,16 @@ fun WebHeroSection(
         modifier = modifier
             .fillMaxWidth()
             .height(heroHeight)
-            .background(canvas)
             .clipToBounds()
     ) {
         if (!backdropUrl.isNullOrBlank()) {
-            WebHeroBackdropImage(backdropUrl = backdropUrl, title = title, scrollOffset = scrollOffset)
+            WebHeroBackdropImage(
+                backdropUrl = backdropUrl,
+                title = title,
+                scrollOffset = scrollOffset,
+                canvas = canvas
+            )
         }
-        WebHeroScrimOverlays(canvas = canvas)
         WebHeroContentContainer(state = contentState)
     }
 }
@@ -122,25 +133,47 @@ fun WebHeroSection(
 private fun WebHeroBackdropImage(
     backdropUrl: String,
     title: String,
-    scrollOffset: Int
+    scrollOffset: Int,
+    canvas: Color
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                translationY = scrollOffset * HERO_PARALLAX_FACTOR
-                alpha = (1f - scrollOffset / HERO_FADE_DISTANCE_PX).coerceIn(0f, 1f)
-            }
+            .webBackdropAlphaMask(scrollOffset = scrollOffset)
     ) {
         ShimmerImage(
             model = backdropUrl,
             contentDescription = title,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = scrollOffset * HERO_PARALLAX_FACTOR }
         )
+        WebHeroScrimOverlays(canvas = canvas)
     }
 }
+
+private fun Modifier.webBackdropAlphaMask(scrollOffset: Int): Modifier = this
+    .graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+        alpha = (1f - scrollOffset / HERO_FADE_DISTANCE_PX).coerceIn(0f, 1f)
+    }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Black,
+                    MASK_SOLID_END to Color.Black,
+                    MASK_MID_STOP to Color.Black.copy(alpha = MASK_MID_ALPHA),
+                    MASK_LATE_STOP to Color.Black.copy(alpha = MASK_LATE_ALPHA),
+                    1.0f to Color.Transparent
+                )
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 @Composable
 private fun WebHeroScrimOverlays(canvas: Color) {
@@ -150,9 +183,8 @@ private fun WebHeroScrimOverlays(canvas: Color) {
             .background(
                 Brush.horizontalGradient(
                     colorStops = arrayOf(
-                        0.0f to canvas,
-                        LEFT_FEATHER_MID_STOP to canvas.copy(alpha = LEFT_FEATHER_MID_ALPHA),
-                        LEFT_FEATHER_END_STOP to Color.Transparent
+                        0.0f to canvas.copy(alpha = LEFT_SCRIM_ALPHA),
+                        LEFT_SCRIM_END_STOP to Color.Transparent
                     )
                 )
             )
@@ -184,7 +216,7 @@ private fun WebHeroBottomFadeScrim(canvas: Color) {
                         BOTTOM_FADE_CLEAR_STOP to Color.Transparent,
                         BOTTOM_FADE_MID_STOP to canvas.copy(alpha = BOTTOM_FADE_MID_ALPHA),
                         BOTTOM_FADE_DEEP_STOP to canvas.copy(alpha = BOTTOM_FADE_DEEP_ALPHA),
-                        1.0f to canvas
+                        1.0f to canvas.copy(alpha = BOTTOM_FADE_DEEP_ALPHA)
                     )
                 )
             )
@@ -194,7 +226,7 @@ private fun WebHeroBottomFadeScrim(canvas: Color) {
 @Composable
 private fun WebHeroContentContainer(state: WebHeroContentState) {
     Box(
-        modifier = Modifier.fillMaxSize().padding(bottom = 44.dp),
+        modifier = Modifier.fillMaxSize().padding(start = LocalSidebarInset.current, bottom = 44.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Column(

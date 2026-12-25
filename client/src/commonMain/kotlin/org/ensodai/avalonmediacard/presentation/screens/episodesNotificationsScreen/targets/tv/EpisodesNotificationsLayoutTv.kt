@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.targets.tv
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +71,7 @@ fun EpisodesNotificationsLayoutTv(
     var drawerEpisode by remember { mutableStateOf<NewEpisodeCardItem?>(null) }
 
     TvEdgeGatedFocusProvider(pivotFraction = TV_PIVOT_FRACTION, safeViewportFraction = TV_SAFE_VIEWPORT_FRACTION) {
-        Box(modifier = modifier.fillMaxSize().background(AvalonTheme.colors.background)) {
+        Box(modifier = modifier.fillMaxSize()) {
             TvNotificationsMainColumn(
                 state = state,
                 expectedItemsCount = expectedItemsCount,

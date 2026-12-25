@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.dashboardScreen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +16,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.components.MovieCarousel
 import org.ensodai.avalonmediacard.presentation.components.OnboardingBannerWidget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
@@ -49,11 +48,7 @@ fun DashboardContent(
 
     TrackScrollDepth(lazyListState = listState, context = ClickstreamContext.HOME_PAGE)
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AvalonTheme.colors.bgCanvas)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -85,9 +80,10 @@ private fun DashboardFeedItemBox(
     listState: LazyListState,
     onAction: (Action) -> Unit
 ) {
+    val sidebarInset = if (item is FeedItem.HeroBanner) 0.dp else LocalSidebarInset.current
     Box(
         modifier = Modifier
-            .padding(bottom = ITEM_BOTTOM_PADDING_DP.dp)
+            .padding(start = sidebarInset, bottom = ITEM_BOTTOM_PADDING_DP.dp)
             .initialFocus(listFocusRequester, enabled = isFirstReadyItem)
             .focusRestorer()
             .focusGroup()

@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.person
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,11 +31,7 @@ fun PersonContent(
     val deviceTarget = LocalDeviceTarget.current
     val isMobile = !deviceTarget.isDesktop && !deviceTarget.isTablet && !deviceTarget.isTv
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AvalonTheme.colors.background)
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         PersonBody(
             isMobile = isMobile,
             header = header,

@@ -41,6 +41,7 @@ import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.presentation.ambient.AmbientTvFocusSource
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
@@ -107,6 +108,10 @@ private fun MovieCarouselInternal(
     val isTv = LocalDeviceTarget.current.isTv
     var focusedItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
 
+    AmbientTvFocusSource(
+        imageUrl = focusedItem?.posterUrl ?: focusedItem?.backdropUrl,
+        isFocused = focusedItem != null
+    )
     CarouselLoadMoreEffect(scrollState, loadMore, triggeredActions, onAction)
     TrackCarouselImpressions(scrollState, context)
 

@@ -22,13 +22,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.LocalTvDrawerNavigator
@@ -64,10 +68,15 @@ import org.jetbrains.compose.resources.stringResource
 private const val TV_BACKDROP_HEIGHT_RATIO = 0.85f
 private const val TV_BACKDROP_PARALLAX = 0.3f
 private const val TV_BACKDROP_FADE_PX = 800f
-private const val TV_GRADIENT_MID_STOP = 0.3f
-private const val TV_GRADIENT_MID_ALPHA = 0.2f
-private const val TV_GRADIENT_DEEP_STOP = 0.6f
-private const val TV_GRADIENT_DEEP_ALPHA = 0.7f
+private const val TV_GRADIENT_MID_STOP = 0.35f
+private const val TV_GRADIENT_MID_ALPHA = 0.22f
+private const val TV_GRADIENT_DEEP_STOP = 0.72f
+private const val TV_GRADIENT_DEEP_ALPHA = 0.60f
+private const val TV_MASK_SOLID_END = 0.50f
+private const val TV_MASK_SOFT_MID = 0.78f
+private const val TV_MASK_SOFT_ALPHA = 0.42f
+private const val TV_LEFT_SCRIM_ALPHA = 0.56f
+private const val TV_LEFT_SCRIM_END = 0.22f
 private const val TV_HERO_HEIGHT_RATIO = 0.7f
 private const val TV_COLUMN_WEIGHT = 0.5f
 private const val TV_DESCRIPTION_FADE_MS = 300
@@ -102,12 +111,21 @@ internal fun TvDetailsBackdropLayer(
         modifier = Modifier
             .fillMaxWidth()
             .height(screenHeight * TV_BACKDROP_HEIGHT_RATIO)
-            .graphicsLayer {
-                translationY = -scrollValue * TV_BACKDROP_PARALLAX
-                alpha = 1f - (scrollValue / TV_BACKDROP_FADE_PX).coerceIn(0f, 1f)
-            }
+            .tvBackdropAlphaMask(scrollValue = scrollValue)
     ) {
         BackdropImageSlot(state = state.header?.state)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        colorStops = arrayOf(
+                            0.0f to backgroundColor.copy(alpha = TV_LEFT_SCRIM_ALPHA),
+                            TV_LEFT_SCRIM_END to Color.Transparent
+                        )
+                    )
+                )
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -117,13 +135,34 @@ internal fun TvDetailsBackdropLayer(
                             0.0f to Color.Transparent,
                             TV_GRADIENT_MID_STOP to backgroundColor.copy(alpha = TV_GRADIENT_MID_ALPHA),
                             TV_GRADIENT_DEEP_STOP to backgroundColor.copy(alpha = TV_GRADIENT_DEEP_ALPHA),
-                            1.0f to backgroundColor
+                            1.0f to backgroundColor.copy(alpha = TV_GRADIENT_DEEP_ALPHA)
                         )
                     )
                 )
         )
     }
 }
+
+private fun Modifier.tvBackdropAlphaMask(scrollValue: Int): Modifier = this
+    .graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+        translationY = -scrollValue * TV_BACKDROP_PARALLAX
+        alpha = 1f - (scrollValue / TV_BACKDROP_FADE_PX).coerceIn(0f, 1f)
+    }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Black,
+                    TV_MASK_SOLID_END to Color.Black,
+                    TV_MASK_SOFT_MID to Color.Black.copy(alpha = TV_MASK_SOFT_ALPHA),
+                    1.0f to Color.Transparent
+                )
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 @Composable
 internal fun TvDetailsScrollContent(
@@ -135,9 +174,11 @@ internal fun TvDetailsScrollContent(
     focusZone: MutableState<TvFocusZone>,
     isDescriptionVisible: Boolean
 ) {
+    val sidebarInset = LocalSidebarInset.current
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(start = sidebarInset)
             .verticalScroll(scrollState)
             .padding(bottom = 24.dp),
         horizontalAlignment = Alignment.Start,

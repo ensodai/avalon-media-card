@@ -1,5 +1,8 @@
 package org.ensodai.avalonmediacard.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -11,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.savedstate.serialization.SavedStateConfiguration
@@ -112,7 +116,9 @@ private fun SingleTabHost(
             AvalonBackHandler(enabled = backEnabled) { navController.pop() }
             if (isTabActive) {
                 AvalonNavHost(controller = navController, manager = visualManager) { screenKey ->
-                    MainAppScreenContent(screenKey.screen, tabId, currentSidebarItems, allSidebarItems)
+                    ScreenInsetContainer(screen = screenKey.screen) {
+                        MainAppScreenContent(screenKey.screen, tabId, currentSidebarItems, allSidebarItems)
+                    }
                 }
             }
         }
@@ -138,6 +144,34 @@ private fun TabNavigationEffects(
     LaunchedEffect(navController, isTabActive) {
         if (isTabActive) activePopActionState.value = { navController.pop() }
     }
+}
+
+@Composable
+private fun ScreenInsetContainer(
+    screen: Screen,
+    content: @Composable () -> Unit
+) {
+    val isFullBleed = screen.isFullBleedScreen()
+    val inset = if (isFullBleed) CONTENT_START_PADDING_DP.dp else 0.dp
+    val containerModifier = if (isFullBleed) {
+        Modifier.fillMaxSize()
+    } else {
+        Modifier.fillMaxSize().padding(start = CONTENT_START_PADDING_DP.dp)
+    }
+    CompositionLocalProvider(LocalSidebarInset provides inset) {
+        Box(modifier = containerModifier) { content() }
+    }
+}
+
+private fun Screen.isFullBleedScreen(): Boolean = when (this) {
+    is Screen.Dashboard,
+    is Screen.PluginHome,
+    is Screen.Movies,
+    is Screen.TvShows,
+    is Screen.Trends,
+    is Screen.MovieDetails,
+    is Screen.TvShowDetails -> true
+    else -> false
 }
 
 private fun resolveInitialScreenForTab(

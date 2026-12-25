@@ -19,11 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,6 +42,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.ambient.AmbientTvFocusSource
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val STAGGER_MODULO = 20
@@ -64,11 +67,10 @@ fun MediaGridCard(
     modifier: Modifier = Modifier,
     index: Int = 0
 ) {
-    val colors = AvalonTheme.colors
-    val shapes = AvalonTheme.shapes
-    val typography = AvalonTheme.typography
-    val spacing = AvalonTheme.spacing
     val (animAlpha, animOffsetY) = rememberMediaCardEntrance(isLoading = isLoading, index = index)
+    var isFocused by remember { mutableStateOf(false) }
+
+    AmbientTvFocusSource(item.posterUrl ?: item.backdropUrl, isFocused = isFocused && !isLoading)
 
     Column(
         modifier = modifier
@@ -78,26 +80,27 @@ fun MediaGridCard(
                 translationY = animOffsetY.toPx()
             }
             .padding(OUTER_PADDING_DP.dp)
+            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .avalonInteractive(
                 role = AvalonInteractiveRole.MediaPoster,
-                shape = shapes.media,
+                shape = AvalonTheme.shapes.media,
                 enabled = !isLoading,
                 onClick = { onAction(createMediaCardAction(item)) }
             )
             .padding(INNER_PADDING_DP.dp)
     ) {
         MediaGridPosterBox(item = item, isLoading = isLoading)
-        Spacer(modifier = Modifier.height(spacing.space8))
+        Spacer(modifier = Modifier.height(AvalonTheme.spacing.space8))
         AvalonText(
             text = if (isLoading) "" else item.title,
-            style = typography.cardTitle,
+            style = AvalonTheme.typography.cardTitle,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            color = if (isLoading) Color.Transparent else colors.textPrimary,
+            color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(TITLE_HEIGHT_DP.dp)
-                .shimmerPlaceholder(isLoading, shapes.micro)
+                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
         )
     }
 }

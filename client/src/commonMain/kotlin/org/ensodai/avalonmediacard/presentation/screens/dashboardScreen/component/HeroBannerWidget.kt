@@ -56,6 +56,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
+import org.ensodai.avalonmediacard.presentation.ambient.AmbientScreenAnchor
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
@@ -112,7 +114,9 @@ private fun HeroBannerContent(
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val activeItem = items[pagerState.currentPage % items.size]
 
+    AmbientScreenAnchor(activeItem.backdropUrl ?: activeItem.posterUrl)
     HeroAutoScrollEffect(
         pagerState = pagerState,
         itemCount = items.size,
@@ -149,8 +153,7 @@ private fun HeroBannerPagerBox(
                 title = data.title,
                 subtitle = data.subtitle,
                 item = currentItem,
-                scrollOffsetProvider = scrollOffsetProvider,
-                onAction = onAction
+                scrollOffsetProvider = scrollOffsetProvider
             )
         }
         HeroBannerNavigation(itemCount = items.size, pagerState = pagerState, scope = scope)
@@ -225,6 +228,7 @@ private fun BoxScope.HeroBannerNavigation(
 ) {
     val isTv = LocalDeviceTarget.current.isTv
     if (isTv || itemCount <= 1) return
+    val sidebarInset = LocalSidebarInset.current
 
     if (pagerState.currentPage > 0) {
         HeroNavigationButton(
@@ -232,7 +236,7 @@ private fun BoxScope.HeroBannerNavigation(
             contentDescription = stringResource(Res.string.dashboard_hero_prev_slide),
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = NAV_SIDE_PADDING_DP.dp),
+                .padding(start = sidebarInset + NAV_SIDE_PADDING_DP.dp),
             onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }
         )
     }

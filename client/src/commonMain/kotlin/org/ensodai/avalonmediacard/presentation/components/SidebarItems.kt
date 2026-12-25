@@ -84,6 +84,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val MIN_VISIBLE_ALPHA = 0.01f
 private const val CHEVRON_EXPANDED_DEGREES = 180f
+private const val SELECTED_GLASS_ALPHA = 0.14f
+private const val HOVER_GLASS_ALPHA = 0.18f
+private const val PRESSED_GLASS_ALPHA = 0.24f
 
 private val sidebarIconMap: Map<String, ImageVector> = mapOf(
     "home" to Lucide.House,
@@ -300,9 +303,9 @@ private fun SidebarInteractiveRow(
     var isActive by remember { mutableStateOf(false) }
     val contentColor = if (isSelected || isActive) colors.textPrimary else defaultTint
     val surfaceColors = AvalonSurfaceColors(
-        default = if (isSelected) colors.bgElevated else colors.bgSidebar,
-        hover = colors.bgElevated,
-        pressed = colors.bgElevatedPressed
+        default = if (isSelected) colors.textPrimary.copy(alpha = SELECTED_GLASS_ALPHA) else Color.Transparent,
+        hover = colors.textPrimary.copy(alpha = HOVER_GLASS_ALPHA),
+        pressed = colors.textPrimary.copy(alpha = PRESSED_GLASS_ALPHA)
     )
 
     Box(

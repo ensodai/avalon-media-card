@@ -63,6 +63,7 @@ private const val CUSTOM_LIST_PREFIX = "custom_list_"
 private const val CUSTOM_LIST_GROUP = 2
 private const val EXPAND_ANIMATION_MS = 200
 private const val FADE_ANIMATION_MS = 150
+private const val EXPANDED_SURFACE_ALPHA = 0.94f
 private const val EXPANDED_WIDTH_DP = 248
 private const val COLLAPSED_WIDTH_DP = 64
 private const val ITEM_SPACING_DP = 4
@@ -131,6 +132,7 @@ fun Sidebar(
 
     SidebarSurfaceColumn(
         modifier = modifier.width(width),
+        isExpanded = isExpanded,
         onFocusChange = { focused ->
             hasFocus = focused
             logger.d { "[FOCUS_DEBUG] Sidebar ${if (focused) "GOT FOCUS" else "LOST FOCUS"}!" }
@@ -216,39 +218,57 @@ private fun ColumnScope.SidebarBodyContent(
 @Composable
 private fun SidebarSurfaceColumn(
     modifier: Modifier,
+    isExpanded: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onHoverChange: (Boolean) -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val outlineColor = AvalonTheme.colors.borderSubtle
+    val surfaceAlpha by animateFloatAsState(
+        targetValue = if (isExpanded) EXPANDED_SURFACE_ALPHA else 0f,
+        animationSpec = tween(FADE_ANIMATION_MS),
+        label = "sidebarSurfaceAlpha"
+    )
+    val borderAlpha by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0f,
+        animationSpec = tween(FADE_ANIMATION_MS),
+        label = "sidebarBorderAlpha"
+    )
+    val outlineColor = AvalonTheme.colors.borderSubtle.copy(alpha = borderAlpha)
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .background(AvalonTheme.colors.bgSidebar)
+            .background(AvalonTheme.colors.bgSidebar.copy(alpha = surfaceAlpha))
             .onFocusChanged { onFocusChange(it.hasFocus) }
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        when (awaitPointerEvent().type) {
-                            PointerEventType.Enter -> onHoverChange(true)
-                            PointerEventType.Exit -> onHoverChange(false)
-                        }
-                    }
-                }
-            }
-            .drawBehind {
-                val strokeWidth = 1.dp.toPx()
-                drawLine(
-                    color = outlineColor,
-                    start = Offset(size.width - strokeWidth / 2, 0f),
-                    end = Offset(size.width - strokeWidth / 2, size.height),
-                    strokeWidth = strokeWidth
-                )
-            }
+            .sidebarHoverPointer(onHoverChange)
+            .sidebarRightDivider(outlineColor = outlineColor, visible = borderAlpha > 0f)
             .padding(horizontal = SIDEBAR_PADDING_H_DP.dp, vertical = SIDEBAR_PADDING_V_DP.dp),
         content = content
     )
 }
+
+private fun Modifier.sidebarHoverPointer(onHoverChange: (Boolean) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                when (awaitPointerEvent().type) {
+                    PointerEventType.Enter -> onHoverChange(true)
+                    PointerEventType.Exit -> onHoverChange(false)
+                }
+            }
+        }
+    }
+
+private fun Modifier.sidebarRightDivider(outlineColor: androidx.compose.ui.graphics.Color, visible: Boolean): Modifier =
+    drawBehind {
+        if (!visible) return@drawBehind
+        val strokeWidth = 1.dp.toPx()
+        drawLine(
+            color = outlineColor,
+            start = Offset(size.width - strokeWidth / 2, 0f),
+            end = Offset(size.width - strokeWidth / 2, size.height),
+            strokeWidth = strokeWidth
+        )
+    }
 
 @Suppress("LongParameterList")
 private fun LazyListScope.sidebarNavigationSections(

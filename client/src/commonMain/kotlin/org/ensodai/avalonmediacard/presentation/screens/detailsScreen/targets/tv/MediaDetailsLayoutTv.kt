@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -81,7 +80,7 @@ fun MediaDetailsLayoutTv(
     TvDetailsFocusEffects(state, isPlayerOpen, buttonsFocusRequester)
     val dynamicSpec = rememberTvBringIntoViewSpec(focusZone)
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(backgroundColor)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val screenHeight = maxHeight
         val scrollThresholdPx = with(LocalDensity.current) { (maxHeight * TV_SCROLL_THRESHOLD_RATIO).toPx() }
         val isDescriptionVisible = focusZone.value != TvFocusZone.HEADER || scrollState.value > scrollThresholdPx

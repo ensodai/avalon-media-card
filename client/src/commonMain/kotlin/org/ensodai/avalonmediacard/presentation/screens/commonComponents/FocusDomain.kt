@@ -14,6 +14,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onPlaced
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
@@ -111,7 +116,17 @@ fun Modifier.navigationDomain(
     contentRequester: FocusRequester
 ): Modifier = this
     .focusRequester(sidebarRequester)
+    .onKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
+            logger.d { "[NAV_DOMAIN] Key.DirectionRight -> directing to contentRequester" }
+            contentRequester.safeRequestFocus().let { }
+            true
+        } else {
+            false
+        }
+    }
     .focusProperties {
+        right = contentRequester
         onExit = {
             logger.d { "[NAV_DOMAIN] onExit requestedFocusDirection=$requestedFocusDirection" }
             if (requestedFocusDirection == FocusDirection.Right) {

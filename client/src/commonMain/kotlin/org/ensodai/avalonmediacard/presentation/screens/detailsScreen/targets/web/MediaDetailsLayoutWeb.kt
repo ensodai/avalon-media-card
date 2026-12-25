@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalRootOverlay
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.carouselsSlot.CarouselsSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.commentsSlot.CommentsSlot
@@ -83,11 +83,7 @@ fun MediaDetailsLayoutWeb(
         onSelectSource, onRefreshSources, onOpenWatchParty, onCloseWatchParty
     )
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AvalonTheme.colors.bgCanvas)
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val heroHeight = (maxHeight * HERO_HEIGHT_SCREEN_RATIO).coerceIn(720.dp, 920.dp)
         WebDetailsScrollBody(
             state = state,
@@ -138,8 +134,10 @@ private fun WebDetailsContentSections(
     state: DetailsViewState,
     callbacks: WebLayoutCallbacks
 ) {
+    val sidebarInset = LocalSidebarInset.current
     Column(
         modifier = Modifier
+            .padding(start = sidebarInset)
             .widthIn(max = 1320.dp)
             .fillMaxWidth()
             .padding(horizontal = 48.dp),

@@ -146,7 +146,7 @@ private suspend fun attemptUpstreamRequest(
                 )
                 return@execute true
             }
-            respondUpstreamErrorBody(spec.call, proxyResponse, errorBody, logger)
+            respondUpstreamErrorBody(spec.call, proxyResponse, errorBody, logger, HttpStatusCode.Gone)
             return@execute false
         }
         dispatchProxyResponse(

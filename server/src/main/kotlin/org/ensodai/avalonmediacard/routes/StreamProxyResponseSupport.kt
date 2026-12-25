@@ -155,25 +155,27 @@ private suspend fun respondUpstreamError(
     logger: Logger
 ) {
     val errorBody = proxyResponse.bodyAsText()
-    respondUpstreamErrorBody(call, proxyResponse, errorBody, logger)
+    respondUpstreamErrorBody(call, proxyResponse, errorBody, logger, proxyResponse.status)
 }
 
 internal suspend fun respondUpstreamErrorBody(
     call: ApplicationCall,
     proxyResponse: HttpResponse,
     errorBody: String,
-    logger: Logger
+    logger: Logger,
+    statusOverride: HttpStatusCode
 ) {
     logger.warn(
-        "[STREAM_PROXY] Upstream error (status={}): {}",
+        "[STREAM_PROXY] Upstream error (upstream={}, responded={}): {}",
         proxyResponse.status,
+        statusOverride,
         errorBody.take(ERROR_BODY_PREVIEW)
     )
     copySafeResponseHeaders(proxyResponse.headers, excludeTypeAndLength = false) { name, value ->
         call.response.headers.append(name, value)
     }
     call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_BASIC)
-    call.respond(proxyResponse.status, errorBody)
+    call.respond(statusOverride, errorBody)
 }
 
 private suspend fun respondRewrittenM3u8(

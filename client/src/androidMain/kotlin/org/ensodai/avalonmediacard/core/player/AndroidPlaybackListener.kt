@@ -3,6 +3,8 @@ package org.ensodai.avalonmediacard.core.player
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -68,6 +70,11 @@ internal class AndroidPlaybackListener(
     override fun onPlayerError(error: PlaybackException) {
         onSetBuffering(false)
         state.isPlaying = false
+        if (isGstEndOfStreamError(error)) {
+            logger.d { "Reached GST end-of-stream ($HTTP_GONE_STATUS), finishing playback cleanly." }
+            state.playbackError = null
+            return
+        }
         val isNetworkError = error.errorCode in NETWORK_ERROR_CODE_MIN..NETWORK_ERROR_CODE_MAX
         logger.e {
             "onPlayerError caught: errorCode=${error.errorCode}, " +
@@ -116,10 +123,23 @@ internal class AndroidPlaybackListener(
         }
     }
 
+    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun isGstEndOfStreamError(error: PlaybackException): Boolean {
+        var current: Throwable? = error.cause
+        while (current != null) {
+            if (current is HttpDataSource.InvalidResponseCodeException && current.responseCode == HTTP_GONE_STATUS) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
     private companion object {
         const val MILLIS_PER_SECOND = 1000.0
         const val NETWORK_ERROR_CODE_MIN = 2000
         const val NETWORK_ERROR_CODE_MAX = 2008
+        const val HTTP_GONE_STATUS = 410
         const val MAX_NETWORK_RETRIES = 3
         const val PROGRESS_POLL_INTERVAL_MS = 500L
     }

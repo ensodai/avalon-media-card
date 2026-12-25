@@ -87,6 +87,13 @@ class HlsStreamEngine(
             "[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, " +
                 "details=$details, httpCode=$httpCode, url=$errorUrl"
         )
+        if (details.startsWith("frag", ignoreCase = true) && httpCode == HTTP_GONE_STATUS) {
+            consoleWarnWasm(
+                "[HlsStreamEngine] Reached GST end-of-stream ($HTTP_GONE_STATUS). Stopping further fragment loads."
+            )
+            hlsStopLoadWasm(hls)
+            return
+        }
         if (!fatal) return
 
         when (errorType) {
@@ -201,6 +208,7 @@ class HlsStreamEngine(
         const val FRAG_SKIP_OFFSET_SEC = 3.5
         const val HTTP_ERROR_MIN = 400
         const val HTTP_ERROR_MAX = 599
+        const val HTTP_GONE_STATUS = 410
         const val MAX_NETWORK_RETRIES = 3
         const val READY_STATE_FUTURE_DATA = 3
         val SESSION_RECOVERY_HTTP_CODES = setOf(404, 502, 503, 504)

@@ -123,6 +123,8 @@ private fun logDesktopMpvMessage(dataPtr: Pointer?) {
     }
 }
 
+private const val EOS_ERROR_TOLERANCE_SEC = 15.0
+
 private fun handleEndFileEvent(dataPtr: Pointer?, state: PlaybackState) {
     val endFile = if (dataPtr != null) MpvNative.MpvEventEndFile(dataPtr) else null
     val reason = endFile?.reason ?: 0
@@ -130,7 +132,9 @@ private fun handleEndFileEvent(dataPtr: Pointer?, state: PlaybackState) {
     mpvLogger.d { "[MPV Event] END_FILE reason=$reason error=$error" }
     state.isBuffering = false
     state.isPlaying = false
-    if (reason == MpvNative.MPV_END_FILE_REASON_ERROR) {
+    val isNearEndOfStream = state.duration > 0.0 &&
+        (state.duration - state.currentTime) <= EOS_ERROR_TOLERANCE_SEC
+    if (reason == MpvNative.MPV_END_FILE_REASON_ERROR && !isNearEndOfStream) {
         state.playbackError = SOURCE_UNAVAILABLE_ERROR
     }
 }

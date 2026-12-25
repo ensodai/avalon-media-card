@@ -90,7 +90,7 @@ internal object MpvEnvironmentHelper {
         val options = mutableListOf(
             "demuxer-lavf-o" to
                 "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
-                "reconnect_on_network_error=1,reconnect_on_http_error=4xx,5xx," +
+                "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
                 "seekable=1,tcp_nodelay=1",
             "vd-lavc-o" to "err_detect=ignore_err",
             "ad-lavc-o" to "err_detect=ignore_err",

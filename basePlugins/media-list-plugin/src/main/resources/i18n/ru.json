@@ -1,4 +1,6 @@
 {
   "sidebar.collection": "Избранное",
-  "list.empty": "Список пуст"
+  "list.empty": "Список пуст",
+  "list.update_invalid": "Название списка должно содержать минимум 3 символа",
+  "list.update_failed": "Не удалось обновить список"
 }

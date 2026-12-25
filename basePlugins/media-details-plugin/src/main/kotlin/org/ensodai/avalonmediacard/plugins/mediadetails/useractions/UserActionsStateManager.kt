@@ -4,6 +4,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -16,6 +17,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
+import org.ensodai.avalonmediacard.contract.plugins.CustomListInfo
 import org.ensodai.avalonmediacard.contract.plugins.CustomListStatus
 import org.ensodai.avalonmediacard.contract.plugins.UserCustomListProvider
 import org.ensodai.avalonmediacard.contract.plugins.UserMovieProvider
@@ -34,11 +36,23 @@ class UserActionsStateManager(
 ) {
     private val logger = AppLogging.logger("UserActionsStateManager")
     private val statesMap = ConcurrentHashMap<String, MutableStateFlow<UserMediaState>>()
+    private val listObservationJobs = ConcurrentHashMap<Uuid, Job>()
 
     fun getStateFlow(userId: Uuid, key: MediaKey): StateFlow<UserMediaState> =
         statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState(isLoading = true)) }
 
+    private fun ensureObservingCustomLists(userId: Uuid) {
+        listObservationJobs.computeIfAbsent(userId) {
+            scope.launch {
+                userCustomListProvider.observeUserLists(userId).collect { updatedInfos ->
+                    propagateCustomListMetadata(statesMap, userId, updatedInfos)
+                }
+            }
+        }
+    }
+
     fun loadInitial(userId: Uuid, key: MediaKey) {
+        ensureObservingCustomLists(userId)
         val flow = statesMap.getOrPut(buildStateKey(userId, key)) { MutableStateFlow(UserMediaState(isLoading = true)) }
         if (!flow.value.isLoading && flow.value.item != null) return
 
@@ -199,6 +213,30 @@ private suspend fun ensureShowIsWatching(
         .find { it.mediaId == key.id && it.mediaType == expectedType }
     if (existingShow == null || existingShow.status == MediaStatus.NONE) {
         onSetStatus(MediaStatus.WATCHING)
+    }
+}
+
+private fun propagateCustomListMetadata(
+    statesMap: ConcurrentHashMap<String, MutableStateFlow<UserMediaState>>,
+    userId: Uuid,
+    updatedInfos: List<CustomListInfo>
+) {
+    val prefix = "$userId-"
+    statesMap.forEach { (stateKey, stateFlow) ->
+        if (!stateKey.startsWith(prefix)) return@forEach
+        val current = stateFlow.value
+        if (current.isLoading) return@forEach
+        val addedById = current.customLists.associate { it.id to it.isAdded }
+        val merged = updatedInfos.map { info ->
+            val listIdStr = info.id.toString()
+            CustomListStatus(
+                id = listIdStr,
+                name = info.name,
+                isAdded = addedById[listIdStr] == true,
+                iconName = info.iconName
+            )
+        }
+        stateFlow.value = current.copy(customLists = merged)
     }
 }
 

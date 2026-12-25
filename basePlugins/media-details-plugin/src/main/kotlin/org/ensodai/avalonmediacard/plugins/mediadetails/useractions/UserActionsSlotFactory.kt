@@ -45,7 +45,8 @@ class UserActionsSlotFactory(
                 id = list.id,
                 name = list.name,
                 isAdded = list.isAdded,
-                toggleAction = ToggleCustomListCommand(key, list.id)
+                toggleAction = ToggleCustomListCommand(key, list.id),
+                iconName = list.iconName
             )
         }
         val buttons = listOf(

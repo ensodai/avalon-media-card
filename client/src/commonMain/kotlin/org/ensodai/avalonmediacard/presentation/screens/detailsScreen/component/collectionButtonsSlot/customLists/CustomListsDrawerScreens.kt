@@ -40,6 +40,7 @@ import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ButtonItem
 import org.ensodai.avalonmediacard.contract.slot.withParameter
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
+import org.ensodai.avalonmediacard.presentation.components.CustomListIcons
 import org.ensodai.avalonmediacard.presentation.components.IconManager
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.AvalonTvDrawerItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerNavigator
@@ -71,6 +72,7 @@ class CustomListsSelectionScreen(
             items(items = lists, key = { it.id }) { list ->
                 AvalonTvDrawerItem(
                     title = list.name.ifBlank { stringResource(Res.string.media_untitled) },
+                    icon = CustomListIcons.resolve(list.iconName),
                     isSelected = list.isAdded,
                     onClick = { onAction(list.toggleAction) }
                 )

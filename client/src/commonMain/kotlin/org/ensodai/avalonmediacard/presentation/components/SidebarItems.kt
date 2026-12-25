@@ -47,26 +47,8 @@ import avalonmediacard.client.generated.resources.nav_stats
 import avalonmediacard.client.generated.resources.nav_trends
 import avalonmediacard.client.generated.resources.nav_tv_shows
 import avalonmediacard.client.generated.resources.nav_watch_rooms
-import com.composables.icons.lucide.Bell
-import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Clapperboard
-import com.composables.icons.lucide.Compass
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.Flame
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Heart
-import com.composables.icons.lucide.House
-import com.composables.icons.lucide.LayoutGrid
-import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.Tv
-import com.composables.icons.lucide.User
-import com.composables.icons.lucide.Users
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.SidebarItemType
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDivider
@@ -91,28 +73,6 @@ private const val HOVER_GLASS_ALPHA = 0.18f
 private const val PRESSED_GLASS_ALPHA = 0.24f
 
 internal val LocalSidebarContentAlpha = compositionLocalOf<() -> Float> { { 1f } }
-
-private val sidebarIconMap: Map<String, ImageVector> = mapOf(
-    "home" to Lucide.House,
-    "movie" to Lucide.Clapperboard,
-    "tv" to Lucide.Tv,
-    "flame" to Lucide.Flame,
-    "folder" to Lucide.Folder,
-    "list" to Lucide.List,
-    "plus" to Lucide.Plus,
-    "settings" to Lucide.Settings,
-    "heart" to Lucide.Heart,
-    "eye" to Lucide.Eye,
-    "star" to Lucide.Star,
-    "user" to Lucide.User,
-    "LibraryBooks" to Lucide.Folder,
-    "search" to Lucide.Search,
-    "bell" to Lucide.Bell,
-    "users" to Lucide.Users,
-    "compass" to Lucide.Compass,
-    "stats" to Lucide.ChartColumn,
-    "chart" to Lucide.ChartColumn
-)
 
 private val sidebarTitleMap: Map<String, StringResource> = mapOf(
     "home" to Res.string.nav_home,
@@ -147,7 +107,7 @@ fun SidebarMenuItem(
         return
     }
 
-    val icon = sidebarIconMap[item.iconName] ?: if (isMainGroup) Lucide.LayoutGrid else Lucide.List
+    val icon = CustomListIcons.resolveSidebar(item.iconName, isMainGroup = isMainGroup)
     val focusManager = LocalFocusManager.current
     val contentFocusRequester = LocalContentFocusRequester.current
     val isTv = LocalDeviceTarget.current.isTv

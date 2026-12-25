@@ -32,7 +32,14 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
+import org.ensodai.avalonmediacard.contract.slot.UpdateCustomListCommand
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+
+private const val DEFAULT_CUSTOM_LIST_ICON = "list"
+private const val MIN_CUSTOM_LIST_NAME_LENGTH = 3
+private const val ERROR_BAD_REQUEST = 400
+private const val ERROR_UNAUTHORIZED = 401
+private const val ERROR_NOT_FOUND = 404
 
 class MediaListPlugin : AvalonPlugin {
     override val id: String = "org.ensodai.medialist"
@@ -43,9 +50,11 @@ class MediaListPlugin : AvalonPlugin {
     override fun provideSerializers(): SerializersModule = SerializersModule {
         polymorphic(Action::class) {
             subclass(LoadMoreMediaList::class)
+            subclass(UpdateCustomListCommand::class)
         }
         polymorphic(ServerAction::class) {
             subclass(LoadMoreMediaList::class)
+            subclass(UpdateCustomListCommand::class)
         }
     }
 
@@ -53,10 +62,34 @@ class MediaListPlugin : AvalonPlugin {
         context.actions.bind<LoadMoreMediaList> { _, _ ->
             ActionResult.NoOp
         }
+        registerUpdateListAction(context)
         registerSidebar(context)
         registerCollectionScreen(context)
         registerCustomListScreen(context)
         registerUserMediaListScreen(context)
+    }
+
+    private fun registerUpdateListAction(context: PluginContext) {
+        context.actions.bind<UpdateCustomListCommand> { cmd, userId ->
+            if (userId == null) {
+                return@bind ActionResult.Error(ERROR_UNAUTHORIZED, context.i18n.t("list.update_failed"))
+            }
+            val trimmedName = cmd.name.trim()
+            if (trimmedName.length < MIN_CUSTOM_LIST_NAME_LENGTH) {
+                return@bind ActionResult.Error(ERROR_BAD_REQUEST, context.i18n.t("list.update_invalid"))
+            }
+            val updated = context.userCustomLists.updateList(
+                userId = userId,
+                listId = cmd.listId,
+                name = trimmedName,
+                iconName = cmd.iconName
+            )
+            if (updated) {
+                ActionResult.NoOp
+            } else {
+                ActionResult.Error(ERROR_NOT_FOUND, context.i18n.t("list.update_failed"))
+            }
+        }
     }
 
     private fun registerSidebar(context: PluginContext) {
@@ -83,7 +116,7 @@ class MediaListPlugin : AvalonPlugin {
                     SidebarItem(
                         itemId = "custom_list_${customList.id}",
                         title = customList.name,
-                        iconName = "list",
+                        iconName = customList.iconName ?: DEFAULT_CUSTOM_LIST_ICON,
                         screen = Screen.CustomList(
                             listId = customList.id,
                             title = customList.name

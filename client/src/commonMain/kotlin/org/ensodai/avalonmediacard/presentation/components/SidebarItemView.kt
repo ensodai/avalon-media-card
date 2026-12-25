@@ -9,20 +9,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Eye
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Heart
-import com.composables.icons.lucide.House
-import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.Star
-import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
@@ -35,19 +25,6 @@ private const val ROW_PADDING_V_DP = 12
 private const val ROW_PADDING_H_DP = 16
 private const val ICON_SIZE_DP = 20
 private const val ICON_SPACING_DP = 12
-
-private val sidebarViewIconMap: Map<String, ImageVector> = mapOf(
-    "home" to Lucide.House,
-    "folder" to Lucide.Folder,
-    "list" to Lucide.List,
-    "plus" to Lucide.Plus,
-    "arrow-left" to Lucide.ArrowLeft,
-    "settings" to Lucide.Settings,
-    "heart" to Lucide.Heart,
-    "eye" to Lucide.Eye,
-    "star" to Lucide.Star,
-    "user" to Lucide.User
-)
 
 @Composable
 fun SidebarItemView(
@@ -65,7 +42,9 @@ fun SidebarItemView(
             .padding(vertical = ROW_PADDING_V_DP.dp, horizontal = ROW_PADDING_H_DP.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val icon = component.iconName?.let { sidebarViewIconMap[it] }
+        val icon = component.iconName?.let { name ->
+            if (name == "arrow-left") Lucide.ArrowLeft else CustomListIcons.resolveSidebar(name, isMainGroup = false)
+        }
         if (icon != null) {
             AvalonIcon(
                 imageVector = icon,

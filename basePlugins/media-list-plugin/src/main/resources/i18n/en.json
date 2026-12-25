@@ -1,4 +1,6 @@
 {
   "sidebar.collection": "Favorites",
-  "list.empty": "List is empty"
+  "list.empty": "List is empty",
+  "list.update_invalid": "List name must be at least 3 characters",
+  "list.update_failed": "Failed to update list"
 }

@@ -945,4 +945,8 @@
     <string name="ai_recommendations_admin_section_title">AI Provider (Recommendations)</string>
     <string name="ai_recommendations_admin_section_desc">Shared Gemini, Vertex AI, or OpenRouter credentials for AI movie recommendations</string>
     <string name="ai_recommendations_admin_moved_hint">Server-wide AI provider settings are managed in Admin → Integrations.</string>
+    <string name="custom_list_edit">Edit list</string>
+    <string name="custom_list_icon_picker">Choose icon</string>
+    <string name="custom_list_icon_none">Default icon</string>
+    <string name="custom_list_name_min_length">Minimum 3 characters</string>
 </resources>

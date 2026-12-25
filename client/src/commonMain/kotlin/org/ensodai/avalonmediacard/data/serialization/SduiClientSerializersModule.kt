@@ -28,6 +28,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.ToggleCollectionCommand
 import org.ensodai.avalonmediacard.contract.slot.ToggleCustomListCommand
 import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
+import org.ensodai.avalonmediacard.contract.slot.UpdateCustomListCommand
 import org.ensodai.avalonmediacard.contract.slot.UpdateIntegrationSettingCommand
 import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
 
@@ -60,6 +61,7 @@ val SduiClientSerializersModule = SerializersModule {
         subclass(SetStatusCommand::class, SetStatusCommand.serializer())
         subclass(ToggleCustomListCommand::class, ToggleCustomListCommand.serializer())
         subclass(CreateCustomListCommand::class, CreateCustomListCommand.serializer())
+        subclass(UpdateCustomListCommand::class, UpdateCustomListCommand.serializer())
         subclass(MarkSeasonWatchedCommand::class, MarkSeasonWatchedCommand.serializer())
         subclass(SelectSeasonCommand::class, SelectSeasonCommand.serializer())
         subclass(MarkNotificationsReadCommand::class, MarkNotificationsReadCommand.serializer())
@@ -82,6 +84,7 @@ val SduiClientSerializersModule = SerializersModule {
         subclass(SetStatusCommand::class, SetStatusCommand.serializer())
         subclass(ToggleCustomListCommand::class, ToggleCustomListCommand.serializer())
         subclass(CreateCustomListCommand::class, CreateCustomListCommand.serializer())
+        subclass(UpdateCustomListCommand::class, UpdateCustomListCommand.serializer())
         subclass(MarkSeasonWatchedCommand::class, MarkSeasonWatchedCommand.serializer())
         subclass(SelectSeasonCommand::class, SelectSeasonCommand.serializer())
         subclass(MarkNotificationsReadCommand::class, MarkNotificationsReadCommand.serializer())

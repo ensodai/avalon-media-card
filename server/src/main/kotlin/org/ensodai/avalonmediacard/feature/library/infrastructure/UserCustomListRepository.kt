@@ -24,9 +24,12 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.koin.core.annotation.Single
 
 private const val CUSTOM_LIST_UPDATES_CAPACITY = 64
+private const val MIN_CUSTOM_LIST_NAME_LENGTH = 3
+private const val MAX_CUSTOM_LIST_ICON_LENGTH = 64
 
 data class CustomList(
     val id: Uuid,
@@ -35,6 +38,7 @@ data class CustomList(
     val externalListId: String,
     val slug: String,
     val name: String,
+    val iconName: String?,
     val privacy: String,
     val itemCount: Int,
     val isSynced: Boolean,
@@ -60,9 +64,13 @@ class UserCustomListRepository : UserCustomListProvider {
     val updates = _updates.asSharedFlow()
 
     override fun observeUserLists(userId: Uuid): Flow<List<CustomListInfo>> = flow {
-        emit(getListsForUser(userId).map { CustomListInfo(it.id, it.name, it.itemCount) })
+        emit(getListsForUser(userId).map { CustomListInfo(it.id, it.name, it.itemCount, it.iconName) })
         updates.collect {
-            emit(getListsForUser(userId).map { item -> CustomListInfo(item.id, item.name, item.itemCount) })
+            emit(
+                getListsForUser(userId).map { item ->
+                    CustomListInfo(item.id, item.name, item.itemCount, item.iconName)
+                }
+            )
         }
     }
 
@@ -154,7 +162,7 @@ class UserCustomListRepository : UserCustomListProvider {
         val tmdbId = mediaKey.id.toIntOrNull() ?: return emptyList()
         return getListsForUser(userId).map { list ->
             val isAdded = getListItems(list.id).any { it.tmdbId == tmdbId }
-            CustomListStatus(list.id.toString(), list.name, isAdded)
+            CustomListStatus(list.id.toString(), list.name, isAdded, list.iconName)
         }
     }
 
@@ -180,5 +188,30 @@ class UserCustomListRepository : UserCustomListProvider {
         )
         addListItem(listId, mediaType, tmdbId)
         _updates.emit(Unit)
+    }
+
+    override suspend fun updateList(
+        userId: Uuid,
+        listId: Uuid,
+        name: String,
+        iconName: String?
+    ): Boolean {
+        val trimmedName = name.trim()
+        if (trimmedName.length < MIN_CUSTOM_LIST_NAME_LENGTH) return false
+        val normalizedIcon = iconName?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_CUSTOM_LIST_ICON_LENGTH }
+        val updatedRows = dbQuery {
+            UserCustomListTable.update({
+                (UserCustomListTable.id eq listId) and (UserCustomListTable.userId eq userId)
+            }) {
+                it[UserCustomListTable.name] = trimmedName
+                it[UserCustomListTable.iconName] = normalizedIcon
+                it[updatedAt] = Clock.System.now()
+            }
+        }
+        if (updatedRows > 0) {
+            _updates.emit(Unit)
+            return true
+        }
+        return false
     }
 }

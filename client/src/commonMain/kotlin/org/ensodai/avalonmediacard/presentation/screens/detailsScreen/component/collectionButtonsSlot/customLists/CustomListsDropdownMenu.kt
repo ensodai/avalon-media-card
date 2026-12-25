@@ -62,6 +62,7 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.CustomListIcons
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
@@ -152,12 +153,7 @@ private fun CustomListDropdownRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        AvalonText(
-            text = list.name.ifBlank { stringResource(Res.string.media_untitled) },
-            color = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f),
-            style = AvalonTheme.typography.uiLabel,
-            fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
-        )
+        CustomListDropdownLabel(list = list, modifier = Modifier.weight(1f))
         if (list.isAdded) {
             AvalonIcon(
                 imageVector = Lucide.Check,
@@ -166,6 +162,33 @@ private fun CustomListDropdownRow(
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun CustomListDropdownLabel(
+    list: CustomListItem,
+    modifier: Modifier = Modifier
+) {
+    val listIcon = CustomListIcons.resolve(list.iconName)
+    val textColor = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.8f)
+    val iconColor = if (list.isAdded) Color.White else Color.White.copy(alpha = 0.7f)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        if (listIcon != null) {
+            AvalonIcon(
+                imageVector = listIcon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+        }
+        AvalonText(
+            text = list.name.ifBlank { stringResource(Res.string.media_untitled) },
+            color = textColor,
+            style = AvalonTheme.typography.uiLabel,
+            fontWeight = if (list.isAdded) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }
 

@@ -74,7 +74,7 @@ private fun MainAppSecondaryScreenContent(
 ) {
     when (screen) {
         is Screen.UserMediaList -> UserMediaListScreen(screen = screen)
-        is Screen.CustomList -> CustomListScreen(screen = screen, expectedItemsCount = tabCount)
+        is Screen.CustomList -> CustomListDestination(screen, tabCount, allSidebarItems)
         is Screen.Settings -> SettingsScreen()
         is Screen.Integrations -> IntegrationsScreen()
         is Screen.Admin -> AdminScreen()
@@ -87,4 +87,19 @@ private fun MainAppSecondaryScreenContent(
         is Screen.Stats -> StatsScreen()
         else -> Unit
     }
+}
+
+@Composable
+private fun CustomListDestination(
+    screen: Screen.CustomList,
+    tabCount: Int?,
+    allSidebarItems: List<SidebarItem>
+) {
+    val liveListItem = allSidebarItems.find { it.itemId == "custom_list_${screen.listId}" }
+    CustomListScreen(
+        screen = screen,
+        liveTitle = liveListItem?.title ?: screen.title,
+        liveIconName = liveListItem?.iconName,
+        expectedItemsCount = liveListItem?.itemsCount ?: tabCount
+    )
 }

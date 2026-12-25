@@ -40,6 +40,11 @@ internal fun resolveCustomListMediaId(tmdbId: Int, mediaType: MediaType): Uuid {
     return newId
 }
 
+/**
+ * Синхронизация заголовков и элементов пользовательских списков с внешним провайдером.
+ * Примечание: интеграция с Trakt объявлена устаревшей из-за низкой скорости синхронизации,
+ * но сам механизм сохранён для переиспользования с будущим источником данных.
+ */
 internal fun syncCustomListsInTransaction(
     userId: Uuid,
     service: IntegrationService,
@@ -65,6 +70,7 @@ internal fun queryCustomListsForUser(userId: Uuid, service: IntegrationService):
                 externalListId = row[UserCustomListTable.externalListId],
                 slug = row[UserCustomListTable.slug],
                 name = row[UserCustomListTable.name],
+                iconName = row[UserCustomListTable.iconName],
                 privacy = row[UserCustomListTable.privacy],
                 itemCount = row[UserCustomListTable.itemCount],
                 isSynced = row[UserCustomListTable.isSynced],
@@ -115,6 +121,7 @@ private fun upsertSyncedListHeader(
     val existing = localLists.find { it.externalListId == incomingList.externalListId }
     val now = Clock.System.now()
     return if (existing != null) {
+        // iconName не перезаписывается при внешней синхронизации, чтобы сохранить выбор пользователя
         UserCustomListTable.update({ UserCustomListTable.id eq existing.id }) {
             it[name] = incomingList.name
             it[slug] = incomingList.slug

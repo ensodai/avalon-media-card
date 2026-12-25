@@ -49,7 +49,7 @@ data class CommentsState(
 class TraktMetadataPlugin : AvalonPlugin {
     override val id: String = "org.ensodai.traktmetadata"
     override val name: String = "Интеграция метаданных Trakt"
-    override val version: String = "1.2.2"
+    override val version: String = "1.2.3"
     override val author: String = "Avalon Media Card"
 
     private val commentsStateMap = ConcurrentHashMap<MediaKey, MutableStateFlow<CommentsState>>()

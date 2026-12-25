@@ -52,7 +52,7 @@ class TorrServerPlugin : AvalonPlugin {
 
     override val id: String = "torrserver-plugin"
     override val name: String = "Торренты"
-    override val version: String = "1.3.1"
+    override val version: String = "1.3.2"
     override val author: String = "Avalon Media Card"
 
     private lateinit var logger: PluginLogger

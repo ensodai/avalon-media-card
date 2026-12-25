@@ -24,7 +24,7 @@ import org.ensodai.avalonmediacard.plugins.homefeed.presentation.buildHomeSideba
 class HomeFeedPlugin : AvalonPlugin {
     override val id: String = "org.ensodai.homefeed"
     override val name: String = "Главный экран и Оркестрация"
-    override val version: String = "2.2.0"
+    override val version: String = "2.2.1"
     override val author: String = "Avalon Media Card"
 
     override fun provideSerializers(): SerializersModule = SerializersModule {

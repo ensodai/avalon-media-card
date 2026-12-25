@@ -34,7 +34,7 @@ private const val SIDEBAR_EPISODES_ORDER = 5
 class EpisodesNotificationPlugin : AvalonPlugin {
     override val id: String = "org.ensodai.episodesnotification"
     override val name: String = "Episodes Notifications"
-    override val version: String = "1.2.2"
+    override val version: String = "1.2.3"
     override val author: String = "Avalon Media Card"
 
     override fun provideSerializers(): SerializersModule = SerializersModule {

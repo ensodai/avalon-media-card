@@ -28,7 +28,7 @@ private const val HTTP_INTERNAL_ERROR = 500
 class SamsungTvPlugin : AvalonPlugin {
     override val id: String = SamsungTvPaths.PLUGIN_ID
     override val name: String = "Samsung TV Widget"
-    override val version: String = "1.2.2"
+    override val version: String = "1.2.3"
     override val author: String = "Avalon Media Card"
 
     override fun provideSerializers(): SerializersModule = SerializersModule {

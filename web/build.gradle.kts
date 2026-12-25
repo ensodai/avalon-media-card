@@ -113,7 +113,7 @@ val postProcessWasmDistribution by tasks.registering {
         p.getProperty("core.protocolVersion") ?: "2.0"
     }
     val coreVersionProp = coreContractProps.map { p ->
-        p.getProperty("core.version") ?: "1.2.1"
+        p.getProperty("core.version") ?: "1.2.2"
     }
 
     inputs.property("buildHash", buildHashProp)

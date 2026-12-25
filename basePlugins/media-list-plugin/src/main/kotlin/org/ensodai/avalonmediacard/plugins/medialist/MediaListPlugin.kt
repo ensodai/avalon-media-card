@@ -44,7 +44,7 @@ private const val ERROR_NOT_FOUND = 404
 class MediaListPlugin : AvalonPlugin {
     override val id: String = "org.ensodai.medialist"
     override val name: String = "Списки Медиа"
-    override val version: String = "1.2.2"
+    override val version: String = "1.2.3"
     override val author: String = "Avalon Media Card"
 
     override fun provideSerializers(): SerializersModule = SerializersModule {

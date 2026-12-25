@@ -70,6 +70,7 @@ private const val STAR_ICON_SIZE_DP = 12
 private const val META_ROW_GAP_DP = 6
 private const val RATING_BADGE_GAP_DP = 3
 private const val CARD_VERTICAL_PADDING_DP = 4
+internal const val EPISODE_CARD_BODY_HEIGHT_DP = 92
 
 private data class EpisodeThumbnailCallbacks(
     val onHoverChange: (Boolean) -> Unit,
@@ -233,7 +234,7 @@ private fun EpisodeRuntimeBadge(runtime: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun WebEpisodeCardBody(episode: EpisodeItem) {
     val colors = AvalonTheme.colors
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().height(EPISODE_CARD_BODY_HEIGHT_DP.dp).padding(horizontal = 2.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

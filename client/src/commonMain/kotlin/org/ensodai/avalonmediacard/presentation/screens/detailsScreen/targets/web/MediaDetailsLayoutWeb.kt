@@ -157,7 +157,7 @@ private fun WebDetailsContentSections(
         WebTvSeasonsSection(state = state.tvSeasons?.state, onAction = callbacks.onAction)
         WebCastSection(
             castData = state.cast?.state?.data,
-            isLoading = state.cast?.state?.isLoading == true,
+            isLoading = state.cast?.state?.let { it.isLoading || it.isInitialLoading } == true,
             onAction = callbacks.onAction
         )
         CommentsSlot(state = state.comments?.state, onAction = callbacks.onAction)

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -54,6 +55,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
+import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
@@ -176,6 +178,11 @@ private fun Modifier.heroBannerBoxModifier(
         role = AvalonInteractiveRole.Card,
         shape = RectangleShape,
         showFocusRing = false,
+        surfaceColors = AvalonSurfaceColors(
+            default = Color.Transparent,
+            hover = Color.Transparent,
+            pressed = Color.Transparent
+        ),
         onClick = {
             val currentItem = items[pagerState.currentPage % items.size]
             onAction(ActionNavigate(Screen.Details(currentItem.key)))

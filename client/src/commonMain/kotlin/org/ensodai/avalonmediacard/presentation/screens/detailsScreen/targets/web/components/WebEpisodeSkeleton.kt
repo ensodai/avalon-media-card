@@ -59,7 +59,10 @@ private fun WebEpisodeShelfSkeletonCard(cardWidth: Dp) {
                 .shimmerPlaceholder(true, shapes.media)
         )
         Spacer(modifier = Modifier.height(BODY_TOP_GAP_DP.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(LINE_GAP_DP.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().height(EPISODE_CARD_BODY_HEIGHT_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(LINE_GAP_DP.dp)
+        ) {
             SkeletonBar(widthFraction = PLACEHOLDER_TITLE_FRACTION, heightDp = TITLE_HEIGHT_DP)
             SkeletonBar(widthFraction = PLACEHOLDER_META_FRACTION, heightDp = META_HEIGHT_DP)
             SkeletonBar(widthFraction = PLACEHOLDER_DESC_LONG_FRACTION, heightDp = DESC_HEIGHT_DP)

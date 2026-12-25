@@ -224,6 +224,7 @@ private const val AMBIENT_ELEVATED_ALPHA = 0.10f
 private const val AMBIENT_HOVER_ALPHA = 0.16f
 private const val AMBIENT_PRESSED_ALPHA = 0.22f
 private const val AMBIENT_OVERLAY_BLEND = 0.32f
+private const val AMBIENT_SIDEBAR_BLEND = 0.20f
 private const val AMBIENT_BORDER_SUBTLE_ALPHA = 0.10f
 private const val AMBIENT_BORDER_STRONG_ALPHA = 0.18f
 private const val AMBIENT_BORDER_OVERLAY_ALPHA = 0.12f
@@ -239,6 +240,7 @@ fun AvalonColors.withAmbientTint(tint: Color): AvalonColors {
         bgElevatedHover = lightTint.copy(alpha = AMBIENT_HOVER_ALPHA * factor),
         bgElevatedPressed = lightTint.copy(alpha = AMBIENT_PRESSED_ALPHA * factor),
         bgOverlay = lerp(bgCanvas, solidTint, AMBIENT_OVERLAY_BLEND * factor),
+        bgSidebar = lerp(bgCanvas, solidTint, AMBIENT_SIDEBAR_BLEND * factor),
         borderSubtle = lightTint.copy(alpha = AMBIENT_BORDER_SUBTLE_ALPHA * factor),
         borderStrong = lightTint.copy(alpha = AMBIENT_BORDER_STRONG_ALPHA * factor),
         borderOverlay = lightTint.copy(alpha = AMBIENT_BORDER_OVERLAY_ALPHA * factor)

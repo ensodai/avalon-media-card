@@ -1,8 +1,10 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,7 +35,6 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
-import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 
 private const val HERO_PARALLAX_FACTOR = 0.45f
 private const val HERO_FADE_DISTANCE_PX = 750f
@@ -52,9 +52,8 @@ private const val MASK_MID_STOP = 0.70f
 private const val MASK_MID_ALPHA = 0.58f
 private const val MASK_LATE_STOP = 0.88f
 private const val MASK_LATE_ALPHA = 0.18f
-private const val HERO_CROSSFADE_MS = 300
-private const val SKELETON_DESC_LINE1_WIDTH = 0.85f
-private const val SKELETON_DESC_LINE2_WIDTH = 0.55f
+private const val HERO_REVEAL_FADE_IN_MS = 340
+private const val HERO_REVEAL_FADE_OUT_MS = 150
 private const val SYNOPSIS_MAX_LINES = 3
 
 private data class WebHeroContentState(
@@ -225,120 +224,57 @@ private fun WebHeroBottomFadeScrim(canvas: Color) {
 
 @Composable
 private fun WebHeroContentContainer(state: WebHeroContentState) {
+    val isHeroReady = !state.isHeaderLoading && !state.isDescriptionLoading &&
+        !state.isPlayButtonsLoading && state.title.isNotBlank()
     Box(
         modifier = Modifier.fillMaxSize().padding(start = LocalSidebarInset.current, bottom = 44.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Column(
+        AnimatedVisibility(
+            visible = isHeroReady,
+            enter = fadeIn(tween(HERO_REVEAL_FADE_IN_MS, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(HERO_REVEAL_FADE_OUT_MS)),
             modifier = Modifier
                 .widthIn(max = 1320.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp),
-            horizontalAlignment = Alignment.Start
+                .padding(horizontal = 48.dp)
         ) {
-            WebHeroTitleBlock(
-                title = state.title,
-                originalTitle = state.originalTitle,
-                isLoading = state.isHeaderLoading
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            WebMetaLine(
-                headerData = state.headerData,
-                isLoading = state.isHeaderLoading,
-                onAction = state.onAction
-            )
-            WebHeroDescriptionBlock(
-                description = state.description,
-                isLoading = state.isDescriptionLoading
-            )
-            Spacer(modifier = Modifier.height(28.dp))
-            WebActionToolbar(
-                playButtons = state.playButtons,
-                collectionButtons = state.collectionButtons,
-                userActions = state.userActions,
-                isLoading = state.isPlayButtonsLoading,
-                onAction = state.onAction,
-                onRequestOtherSource = state.onRequestOtherSource,
-                onOpenWatchParty = state.onOpenWatchParty
-            )
+            WebHeroLoadedContent(state = state)
         }
     }
 }
 
 @Composable
-private fun WebHeroTitleBlock(
-    title: String,
-    originalTitle: String?,
-    isLoading: Boolean
-) {
-    Crossfade(
-        targetState = isLoading,
-        animationSpec = tween(HERO_CROSSFADE_MS, easing = FastOutSlowInEasing)
-    ) { loading ->
-        when {
-            loading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.width(360.dp).height(44.dp).shimmerPlaceholder(true, AvalonTheme.shapes.segmentThumb))
-                Box(Modifier.width(220.dp).height(18.dp).shimmerPlaceholder(true, AvalonTheme.shapes.micro))
-            }
-            title.isNotBlank() -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun WebHeroLoadedContent(state: WebHeroContentState) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+        if (state.title.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AvalonText(
-                    text = title,
-                    style = AvalonTheme.typography.displayHero,
-                    color = AvalonTheme.colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    text = state.title, style = AvalonTheme.typography.displayHero,
+                    color = AvalonTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
-                if (originalTitle != null) {
+                if (state.originalTitle != null) {
                     AvalonText(
-                        text = originalTitle,
-                        style = AvalonTheme.typography.metadata,
-                        color = AvalonTheme.colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = state.originalTitle, style = AvalonTheme.typography.metadata,
+                        color = AvalonTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WebHeroDescriptionBlock(
-    description: String,
-    isLoading: Boolean
-) {
-    Crossfade(
-        targetState = isLoading,
-        animationSpec = tween(HERO_CROSSFADE_MS, easing = FastOutSlowInEasing)
-    ) { loading ->
-        when {
-            loading -> Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 20.dp).widthIn(max = 560.dp).fillMaxWidth()
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(SKELETON_DESC_LINE1_WIDTH)
-                        .height(14.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth(SKELETON_DESC_LINE2_WIDTH)
-                        .height(14.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-                )
-            }
-            description.isNotBlank() -> Column(modifier = Modifier.padding(top = 20.dp)) {
-                AvalonText(
-                    text = description,
-                    style = AvalonTheme.typography.bodySynopsis,
-                    color = AvalonTheme.colors.textBody,
-                    maxLines = SYNOPSIS_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 560.dp)
-                )
-            }
+        Spacer(modifier = Modifier.height(14.dp))
+        WebMetaLine(headerData = state.headerData, isLoading = false, onAction = state.onAction)
+        if (state.description.isNotBlank()) {
+            AvalonText(
+                text = state.description, style = AvalonTheme.typography.bodySynopsis,
+                color = AvalonTheme.colors.textBody, maxLines = SYNOPSIS_MAX_LINES,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 20.dp).widthIn(max = 560.dp)
+            )
         }
+        Spacer(modifier = Modifier.height(28.dp))
+        WebActionToolbar(
+            playButtons = state.playButtons, collectionButtons = state.collectionButtons,
+            userActions = state.userActions, isLoading = false, onAction = state.onAction,
+            onRequestOtherSource = state.onRequestOtherSource, onOpenWatchParty = state.onOpenWatchParty
+        )
     }
 }

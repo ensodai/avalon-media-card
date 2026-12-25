@@ -58,7 +58,7 @@ fun WebCastSection(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (castData == null || (castData.members.isEmpty() && !isLoading)) return
+    if (!isLoading && (castData == null || castData.members.isEmpty())) return
 
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -69,7 +69,7 @@ fun WebCastSection(
 
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         AvalonText(
-            text = castData.title.ifBlank { stringResource(Res.string.details_cast_title) },
+            text = castData?.title.orEmpty().ifBlank { stringResource(Res.string.details_cast_title) },
             style = AvalonTheme.typography.sectionTitle.copy(color = AvalonTheme.colors.textPrimary),
             modifier = Modifier.padding(bottom = AvalonTheme.spacing.space16)
         )
@@ -91,11 +91,12 @@ fun WebCastSection(
 
 @Composable
 private fun WebCastLazyRow(
-    castData: SlotData.Cast,
+    castData: SlotData.Cast?,
     isLoading: Boolean,
     scrollState: LazyListState,
     onAction: (Action) -> Unit
 ) {
+    val members = castData?.members.orEmpty()
     LazyRow(
         state = scrollState,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -104,7 +105,7 @@ private fun WebCastLazyRow(
         if (isLoading) {
             items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
         } else {
-            items(castData.members, key = { it.key.id }) { member ->
+            items(members, key = { it.key.id }) { member ->
                 WebActorCard(member = member, onAction = onAction)
             }
         }

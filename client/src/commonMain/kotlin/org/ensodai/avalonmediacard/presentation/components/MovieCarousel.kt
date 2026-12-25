@@ -107,6 +107,7 @@ private fun MovieCarouselInternal(
     val context = component.telemetryContext ?: ClickstreamContext.CAROUSEL_DISCOVER
     val isTv = LocalDeviceTarget.current.isTv
     var focusedItem by remember { mutableStateOf<MovieCarouselItem?>(null) }
+    val displayedFocusedItem = focusedItem.takeUnless { isLoading }
 
     AmbientTvFocusSource(
         imageUrl = focusedItem?.posterUrl ?: focusedItem?.backdropUrl,
@@ -123,21 +124,21 @@ private fun MovieCarouselInternal(
             .logFocus("MovieCarousel_${component.title}")
             .padding(vertical = CAROUSEL_VERTICAL_PADDING_DP.dp)
     ) {
-        CarouselHeader(
-            title = component.title,
-            isLoading = isLoading,
-            modifier = Modifier.padding(horizontal = horizontalPadding)
-        )
+        CarouselHeader(component.title, isLoading, Modifier.padding(horizontal = horizontalPadding))
         Spacer(modifier = Modifier.height(HEADER_SPACING_DP.dp))
         CarouselRowContainer(
             component, isLoading, context, scrollState,
             horizontalPadding, loadMore, triggeredActions, onAction,
             onFocusItemChange = { item, active ->
-                focusedItem = if (active) item else if (focusedItem?.key == item.key) null else focusedItem
+                focusedItem = when {
+                    active -> item
+                    focusedItem?.key == item.key -> null
+                    else -> focusedItem
+                }
             }
         )
-        if (isTv && !isLoading) {
-            TvCarouselFocusedCaption(focusedItem, Modifier.padding(horizontal = horizontalPadding))
+        if (isTv) {
+            TvCarouselFocusedCaption(displayedFocusedItem, Modifier.padding(horizontal = horizontalPadding))
         }
     }
 }

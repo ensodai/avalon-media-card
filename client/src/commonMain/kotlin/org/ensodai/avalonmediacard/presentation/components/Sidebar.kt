@@ -228,19 +228,12 @@ private fun SidebarSurfaceColumn(
         animationSpec = tween(FADE_ANIMATION_MS),
         label = "sidebarSurfaceAlpha"
     )
-    val borderAlpha by animateFloatAsState(
-        targetValue = if (isExpanded) 1f else 0f,
-        animationSpec = tween(FADE_ANIMATION_MS),
-        label = "sidebarBorderAlpha"
-    )
-    val outlineColor = AvalonTheme.colors.borderSubtle.copy(alpha = borderAlpha)
     Column(
         modifier = modifier
             .fillMaxHeight()
             .background(AvalonTheme.colors.bgSidebar.copy(alpha = surfaceAlpha))
             .onFocusChanged { onFocusChange(it.hasFocus) }
             .sidebarHoverPointer(onHoverChange)
-            .sidebarRightDivider(outlineColor = outlineColor, visible = borderAlpha > 0f)
             .padding(horizontal = SIDEBAR_PADDING_H_DP.dp, vertical = SIDEBAR_PADDING_V_DP.dp),
         content = content
     )
@@ -256,18 +249,6 @@ private fun Modifier.sidebarHoverPointer(onHoverChange: (Boolean) -> Unit): Modi
                 }
             }
         }
-    }
-
-private fun Modifier.sidebarRightDivider(outlineColor: androidx.compose.ui.graphics.Color, visible: Boolean): Modifier =
-    drawBehind {
-        if (!visible) return@drawBehind
-        val strokeWidth = 1.dp.toPx()
-        drawLine(
-            color = outlineColor,
-            start = Offset(size.width - strokeWidth / 2, 0f),
-            end = Offset(size.width - strokeWidth / 2, size.height),
-            strokeWidth = strokeWidth
-        )
     }
 
 @Suppress("LongParameterList")

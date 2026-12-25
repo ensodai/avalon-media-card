@@ -57,6 +57,7 @@ private const val TV_CAPTION_TOP_PADDING_DP = 20
 private const val TV_CAPTION_HEIGHT_DP = 24
 private const val TV_CAPTION_ALPHA_MS = 180
 private const val TV_CAPTION_BADGE_SPACING_DP = 8
+private const val HEADER_SKELETON_WIDTH_DP = 180
 
 @Composable
 internal fun CarouselHeader(
@@ -64,11 +65,16 @@ internal fun CarouselHeader(
     isLoading: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val widthModifier = if (isLoading && title.isBlank()) {
+        Modifier.width(HEADER_SKELETON_WIDTH_DP.dp)
+    } else {
+        Modifier
+    }
     AvalonText(
         text = title,
         style = AvalonTheme.typography.sectionTitle,
         color = if (isLoading) Color.Transparent else AvalonTheme.colors.textPrimary,
-        modifier = modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
+        modifier = modifier.then(widthModifier).shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
     )
 }
 

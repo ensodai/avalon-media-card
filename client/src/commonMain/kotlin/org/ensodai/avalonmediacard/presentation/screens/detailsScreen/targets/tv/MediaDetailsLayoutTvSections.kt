@@ -1,7 +1,11 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -80,6 +84,8 @@ private const val TV_LEFT_SCRIM_END = 0.22f
 private const val TV_HERO_HEIGHT_RATIO = 0.7f
 private const val TV_COLUMN_WEIGHT = 0.5f
 private const val TV_DESCRIPTION_FADE_MS = 300
+private const val TV_HERO_FADE_IN_MS = 340
+private const val TV_HERO_FADE_OUT_MS = 150
 
 internal data class TvLayoutCallbacks(
     val onAction: (Action) -> Unit,
@@ -219,15 +225,23 @@ private fun TvDetailsHeroTitleBox(
             .padding(start = 32.dp, end = 32.dp, bottom = 16.dp),
         contentAlignment = Alignment.BottomStart
     ) {
-        Column(
+        val isHeaderReady = state.header?.state?.let { !it.isInitialLoading && it.data != null } == true
+        AnimatedVisibility(
+            visible = isHeaderReady,
+            enter = fadeIn(tween(TV_HERO_FADE_IN_MS, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(TV_HERO_FADE_OUT_MS)),
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { if (it.hasFocus) onFocusZoneHeader() }
-                .focusGroup(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .focusGroup()
         ) {
-            TitleSlot(state = state.header?.state)
-            MetadataSlot(state = state.header?.state, onAction = onAction)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TitleSlot(state = state.header?.state)
+                MetadataSlot(state = state.header?.state, onAction = onAction)
+            }
         }
     }
 }

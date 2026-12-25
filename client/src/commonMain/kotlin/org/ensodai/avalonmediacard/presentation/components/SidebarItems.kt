@@ -16,17 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.ai_recommendations_title
 import avalonmediacard.client.generated.resources.common_collapse
 import avalonmediacard.client.generated.resources.common_expand
 import avalonmediacard.client.generated.resources.episodes_notifications_title
@@ -82,11 +84,13 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDe
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val MIN_VISIBLE_ALPHA = 0.01f
+internal const val MIN_VISIBLE_ALPHA = 0.01f
 private const val CHEVRON_EXPANDED_DEGREES = 180f
 private const val SELECTED_GLASS_ALPHA = 0.14f
 private const val HOVER_GLASS_ALPHA = 0.18f
 private const val PRESSED_GLASS_ALPHA = 0.24f
+
+internal val LocalSidebarContentAlpha = compositionLocalOf<() -> Float> { { 1f } }
 
 private val sidebarIconMap: Map<String, ImageVector> = mapOf(
     "home" to Lucide.House,
@@ -119,6 +123,7 @@ private val sidebarTitleMap: Map<String, StringResource> = mapOf(
     "collection" to Res.string.nav_my_collection,
     "episodes_notifications" to Res.string.episodes_notifications_title,
     "watch_rooms" to Res.string.nav_watch_rooms,
+    "ai_recommendations" to Res.string.ai_recommendations_title,
     "stats" to Res.string.nav_stats
 )
 
@@ -342,10 +347,13 @@ private fun SidebarInteractiveRowContent(
         Box(modifier = Modifier.width(48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
             icon(contentColor)
         }
-        val textAlpha by animateFloatAsState(targetValue = if (isExpanded) 1f else 0f, label = "sidebarTextAlpha")
-        if (isExpanded || textAlpha > MIN_VISIBLE_ALPHA) {
+        val contentAlphaProvider = LocalSidebarContentAlpha.current
+        if (isExpanded) {
             Row(
-                modifier = Modifier.weight(1f).padding(end = 10.dp).alpha(textAlpha),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp)
+                    .graphicsLayer { alpha = contentAlphaProvider() },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {

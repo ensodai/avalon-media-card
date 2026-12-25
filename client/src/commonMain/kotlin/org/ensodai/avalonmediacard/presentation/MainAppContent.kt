@@ -170,7 +170,7 @@ private fun buildAllSidebarItems(
 private fun insertFallbackAiRecommendationsItem(items: List<SidebarItem>): List<SidebarItem> {
     val fallback = SidebarItem(
         itemId = AI_RECOMMENDATIONS_TAB_ID,
-        title = "ИИ-подбор",
+        title = null,
         iconName = "compass",
         screen = Screen.AiRecommendations,
         group = 0,

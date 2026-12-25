@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,6 +42,9 @@ private const val DEFAULT_HORIZONTAL_MARGIN_PX = 12
 private const val DEFAULT_VERTICAL_MARGIN_PX = 8
 private const val DEFAULT_SCREEN_PADDING_PX = 16
 private const val DEFAULT_MENU_WIDTH_DP = 240
+private const val MENU_SHADOW_ELEVATION_DP = 16
+private const val DEFAULT_DROPDOWN_GAP_DP = 6
+private const val DEFAULT_SCREEN_PADDING_DP = 16
 
 enum class AvalonPopupAnchorSide {
     RIGHT,
@@ -118,6 +122,64 @@ fun rememberAvalonSideAnchorPopupPositionProvider(
     }
 }
 
+class AvalonDropdownPositionProvider(
+    private val verticalGapPx: Int,
+    private val screenPaddingPx: Int
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val x = resolveHorizontalX(anchorBounds, windowSize, popupContentSize)
+        val y = resolveVerticalY(anchorBounds, windowSize, popupContentSize)
+        return IntOffset(x, y)
+    }
+
+    private fun resolveHorizontalX(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        popupContentSize: IntSize
+    ): Int {
+        val fitsLeftAligned = anchorBounds.left + popupContentSize.width <= windowSize.width - screenPaddingPx
+        val rawX = if (fitsLeftAligned) anchorBounds.left else anchorBounds.right - popupContentSize.width
+        val maxX = (windowSize.width - popupContentSize.width - screenPaddingPx).coerceAtLeast(screenPaddingPx)
+        return rawX.coerceIn(screenPaddingPx, maxX)
+    }
+
+    private fun resolveVerticalY(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        popupContentSize: IntSize
+    ): Int {
+        val spaceBelow = windowSize.height - anchorBounds.bottom - screenPaddingPx
+        val spaceAbove = anchorBounds.top - screenPaddingPx
+        val placeBelow = spaceBelow >= popupContentSize.height + verticalGapPx || spaceBelow >= spaceAbove
+        val rawY = if (placeBelow) {
+            anchorBounds.bottom + verticalGapPx
+        } else {
+            anchorBounds.top - popupContentSize.height - verticalGapPx
+        }
+        val maxY = (windowSize.height - popupContentSize.height - screenPaddingPx).coerceAtLeast(screenPaddingPx)
+        return rawY.coerceIn(screenPaddingPx, maxY)
+    }
+}
+
+@Composable
+fun rememberAvalonDropdownPositionProvider(
+    verticalGap: Dp = DEFAULT_DROPDOWN_GAP_DP.dp,
+    screenPadding: Dp = DEFAULT_SCREEN_PADDING_DP.dp
+): PopupPositionProvider {
+    val density = LocalDensity.current
+    return remember(verticalGap, screenPadding, density) {
+        AvalonDropdownPositionProvider(
+            verticalGapPx = with(density) { verticalGap.roundToPx() },
+            screenPaddingPx = with(density) { screenPadding.roundToPx() }
+        )
+    }
+}
+
 /**
  * Canonical Dropdown Menu container for «Obsidian Cinema».
  */
@@ -134,26 +196,17 @@ fun AvalonDropdownMenu(
 ) {
     if (!expanded) return
 
+    val effectiveProvider = popupPositionProvider ?: rememberAvalonDropdownPositionProvider()
     val popupContent = @Composable {
         DropdownMenuSurface(modifier = modifier, width = width, content = content)
     }
 
-    if (popupPositionProvider != null) {
-        Popup(
-            popupPositionProvider = popupPositionProvider,
-            onDismissRequest = onDismissRequest,
-            properties = PopupProperties(focusable = true),
-            content = popupContent
-        )
-    } else {
-        Popup(
-            alignment = alignment,
-            offset = offset,
-            onDismissRequest = onDismissRequest,
-            properties = PopupProperties(focusable = true),
-            content = popupContent
-        )
-    }
+    Popup(
+        popupPositionProvider = effectiveProvider,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+        content = popupContent
+    )
 }
 
 @Composable
@@ -167,6 +220,12 @@ private fun DropdownMenuSurface(
     Column(
         modifier = modifier
             .width(width)
+            .shadow(
+                elevation = MENU_SHADOW_ELEVATION_DP.dp,
+                shape = shapes.control,
+                ambientColor = Color.Black,
+                spotColor = Color.Black
+            )
             .clip(shapes.control)
             .background(colors.bgOverlay)
             .border(1.dp, colors.borderOverlay, shapes.control)
@@ -179,7 +238,7 @@ private fun DropdownMenuSurface(
                     strokeWidth = 1.dp.toPx()
                 )
             }
-            .padding(vertical = 6.dp)
+            .padding(6.dp)
     ) {
         content()
     }
@@ -203,18 +262,18 @@ fun AvalonDropdownMenuItem(
     val shapes = AvalonTheme.shapes
     val surfaceColors = AvalonSurfaceColors(
         default = Color.Transparent,
-        hover = colors.stateLayerHover,
-        pressed = colors.stateLayerPressed
+        hover = colors.bgElevatedHover,
+        pressed = colors.bgElevatedPressed
     )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
             .avalonInteractive(
                 role = AvalonInteractiveRole.Control,
                 shape = shapes.micro,
                 enabled = enabled,
+                showFocusRing = AvalonTheme.isTv,
                 semanticRole = Role.DropdownList,
                 surfaceColors = surfaceColors,
                 onClick = onClick

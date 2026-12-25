@@ -37,10 +37,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_cancel
@@ -71,7 +69,8 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonD
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
-private const val MENU_OFFSET_DP = 50
+private const val SCROLLABLE_LIST_THRESHOLD = 5
+private const val MAX_LIST_HEIGHT_DP = 260
 private const val INPUT_FOCUSED_ALPHA = 0.12f
 private const val INPUT_DEFAULT_ALPHA = 0.08f
 private const val DIVIDER_ALPHA = 0.1f
@@ -152,16 +151,19 @@ private fun CustomListDropdownContent(
     onAction: (Action) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
+    val lists = button.customLists.orEmpty()
+    val listModifier = if (lists.size > SCROLLABLE_LIST_THRESHOLD) {
+        Modifier.heightIn(max = MAX_LIST_HEIGHT_DP.dp).verticalScroll(rememberScrollState())
+    } else {
+        Modifier
+    }
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.TopStart,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss,
         width = 300.dp
     ) {
-        Column(modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-            button.customLists?.forEach { list ->
+        Column(modifier = listModifier) {
+            lists.forEach { list ->
                 CustomListOptionRow(list = list, onClick = { onAction(list.toggleAction) })
             }
         }
@@ -193,8 +195,13 @@ private fun CustomListOptionRow(list: CustomListItem, onClick: () -> Unit) {
             .avalonInteractive(
                 role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
+                showFocusRing = AvalonTheme.isTv,
                 onClick = onClick,
-                surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover)
+                surfaceColors = AvalonSurfaceColors(
+                    default = Color.Transparent,
+                    hover = colors.bgElevatedHover,
+                    pressed = colors.bgElevatedPressed
+                )
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -317,8 +324,13 @@ private fun CustomListCreateTriggerRow(onClick: () -> Unit) {
             .avalonInteractive(
                 role = AvalonInteractiveRole.Row,
                 shape = AvalonTheme.shapes.control,
+                showFocusRing = AvalonTheme.isTv,
                 onClick = onClick,
-                surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover)
+                surfaceColors = AvalonSurfaceColors(
+                    default = Color.Transparent,
+                    hover = colors.bgElevatedHover,
+                    pressed = colors.bgElevatedPressed
+                )
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

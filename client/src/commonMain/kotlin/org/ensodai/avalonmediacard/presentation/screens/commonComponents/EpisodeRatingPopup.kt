@@ -9,12 +9,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import org.ensodai.avalonmediacard.designsystem.components.AvalonStarRating
+import org.ensodai.avalonmediacard.designsystem.components.rememberAvalonDropdownPositionProvider
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 
 @Composable
@@ -28,15 +31,16 @@ fun EpisodeRatingPopup(
 ) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
+    val positionProvider = rememberAvalonDropdownPositionProvider()
 
     Popup(
-        alignment = alignment,
-        offset = offset,
+        popupPositionProvider = positionProvider,
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true)
     ) {
         Box(
             modifier = Modifier
+                .shadow(elevation = 16.dp, shape = shapes.control, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shapes.control)
                 .background(colors.bgOverlay)
                 .border(1.dp, colors.borderOverlay, shapes.control)

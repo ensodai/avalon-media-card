@@ -1,5 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -59,36 +62,26 @@ fun WebCastSection(
 
     val scrollState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
     val canScrollForward by remember { derivedStateOf { scrollState.canScrollForward } }
     val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp)
-    ) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 16.dp)) {
         AvalonText(
             text = castData.title.ifBlank { stringResource(Res.string.details_cast_title) },
             style = AvalonTheme.typography.sectionTitle.copy(color = AvalonTheme.colors.textPrimary),
             modifier = Modifier.padding(bottom = AvalonTheme.spacing.space16)
         )
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LazyRow(
-                state = scrollState,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (isLoading) {
-                    items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
-                } else {
-                    items(castData.members, key = { it.key.id }) { member ->
-                        WebActorCard(member = member, onAction = onAction)
-                    }
-                }
-            }
+        Box(
+            modifier = Modifier.fillMaxWidth().hoverable(interactionSource),
+            contentAlignment = Alignment.Center
+        ) {
+            WebCastLazyRow(castData, isLoading, scrollState, onAction)
             WebCastNavArrows(
                 canScrollBackward = canScrollBackward && !isLoading,
                 canScrollForward = canScrollForward && !isLoading,
+                isHovered = isHovered,
                 scrollState = scrollState,
                 coroutineScope = coroutineScope
             )
@@ -97,14 +90,37 @@ fun WebCastSection(
 }
 
 @Composable
+private fun WebCastLazyRow(
+    castData: SlotData.Cast,
+    isLoading: Boolean,
+    scrollState: LazyListState,
+    onAction: (Action) -> Unit
+) {
+    LazyRow(
+        state = scrollState,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (isLoading) {
+            items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
+        } else {
+            items(castData.members, key = { it.key.id }) { member ->
+                WebActorCard(member = member, onAction = onAction)
+            }
+        }
+    }
+}
+
+@Composable
 private fun BoxScope.WebCastNavArrows(
     canScrollBackward: Boolean,
     canScrollForward: Boolean,
+    isHovered: Boolean,
     scrollState: LazyListState,
     coroutineScope: CoroutineScope
 ) {
     if (canScrollBackward) {
-        CarouselNavigationZone(isRight = false) {
+        CarouselNavigationZone(isRight = false, isVisible = isHovered) {
             coroutineScope.launch {
                 val visibleCount = scrollState.layoutInfo.visibleItemsInfo.count()
                 val itemsToScroll = (visibleCount - 1).coerceAtLeast(1)
@@ -114,7 +130,7 @@ private fun BoxScope.WebCastNavArrows(
         }
     }
     if (canScrollForward) {
-        CarouselNavigationZone(isRight = true) {
+        CarouselNavigationZone(isRight = true, isVisible = isHovered) {
             coroutineScope.launch {
                 val totalItems = scrollState.layoutInfo.totalItemsCount
                 if (totalItems == 0) return@launch

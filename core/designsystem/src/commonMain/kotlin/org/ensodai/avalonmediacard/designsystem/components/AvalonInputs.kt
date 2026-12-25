@@ -409,6 +409,7 @@ private fun AvalonStarItem(
             .avalonInteractive(
                 role = AvalonInteractiveRole.Control,
                 shape = CircleShape,
+                showFocusRing = AvalonTheme.isTv,
                 surfaceColors = AvalonSurfaceColors(
                     default = Color.Transparent,
                     hover = colors.accentGold.copy(alpha = 0.15f),
@@ -422,11 +423,15 @@ private fun AvalonStarItem(
     }
 
     Box(modifier = itemModifier, contentAlignment = Alignment.Center) {
-        AvalonIcon(
-            imageVector = Lucide.Star,
-            contentDescription = "Star $index",
-            tint = starTint,
-            modifier = Modifier.size(starSize)
-        )
+        if (isFilled) {
+            FilledStarGlyph(color = starTint, size = starSize)
+        } else {
+            AvalonIcon(
+                imageVector = Lucide.Star,
+                contentDescription = "Star $index",
+                tint = starTint,
+                modifier = Modifier.size(starSize)
+            )
+        }
     }
 }

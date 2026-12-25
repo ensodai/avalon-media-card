@@ -33,6 +33,9 @@ import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonAmbientTint
+import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonColors
+import org.ensodai.avalonmediacard.designsystem.theme.withAmbientTint
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.koin.compose.koinInject
 import kotlin.math.max
@@ -73,26 +76,40 @@ fun AmbientBackgroundHost(
         onPaletteResolved = { activePalette = it }
     )
 
-    val animatedPrimary by animateColorAsState(
-        targetValue = activePalette?.primary ?: Color.Transparent,
-        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
-        label = "AmbientPrimaryColor"
-    )
-    val animatedSecondary by animateColorAsState(
-        targetValue = activePalette?.secondary ?: Color.Transparent,
-        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
-        label = "AmbientSecondaryColor"
-    )
+    val (animatedPrimary, animatedSecondary) = rememberAnimatedAmbientColors(activePalette)
+    val baseColors = AvalonTheme.colors
+    val tintedColors = remember(baseColors, animatedPrimary) {
+        baseColors.withAmbientTint(animatedPrimary)
+    }
 
-    CompositionLocalProvider(LocalAmbientController provides controller) {
+    CompositionLocalProvider(
+        LocalAmbientController provides controller,
+        LocalAvalonAmbientTint provides animatedPrimary,
+        LocalAvalonColors provides tintedColors
+    ) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(AvalonTheme.colors.bgCanvas)
+                .background(baseColors.bgCanvas)
                 .drawAmbientGlow(primary = animatedPrimary, secondary = animatedSecondary),
             content = content
         )
     }
+}
+
+@Composable
+private fun rememberAnimatedAmbientColors(palette: AmbientPalette?): Pair<Color, Color> {
+    val primary by animateColorAsState(
+        targetValue = palette?.primary ?: Color.Transparent,
+        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
+        label = "AmbientPrimaryColor"
+    )
+    val secondary by animateColorAsState(
+        targetValue = palette?.secondary ?: Color.Transparent,
+        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
+        label = "AmbientSecondaryColor"
+    )
+    return primary to secondary
 }
 
 @Composable

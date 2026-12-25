@@ -1,27 +1,28 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +60,13 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_SEASON_ITEMS = 5
+private const val SKELETON_TAB_WIDTH_DP = 104
+private const val SKELETON_TAB_HEIGHT_DP = 36
+private const val TAB_SPACING_DP = 8
+private const val TAB_PADDING_H_DP = 14
+private const val TAB_PADDING_V_DP = 8
+private const val TAB_ICON_GAP_DP = 7
+private const val TAB_ICON_SIZE_DP = 15
 private const val PLURAL_BASE_TEN = 10
 private const val PLURAL_BASE_HUNDRED = 100
 private const val PLURAL_TEEN_START = 11
@@ -129,7 +137,7 @@ internal fun WebMarkSeasonButton(
 }
 
 @Composable
-internal fun WebSeasonSidebarColumn(
+internal fun WebSeasonsTabRow(
     seasons: List<SeasonItem>,
     selectedSeasonNumber: Int,
     hasActiveEpisodes: Boolean,
@@ -138,116 +146,111 @@ internal fun WebSeasonSidebarColumn(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxHeight()) {
-        if (isLoading && seasons.isEmpty()) {
+    if (isLoading && seasons.isEmpty()) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp)
+        ) {
             repeat(SKELETON_SEASON_ITEMS) {
-                Box(Modifier.fillMaxWidth().height(40.dp).shimmerPlaceholder(true, AvalonTheme.shapes.control))
+                Box(
+                    Modifier
+                        .width(SKELETON_TAB_WIDTH_DP.dp)
+                        .height(SKELETON_TAB_HEIGHT_DP.dp)
+                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
+                )
             }
-            return@Column
         }
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = scrollState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(items = seasons, key = { it.id.ifBlank { "season_${it.seasonNumber}" } }) { season ->
-                    val isSelected = season.seasonNumber == selectedSeasonNumber
-                    WebSeasonSidebarItem(
-                        season = season,
-                        isSelected = isSelected,
-                        onClick = { if (!isSelected || !hasActiveEpisodes) season.selectAction?.let(onAction) }
-                    )
-                }
-            }
-            if (scrollState.canScrollBackward) {
-                EdgeFadeOverlay(true, Modifier.fillMaxWidth().height(16.dp).align(Alignment.TopCenter))
-            }
-            if (scrollState.canScrollForward) {
-                EdgeFadeOverlay(false, Modifier.fillMaxWidth().height(20.dp).align(Alignment.BottomCenter))
-            }
+        return
+    }
+    LazyRow(
+        state = scrollState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items(items = seasons, key = { it.id.ifBlank { "season_${it.seasonNumber}" } }) { season ->
+            val isSelected = season.seasonNumber == selectedSeasonNumber
+            WebSeasonTabChip(
+                season = season,
+                isSelected = isSelected,
+                onClick = { if (!isSelected || !hasActiveEpisodes) season.selectAction?.let(onAction) }
+            )
         }
     }
 }
 
 @Composable
-private fun EdgeFadeOverlay(topToBottom: Boolean, modifier: Modifier = Modifier) {
-    val bgColor = AvalonTheme.colors.bgCanvas
-    val colors = if (topToBottom) listOf(bgColor, Color.Transparent) else listOf(Color.Transparent, bgColor)
-    Box(modifier = modifier.background(Brush.verticalGradient(colors = colors)))
-}
-
-@Composable
-private fun WebSeasonSidebarItem(
+private fun WebSeasonTabChip(
     season: SeasonItem,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val surfaceColors = seasonSurfaceColors(isSelected)
+    var isActive by remember { mutableStateOf(false) }
+    val surfaceColors = if (isSelected) {
+        AvalonSurfaceColors(
+            default = colors.bgElevatedHover,
+            hover = colors.bgElevatedHover,
+            pressed = colors.bgElevatedPressed
+        )
+    } else {
+        AvalonSurfaceColors(
+            default = Color.Transparent,
+            hover = colors.bgElevated,
+            pressed = colors.bgElevatedHover
+        )
+    }
+    val border = if (isSelected) BorderStroke(1.dp, colors.borderStrong) else null
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .avalonInteractive(
-                role = AvalonInteractiveRole.NavItem,
-                shape = AvalonTheme.shapes.control,
-                surfaceColors = surfaceColors,
-                onClick = onClick
-            )
+        modifier = Modifier.avalonInteractive(
+            role = AvalonInteractiveRole.Control,
+            shape = AvalonTheme.shapes.control,
+            surfaceColors = surfaceColors,
+            baseBorder = border,
+            onStateChange = { isActive = it },
+            onClick = onClick
+        )
     ) {
-        if (isSelected) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(20.dp)
-                    .align(Alignment.CenterStart)
-                    .clip(AvalonTheme.shapes.micro)
-                    .background(colors.accentPrimary)
-            )
-        }
-        SeasonSidebarItemContent(season = season, isSelected = isSelected)
+        SeasonTabChipContent(season = season, isHighlighted = isSelected || isActive, isSelected = isSelected)
     }
 }
 
 @Composable
-private fun seasonSurfaceColors(isSelected: Boolean): AvalonSurfaceColors {
+private fun SeasonTabChipContent(season: SeasonItem, isHighlighted: Boolean, isSelected: Boolean) {
     val colors = AvalonTheme.colors
-    return if (isSelected) {
-        AvalonSurfaceColors(default = colors.bgElevated, hover = colors.bgElevated, pressed = colors.bgElevated)
-    } else {
-        AvalonSurfaceColors(default = Color.Transparent, hover = colors.bgSurface, pressed = colors.bgElevated)
-    }
-}
-
-@Composable
-private fun SeasonSidebarItemContent(season: SeasonItem, isSelected: Boolean) {
-    val colors = AvalonTheme.colors
+    val titleColor = if (isHighlighted) colors.textPrimary else colors.textSecondary
+    val titleWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.padding(horizontal = TAB_PADDING_H_DP.dp, vertical = TAB_PADDING_V_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(TAB_ICON_GAP_DP.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f, fill = false)
-        ) {
-            SeasonStatusIcon(season = season)
-            AvalonText(
-                text = getSeasonDisplayName(season),
-                color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                style = AvalonTheme.typography.metadata,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        SeasonStatusIcon(season = season)
+        AvalonText(
+            text = getSeasonDisplayName(season),
+            color = titleColor,
+            style = AvalonTheme.typography.metadata,
+            fontWeight = titleWeight,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         if (season.episodeCount > 0) {
-            SeasonEpisodeCountBadge(count = season.episodeCount, isSelected = isSelected)
+            SeasonTabCountText(count = season.episodeCount, isSelected = isSelected)
         }
     }
+}
+
+@Composable
+private fun SeasonTabCountText(count: Int, isSelected: Boolean) {
+    val colors = AvalonTheme.colors
+    AvalonText(
+        text = "$count",
+        color = if (isSelected) colors.textSecondary else colors.textSecondary.copy(alpha = MUTED_COUNT_ALPHA),
+        style = AvalonTheme.typography.microCaption,
+        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+    )
 }
 
 @Composable
@@ -258,31 +261,13 @@ private fun SeasonStatusIcon(season: SeasonItem) {
             imageVector = Lucide.CheckCheck,
             contentDescription = stringResource(Res.string.details_seasons_completed),
             tint = colors.statusLive,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(TAB_ICON_SIZE_DP.dp)
         )
         season.isWatching -> AvalonIcon(
             imageVector = Lucide.Eye,
             contentDescription = stringResource(Res.string.details_seasons_watching),
             tint = colors.accentPrimary,
-            modifier = Modifier.size(15.dp)
-        )
-    }
-}
-
-@Composable
-private fun SeasonEpisodeCountBadge(count: Int, isSelected: Boolean) {
-    val colors = AvalonTheme.colors
-    Box(
-        modifier = Modifier
-            .clip(AvalonTheme.shapes.micro)
-            .background(if (isSelected) colors.bgSurface else Color.Transparent)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        AvalonText(
-            text = "$count",
-            color = if (isSelected) colors.textPrimary else colors.textSecondary.copy(alpha = MUTED_COUNT_ALPHA),
-            style = AvalonTheme.typography.microCaption,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+            modifier = Modifier.size(TAB_ICON_SIZE_DP.dp)
         )
     }
 }

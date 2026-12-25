@@ -23,6 +23,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -95,9 +98,9 @@ private fun AvalonButtonCore(
     val metrics = AvalonButtonDefaults.metrics(size)
     val startPad = resolveSidePadding(metrics, hasIcon = leadingIcon != null)
     val endPad = resolveSidePadding(metrics, hasIcon = trailingIcon != null)
-    val contentCol = if (enabled) colors.contentColor else colors.disabledContentColor
-    val iconCol = if (enabled) colors.iconColor else colors.disabledContentColor
-
+    var isActive by remember { mutableStateOf(false) }
+    val contentCol = resolveButtonForeground(enabled, isActive, colors.contentColor, colors.focusedContentColor, colors)
+    val iconCol = resolveButtonForeground(enabled, isActive, colors.iconColor, colors.focusedIconColor, colors)
     val interactiveRole = if (variant == AvalonButtonVariant.Primary) {
         AvalonInteractiveRole.PrimaryCta
     } else {
@@ -114,6 +117,7 @@ private fun AvalonButtonCore(
                 enabled = enabled && !isLoading,
                 semanticRole = Role.Button,
                 surfaceColors = resolveActiveSurface(enabled, colors),
+                onStateChange = { isActive = it },
                 onClick = onClick
             )
             .padding(PaddingValues(start = startPad, end = endPad))
@@ -123,6 +127,18 @@ private fun AvalonButtonCore(
             AvalonMicroSpinner(color = contentCol, size = metrics.iconSize)
         }
     }
+}
+
+private fun resolveButtonForeground(
+    enabled: Boolean,
+    isActive: Boolean,
+    restingColor: Color,
+    focusedColor: Color,
+    colors: AvalonButtonColors
+): Color = when {
+    !enabled -> colors.disabledContentColor
+    isActive -> focusedColor
+    else -> restingColor
 }
 
 private fun resolveSidePadding(metrics: AvalonButtonMetrics, hasIcon: Boolean): Dp =

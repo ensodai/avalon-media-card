@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_dialog_watched
@@ -41,7 +43,6 @@ import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
-import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
@@ -50,41 +51,42 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDe
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.formatHumanDate
 import org.jetbrains.compose.resources.stringResource
 
-private const val GRID_COLUMNS = 3
 private const val ASPECT_16 = 16f
 private const val ASPECT_9 = 9f
 private const val WATCHED_DIM_ALPHA = 0.65f
 private const val RATING_DECIMAL_SCALE = 10.0
-private const val OVERVIEW_ALPHA = 0.85f
+private const val OVERVIEW_ALPHA = 0.80f
+private const val PLACEHOLDER_ICON_ALPHA = 0.35f
+private const val RUNTIME_BADGE_BG_ALPHA = 0.85f
+private const val THUMB_BODY_GAP_DP = 10
+private const val TITLE_META_GAP_DP = 4
+private const val META_OVERVIEW_GAP_DP = 6
+private const val BADGE_H_PADDING_DP = 6
+private const val BADGE_V_PADDING_DP = 2
+private const val BADGE_INSET_DP = 8
+private const val PLACEHOLDER_ICON_SIZE_DP = 28
+private const val WATCHED_ICON_SIZE_DP = 15
+private const val STAR_ICON_SIZE_DP = 12
+private const val META_ROW_GAP_DP = 6
+private const val RATING_BADGE_GAP_DP = 3
+private const val CARD_VERTICAL_PADDING_DP = 4
 
-@Composable
-internal fun WebEpisodeGridRow(
-    episodes: List<EpisodeItem>,
-    seasonNumber: Int,
-    isTouch: Boolean,
-    activeTouchEpisodeId: String?,
-    onToggleTouchEpisode: (String) -> Unit,
-    onAction: (Action) -> Unit
-) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        episodes.forEach { episode ->
-            val episodeId = episode.id.ifBlank { "${seasonNumber}_${episode.episodeNumber}" }
-            Box(modifier = Modifier.weight(1f)) {
-                WebEpisodeGridCard(
-                    episode = episode,
-                    seasonNumber = seasonNumber,
-                    isSelectedOnTouch = isTouch && activeTouchEpisodeId == episodeId,
-                    onTouchSelect = { onToggleTouchEpisode(episodeId) },
-                    onToggleWatch = { episode.toggleWatchedAction?.let(onAction) },
-                    onRate = { rating -> dispatchEpisodeRating(episode, seasonNumber, rating, onAction) }
-                )
-            }
-        }
-        repeat(GRID_COLUMNS - episodes.size) { Spacer(modifier = Modifier.weight(1f)) }
-    }
-}
+private data class EpisodeThumbnailCallbacks(
+    val onHoverChange: (Boolean) -> Unit,
+    val onClick: () -> Unit,
+    val onOpenRatingPopup: () -> Unit,
+    val onDismissRatingPopup: () -> Unit,
+    val onToggleWatch: () -> Unit,
+    val onRate: (Int) -> Unit
+)
 
-private fun dispatchEpisodeRating(
+internal data class EpisodeShelfCardCallbacks(
+    val onTouchSelect: () -> Unit,
+    val onToggleWatch: () -> Unit,
+    val onRate: (Int) -> Unit
+)
+
+internal fun dispatchEpisodeRating(
     episode: EpisodeItem,
     seasonNumber: Int,
     rating: Int,
@@ -95,13 +97,12 @@ private fun dispatchEpisodeRating(
 }
 
 @Composable
-private fun WebEpisodeGridCard(
+internal fun WebEpisodeShelfCard(
     episode: EpisodeItem,
     seasonNumber: Int,
+    cardWidth: Dp,
     isSelectedOnTouch: Boolean,
-    onTouchSelect: () -> Unit,
-    onToggleWatch: () -> Unit,
-    onRate: (Int) -> Unit,
+    callbacks: EpisodeShelfCardCallbacks,
     modifier: Modifier = Modifier
 ) {
     val isTouch = LocalDeviceTarget.current.isTouch
@@ -111,20 +112,25 @@ private fun WebEpisodeGridCard(
     val isControlsVisible = isRatingPopupOpen || if (isTouch) isSelectedOnTouch else isHovered
 
     Column(
-        modifier = modifier.episodeCardModifier(
-            onHoverChange = { if (!isTouch) isHovered = it },
-            onClick = { if (isTouch) onTouchSelect() else isDetailsDialogOpen = true }
-        )
+        modifier = modifier
+            .width(cardWidth)
+            .padding(vertical = CARD_VERTICAL_PADDING_DP.dp)
     ) {
+        val thumbCallbacks = EpisodeThumbnailCallbacks(
+            onHoverChange = { if (!isTouch) isHovered = it },
+            onClick = { if (isTouch) callbacks.onTouchSelect() else isDetailsDialogOpen = true },
+            onOpenRatingPopup = { isRatingPopupOpen = true },
+            onDismissRatingPopup = { isRatingPopupOpen = false },
+            onToggleWatch = callbacks.onToggleWatch,
+            onRate = { rating -> isRatingPopupOpen = false; callbacks.onRate(rating) }
+        )
         WebEpisodeThumbnail(
             episode = episode,
             isControlsVisible = isControlsVisible,
             isRatingPopupOpen = isRatingPopupOpen,
-            onOpenRatingPopup = { isRatingPopupOpen = true },
-            onDismissRatingPopup = { isRatingPopupOpen = false },
-            onToggleWatch = onToggleWatch,
-            onRate = { rating -> isRatingPopupOpen = false; onRate(rating) }
+            callbacks = thumbCallbacks
         )
+        Spacer(modifier = Modifier.height(THUMB_BODY_GAP_DP.dp))
         WebEpisodeCardBody(episode = episode)
     }
 
@@ -134,30 +140,10 @@ private fun WebEpisodeGridCard(
             seasonNumber = seasonNumber,
             onDismiss = { isDetailsDialogOpen = false },
             onPlay = null,
-            onToggleWatch = onToggleWatch,
-            onRate = onRate
+            onToggleWatch = callbacks.onToggleWatch,
+            onRate = callbacks.onRate
         )
     }
-}
-
-@Composable
-private fun Modifier.episodeCardModifier(
-    onHoverChange: (Boolean) -> Unit,
-    onClick: () -> Unit
-): Modifier {
-    val colors = AvalonTheme.colors
-    return this
-        .fillMaxWidth()
-        .padding(vertical = 4.dp)
-        .avalonInteractive(
-            role = AvalonInteractiveRole.Card,
-            shape = AvalonTheme.shapes.media,
-            onClick = onClick,
-            surfaceColors = AvalonSurfaceColors(default = colors.bgSurface, hover = colors.bgElevated),
-            baseBorder = BorderStroke(1.dp, colors.borderSubtle),
-            onStateChange = onHoverChange
-        )
-        .clip(AvalonTheme.shapes.media)
 }
 
 @Composable
@@ -165,10 +151,7 @@ private fun WebEpisodeThumbnail(
     episode: EpisodeItem,
     isControlsVisible: Boolean,
     isRatingPopupOpen: Boolean,
-    onOpenRatingPopup: () -> Unit,
-    onDismissRatingPopup: () -> Unit,
-    onToggleWatch: () -> Unit,
-    onRate: (Int) -> Unit
+    callbacks: EpisodeThumbnailCallbacks
 ) {
     val colors = AvalonTheme.colors
     val thumbShape = AvalonTheme.shapes.media
@@ -177,6 +160,13 @@ private fun WebEpisodeThumbnail(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(ASPECT_16 / ASPECT_9)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.MediaWide,
+                shape = thumbShape,
+                baseBorder = BorderStroke(1.dp, colors.borderSubtle),
+                onStateChange = callbacks.onHoverChange,
+                onClick = callbacks.onClick
+            )
             .clip(thumbShape)
             .background(colors.bgCanvas),
         contentAlignment = Alignment.Center
@@ -184,16 +174,19 @@ private fun WebEpisodeThumbnail(
         val imageAlpha = if (episode.isWatched && !isControlsVisible) WATCHED_DIM_ALPHA else 1f
         EpisodeThumbnailImage(stillUrl = episode.stillUrl, name = episode.name, alpha = imageAlpha)
         episode.runtime?.takeIf { it > 0 }?.let { runtime ->
-            EpisodeRuntimeBadge(runtime = runtime, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+            EpisodeRuntimeBadge(
+                runtime = runtime,
+                modifier = Modifier.align(Alignment.BottomStart).padding(BADGE_INSET_DP.dp)
+            )
         }
         WebEpisodeActionPillOverlay(
             episode = episode,
             isControlsVisible = isControlsVisible,
             isRatingPopupOpen = isRatingPopupOpen,
-            onOpenRatingPopup = onOpenRatingPopup,
-            onDismissRatingPopup = onDismissRatingPopup,
-            onToggleWatch = onToggleWatch,
-            onRate = onRate
+            onOpenRatingPopup = callbacks.onOpenRatingPopup,
+            onDismissRatingPopup = callbacks.onDismissRatingPopup,
+            onToggleWatch = callbacks.onToggleWatch,
+            onRate = callbacks.onRate
         )
         if (episode.isWatched) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(colors.statusLive))
@@ -214,8 +207,8 @@ private fun EpisodeThumbnailImage(stillUrl: String?, name: String, alpha: Float)
         AvalonIcon(
             imageVector = Lucide.Film,
             contentDescription = null,
-            tint = AvalonTheme.colors.textSecondary.copy(alpha = 0.35f),
-            modifier = Modifier.size(28.dp)
+            tint = AvalonTheme.colors.textSecondary.copy(alpha = PLACEHOLDER_ICON_ALPHA),
+            modifier = Modifier.size(PLACEHOLDER_ICON_SIZE_DP.dp)
         )
     }
 }
@@ -226,8 +219,8 @@ private fun EpisodeRuntimeBadge(runtime: Int, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(AvalonTheme.shapes.micro)
-            .background(colors.bgCanvas.copy(alpha = 0.85f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .background(colors.bgCanvas.copy(alpha = RUNTIME_BADGE_BG_ALPHA))
+            .padding(horizontal = BADGE_H_PADDING_DP.dp, vertical = BADGE_V_PADDING_DP.dp)
     ) {
         AvalonText(
             text = stringResource(Res.string.player_duration_mins_single_fmt, runtime),
@@ -240,39 +233,41 @@ private fun EpisodeRuntimeBadge(runtime: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun WebEpisodeCardBody(episode: EpisodeItem) {
     val colors = AvalonTheme.colors
-    Column(
-        modifier = Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(META_ROW_GAP_DP.dp)
+        ) {
             if (episode.isWatched) {
                 AvalonIcon(
                     Lucide.CheckCheck, stringResource(Res.string.episodes_dialog_watched),
-                    Modifier.size(15.dp), tint = colors.statusLive
+                    Modifier.size(WATCHED_ICON_SIZE_DP.dp), tint = colors.statusLive
                 )
             }
             AvalonText(
                 text = "${episode.episodeNumber}. ${episode.name}",
-                style = AvalonTheme.typography.cardTitle, color = colors.textPrimary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                style = AvalonTheme.typography.cardTitle,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            WebEpisodeMetadataRow(episode = episode)
         }
-        AvalonText(
-            text = episode.overview?.trim().orEmpty(),
-            style = AvalonTheme.typography.metadata,
-            color = colors.textSecondary.copy(alpha = OVERVIEW_ALPHA),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(modifier = Modifier.height(TITLE_META_GAP_DP.dp))
+        WebEpisodeMetadataRow(episode = episode)
+        val overview = episode.overview?.trim().orEmpty()
+        if (overview.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(META_OVERVIEW_GAP_DP.dp))
+            AvalonText(
+                text = overview,
+                style = AvalonTheme.typography.metadata,
+                color = colors.textSecondary.copy(alpha = OVERVIEW_ALPHA),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -284,7 +279,10 @@ private fun WebEpisodeMetadataRow(episode: EpisodeItem) {
     val userRating = episode.userRating
     val tmdbRating = episode.voteAverage
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(META_ROW_GAP_DP.dp)
+    ) {
         if (hasAirDate) {
             AvalonText(
                 text = formatHumanDate(airDate),
@@ -312,8 +310,16 @@ private fun EpisodeRatingBadge(
     if (showLeadingDot) {
         AvalonText(text = "·", style = AvalonTheme.typography.metadata, color = colors.textMuted)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        AvalonIcon(Lucide.Star, contentDescription = null, modifier = Modifier.size(12.dp), tint = colors.accentGold)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RATING_BADGE_GAP_DP.dp)
+    ) {
+        AvalonIcon(
+            imageVector = Lucide.Star,
+            contentDescription = null,
+            modifier = Modifier.size(STAR_ICON_SIZE_DP.dp),
+            tint = colors.accentGold
+        )
         AvalonText(
             text = ratingText,
             style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),

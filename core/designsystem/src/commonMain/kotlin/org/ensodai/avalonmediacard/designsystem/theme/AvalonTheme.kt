@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -171,11 +172,12 @@ data class AvalonElevation(
     val focusRingOffset: Dp = 2.dp
 )
 
-val LocalAvalonColors = staticCompositionLocalOf { ObsidianCinemaDarkColors }
+val LocalAvalonColors = compositionLocalOf { ObsidianCinemaDarkColors }
 val LocalAvalonShapes = staticCompositionLocalOf { AvalonShapes() }
 val LocalAvalonSpacing = staticCompositionLocalOf { AvalonSpacing() }
 val LocalAvalonElevation = staticCompositionLocalOf { AvalonElevation() }
 val LocalAvalonIsTv = staticCompositionLocalOf { false }
+val LocalAvalonAmbientTint = compositionLocalOf { Color.Transparent }
 val LocalAvalonContentColor = compositionLocalOf { ObsidianCinemaDarkColors.textPrimary }
 val LocalAvalonTextStyle = compositionLocalOf { TextStyle.Default }
 
@@ -205,10 +207,40 @@ object AvalonTheme {
         @ReadOnlyComposable
         get() = LocalAvalonIsTv.current
 
+    val ambientTint: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalAvalonAmbientTint.current
+
     val typography: AvalonTypography
         @Composable
         @ReadOnlyComposable
         get() = LocalAvalonTypography.current
+}
+
+private const val AMBIENT_TINT_MIX = 0.35f
+private const val AMBIENT_SURFACE_ALPHA = 0.05f
+private const val AMBIENT_ELEVATED_ALPHA = 0.10f
+private const val AMBIENT_HOVER_ALPHA = 0.16f
+private const val AMBIENT_PRESSED_ALPHA = 0.22f
+private const val AMBIENT_OVERLAY_BLEND = 0.12f
+private const val AMBIENT_BORDER_SUBTLE_ALPHA = 0.10f
+private const val AMBIENT_BORDER_STRONG_ALPHA = 0.18f
+
+fun AvalonColors.withAmbientTint(tint: Color): AvalonColors {
+    if (tint.alpha <= 0f) return this
+    val solidTint = tint.copy(alpha = 1f)
+    val factor = tint.alpha.coerceIn(0f, 1f)
+    val lightTint = lerp(AvalonPalette.White, solidTint, AMBIENT_TINT_MIX)
+    return copy(
+        bgSurface = lightTint.copy(alpha = AMBIENT_SURFACE_ALPHA * factor),
+        bgElevated = lightTint.copy(alpha = AMBIENT_ELEVATED_ALPHA * factor),
+        bgElevatedHover = lightTint.copy(alpha = AMBIENT_HOVER_ALPHA * factor),
+        bgElevatedPressed = lightTint.copy(alpha = AMBIENT_PRESSED_ALPHA * factor),
+        bgOverlay = lerp(bgOverlay, solidTint, AMBIENT_OVERLAY_BLEND * factor),
+        borderSubtle = lightTint.copy(alpha = AMBIENT_BORDER_SUBTLE_ALPHA * factor),
+        borderStrong = lightTint.copy(alpha = AMBIENT_BORDER_STRONG_ALPHA * factor)
+    )
 }
 
 @Composable

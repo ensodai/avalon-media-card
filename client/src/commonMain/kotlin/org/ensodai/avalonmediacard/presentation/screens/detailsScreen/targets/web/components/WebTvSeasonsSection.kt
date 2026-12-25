@@ -2,29 +2,26 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.w
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,38 +29,35 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
-import avalonmediacard.client.generated.resources.common_next
-import avalonmediacard.client.generated.resources.common_previous
 import avalonmediacard.client.generated.resources.details_seasons_header
 import avalonmediacard.client.generated.resources.details_seasons_not_available
-import com.composables.icons.lucide.ChevronLeft
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.contract.slot.SeasonItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonSize
-import org.ensodai.avalonmediacard.designsystem.components.AvalonButtonVariant
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
-import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val EPISODES_PAGE_SIZE = 6
-private const val GRID_COLUMNS = 3
-private const val THUMB_ASPECT_HEIGHT_RATIO = 9f / 16f
+private const val TARGET_VISIBLE_EPISODES = 3.4f
+private const val VISIBLE_GAP_COUNT = 3
+private const val EPISODE_CARD_SPACING_DP = 18
+private const val MIN_EPISODE_CARD_WIDTH_DP = 240
+private const val MAX_EPISODE_CARD_WIDTH_DP = 360
 private const val CROSSFADE_DURATION_MS = 200
+private const val HEADER_TABS_GAP_DP = 12
+private const val TABS_SHELF_GAP_DP = 18
+private const val SECTION_PADDING_V_DP = 16
+private const val EMPTY_STATE_HEIGHT_DP = 140
+private const val SCROLL_JUMP_ITEMS = 3
 
 @Composable
 fun WebTvSeasonsSection(
@@ -72,27 +66,24 @@ fun WebTvSeasonsSection(
     modifier: Modifier = Modifier
 ) {
     if (state == null) return
-    when {
-        state.hasError && state.error != null -> {
-            SlotErrorCard(
-                message = state.error,
-                retryAction = state.retryAction,
-                onAction = onAction,
-                modifier = modifier
-            )
-        }
-        else -> {
-            val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
-            val isLoading = state.isLoading || state.isInitialLoading
-            if (component.seasons.isNotEmpty() || isLoading) {
-                WebTvSeasonsSectionContent(
-                    component = component,
-                    isLoading = isLoading,
-                    onAction = onAction,
-                    modifier = modifier
-                )
-            }
-        }
+    if (state.hasError && state.error != null) {
+        SlotErrorCard(
+            message = state.error,
+            retryAction = state.retryAction,
+            onAction = onAction,
+            modifier = modifier
+        )
+        return
+    }
+    val component = state.data ?: SlotData.TvSeasons(emptyList(), 1, emptyMap())
+    val isLoading = state.isLoading || state.isInitialLoading
+    if (component.seasons.isNotEmpty() || isLoading) {
+        WebTvSeasonsSectionContent(
+            component = component,
+            isLoading = isLoading,
+            onAction = onAction,
+            modifier = modifier
+        )
     }
 }
 
@@ -109,117 +100,67 @@ private fun WebTvSeasonsSectionContent(
     val isEpisodesLoading = isLoading || activeContent?.isLoading == true ||
         (activeContent == null && component.seasons.isNotEmpty())
     val episodes = activeContent?.episodes.orEmpty()
-    val expectedCount = selectedSeason?.episodeCount ?: episodes.size
-    val totalPages = ((if (episodes.isNotEmpty()) episodes.size else expectedCount).let { c ->
-        if (c > 0) (c + EPISODES_PAGE_SIZE - 1) / EPISODES_PAGE_SIZE else 1
-    })
-    val pagerState = rememberPagerState(initialPage = 0) { totalPages }
     val seasonsScrollState = rememberLazyListState()
+    val episodesScrollState = rememberLazyListState()
     var activeTouchEpisodeId by remember { mutableStateOf<String?>(null) }
 
-    SeasonsSectionScrollEffects(
-        component, episodes, totalPages, isEpisodesLoading, pagerState, seasonsScrollState,
-        onClearTouchSelection = { activeTouchEpisodeId = null }
-    )
+    LaunchedEffect(component.selectedSeasonNumber) { activeTouchEpisodeId = null }
+    SeasonTabAutoScrollEffect(component, seasonsScrollState)
+    EpisodesAutoScrollEffect(component.selectedSeasonNumber, episodes, isEpisodesLoading, episodesScrollState)
+
     val summary = remember(component.seasons) { computeSeasonsSummary(component.seasons) }
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-        WebTvSeasonsHeader(
-            isLoading, component.seasons.isNotEmpty(), summary, selectedSeason, totalPages,
-            episodes.size, isEpisodesLoading, pagerState, onAction
+    val shelfState = WebEpisodesShelfState(
+        isLoading = isEpisodesLoading,
+        episodes = episodes,
+        seasonNumber = component.selectedSeasonNumber,
+        scrollState = episodesScrollState,
+        activeTouchEpisodeId = activeTouchEpisodeId,
+        onToggleTouchEpisode = { epId -> activeTouchEpisodeId = if (activeTouchEpisodeId == epId) null else epId },
+        onAction = onAction
+    )
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = SECTION_PADDING_V_DP.dp)) {
+        WebTvSeasonsHeader(isLoading, component.seasons.isNotEmpty(), summary, selectedSeason, onAction)
+        Spacer(modifier = Modifier.height(HEADER_TABS_GAP_DP.dp))
+        WebSeasonsTabRow(
+            component.seasons, component.selectedSeasonNumber, episodes.isNotEmpty(),
+            isLoading, seasonsScrollState, onAction
         )
-        Spacer(modifier = Modifier.height(20.dp))
-        WebTvSeasonsTwoColumnBody(
-            component, isLoading, isEpisodesLoading, !activeContent?.episodes.isNullOrEmpty(), episodes,
-            seasonsScrollState, pagerState, LocalDeviceTarget.current.isTouch, activeTouchEpisodeId,
-            onToggleTouchEpisode = { epId -> activeTouchEpisodeId = if (activeTouchEpisodeId == epId) null else epId },
-            onAction = onAction
-        )
+        Spacer(modifier = Modifier.height(TABS_SHELF_GAP_DP.dp))
+        WebEpisodesShelfPane(shelfState = shelfState)
     }
 }
 
 @Composable
-private fun SeasonsSectionScrollEffects(
+private fun SeasonTabAutoScrollEffect(
     component: SlotData.TvSeasons,
-    episodes: List<EpisodeItem>,
-    totalPages: Int,
-    isEpisodesLoading: Boolean,
-    pagerState: PagerState,
-    seasonsScrollState: LazyListState,
-    onClearTouchSelection: () -> Unit
+    seasonsScrollState: LazyListState
 ) {
-    LaunchedEffect(component.selectedSeasonNumber) { if (pagerState.currentPage != 0) pagerState.scrollToPage(0) }
-    LaunchedEffect(component.selectedSeasonNumber, pagerState.currentPage) { onClearTouchSelection() }
-
-    val selectedSeasonIndex = remember(component.selectedSeasonNumber, component.seasons) {
+    val selectedIndex = remember(component.selectedSeasonNumber, component.seasons) {
         component.seasons.indexOfFirst { it.seasonNumber == component.selectedSeasonNumber }
     }
-    LaunchedEffect(selectedSeasonIndex) {
-        if (selectedSeasonIndex >= 0) {
-            val visible = seasonsScrollState.layoutInfo.visibleItemsInfo.map { it.index }
-            if (visible.isNotEmpty() && selectedSeasonIndex !in visible) {
-                seasonsScrollState.animateScrollToItem(selectedSeasonIndex)
-            }
-        }
-    }
-
-    var lastScrolledSeasonNumber by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(component.selectedSeasonNumber, isEpisodesLoading) {
-        if (!isEpisodesLoading && episodes.isNotEmpty() && lastScrolledSeasonNumber != component.selectedSeasonNumber) {
-            lastScrolledSeasonNumber = component.selectedSeasonNumber
-            val firstUnwatchedIdx = episodes.indexOfFirst { !it.isWatched }
-            val targetPage = if (firstUnwatchedIdx > 0) {
-                (firstUnwatchedIdx / EPISODES_PAGE_SIZE).coerceIn(0, totalPages - 1)
-            } else 0
-            if (pagerState.currentPage != targetPage) pagerState.scrollToPage(targetPage)
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex < 0) return@LaunchedEffect
+        val visible = seasonsScrollState.layoutInfo.visibleItemsInfo.map { it.index }
+        if (visible.isNotEmpty() && selectedIndex !in visible) {
+            seasonsScrollState.animateScrollToItem(selectedIndex)
         }
     }
 }
 
 @Composable
-private fun WebTvSeasonsTwoColumnBody(
-    component: SlotData.TvSeasons,
-    isLoading: Boolean,
-    isEpisodesLoading: Boolean,
-    hasActiveEpisodes: Boolean,
+private fun EpisodesAutoScrollEffect(
+    selectedSeasonNumber: Int,
     episodes: List<EpisodeItem>,
-    seasonsScrollState: LazyListState,
-    pagerState: PagerState,
-    isTouch: Boolean,
-    activeTouchEpisodeId: String?,
-    onToggleTouchEpisode: (String) -> Unit,
-    onAction: (Action) -> Unit
+    isEpisodesLoading: Boolean,
+    episodesScrollState: LazyListState
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val cardWidth = ((maxWidth - 337.dp) / GRID_COLUMNS).coerceAtLeast(160.dp)
-        val exactGridHeight = ((cardWidth * THUMB_ASPECT_HEIGHT_RATIO + 120.dp) * 2 + 28.dp).coerceAtLeast(460.dp)
-
-        Row(
-            modifier = Modifier.fillMaxWidth().height(exactGridHeight),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            WebSeasonSidebarColumn(
-                seasons = component.seasons,
-                selectedSeasonNumber = component.selectedSeasonNumber,
-                hasActiveEpisodes = hasActiveEpisodes,
-                isLoading = isLoading,
-                scrollState = seasonsScrollState,
-                onAction = onAction,
-                modifier = Modifier.width(240.dp)
-            )
-            Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(AvalonTheme.colors.borderSubtle))
-            WebEpisodesPagerPane(
-                isEpisodesLoading = isEpisodesLoading,
-                episodes = episodes,
-                selectedSeasonNumber = component.selectedSeasonNumber,
-                pagerState = pagerState,
-                isTouch = isTouch,
-                activeTouchEpisodeId = activeTouchEpisodeId,
-                onToggleTouchEpisode = onToggleTouchEpisode,
-                onAction = onAction,
-                modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-        }
+    var lastScrolledSeason by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(selectedSeasonNumber, isEpisodesLoading) {
+        val shouldScroll = !isEpisodesLoading && episodes.isNotEmpty() && lastScrolledSeason != selectedSeasonNumber
+        if (!shouldScroll) return@LaunchedEffect
+        lastScrolledSeason = selectedSeasonNumber
+        val firstUnwatched = episodes.indexOfFirst { !it.isWatched }
+        episodesScrollState.scrollToItem(if (firstUnwatched > 0) firstUnwatched else 0)
     }
 }
 
@@ -247,10 +188,6 @@ private fun WebTvSeasonsHeader(
     hasSeasons: Boolean,
     summary: SeasonsSummary,
     selectedSeason: SeasonItem?,
-    totalPages: Int,
-    episodesCount: Int,
-    isEpisodesLoading: Boolean,
-    pagerState: PagerState,
     onAction: (Action) -> Unit
 ) {
     Row(
@@ -268,155 +205,121 @@ private fun WebTvSeasonsHeader(
                 WebSeasonsMetadataBadge(summary.seasonsCount, summary.totalEpisodes, summary.showSpecialsTag)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            selectedSeason?.let { WebMarkSeasonButton(season = it, onAction = onAction) }
-            if (totalPages > 1 || episodesCount > EPISODES_PAGE_SIZE) {
-                WebEpisodesPaginationControls(totalPages, isEpisodesLoading, pagerState)
-            }
-        }
+        selectedSeason?.let { WebMarkSeasonButton(season = it, onAction = onAction) }
     }
 }
 
-@Composable
-private fun WebEpisodesPaginationControls(
-    totalPages: Int,
-    isEpisodesLoading: Boolean,
-    pagerState: PagerState
-) {
-    val coroutineScope = rememberCoroutineScope()
-    if (totalPages > 1) {
-        PageIndicatorDots(totalPages = totalPages, currentPage = pagerState.currentPage)
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val canGoPrev = !isEpisodesLoading && pagerState.currentPage > 0
-        PagerArrowButton(Lucide.ChevronLeft, Res.string.common_previous, canGoPrev) {
-            coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-        }
-        val canGoNext = !isEpisodesLoading && pagerState.currentPage < totalPages - 1
-        PagerArrowButton(Lucide.ChevronRight, Res.string.common_next, canGoNext) {
-            coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-        }
-    }
-}
+private data class WebEpisodesShelfState(
+    val isLoading: Boolean,
+    val episodes: List<EpisodeItem>,
+    val seasonNumber: Int,
+    val scrollState: LazyListState,
+    val activeTouchEpisodeId: String?,
+    val onToggleTouchEpisode: (String) -> Unit,
+    val onAction: (Action) -> Unit
+)
 
 @Composable
-private fun PageIndicatorDots(totalPages: Int, currentPage: Int) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(horizontal = 4.dp)
-    ) {
-        repeat(totalPages) { pageIndex ->
-            val isCurrent = pageIndex == currentPage
-            Box(
-                modifier = Modifier
-                    .height(3.dp)
-                    .width(if (isCurrent) 16.dp else 6.dp)
-                    .clip(CircleShape)
-                    .background(if (isCurrent) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.chartTrack)
-            )
-        }
-    }
-}
+private fun WebEpisodesShelfPane(shelfState: WebEpisodesShelfState) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isTouch = LocalDeviceTarget.current.isTouch
 
-@Composable
-private fun PagerArrowButton(
-    icon: ImageVector,
-    descriptionRes: StringResource,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    AvalonIconButton(
-        icon = { AvalonIcon(icon, stringResource(descriptionRes), modifier = Modifier.size(16.dp)) },
-        onClick = { if (enabled) onClick() },
-        variant = AvalonButtonVariant.Secondary,
-        size = AvalonButtonSize.Compact,
-        enabled = enabled
-    )
-}
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().hoverable(interactionSource)) {
+        val rawWidth = (maxWidth - EPISODE_CARD_SPACING_DP.dp * VISIBLE_GAP_COUNT) / TARGET_VISIBLE_EPISODES
+        val cardWidth = rawWidth.coerceIn(MIN_EPISODE_CARD_WIDTH_DP.dp, MAX_EPISODE_CARD_WIDTH_DP.dp)
 
-@Composable
-private fun WebEpisodesPagerPane(
-    isEpisodesLoading: Boolean,
-    episodes: List<EpisodeItem>,
-    selectedSeasonNumber: Int,
-    pagerState: PagerState,
-    isTouch: Boolean,
-    activeTouchEpisodeId: String?,
-    onToggleTouchEpisode: (String) -> Unit,
-    onAction: (Action) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier, contentAlignment = Alignment.TopStart) {
         Crossfade(
-            targetState = isEpisodesLoading,
+            targetState = shelfState.isLoading,
             animationSpec = tween(durationMillis = CROSSFADE_DURATION_MS),
-            label = "WebEpisodesCrossfade",
-            modifier = Modifier.fillMaxSize()
+            label = "WebEpisodesShelfCrossfade",
+            modifier = Modifier.fillMaxWidth()
         ) { loading ->
             when {
-                loading -> WebEpisodesGridSkeleton(modifier = Modifier.fillMaxWidth())
-                episodes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    AvalonText(
-                        text = stringResource(Res.string.details_seasons_not_available),
-                        color = AvalonTheme.colors.textSecondary,
-                        style = AvalonTheme.typography.uiLabel
-                    )
-                }
-                else -> EpisodesGridPager(
-                    episodes = episodes,
-                    selectedSeasonNumber = selectedSeasonNumber,
-                    pagerState = pagerState,
-                    isTouch = isTouch,
-                    activeTouchEpisodeId = activeTouchEpisodeId,
-                    onToggleTouchEpisode = onToggleTouchEpisode,
-                    onAction = onAction
-                )
+                loading -> WebEpisodesShelfSkeleton(cardWidth = cardWidth)
+                shelfState.episodes.isEmpty() -> WebEpisodesEmptyState()
+                else -> WebEpisodesShelfRow(shelfState = shelfState, cardWidth = cardWidth, isTouch = isTouch)
             }
+        }
+        if (!shelfState.isLoading && shelfState.episodes.isNotEmpty()) {
+            WebEpisodesShelfNavOverlays(scrollState = shelfState.scrollState, isHovered = isHovered)
         }
     }
 }
 
 @Composable
-private fun EpisodesGridPager(
-    episodes: List<EpisodeItem>,
-    selectedSeasonNumber: Int,
-    pagerState: PagerState,
-    isTouch: Boolean,
-    activeTouchEpisodeId: String?,
-    onToggleTouchEpisode: (String) -> Unit,
-    onAction: (Action) -> Unit
-) {
-    HorizontalPager(
-        state = pagerState,
-        beyondViewportPageCount = 1,
-        pageSpacing = 16.dp,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-        modifier = Modifier.fillMaxSize(),
-        verticalAlignment = Alignment.Top
-    ) { page ->
-        val start = page * EPISODES_PAGE_SIZE
-        val end = (start + EPISODES_PAGE_SIZE).coerceAtMost(episodes.size)
-        val pageEpisodes = if (start < episodes.size) episodes.subList(start, end) else emptyList()
+private fun WebEpisodesEmptyState() {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(EMPTY_STATE_HEIGHT_DP.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonText(
+            text = stringResource(Res.string.details_seasons_not_available),
+            style = AvalonTheme.typography.metadata,
+            color = AvalonTheme.colors.textSecondary
+        )
+    }
+}
 
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            WebEpisodeGridRow(
-                episodes = pageEpisodes.take(GRID_COLUMNS),
-                seasonNumber = selectedSeasonNumber,
-                isTouch = isTouch,
-                activeTouchEpisodeId = activeTouchEpisodeId,
-                onToggleTouchEpisode = onToggleTouchEpisode,
-                onAction = onAction
+@Composable
+private fun WebEpisodesShelfRow(
+    shelfState: WebEpisodesShelfState,
+    cardWidth: Dp,
+    isTouch: Boolean
+) {
+    LazyRow(
+        state = shelfState.scrollState,
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(EPISODE_CARD_SPACING_DP.dp)
+    ) {
+        items(
+            items = shelfState.episodes,
+            key = { ep -> ep.id.ifBlank { "${shelfState.seasonNumber}_${ep.episodeNumber}" } }
+        ) { episode ->
+            val episodeId = episode.id.ifBlank { "${shelfState.seasonNumber}_${episode.episodeNumber}" }
+            val callbacks = EpisodeShelfCardCallbacks(
+                onTouchSelect = { shelfState.onToggleTouchEpisode(episodeId) },
+                onToggleWatch = { episode.toggleWatchedAction?.let(shelfState.onAction) },
+                onRate = { rating ->
+                    dispatchEpisodeRating(episode, shelfState.seasonNumber, rating, shelfState.onAction)
+                }
             )
-            if (pageEpisodes.size > GRID_COLUMNS) {
-                WebEpisodeGridRow(
-                    episodes = pageEpisodes.drop(GRID_COLUMNS).take(GRID_COLUMNS),
-                    seasonNumber = selectedSeasonNumber,
-                    isTouch = isTouch,
-                    activeTouchEpisodeId = activeTouchEpisodeId,
-                    onToggleTouchEpisode = onToggleTouchEpisode,
-                    onAction = onAction
+            WebEpisodeShelfCard(
+                episode = episode,
+                seasonNumber = shelfState.seasonNumber,
+                cardWidth = cardWidth,
+                isSelectedOnTouch = isTouch && shelfState.activeTouchEpisodeId == episodeId,
+                callbacks = callbacks
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.WebEpisodesShelfNavOverlays(
+    scrollState: LazyListState,
+    isHovered: Boolean
+) {
+    val scope = rememberCoroutineScope()
+    val canScrollBackward by remember(scrollState) { derivedStateOf { scrollState.canScrollBackward } }
+    val canScrollForward by remember(scrollState) { derivedStateOf { scrollState.canScrollForward } }
+
+    if (canScrollBackward) {
+        CarouselNavigationZone(isRight = false, isVisible = isHovered) {
+            scope.launch {
+                val target = (scrollState.firstVisibleItemIndex - SCROLL_JUMP_ITEMS).coerceAtLeast(0)
+                scrollState.animateScrollToItem(target)
+            }
+        }
+    }
+    if (canScrollForward) {
+        CarouselNavigationZone(isRight = true, isVisible = isHovered) {
+            scope.launch {
+                val total = scrollState.layoutInfo.totalItemsCount
+                val target = (scrollState.firstVisibleItemIndex + SCROLL_JUMP_ITEMS).coerceAtMost(
+                    (total - 1).coerceAtLeast(0)
                 )
+                scrollState.animateScrollToItem(target)
             }
         }
     }

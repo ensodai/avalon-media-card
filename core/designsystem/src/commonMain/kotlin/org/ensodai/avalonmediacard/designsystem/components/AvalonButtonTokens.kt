@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.designsystem.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
@@ -12,6 +13,7 @@ private const val PRIMARY_DISABLED_BG_ALPHA = 0.35f
 private const val PRIMARY_DISABLED_FG_ALPHA = 0.6f
 private const val SECONDARY_DISABLED_BG_ALPHA = 0.5f
 private const val GHOST_DISABLED_FG_ALPHA = 0.5f
+private const val PRIMARY_TV_AMBIENT_BLEND = 0.28f
 
 enum class AvalonButtonVariant { Primary, Secondary, Ghost }
 enum class AvalonButtonSize { Hero, Standard, Compact }
@@ -31,7 +33,9 @@ data class AvalonButtonColors(
     val contentColor: Color,
     val iconColor: Color,
     val disabledContainerColor: Color,
-    val disabledContentColor: Color
+    val disabledContentColor: Color,
+    val focusedContentColor: Color = contentColor,
+    val focusedIconColor: Color = iconColor
 )
 
 object AvalonButtonDefaults {
@@ -61,13 +65,27 @@ object AvalonButtonDefaults {
     @Composable
     private fun primaryColors(): AvalonButtonColors {
         val c = AvalonTheme.colors
-        return AvalonButtonColors(
-            surface = AvalonSurfaceColors(c.accentPrimary, c.accentPrimaryHover, c.accentPrimaryPressed),
-            contentColor = c.onAccentPrimary,
-            iconColor = c.onAccentPrimary,
-            disabledContainerColor = c.accentPrimary.copy(alpha = PRIMARY_DISABLED_BG_ALPHA),
-            disabledContentColor = c.onAccentPrimary.copy(alpha = PRIMARY_DISABLED_FG_ALPHA)
-        )
+        val ambient = AvalonTheme.ambientTint
+        return if (AvalonTheme.isTv) {
+            val tvResting = blendWithAmbient(c.bgOverlay, ambient, PRIMARY_TV_AMBIENT_BLEND)
+            AvalonButtonColors(
+                surface = AvalonSurfaceColors(tvResting, c.accentPrimaryHover, c.accentPrimaryPressed),
+                contentColor = c.textPrimary,
+                iconColor = c.textPrimary,
+                disabledContainerColor = tvResting.copy(alpha = PRIMARY_DISABLED_BG_ALPHA),
+                disabledContentColor = c.textMuted,
+                focusedContentColor = c.onAccentPrimary,
+                focusedIconColor = c.onAccentPrimary
+            )
+        } else {
+            AvalonButtonColors(
+                surface = AvalonSurfaceColors(c.accentPrimary, c.accentPrimaryHover, c.accentPrimaryPressed),
+                contentColor = c.onAccentPrimary,
+                iconColor = c.onAccentPrimary,
+                disabledContainerColor = c.accentPrimary.copy(alpha = PRIMARY_DISABLED_BG_ALPHA),
+                disabledContentColor = c.onAccentPrimary.copy(alpha = PRIMARY_DISABLED_FG_ALPHA)
+            )
+        }
     }
 
     @Composable
@@ -80,6 +98,11 @@ object AvalonButtonDefaults {
             disabledContainerColor = c.bgElevated.copy(alpha = SECONDARY_DISABLED_BG_ALPHA),
             disabledContentColor = c.textMuted
         )
+    }
+
+    private fun blendWithAmbient(base: Color, tint: Color, fraction: Float): Color {
+        if (tint.alpha <= 0f) return base
+        return lerp(base, tint.copy(alpha = 1f), (fraction * tint.alpha).coerceIn(0f, 1f))
     }
 
     @Composable

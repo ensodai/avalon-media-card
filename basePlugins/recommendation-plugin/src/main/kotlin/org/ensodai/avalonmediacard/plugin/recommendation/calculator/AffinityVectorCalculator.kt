@@ -43,7 +43,7 @@ class AffinityVectorCalculator(
         }
 
         context.logger.info(
-            "Recalculating affinity vector for user $userId (events: $cachedEventCount -> $currentEventCount)"
+            "Recalculating affinity vector for user $userId (events: ${cachedEventCount ?: 0} -> $currentEventCount)"
         )
 
         val events = fetchTelemetryEvents(userId)
@@ -209,7 +209,11 @@ private fun calculateMediaEventScore(event: TelemetryEvent): Double {
             wBase * wContext * posMultiplier * dwellMultiplier
         }
 
-        else -> {
+        ClickstreamEventType.CLICK,
+        ClickstreamEventType.PAGE_VIEW,
+        ClickstreamEventType.SEARCH,
+        ClickstreamEventType.DWELL,
+        ClickstreamEventType.IMPRESSION_BATCH -> {
             val payload = event.payload as? ClickstreamPayload.CarouselInteraction
             val posMultiplier = calculatePositionMultiplier(payload?.positionIndex)
             wBase * wContext * posMultiplier * dwellMultiplier

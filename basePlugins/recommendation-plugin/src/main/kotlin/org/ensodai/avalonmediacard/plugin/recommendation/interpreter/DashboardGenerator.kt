@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.plugin.recommendation.interpreter
 
-import org.ensodai.avalonmediacard.contract.i18n.currentPluginLocale
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext

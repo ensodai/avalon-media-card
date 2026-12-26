@@ -6,8 +6,40 @@ import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.GenreTransl
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
+private const val HOUR_MORNING_START = 6
+private const val HOUR_MORNING_END = 10
+private const val HOUR_LUNCH_START = 12
+private const val HOUR_LUNCH_END = 15
+private const val HOUR_SUNDAY_START = 16
+private const val HOUR_EVENING_START = 18
+private const val HOUR_EVENING_END = 21
+private const val HOUR_SUNDAY_END = 22
+private const val HOUR_NIGHT_START = 23
+private const val HOUR_NIGHT_END = 4
+private const val MIN_GENRES_FOR_BLIND_SPOT = 5
+private const val MIN_KEYWORDS_FOR_NICHE = 3
+private const val DECADE_SPAN_YEARS = 9
+
+private const val WEIGHT_02 = 0.2
+private const val WEIGHT_03 = 0.3
+private const val WEIGHT_04 = 0.4
+private const val WEIGHT_05 = 0.5
+private const val WEIGHT_06 = 0.6
+private const val WEIGHT_07 = 0.7
+private const val WEIGHT_08 = 0.8
+private const val WEIGHT_085 = 0.85
+private const val WEIGHT_11 = 1.1
+private const val WEIGHT_12 = 1.2
+private const val WEIGHT_13 = 1.3
+private const val WEIGHT_15 = 1.5
+private const val WEIGHT_16 = 1.6
+private const val WEIGHT_18 = 1.8
+private const val WEIGHT_25 = 2.5
+private const val WEIGHT_40 = 4.0
+private const val WEIGHT_50 = 5.0
+
 /**
- * Шаблон "Обеденный перерыв" (TEMP_LUNCH_BREAK)
+ * Шаблон "Обеденный перерыв" (Temporal: Lunch Break)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Жесткий тайм-менеджмент. Зритель знает, что серия точно закончится до конца перерыва.
@@ -18,8 +50,8 @@ import kotlin.time.Duration.Companion.days
  * и жесткое ограничение хронометража до 25 минут. Сортировка по популярности, чтобы не тратить время на выбор.
  */
 val TempLunchBreakBlueprint = blueprint("TEMP_LUNCH_BREAK") {
-    condition { context.localHour in 12..15 }
-    score { calculateRelevance(1.0, 1.8) }
+    condition { context.localHour in HOUR_LUNCH_START..HOUR_LUNCH_END }
+    score { calculateRelevance(1.0, WEIGHT_18) }
     segment {
         title = t("blueprint.temp_lunch_break.title")
         subtitle = t("blueprint.temp_lunch_break.subtitle")
@@ -34,7 +66,7 @@ val TempLunchBreakBlueprint = blueprint("TEMP_LUNCH_BREAK") {
 }
 
 /**
- * Шаблон "Утренняя спешка" (TEMP_MORNING_RUSH)
+ * Шаблон "Утренняя спешка" (Temporal: Morning Rush)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Снижение трения. Контент для фонового потребления во время сборов.
@@ -47,9 +79,9 @@ val TempLunchBreakBlueprint = blueprint("TEMP_LUNCH_BREAK") {
  * Зависимость от вектора: Сила рекомендации напрямую зависит от вектора скорости (pacingWeights["fast"]).
  */
 val TempMorningRushBlueprint = blueprint("TEMP_MORNING_RUSH") {
-    condition { !context.isWeekend && context.localHour in 6..10 }
-    val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 0.5
-    score { calculateRelevance(fastPacing, 1.8) }
+    condition { !context.isWeekend && context.localHour in HOUR_MORNING_START..HOUR_MORNING_END }
+    val fastPacing = context.affinityVector.pacingWeights["fast"] ?: WEIGHT_05
+    score { calculateRelevance(fastPacing, WEIGHT_18) }
     segment {
         title = t("blueprint.temp_morning_rush.title")
         subtitle = t("blueprint.temp_morning_rush.subtitle")
@@ -63,7 +95,7 @@ val TempMorningRushBlueprint = blueprint("TEMP_MORNING_RUSH") {
 }
 
 /**
- * Шаблон "Вечерняя разгрузка" (TEMP_AFTER_WORK_DECOMPRESS)
+ * Шаблон "Вечерняя разгрузка" (Temporal: After-Work Decompress)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Эго-истощение. Мозг отказывается принимать сложные решения после работы, 
@@ -75,17 +107,17 @@ val TempMorningRushBlueprint = blueprint("TEMP_MORNING_RUSH") {
  * так как они требуют слишком высокой концентрации внимания. Рейтинг ограничен `vote_average.gte=7.0`.
  */
 val TempAfterWorkDecompressBlueprint = blueprint("TEMP_AFTER_WORK_DECOMPRESS") {
-    condition { !context.isWeekend && context.localHour in 18..21 }
+    condition { !context.isWeekend && context.localHour in HOUR_EVENING_START..HOUR_EVENING_END }
     val topGenreId = context.topGenres.firstOrNull() ?: reject()
     val genreAffinity = context.affinityVector.genreWeights[topGenreId] ?: 0.0
 
-    var baseScore = genreAffinity * 1.5
+    var baseScore = genreAffinity * WEIGHT_15
     baseScore = baseScore.coerceIn(0.0, 1.0)
-    condition { baseScore >= 0.4 }
+    condition { baseScore >= WEIGHT_04 }
 
     val genreName = context.localizedGenres[topGenreId] ?: "Ваш любимый жанр"
 
-    score { calculateRelevance(baseScore, 1.5) }
+    score { calculateRelevance(baseScore, WEIGHT_15) }
 
     segment {
         title = if (genreName.isNotBlank()) {
@@ -122,13 +154,13 @@ val SerendipityTropeIsolationBlueprint = blueprint("SERENDIPITY_TROPE_ISOLATION"
     val topGenreId = context.topGenres.firstOrNull() ?: reject()
     val genreAffinity = context.affinityVector.genreWeights[topGenreId] ?: 0.0
 
-    condition { keywordAffinity >= 0.7 }
+    condition { keywordAffinity >= WEIGHT_07 }
 
-    val serendipityMultiplier = (1.0 - genreAffinity) * keywordAffinity * 4.0
-    var baseScore = (keywordAffinity * 0.8) * serendipityMultiplier
+    val serendipityMultiplier = (1.0 - genreAffinity) * keywordAffinity * WEIGHT_40
+    var baseScore = (keywordAffinity * WEIGHT_08) * serendipityMultiplier
     baseScore = baseScore.coerceIn(0.0, 1.0)
 
-    condition { baseScore >= 0.5 }
+    condition { baseScore >= WEIGHT_05 }
 
     val top2Genres = context.affinityVector.genreWeights.entries
         .sortedByDescending { it.value }
@@ -138,7 +170,7 @@ val SerendipityTropeIsolationBlueprint = blueprint("SERENDIPITY_TROPE_ISOLATION"
 
     condition { top2Genres.isNotEmpty() }
 
-    score { calculateRelevance(baseScore, serendipityMultiplier = 4.0) }
+    score { calculateRelevance(baseScore, serendipityMultiplier = WEIGHT_40) }
 
     segment {
         title = t("blueprint.serendipity_trope_isolation.title")
@@ -169,9 +201,9 @@ val ActorMoodSynergyBlueprint = blueprint("BLUEPRINT_ACTOR_MOOD_SYNERGY") {
 
     val topActor = context.affinityVector.actorWeights.maxByOrNull { it.value }?.key ?: reject()
     val topMood = context.affinityVector.moodWeights.maxByOrNull { it.value }?.key ?: reject()
-    val actorScore = context.affinityVector.actorWeights[topActor]!!
+    val actorScore = context.affinityVector.actorWeights[topActor] ?: reject()
 
-    score { calculateRelevance(actorScore, serendipityMultiplier = 1.2) }
+    score { calculateRelevance(actorScore, serendipityMultiplier = WEIGHT_12) }
 
     segment {
         title = t("blueprint.actor_mood_synergy.title_fallback")
@@ -204,12 +236,12 @@ val DirectorStudioSynergyBlueprint = blueprint("BLUEPRINT_DIRECTOR_STUDIO_SYNERG
     val topDirector = context.affinityVector.directorWeights.maxByOrNull { it.value }?.key ?: reject()
     val topCompany = context.affinityVector.companyWeights.maxByOrNull { it.value }?.key ?: reject()
 
-    val directorScore = context.affinityVector.directorWeights[topDirector]!!
-    val companyScore = context.affinityVector.companyWeights[topCompany]!!
+    val directorScore = context.affinityVector.directorWeights[topDirector] ?: reject()
+    val companyScore = context.affinityVector.companyWeights[topCompany] ?: reject()
 
-    condition { directorScore > 0.3 && companyScore > 0.3 }
+    condition { directorScore > WEIGHT_03 && companyScore > WEIGHT_03 }
 
-    score { calculateRelevance(directorScore * companyScore, serendipityMultiplier = 1.5) }
+    score { calculateRelevance(directorScore * companyScore, serendipityMultiplier = WEIGHT_15) }
 
     segment {
         title = t("blueprint.director_studio_synergy.title")
@@ -236,9 +268,9 @@ val DirectorStudioSynergyBlueprint = blueprint("BLUEPRINT_DIRECTOR_STUDIO_SYNERG
  */
 val NostalgiaTriggerBlueprint = blueprint("BLUEPRINT_NOSTALGIA_TRIGGER") {
     val topGenreId = context.topGenres.firstOrNull() ?: reject()
-    val eraWeight = context.affinityVector.eraWeights["2000s"] ?: 0.5
+    val eraWeight = context.affinityVector.eraWeights["2000s"] ?: WEIGHT_05
 
-    score { calculateRelevance(eraWeight, 1.2) }
+    score { calculateRelevance(eraWeight, WEIGHT_12) }
 
     segment {
         title = t("blueprint.nostalgia_trigger.title")
@@ -271,7 +303,7 @@ val BingeWatchingWeekendBlueprint = blueprint("BINGE_WATCHING_WEEKEND") {
     val topGenres = context.topGenres.take(2).joinToString("|")
     condition { topGenres.isNotEmpty() }
 
-    score { calculateRelevance(0.8, temporalMultiplier = 1.5) }
+    score { calculateRelevance(WEIGHT_08, temporalMultiplier = WEIGHT_15) }
 
     segment {
         title = t("blueprint.binge_watching_weekend.title")
@@ -302,10 +334,10 @@ val EchoChamberBreakerBlueprint = blueprint("ECHO_CHAMBER_BREAKER") {
     val lowestGenreId = context.affinityVector.genreWeights.entries.minByOrNull { it.value }?.key ?: reject()
     val lowestAffinity = context.affinityVector.genreWeights[lowestGenreId] ?: 0.0
 
-    condition { lowestAffinity < 0.2 } // Жанр действительно должен быть "нелюбимым"
+    condition { lowestAffinity < WEIGHT_02 } // Жанр действительно должен быть "нелюбимым"
 
     // Множитель серендипности максимальный
-    score { calculateRelevance(1.0 - lowestAffinity, serendipityMultiplier = 5.0) }
+    score { calculateRelevance(1.0 - lowestAffinity, serendipityMultiplier = WEIGHT_50) }
 
     segment {
         title = t("blueprint.echo_chamber_breaker.title")
@@ -332,12 +364,12 @@ val EchoChamberBreakerBlueprint = blueprint("ECHO_CHAMBER_BREAKER") {
  * и ищет их строгое пересечение.
  */
 val MicroNicheExplorationBlueprint = blueprint("MICRO_NICHE_EXPLORATION") {
-    condition { context.topKeywords.size >= 3 }
+    condition { context.topKeywords.size >= MIN_KEYWORDS_FOR_NICHE }
 
     val keywords = context.topKeywords.drop(1).take(2)
     val combinedKeywords = keywords.joinToString(",") // AND условие в TMDB
 
-    score { calculateRelevance(0.7, serendipityMultiplier = 2.0) }
+    score { calculateRelevance(WEIGHT_07, serendipityMultiplier = 2.0) }
 
     segment {
         title = t("blueprint.micro_niche_exploration.title")
@@ -353,7 +385,7 @@ val MicroNicheExplorationBlueprint = blueprint("MICRO_NICHE_EXPLORATION") {
 }
 
 /**
- * Шаблон "Ночная меланхолия" (TEMP_MIDNIGHT_MELANCHOLY)
+ * Шаблон "Ночная меланхолия" (Temporal: Midnight Melancholy)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Эксплуатация ночной меланхолии и социальной изоляции. 
@@ -366,12 +398,12 @@ val MicroNicheExplorationBlueprint = blueprint("MICRO_NICHE_EXPLORATION") {
  */
 val TempMidnightMelancholyBlueprint = blueprint("TEMP_MIDNIGHT_MELANCHOLY") {
     // В Kotlin % 24 корректно обрабатывает отрицательные числа только через rem, поэтому проще через or
-    condition { context.localHour in 23..23 || context.localHour in 0..4 }
+    condition { context.localHour == HOUR_NIGHT_START || context.localHour in 0..HOUR_NIGHT_END }
 
-    val slowPacing = context.affinityVector.pacingWeights["slow"] ?: 0.5
-    condition { slowPacing >= 0.3 }
+    val slowPacing = context.affinityVector.pacingWeights["slow"] ?: WEIGHT_05
+    condition { slowPacing >= WEIGHT_03 }
 
-    score { calculateRelevance(slowPacing, temporalMultiplier = 1.6) }
+    score { calculateRelevance(slowPacing, temporalMultiplier = WEIGHT_16) }
 
     segment {
         title = t("blueprint.temp_midnight_melancholy.title")
@@ -386,7 +418,7 @@ val TempMidnightMelancholyBlueprint = blueprint("TEMP_MIDNIGHT_MELANCHOLY") {
 }
 
 /**
- * Шаблон "Эпичные марафоны" (TEMP_WEEKEND_EPIC_BINGE)
+ * Шаблон "Эпичные марафоны" (Temporal: Weekend Epic Binge)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Максимальная готовность к длительному вовлечению.
@@ -405,9 +437,9 @@ val TempWeekendEpicBingeBlueprint = blueprint("TEMP_WEEKEND_EPIC_BINGE") {
     val genreAffinity878 = context.affinityVector.genreWeights["878"] ?: 0.0 // Sci-Fi
     val maxAffinity = maxOf(genreAffinity12, genreAffinity878)
 
-    condition { maxAffinity > 0.2 }
+    condition { maxAffinity > WEIGHT_02 }
 
-    score { calculateRelevance(maxAffinity, temporalMultiplier = 1.8) }
+    score { calculateRelevance(maxAffinity, temporalMultiplier = WEIGHT_18) }
 
     segment {
         title = t("blueprint.temp_weekend_epic_binge.title")
@@ -423,7 +455,7 @@ val TempWeekendEpicBingeBlueprint = blueprint("TEMP_WEEKEND_EPIC_BINGE") {
 }
 
 /**
- * Шаблон "Уютный вечер воскресенья" (TEMP_SUNDAY_COZY)
+ * Шаблон "Уютный вечер воскресенья" (Temporal: Sunday Cozy)
  *
  * Группа 1: Синхронизация с циркадными ритмами.
  * Психологическое обоснование: Синдром вечера воскресенья (Sunday Scaries / утренняя тревога перед рабочей неделей).
@@ -437,13 +469,13 @@ val TempWeekendEpicBingeBlueprint = blueprint("TEMP_WEEKEND_EPIC_BINGE") {
  */
 val TempSundayCozyBlueprint = blueprint("TEMP_SUNDAY_COZY") {
     // В Kotlin Calendar.SUNDAY = 1. Мы уже используем context.isWeekend, но здесь нам важно именно воскресенье вечер.
-    condition { context.isWeekend && context.localHour in 16..22 }
+    condition { context.isWeekend && context.localHour in HOUR_SUNDAY_START..HOUR_SUNDAY_END }
 
     // Блокируем, если юзер сейчас настроен на сильное напряжение/ужасы
     val tensionMood = context.affinityVector.moodWeights[MoodKey.TENSION.value] ?: 0.0
-    condition { tensionMood < 0.3 }
+    condition { tensionMood < WEIGHT_03 }
 
-    score { calculateRelevance(0.8, temporalMultiplier = 1.8) }
+    score { calculateRelevance(WEIGHT_08, temporalMultiplier = WEIGHT_18) }
 
     segment {
         title = t("blueprint.temp_sunday_cozy.title")
@@ -476,11 +508,11 @@ val AestheticStudioVibeBlueprint = blueprint("AESTHETIC_STUDIO_VIBE") {
     condition { context.affinityVector.companyWeights.isNotEmpty() }
 
     val topCompanyId = context.affinityVector.companyWeights.maxByOrNull { it.value }?.key ?: reject()
-    val companyAffinity = context.affinityVector.companyWeights[topCompanyId]!!
+    val companyAffinity = context.affinityVector.companyWeights[topCompanyId] ?: reject()
 
-    condition { companyAffinity >= 0.4 }
+    condition { companyAffinity >= WEIGHT_04 }
 
-    score { calculateRelevance(companyAffinity, serendipityMultiplier = 1.3) }
+    score { calculateRelevance(companyAffinity, serendipityMultiplier = WEIGHT_13) }
 
     segment {
         title = t("blueprint.aesthetic_studio_vibe.title")
@@ -509,12 +541,15 @@ val AestheticStudioVibeBlueprint = blueprint("AESTHETIC_STUDIO_VIBE") {
  * жестко исключая самого любимого режиссера (`without_crew`).
  */
 val AestheticAuteurThemesBlueprint = blueprint("AESTHETIC_AUTEUR_THEMES") {
-    condition { context.affinityVector.directorWeights.isNotEmpty() && context.topKeywords.size >= 3 }
+    condition {
+        context.affinityVector.directorWeights.isNotEmpty() && context.topKeywords.size >= MIN_KEYWORDS_FOR_NICHE
+    }
 
     val topDirectorId = context.affinityVector.directorWeights.maxByOrNull { it.value }?.key ?: reject()
-    val directorAffinity = context.affinityVector.directorWeights[topDirectorId]!!
+    val directorAffinity = context.affinityVector.directorWeights[topDirectorId] ?: reject()
 
-    val topKeywords = context.topKeywords.take(3).joinToString("|") // ИЛИ условие для расширения воронки
+    // ИЛИ условие для расширения воронки
+    val topKeywords = context.topKeywords.take(MIN_KEYWORDS_FOR_NICHE).joinToString("|")
 
     score { calculateRelevance(directorAffinity, serendipityMultiplier = 2.0) }
 
@@ -551,10 +586,10 @@ val AestheticDecadeNostalgiaBlueprint = blueprint("AESTHETIC_DECADE_NOSTALGIA") 
     val eraAffinity = topEraEntry.value
 
     // Эпоха должна быть ярко выраженной
-    condition { eraAffinity >= 0.5 }
+    condition { eraAffinity >= WEIGHT_05 }
 
     val yearStart = topEraStr.removeSuffix("s").toIntOrNull() ?: reject()
-    val yearEnd = yearStart + 9
+    val yearEnd = yearStart + DECADE_SPAN_YEARS
 
     val topGenre = context.topGenres.first()
 
@@ -590,11 +625,11 @@ val AestheticDecadeNostalgiaBlueprint = blueprint("AESTHETIC_DECADE_NOSTALGIA") 
 val AestheticIndieDarlingsBlueprint = blueprint("AESTHETIC_INDIE_DARLINGS") {
     val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 1.0
     // Терпимость к медленному повествованию = низкий вес у "fast"
-    condition { fastPacing < 0.3 }
+    condition { fastPacing < WEIGHT_03 }
 
     val indieAffinity = 1.0 - fastPacing // Чем меньше фаст-пейсинг, тем выше аффинити
 
-    score { calculateRelevance(indieAffinity, serendipityMultiplier = 2.5) }
+    score { calculateRelevance(indieAffinity, serendipityMultiplier = WEIGHT_25) }
 
     segment {
         title = t("blueprint.aesthetic_indie_darlings.title")
@@ -626,7 +661,7 @@ val AestheticIndieDarlingsBlueprint = blueprint("AESTHETIC_INDIE_DARLINGS") {
 val AestheticBlackAndWhiteBlueprint = blueprint("AESTHETIC_BLACK_AND_WHITE") {
     val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 1.0
     // Терпимость к вдумчивому повествованию
-    condition { fastPacing < 0.4 }
+    condition { fastPacing < WEIGHT_04 }
 
     val bwAffinity = 1.0 - fastPacing
 
@@ -662,7 +697,7 @@ val AestheticBlackAndWhiteBlueprint = blueprint("AESTHETIC_BLACK_AND_WHITE") {
 val AestheticForeignGemsBlueprint = blueprint("AESTHETIC_FOREIGN_GEMS") {
     val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 1.0
     // Терпимость к вдумчивому повествованию
-    condition { fastPacing < 0.4 }
+    condition { fastPacing < WEIGHT_04 }
 
     val foreignAffinity = 1.0 - fastPacing
 
@@ -697,7 +732,7 @@ val MoodDarkComedyMixBlueprint = blueprint("MOOD_DARK_COMEDY_MIX") {
     val tensionMood = context.affinityVector.moodWeights[MoodKey.TENSION.value] ?: 0.0
 
     // Активируется только когда оба вектора достаточно сильны
-    condition { laughMood > 0.4 && tensionMood > 0.4 }
+    condition { laughMood > WEIGHT_04 && tensionMood > WEIGHT_04 }
 
     val combinedAffinity = (laughMood + tensionMood) / 2.0
 
@@ -734,7 +769,7 @@ val MoodClaustrophobiaBlueprint = blueprint("MOOD_CLAUSTROPHOBIA") {
     val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 1.0
 
     // Напряжение должно быть высоким, но темп - вдумчивым
-    condition { tensionMood > 0.4 && fastPacing < 0.4 }
+    condition { tensionMood > WEIGHT_04 && fastPacing < WEIGHT_04 }
 
     // Чем ниже фаст пейсинг и выше теншен - тем лучше
     val claustroAffinity = (tensionMood + (1.0 - fastPacing)) / 2.0
@@ -769,7 +804,7 @@ val MoodMindBenderBlueprint = blueprint("MOOD_MIND_BENDER") {
     val intellectualMood = context.affinityVector.moodWeights[MoodKey.INTELLECTUAL.value] ?: 0.0
 
     // Активируется при запросе на интеллектуальное кино
-    condition { intellectualMood > 0.4 }
+    condition { intellectualMood > WEIGHT_04 }
 
     score { calculateRelevance(intellectualMood, serendipityMultiplier = 1.6) }
 
@@ -802,7 +837,7 @@ val MoodUnapologeticGritBlueprint = blueprint("MOOD_UNAPOLOGETIC_GRIT") {
     val darkMood = context.affinityVector.moodWeights[MoodKey.DARK.value] ?: 0.0
 
     // Активируется только когда зритель готов к суровой реальности
-    condition { darkMood > 0.4 }
+    condition { darkMood > WEIGHT_04 }
 
     score { calculateRelevance(darkMood, serendipityMultiplier = 1.4) }
 
@@ -835,7 +870,7 @@ val MoodHeartwarmingBlueprint = blueprint("MOOD_HEARTWARMING") {
     val joyMood = context.affinityVector.moodWeights[MoodKey.JOY.value] ?: 0.0
 
     // Активируется при высоком запросе на радость и уют
-    condition { joyMood > 0.4 }
+    condition { joyMood > WEIGHT_04 }
 
     score { calculateRelevance(joyMood, serendipityMultiplier = 1.3) }
 
@@ -871,7 +906,7 @@ val MoodAdrenalineSpikeBlueprint = blueprint("MOOD_ADRENALINE_SPIKE") {
     val fastPacing = context.affinityVector.pacingWeights["fast"] ?: 0.0
 
     // Активируется только при мощном запросе на экшен и скорость
-    condition { adrenalineMood > 0.4 && fastPacing > 0.4 }
+    condition { adrenalineMood > WEIGHT_04 && fastPacing > WEIGHT_04 }
 
     val combinedAffinity = (adrenalineMood + fastPacing) / 2.0
     score { calculateRelevance(combinedAffinity, serendipityMultiplier = 1.2) }
@@ -912,7 +947,7 @@ val SerendipityActorPivotBlueprint = blueprint("SERENDIPITY_ACTOR_PIVOT") {
     val topMovieGenre = GenreTranslationLayer.translate(rawTopGenre, from = EntityType.TV, to = EntityType.MOVIE)
 
     // Активируем только если актер действительно любимый
-    condition { actorScore > 0.3 }
+    condition { actorScore > WEIGHT_03 }
 
     // Высокий множитель серендипности, так как мы выталкиваем из зоны комфорта
     score { calculateRelevance(actorScore, serendipityMultiplier = 1.9) }
@@ -948,7 +983,7 @@ val SerendipityDecadeSwapBlueprint = blueprint("SERENDIPITY_DECADE_SWAP") {
     val topGenre = context.affinityVector.genreWeights.maxByOrNull { it.value }?.key ?: reject()
     val genreScore = context.affinityVector.genreWeights[topGenre] ?: 0.0
 
-    condition { genreScore > 0.3 }
+    condition { genreScore > WEIGHT_03 }
 
     // Высокая серендипность, так как старое кино часто отпугивает, нужен буст
     score { calculateRelevance(genreScore, serendipityMultiplier = 1.7) }
@@ -990,7 +1025,7 @@ val SerendipityGenreBendBlueprint = blueprint("SERENDIPITY_GENRE_BEND") {
     val genre2 = topGenres[1]
 
     // Активируется только если оба жанра достаточно сильны, чтобы был смысл их скрещивать
-    condition { genre1.value > 0.3 && genre2.value > 0.3 }
+    condition { genre1.value > WEIGHT_03 && genre2.value > WEIGHT_03 }
 
     // Серендипность максимальная, так как это редкий гибрид
     val avgScore = (genre1.value + genre2.value) / 2.0
@@ -1031,7 +1066,7 @@ val SerendipityAnimationTrapBlueprint = blueprint("SERENDIPITY_ANIMATION_TRAP") 
     val matureScore = maxOf(sciFiScore, thrillerScore, dramaScore)
 
     // Зритель не должен быть фанатом мультиков, но должен любить серьезное кино
-    condition { animationScore < 0.2 && matureScore > 0.4 }
+    condition { animationScore < WEIGHT_02 && matureScore > WEIGHT_04 }
 
     // Редкое и меткое попадание, высокий множитель серендипности
     score { calculateRelevance(matureScore, serendipityMultiplier = 1.9) }
@@ -1057,7 +1092,7 @@ val SerendipityAnimationTrapBlueprint = blueprint("SERENDIPITY_ANIMATION_TRAP") 
 val AnimeSpecialistBlueprint = blueprint("ANIME_SPECIALIST_COHORT") {
     val animationScore = context.affinityVector.genreWeights["16"] ?: 0.0
 
-    condition { animationScore >= 0.3 }
+    condition { animationScore >= WEIGHT_03 }
 
     score { calculateRelevance(animationScore, serendipityMultiplier = 1.4) }
 
@@ -1089,13 +1124,13 @@ val AnimeSpecialistBlueprint = blueprint("ANIME_SPECIALIST_COHORT") {
  */
 val SerendipityBlindSpotBlueprint = blueprint("SERENDIPITY_BLIND_SPOT") {
     // Активируется только если у нас уже достаточно широкая картина профиля
-    condition { context.affinityVector.genreWeights.size > 5 }
+    condition { context.affinityVector.genreWeights.size > MIN_GENRES_FOR_BLIND_SPOT }
 
     // Ищем жанр с наименьшим весом
     val blindSpotGenre = context.affinityVector.genreWeights.minByOrNull { it.value }?.key ?: reject()
 
     // Базовая релевантность средняя, но серендипность максимальная x2.0
-    score { calculateRelevance(0.5, serendipityMultiplier = 2.0) }
+    score { calculateRelevance(WEIGHT_05, serendipityMultiplier = 2.0) }
 
     segment {
         title = t("blueprint.serendipity_blind_spot.title")
@@ -1128,7 +1163,7 @@ val SocialHiddenGemsBlueprint = blueprint("SOCIAL_HIDDEN_GEMS") {
     val topGenre = context.affinityVector.genreWeights.maxByOrNull { it.value }?.key ?: reject()
     val genreScore = context.affinityVector.genreWeights[topGenre] ?: 0.0
 
-    condition { genreScore > 0.4 }
+    condition { genreScore > WEIGHT_04 }
 
     score { calculateRelevance(genreScore, serendipityMultiplier = 1.3) }
 
@@ -1164,7 +1199,7 @@ val SocialTrendingNowBlueprint = blueprint("SOCIAL_TRENDING_NOW") {
     condition { true }
 
     // Релевантность небольшая, чтобы персональные подборки выигрывали
-    score { calculateRelevance(0.4, serendipityMultiplier = 1.0) }
+    score { calculateRelevance(WEIGHT_04, serendipityMultiplier = 1.0) }
 
     segment {
         title = t("blueprint.social_trending_now.title")
@@ -1191,7 +1226,7 @@ val SocialTrendingNowBlueprint = blueprint("SOCIAL_TRENDING_NOW") {
 val SocialUpcomingHypeBlueprint = blueprint("SOCIAL_UPCOMING_HYPE") {
     condition { true }
 
-    score { calculateRelevance(0.5, serendipityMultiplier = 1.0) }
+    score { calculateRelevance(WEIGHT_05, serendipityMultiplier = 1.0) }
 
     val currentDate = Clock.System.now().toString().substringBefore("T")
     val futureDate = Clock.System.now().plus(60.days).toString().substringBefore("T")
@@ -1225,7 +1260,7 @@ val SocialCriticsChoiceBlueprint = blueprint("SOCIAL_CRITICS_CHOICE") {
     condition { true }
 
     // Релевантность умеренная, чтобы не доминировать, но присутствовать
-    score { calculateRelevance(0.6, serendipityMultiplier = 1.1) }
+    score { calculateRelevance(WEIGHT_06, serendipityMultiplier = WEIGHT_11) }
 
     segment {
         title = t("blueprint.social_critics_choice.title")
@@ -1258,7 +1293,7 @@ val SocialGuiltyPleasureBlueprint = blueprint("SOCIAL_GUILTY_PLEASURE") {
     val topGenre = context.affinityVector.genreWeights.maxByOrNull { it.value }?.key ?: reject()
 
     // Релевантность низкая (0.3), это фановый блок, он не должен доминировать
-    score { calculateRelevance(0.3, serendipityMultiplier = 1.0) }
+    score { calculateRelevance(WEIGHT_03, serendipityMultiplier = 1.0) }
 
     segment {
         title = t("blueprint.social_guilty_pleasure.title")
@@ -1393,7 +1428,7 @@ val ExploitBecauseYouWatchedBlueprint = blueprint("EXPLOIT_BECAUSE_YOU_WATCHED")
     val lastWatchedId = context.affinityVector.recentWatchedIds.firstOrNull() ?: reject()
 
     // Релевантность крайне высокая, ловим юзера на "горяченьком" интересе
-    score { calculateRelevance(0.85, serendipityMultiplier = 1.0) }
+    score { calculateRelevance(WEIGHT_085, serendipityMultiplier = 1.0) }
 
     segment {
         title = t("blueprint.exploit_because_you_watched.title")

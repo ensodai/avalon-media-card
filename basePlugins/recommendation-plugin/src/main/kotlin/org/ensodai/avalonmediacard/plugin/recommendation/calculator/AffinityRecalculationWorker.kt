@@ -1,11 +1,11 @@
 package org.ensodai.avalonmediacard.plugin.recommendation.calculator
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -34,16 +34,14 @@ class AffinityRecalculationWorker(
     }
 
     private suspend fun CoroutineScope.runRecalculationCycle() {
-        try {
+        suspendRunCatching {
             val processedUsers = mutableSetOf<Uuid>()
             processAllPendingUsers(processedUsers)
             context.logger.info(
                 "All pending affinity vectors processed (${processedUsers.size} users). Sleeping for 24h..."
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            context.logger.error("Error in affinity recalculation loop", e)
+        }.onFailure { error ->
+            context.logger.error("Error in affinity recalculation loop", error)
         }
     }
 

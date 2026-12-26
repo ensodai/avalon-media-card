@@ -4,6 +4,20 @@ import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.SectionType
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.InterpreterBlueprint
 
+private const val SCORE_HBO = 0.95
+private const val SCORE_NETFLIX = 0.90
+private const val SCORE_SITCOMS = 0.85
+private const val SCORE_SCIFI = 0.82
+private const val SCORE_TRUE_CRIME = 0.78
+private const val SCORE_ELITE_DRAMA = 0.75
+private const val SCORE_ACTION = 0.72
+private const val SCORE_ADULT_ANIM = 0.70
+private const val SCORE_BRITISH = 0.68
+private const val SCORE_KDRAMA = 0.65
+private const val SCORE_HIDDEN_TV = 0.60
+private const val SCORE_RETRO_TV = 0.55
+private const val SCORE_COMFORT_ZONE_TV = 0.50
+
 /**
  * Пул блюпринтов для вкладки "Сериалы" (TvShowTabBlueprints)
  * Содержит 15 спек-блоков по спецификации исследования №10
@@ -42,7 +56,7 @@ val TvWeekendBingeHeroBlueprint = blueprint("TV_WEEKEND_BINGE_HERO") {
 // 3. Знак качества: HBO
 val TvHboQualityBlueprint = blueprint("TV_HBO_QUALITY") {
     condition { true }
-    score { 0.95 }
+    score { SCORE_HBO }
     segment {
         title = t("blueprint.tv_hbo_quality.title")
         subtitle = t("blueprint.tv_hbo_quality.subtitle")
@@ -58,7 +72,7 @@ val TvHboQualityBlueprint = blueprint("TV_HBO_QUALITY") {
 // 4. Вселенные Netflix
 val TvNetflixUniversesBlueprint = blueprint("TV_NETFLIX_UNIVERSES") {
     condition { true }
-    score { 0.90 }
+    score { SCORE_NETFLIX }
     segment {
         title = t("blueprint.tv_netflix_universes.title")
         subtitle = t("blueprint.tv_netflix_universes.subtitle")
@@ -74,7 +88,7 @@ val TvNetflixUniversesBlueprint = blueprint("TV_NETFLIX_UNIVERSES") {
 // 5. Ситкомы и комедии
 val TvSitcomsBlueprint = blueprint("TV_SITCOMS") {
     condition { true }
-    score { 0.85 }
+    score { SCORE_SITCOMS }
     segment {
         title = t("blueprint.tv_sitcoms.title")
         subtitle = t("blueprint.tv_sitcoms.subtitle")
@@ -91,7 +105,7 @@ val TvSitcomsBlueprint = blueprint("TV_SITCOMS") {
 // 6. Научная фантастика и фэнтези (TV Genre 10765)
 val TvSciFiFantasyBlueprint = blueprint("TV_SCIFI_FANTASY") {
     condition { true }
-    score { 0.82 }
+    score { SCORE_SCIFI }
     segment {
         title = t("blueprint.tv_scifi_fantasy.title")
         subtitle = t("blueprint.tv_scifi_fantasy.subtitle")
@@ -107,7 +121,7 @@ val TvSciFiFantasyBlueprint = blueprint("TV_SCIFI_FANTASY") {
 // 7. Реальные преступления (True Crime)
 val TvTrueCrimeBlueprint = blueprint("TV_TRUE_CRIME") {
     condition { true }
-    score { 0.78 }
+    score { SCORE_TRUE_CRIME }
     segment {
         title = t("blueprint.tv_true_crime.title")
         subtitle = t("blueprint.tv_true_crime.subtitle")
@@ -124,7 +138,7 @@ val TvTrueCrimeBlueprint = blueprint("TV_TRUE_CRIME") {
 // 8. Элитная драма
 val TvEliteDramaBlueprint = blueprint("TV_ELITE_DRAMA") {
     condition { true }
-    score { 0.75 }
+    score { SCORE_ELITE_DRAMA }
     segment {
         title = t("blueprint.tv_elite_drama.title")
         subtitle = t("blueprint.tv_elite_drama.subtitle")
@@ -142,7 +156,7 @@ val TvEliteDramaBlueprint = blueprint("TV_ELITE_DRAMA") {
 // 9. Экшен и приключения (TV Genre 10759)
 val TvActionAdventureBlueprint = blueprint("TV_ACTION_ADVENTURE") {
     condition { true }
-    score { 0.72 }
+    score { SCORE_ACTION }
     segment {
         title = t("blueprint.tv_action_adventure.title")
         subtitle = t("blueprint.tv_action_adventure.subtitle")
@@ -158,7 +172,7 @@ val TvActionAdventureBlueprint = blueprint("TV_ACTION_ADVENTURE") {
 // 10. Взрослая анимация (TV Genre 16)
 val TvAdultAnimationBlueprint = blueprint("TV_ADULT_ANIMATION") {
     condition { true }
-    score { 0.70 }
+    score { SCORE_ADULT_ANIM }
     segment {
         title = t("blueprint.tv_adult_animation.title")
         subtitle = t("blueprint.tv_adult_animation.subtitle")
@@ -175,7 +189,7 @@ val TvAdultAnimationBlueprint = blueprint("TV_ADULT_ANIMATION") {
 // 11. Британский стиль
 val TvBritishStyleBlueprint = blueprint("TV_BRITISH_STYLE") {
     condition { true }
-    score { 0.68 }
+    score { SCORE_BRITISH }
     segment {
         title = t("blueprint.tv_british_style.title")
         subtitle = t("blueprint.tv_british_style.subtitle")
@@ -191,7 +205,7 @@ val TvBritishStyleBlueprint = blueprint("TV_BRITISH_STYLE") {
 // 12. Дорамы и K-Drama
 val TvKdramaBlueprint = blueprint("TV_KDRAMA") {
     condition { true }
-    score { 0.65 }
+    score { SCORE_KDRAMA }
     segment {
         title = t("blueprint.tv_kdrama.title")
         subtitle = t("blueprint.tv_kdrama.subtitle")
@@ -207,7 +221,7 @@ val TvKdramaBlueprint = blueprint("TV_KDRAMA") {
 // 13. Скрытые сокровища ТВ
 val TvHiddenTreasuresBlueprint = blueprint("TV_HIDDEN_TREASURES") {
     condition { true }
-    score { 0.60 }
+    score { SCORE_HIDDEN_TV }
     segment {
         title = t("blueprint.tv_hidden_treasures.title")
         subtitle = t("blueprint.tv_hidden_treasures.subtitle")
@@ -225,7 +239,7 @@ val TvHiddenTreasuresBlueprint = blueprint("TV_HIDDEN_TREASURES") {
 // 14. Ретро-телевидение
 val TvRetroClassicBlueprint = blueprint("TV_RETRO_CLASSIC") {
     condition { true }
-    score { 0.55 }
+    score { SCORE_RETRO_TV }
     segment {
         title = t("blueprint.tv_retro_classic.title")
         subtitle = t("blueprint.tv_retro_classic.subtitle")
@@ -241,7 +255,7 @@ val TvRetroClassicBlueprint = blueprint("TV_RETRO_CLASSIC") {
 // 15. Новый вызов
 val TvComfortZoneBreakBlueprint = blueprint("TV_COMFORT_ZONE_BREAK") {
     condition { true }
-    score { 0.50 }
+    score { SCORE_COMFORT_ZONE_TV }
     segment {
         title = t("blueprint.tv_comfort_zone_break.title")
         subtitle = t("blueprint.tv_comfort_zone_break.subtitle")

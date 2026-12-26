@@ -129,7 +129,7 @@ private suspend fun loadLocalizedGenresSafe(
 ): Map<String, String> = suspendRunCatching {
     pluginContext.genreDictionary.getLocalizedGenres(language)
 }.getOrElse { e ->
-    pluginContext.logger.warn("SideTabGenerator: Failed to load genres for $language: ${e.message}")
+    pluginContext.logger.warn("SideTabGenerator: Failed to load genres for $language: ${e.message.orEmpty()}")
     emptyMap()
 }
 
@@ -141,7 +141,7 @@ private suspend fun buildContinueWatchingKeys(
     val userMovies = suspendRunCatching {
         pluginContext.userMovies.getUserMovies(userId)
     }.getOrElse { e ->
-        pluginContext.logger.warn("SideTabGenerator: Failed to load user movies for $userId: ${e.message}")
+        pluginContext.logger.warn("SideTabGenerator: Failed to load user movies for $userId: ${e.message.orEmpty()}")
         emptyList()
     }
     val expectedMediaType = if (targetEntityType == EntityType.TV) MediaType.TV else MediaType.MOVIE
@@ -165,7 +165,7 @@ private suspend fun loadMediaTitleSafe(
         pluginContext.catalog.getMediaDetails(key, requireSeasons = false, requireVideos = false, language = language)
             .title
     }.getOrElse { e ->
-        pluginContext.logger.warn("SideTabGenerator: Failed to load media title for $id: ${e.message}")
+        pluginContext.logger.warn("SideTabGenerator: Failed to load media title for $id: ${e.message.orEmpty()}")
         null
     }
 }
@@ -179,7 +179,7 @@ private suspend fun loadPersonNameSafe(
         val key = MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, id)
         pluginContext.catalog.getPersonDetails(key, language = language).name
     }.getOrElse { e ->
-        pluginContext.logger.warn("SideTabGenerator: Failed to load person $id: ${e.message}")
+        pluginContext.logger.warn("SideTabGenerator: Failed to load person $id: ${e.message.orEmpty()}")
         null
     }
 }

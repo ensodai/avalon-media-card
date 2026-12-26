@@ -22,51 +22,86 @@ enum class TargetSpace {
     MOOD
 }
 
+private const val SIGMOID_GENRE_X0 = 15.0
+private const val SIGMOID_GENRE_K = 0.12
+private const val SIGMOID_KEYWORD_X0 = 5.0
+private const val SIGMOID_KEYWORD_K = 0.25
+private const val SIGMOID_DIRECTOR_X0 = 4.0
+private const val SIGMOID_DIRECTOR_K = 0.35
+private const val SIGMOID_ACTOR_X0 = 6.0
+private const val SIGMOID_ACTOR_K = 0.20
+private const val SIGMOID_COMPANY_X0 = 5.0
+private const val SIGMOID_COMPANY_K = 0.25
+private const val SIGMOID_PACING_X0 = 10.0
+private const val SIGMOID_PACING_K = 0.15
+private const val SIGMOID_ERA_X0 = 15.0
+private const val SIGMOID_ERA_K = 0.10
+private const val SIGMOID_MOOD_X0 = 4.0
+private const val SIGMOID_MOOD_K = 0.30
+
+private const val HALF_LIFE_GENRE_DAYS = 180.0
+private const val HALF_LIFE_KEYWORD_DAYS = 7.0
+private const val HALF_LIFE_PERSON_DAYS = 90.0
+private const val HALF_LIFE_PACING_DAYS = 14.0
+private const val HALF_LIFE_ERA_DAYS = 180.0
+private const val HALF_LIFE_MOOD_DAYS = 3.0
+
+private const val EVENT_WEIGHT_SEARCH = 3.0
+private const val EVENT_WEIGHT_VIEW_OR_SCROLL = 0.5
+private const val EVENT_WEIGHT_IMPRESSION = -0.1
+
+private const val CONTEXT_WEIGHT_SEARCH = 2.5
+private const val CONTEXT_WEIGHT_DETAILS_RECS = 1.8
+private const val CONTEXT_WEIGHT_PERSON = 1.5
+private const val CONTEXT_WEIGHT_DISCOVER = 1.2
+private const val CONTEXT_WEIGHT_CONTINUE = 0.8
+private const val CONTEXT_WEIGHT_AMBIENT = 0.5
+
 /**
  * Фундаментальные константы детерминированной математической модели.
  */
 object RecSysConstants {
     val SIGMOID_PARAMS = mapOf(
-        TargetSpace.GENRE to (15.0 to 0.12),
-        TargetSpace.KEYWORD to (5.0 to 0.25),
-        TargetSpace.DIRECTOR to (4.0 to 0.35),
-        TargetSpace.ACTOR to (6.0 to 0.20),
-        TargetSpace.COMPANY to (5.0 to 0.25),
-        TargetSpace.PACING to (10.0 to 0.15),
-        TargetSpace.ERA to (15.0 to 0.10),
-        TargetSpace.MOOD to (4.0 to 0.30)
+        TargetSpace.GENRE to (SIGMOID_GENRE_X0 to SIGMOID_GENRE_K),
+        TargetSpace.KEYWORD to (SIGMOID_KEYWORD_X0 to SIGMOID_KEYWORD_K),
+        TargetSpace.DIRECTOR to (SIGMOID_DIRECTOR_X0 to SIGMOID_DIRECTOR_K),
+        TargetSpace.ACTOR to (SIGMOID_ACTOR_X0 to SIGMOID_ACTOR_K),
+        TargetSpace.COMPANY to (SIGMOID_COMPANY_X0 to SIGMOID_COMPANY_K),
+        TargetSpace.PACING to (SIGMOID_PACING_X0 to SIGMOID_PACING_K),
+        TargetSpace.ERA to (SIGMOID_ERA_X0 to SIGMOID_ERA_K),
+        TargetSpace.MOOD to (SIGMOID_MOOD_X0 to SIGMOID_MOOD_K)
     )
 
     val HALF_LIVES_DAYS = mapOf(
-        TargetSpace.GENRE to 180.0,
-        TargetSpace.KEYWORD to 7.0,
-        TargetSpace.DIRECTOR to 90.0,
-        TargetSpace.ACTOR to 90.0,
-        TargetSpace.COMPANY to 90.0,
-        TargetSpace.PACING to 14.0,
-        TargetSpace.ERA to 180.0,
-        TargetSpace.MOOD to 3.0
+        TargetSpace.GENRE to HALF_LIFE_GENRE_DAYS,
+        TargetSpace.KEYWORD to HALF_LIFE_KEYWORD_DAYS,
+        TargetSpace.DIRECTOR to HALF_LIFE_PERSON_DAYS,
+        TargetSpace.ACTOR to HALF_LIFE_PERSON_DAYS,
+        TargetSpace.COMPANY to HALF_LIFE_PERSON_DAYS,
+        TargetSpace.PACING to HALF_LIFE_PACING_DAYS,
+        TargetSpace.ERA to HALF_LIFE_ERA_DAYS,
+        TargetSpace.MOOD to HALF_LIFE_MOOD_DAYS
     )
 
     val EVENT_WEIGHTS = mapOf(
-        ClickstreamEventType.SEARCH to 3.0,
+        ClickstreamEventType.SEARCH to EVENT_WEIGHT_SEARCH,
         ClickstreamEventType.CLICK to 1.0,
-        ClickstreamEventType.PAGE_VIEW to 0.5,
-        ClickstreamEventType.SCROLL to 0.5,
-        ClickstreamEventType.IMPRESSION_BATCH to -0.1,
+        ClickstreamEventType.PAGE_VIEW to EVENT_WEIGHT_VIEW_OR_SCROLL,
+        ClickstreamEventType.SCROLL to EVENT_WEIGHT_VIEW_OR_SCROLL,
+        ClickstreamEventType.IMPRESSION_BATCH to EVENT_WEIGHT_IMPRESSION,
         ClickstreamEventType.PLAYBACK_STOP to 1.0
     )
 
     val CONTEXT_WEIGHTS = mapOf(
-        ClickstreamContext.SEARCH_PAGE to 2.5,
+        ClickstreamContext.SEARCH_PAGE to CONTEXT_WEIGHT_SEARCH,
         ClickstreamContext.CAROUSEL_DETAILS_SIMILAR to 2.0,
-        ClickstreamContext.CAROUSEL_DETAILS_RECOMMENDATIONS to 1.8,
-        ClickstreamContext.CAROUSEL_PERSON to 1.5,
-        ClickstreamContext.CAROUSEL_DISCOVER to 1.2,
+        ClickstreamContext.CAROUSEL_DETAILS_RECOMMENDATIONS to CONTEXT_WEIGHT_DETAILS_RECS,
+        ClickstreamContext.CAROUSEL_PERSON to CONTEXT_WEIGHT_PERSON,
+        ClickstreamContext.CAROUSEL_DISCOVER to CONTEXT_WEIGHT_DISCOVER,
         ClickstreamContext.DETAILS_PAGE to 1.0,
-        ClickstreamContext.CAROUSEL_CONTINUE to 0.8,
-        ClickstreamContext.HERO_BANNER to 0.5,
-        ClickstreamContext.HOME_PAGE to 0.5
+        ClickstreamContext.CAROUSEL_CONTINUE to CONTEXT_WEIGHT_CONTINUE,
+        ClickstreamContext.HERO_BANNER to CONTEXT_WEIGHT_AMBIENT,
+        ClickstreamContext.HOME_PAGE to CONTEXT_WEIGHT_AMBIENT
     )
 
     const val POSITION_BETA = 0.5

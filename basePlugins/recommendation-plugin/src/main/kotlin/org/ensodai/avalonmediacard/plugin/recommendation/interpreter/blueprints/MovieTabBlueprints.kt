@@ -12,6 +12,19 @@ import kotlin.time.Clock
 
 private val EXCLUDED_MAINSTREAM_STUDIOS = setOf("420", "2", "174")
 private const val DEFAULT_INDIE_STUDIO_ID = "41077"
+private const val SCORE_BECAUSE_YOU_WATCHED = 0.95
+private const val SCORE_MINDBENDER = 0.85
+private const val SCORE_STUDIO_AESTHETIC = 0.80
+private const val SCORE_TOP_ACTOR = 0.78
+private const val SCORE_TOP_DIRECTOR = 0.75
+private const val SCORE_NOSTALGIA = 0.72
+private const val SCORE_INDIE_GEMS = 0.70
+private const val SCORE_ADRENALINE = 0.68
+private const val SCORE_FAMILY_NIGHT = 0.65
+private const val SCORE_HEARTWARMING = 0.62
+private const val SCORE_HIDDEN_TREASURES = 0.60
+private const val SCORE_GUILTY_PLEASURES = 0.55
+private const val SCORE_COMFORT_ZONE = 0.50
 
 // 1. Продолжить просмотр (Фильмы)
 val MovieContinueWatchingBlueprint = blueprint("MOVIE_CONTINUE_WATCHING") {
@@ -56,7 +69,7 @@ val MovieBecauseYouWatchedBlueprint = blueprint("MOVIE_BECAUSE_YOU_WATCHED") {
     condition { context.affinityVector.recentWatchedIds.isNotEmpty() }
     val lastId = context.affinityVector.recentWatchedIds.firstOrNull() ?: reject()
     val movieTitle = context.lastWatchedTitle
-    score { 0.95 }
+    score { SCORE_BECAUSE_YOU_WATCHED }
     segment {
         title = if (movieTitle != null) {
             t("blueprint.movie_because_you_watched.title", movieTitle)
@@ -73,7 +86,7 @@ val MovieBecauseYouWatchedBlueprint = blueprint("MOVIE_BECAUSE_YOU_WATCHED") {
 // 4. Интеллектуальные игры разума
 val MovieMindbenderBlueprint = blueprint("MOVIE_MINDBENDER") {
     condition { true }
-    score { 0.85 }
+    score { SCORE_MINDBENDER }
     segment {
         title = t("blueprint.movie_mindbender.title")
         subtitle = t("blueprint.movie_mindbender.subtitle")
@@ -98,7 +111,7 @@ val MovieStudioAestheticBlueprint = blueprint("MOVIE_STUDIO_AESTHETIC") {
     }
     val companyName = context.topCompanyName ?: if (topCompany == DEFAULT_INDIE_STUDIO_ID) "A24" else null
     condition { true }
-    score { 0.80 }
+    score { SCORE_STUDIO_AESTHETIC }
     segment {
         title = if (companyName != null) {
             t("blueprint.movie_studio_aesthetic.title", companyName)
@@ -121,7 +134,7 @@ val MovieTopActorBlueprint = blueprint("MOVIE_TOP_ACTOR") {
     val topActor = context.affinityVector.actorWeights.maxByOrNull { it.value }?.key ?: reject()
     val actorName = context.topActorName
     condition { true }
-    score { 0.78 }
+    score { SCORE_TOP_ACTOR }
     segment {
         title = if (actorName != null) {
             t("blueprint.movie_top_actor.title", actorName)
@@ -144,7 +157,7 @@ val MovieTopDirectorBlueprint = blueprint("MOVIE_TOP_DIRECTOR") {
     val topDirector = context.affinityVector.directorWeights.maxByOrNull { it.value }?.key ?: reject()
     val directorName = context.topDirectorName
     condition { true }
-    score { 0.75 }
+    score { SCORE_TOP_DIRECTOR }
     segment {
         title = if (directorName != null) {
             t("blueprint.movie_top_director.title", directorName)
@@ -166,7 +179,7 @@ val MovieTopDirectorBlueprint = blueprint("MOVIE_TOP_DIRECTOR") {
 val MovieNostalgiaEraBlueprint = blueprint("MOVIE_NOSTALGIA_ERA") {
     condition { true }
     val topGenre = context.topGenres.firstOrNull() ?: "878"
-    score { 0.72 }
+    score { SCORE_NOSTALGIA }
     segment {
         title = t("blueprint.movie_nostalgia_era.title")
         subtitle = t("blueprint.movie_nostalgia_era.subtitle")
@@ -184,7 +197,7 @@ val MovieNostalgiaEraBlueprint = blueprint("MOVIE_NOSTALGIA_ERA") {
 // 9. Скрытые инди-жемчужины
 val MovieIndieGemsBlueprint = blueprint("MOVIE_INDIE_GEMS") {
     condition { true }
-    score { 0.70 }
+    score { SCORE_INDIE_GEMS }
     segment {
         title = t("blueprint.movie_indie_gems.title")
         subtitle = t("blueprint.movie_indie_gems.subtitle")
@@ -202,7 +215,7 @@ val MovieIndieGemsBlueprint = blueprint("MOVIE_INDIE_GEMS") {
 // 10. Чистый адреналин
 val MovieAdrenalineSpikeBlueprint = blueprint("MOVIE_ADRENALINE_SPIKE") {
     condition { true }
-    score { 0.68 }
+    score { SCORE_ADRENALINE }
     segment {
         title = t("blueprint.movie_adrenaline_spike.title")
         subtitle = t("blueprint.movie_adrenaline_spike.subtitle")
@@ -219,7 +232,7 @@ val MovieAdrenalineSpikeBlueprint = blueprint("MOVIE_ADRENALINE_SPIKE") {
 // 11. Семейный вечер
 val MovieFamilyNightBlueprint = blueprint("MOVIE_FAMILY_NIGHT") {
     condition { true }
-    score { 0.65 }
+    score { SCORE_FAMILY_NIGHT }
     segment {
         title = t("blueprint.movie_family_night.title")
         subtitle = t("blueprint.movie_family_night.subtitle")
@@ -238,7 +251,7 @@ val MovieFamilyNightBlueprint = blueprint("MOVIE_FAMILY_NIGHT") {
 // 12. Душевное настроение
 val MovieHeartwarmingBlueprint = blueprint("MOVIE_HEARTWARMING") {
     condition { true }
-    score { 0.62 }
+    score { SCORE_HEARTWARMING }
     segment {
         title = t("blueprint.movie_heartwarming.title")
         subtitle = t("blueprint.movie_heartwarming.subtitle")
@@ -256,7 +269,7 @@ val MovieHeartwarmingBlueprint = blueprint("MOVIE_HEARTWARMING") {
 val MovieHiddenTreasuresBlueprint = blueprint("MOVIE_HIDDEN_TREASURES") {
     val topGenre = context.topGenres.firstOrNull() ?: "18"
     condition { true }
-    score { 0.60 }
+    score { SCORE_HIDDEN_TREASURES }
     segment {
         title = t("blueprint.movie_hidden_treasures.title")
         subtitle = t("blueprint.movie_hidden_treasures.subtitle")
@@ -276,7 +289,7 @@ val MovieHiddenTreasuresBlueprint = blueprint("MOVIE_HIDDEN_TREASURES") {
 val MovieGuiltyPleasuresBlueprint = blueprint("MOVIE_GUILTY_PLEASURES") {
     val topGenre = context.topGenres.firstOrNull() ?: "28"
     condition { true }
-    score { 0.55 }
+    score { SCORE_GUILTY_PLEASURES }
     segment {
         title = t("blueprint.movie_guilty_pleasures.title")
         subtitle = t("blueprint.movie_guilty_pleasures.subtitle")
@@ -294,7 +307,7 @@ val MovieGuiltyPleasuresBlueprint = blueprint("MOVIE_GUILTY_PLEASURES") {
 // 15. Выход из зоны комфорта
 val MovieComfortZoneBreakBlueprint = blueprint("MOVIE_COMFORT_ZONE_BREAK") {
     condition { true }
-    score { 0.50 }
+    score { SCORE_COMFORT_ZONE }
     segment {
         title = t("blueprint.movie_comfort_zone_break.title")
         subtitle = t("blueprint.movie_comfort_zone_break.subtitle")

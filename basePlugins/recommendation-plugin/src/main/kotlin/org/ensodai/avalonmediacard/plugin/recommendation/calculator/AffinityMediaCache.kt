@@ -44,7 +44,7 @@ internal class AffinityMediaCache(
         val fetched = suspendRunCatching {
             context.catalog.getMediaDetails(mediaKey, requireSeasons = false, requireVideos = false)
         }.onFailure { error ->
-            context.logger.warn("Failed to fetch metadata for $cacheKey: ${error.message}")
+            context.logger.warn("Failed to fetch metadata for $cacheKey: ${error.message.orEmpty()}")
         }.getOrNull()
 
         cache[cacheKey] = fetched
@@ -79,13 +79,15 @@ internal fun toMediaKeyOrNull(targetType: ClickstreamTargetType, targetId: Strin
     when (targetType) {
         ClickstreamTargetType.MEDIA_MOVIE -> MediaKey(MediaProvider.Tmdb, EntityType.MOVIE, targetId)
         ClickstreamTargetType.MEDIA_TV -> MediaKey(MediaProvider.Tmdb, EntityType.TV, targetId)
-        else -> null
+        ClickstreamTargetType.PERSON,
+        ClickstreamTargetType.GENRE,
+        ClickstreamTargetType.UI_ELEMENT -> null
     }
 
 internal fun UserMovieItem.toMediaKey(): MediaKey {
     val entityType = when (mediaType) {
         MediaType.TV -> EntityType.TV
-        else -> EntityType.MOVIE
+        MediaType.MOVIE -> EntityType.MOVIE
     }
     return MediaKey(MediaProvider.Tmdb, entityType, mediaId)
 }

@@ -5,6 +5,21 @@ import org.ensodai.avalonmediacard.contract.model.SectionType
 import org.ensodai.avalonmediacard.plugin.recommendation.interpreter.InterpreterBlueprint
 import kotlin.time.Clock
 
+private const val SCORE_MOVIES_WEEK = 0.95
+private const val SCORE_TV_WEEK = 0.90
+private const val SCORE_UPCOMING_HYPE = 0.85
+private const val SCORE_CRITICS_CHOICE = 0.80
+private const val SCORE_BOX_OFFICE = 0.78
+private const val SCORE_FESTIVAL = 0.75
+private const val SCORE_RETRO_SURGE = 0.72
+private const val SCORE_NEW_NETFLIX = 0.70
+private const val SCORE_CULT = 0.68
+private const val SCORE_INDIE_BREAK = 0.65
+private const val SCORE_SURVIVAL = 0.62
+private const val SCORE_WORLD_CINEMA = 0.60
+private const val SCORE_GENRE_HYBRID = 0.55
+private const val SCORE_LEAVING_TRENDS = 0.50
+
 /**
  * Пул блюпринтов для вкладки "Тренды" (TrendTabBlueprints)
  * Содержит 15 спек-блоков по спецификации исследования №10
@@ -26,7 +41,7 @@ val TrendDailyHeroBlueprint = blueprint("TREND_DAILY_HERO") {
 // 2. Популярное кино этой недели
 val TrendMoviesWeekBlueprint = blueprint("TREND_MOVIES_WEEK") {
     condition { true }
-    score { 0.95 }
+    score { SCORE_MOVIES_WEEK }
     segment {
         title = t("blueprint.trend_movies_week.title")
         subtitle = t("blueprint.trend_movies_week.subtitle")
@@ -39,7 +54,7 @@ val TrendMoviesWeekBlueprint = blueprint("TREND_MOVIES_WEEK") {
 // 3. Популярные сериалы недели
 val TrendTvWeekBlueprint = blueprint("TREND_TV_WEEK") {
     condition { true }
-    score { 0.90 }
+    score { SCORE_TV_WEEK }
     segment {
         title = t("blueprint.trend_tv_week.title")
         subtitle = t("blueprint.trend_tv_week.subtitle")
@@ -52,7 +67,7 @@ val TrendTvWeekBlueprint = blueprint("TREND_TV_WEEK") {
 // 4. Самые ожидаемые премьеры
 val TrendUpcomingHypeBlueprint = blueprint("TREND_UPCOMING_HYPE") {
     condition { true }
-    score { 0.85 }
+    score { SCORE_UPCOMING_HYPE }
     val currentDate = Clock.System.now().toString().substringBefore("T")
     segment {
         title = t("blueprint.trend_upcoming_hype.title")
@@ -69,7 +84,7 @@ val TrendUpcomingHypeBlueprint = blueprint("TREND_UPCOMING_HYPE") {
 // 5. Выбор критиков (современное кино)
 val TrendCriticsChoiceBlueprint = blueprint("TREND_CRITICS_CHOICE") {
     condition { true }
-    score { 0.80 }
+    score { SCORE_CRITICS_CHOICE }
     segment {
         title = t("blueprint.trend_critics_choice.title")
         subtitle = t("blueprint.trend_critics_choice.subtitle")
@@ -88,7 +103,7 @@ val TrendCriticsChoiceBlueprint = blueprint("TREND_CRITICS_CHOICE") {
 // 6. Кассовые гиганты
 val TrendBoxOfficeGiantsBlueprint = blueprint("TREND_BOX_OFFICE_GIANTS") {
     condition { true }
-    score { 0.78 }
+    score { SCORE_BOX_OFFICE }
     segment {
         title = t("blueprint.trend_box_office_giants.title")
         subtitle = t("blueprint.trend_box_office_giants.subtitle")
@@ -104,7 +119,7 @@ val TrendBoxOfficeGiantsBlueprint = blueprint("TREND_BOX_OFFICE_GIANTS") {
 // 7. Триумфаторы фестивалей
 val TrendFestivalWinnersBlueprint = blueprint("TREND_FESTIVAL_WINNERS") {
     condition { true }
-    score { 0.75 }
+    score { SCORE_FESTIVAL }
     segment {
         title = t("blueprint.trend_festival_winners.title")
         subtitle = t("blueprint.trend_festival_winners.subtitle")
@@ -120,7 +135,7 @@ val TrendFestivalWinnersBlueprint = blueprint("TREND_FESTIVAL_WINNERS") {
 // 8. Набирающее популярность: Ретро
 val TrendRetroSurgeBlueprint = blueprint("TREND_RETRO_SURGE") {
     condition { true }
-    score { 0.72 }
+    score { SCORE_RETRO_SURGE }
     segment {
         title = t("blueprint.trend_retro_surge.title")
         subtitle = t("blueprint.trend_retro_surge.subtitle")
@@ -137,7 +152,7 @@ val TrendRetroSurgeBlueprint = blueprint("TREND_RETRO_SURGE") {
 // 9. Новое на Netflix
 val TrendNewNetflixBlueprint = blueprint("TREND_NEW_NETFLIX") {
     condition { true }
-    score { 0.70 }
+    score { SCORE_NEW_NETFLIX }
     segment {
         title = t("blueprint.trend_new_netflix.title")
         subtitle = t("blueprint.trend_new_netflix.subtitle")
@@ -153,7 +168,7 @@ val TrendNewNetflixBlueprint = blueprint("TREND_NEW_NETFLIX") {
 // 10. Культовые феномены
 val TrendCultPhenomenaBlueprint = blueprint("TREND_CULT_PHENOMENA") {
     condition { true }
-    score { 0.68 }
+    score { SCORE_CULT }
     segment {
         title = t("blueprint.trend_cult_phenomena.title")
         subtitle = t("blueprint.trend_cult_phenomena.subtitle")
@@ -169,7 +184,7 @@ val TrendCultPhenomenaBlueprint = blueprint("TREND_CULT_PHENOMENA") {
 // 11. Независимый прорыв
 val TrendIndieBreakthroughBlueprint = blueprint("TREND_INDIE_BREAKTHROUGH") {
     condition { true }
-    score { 0.65 }
+    score { SCORE_INDIE_BREAK }
     segment {
         title = t("blueprint.trend_indie_breakthrough.title")
         subtitle = t("blueprint.trend_indie_breakthrough.subtitle")
@@ -186,7 +201,7 @@ val TrendIndieBreakthroughBlueprint = blueprint("TREND_INDIE_BREAKTHROUGH") {
 // 12. На грани выживания (Тематика Lampa)
 val TrendSurvivalTropeBlueprint = blueprint("TREND_SURVIVAL_TROPE") {
     condition { true }
-    score { 0.62 }
+    score { SCORE_SURVIVAL }
     segment {
         title = t("blueprint.trend_survival_trope.title")
         subtitle = t("blueprint.trend_survival_trope.subtitle")
@@ -204,7 +219,7 @@ val TrendSurvivalTropeBlueprint = blueprint("TREND_SURVIVAL_TROPE") {
 // 13. Мировой кинематограф
 val TrendWorldCinemaBlueprint = blueprint("TREND_WORLD_CINEMA") {
     condition { true }
-    score { 0.60 }
+    score { SCORE_WORLD_CINEMA }
     segment {
         title = t("blueprint.trend_world_cinema.title")
         subtitle = t("blueprint.trend_world_cinema.subtitle")
@@ -221,7 +236,7 @@ val TrendWorldCinemaBlueprint = blueprint("TREND_WORLD_CINEMA") {
 // 14. Жанровый стык в тренде
 val TrendGenreHybridBlueprint = blueprint("TREND_GENRE_HYBRID") {
     condition { true }
-    score { 0.55 }
+    score { SCORE_GENRE_HYBRID }
     segment {
         title = t("blueprint.trend_genre_hybrid.title")
         subtitle = t("blueprint.trend_genre_hybrid.subtitle")
@@ -237,7 +252,7 @@ val TrendGenreHybridBlueprint = blueprint("TREND_GENRE_HYBRID") {
 // 15. Скоро уйдут из трендов
 val TrendLeavingTrendsBlueprint = blueprint("TREND_LEAVING_TRENDS") {
     condition { true }
-    score { 0.50 }
+    score { SCORE_LEAVING_TRENDS }
     segment {
         title = t("blueprint.trend_leaving_trends.title")
         subtitle = t("blueprint.trend_leaving_trends.subtitle")

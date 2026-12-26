@@ -3,6 +3,29 @@ package org.ensodai.avalonmediacard.designsystem.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
+private const val POS_10 = 0.100f
+private const val ALPHA_10 = 0.015f
+private const val POS_20 = 0.200f
+private const val ALPHA_20 = 0.040f
+private const val POS_30 = 0.300f
+private const val ALPHA_30 = 0.085f
+private const val POS_40 = 0.400f
+private const val ALPHA_40 = 0.155f
+private const val POS_50 = 0.500f
+private const val ALPHA_50 = 0.250f
+private const val POS_60 = 0.600f
+private const val ALPHA_60 = 0.370f
+private const val POS_70 = 0.700f
+private const val ALPHA_70 = 0.515f
+private const val POS_80 = 0.800f
+private const val ALPHA_80 = 0.675f
+private const val POS_87 = 0.875f
+private const val ALPHA_87 = 0.805f
+private const val POS_93 = 0.935f
+private const val ALPHA_93 = 0.910f
+private const val POS_97 = 0.975f
+private const val ALPHA_97 = 0.970f
+
 /**
  * Obsidian Cinema - Easing Scrims (Law 6).
  * Multi-stop Larsen curves to avoid Mach bands and create smooth cinematic scrims
@@ -13,17 +36,17 @@ object AvalonGradients {
     // 13-point canonical Larsen curve easing stops: [position, alphaFactor]
     private val LARSEN_STOPS = floatArrayOf(
         0.000f, 0.000f,
-        0.100f, 0.015f,
-        0.200f, 0.040f,
-        0.300f, 0.085f,
-        0.400f, 0.155f,
-        0.500f, 0.250f,
-        0.600f, 0.370f,
-        0.700f, 0.515f,
-        0.800f, 0.675f,
-        0.875f, 0.805f,
-        0.935f, 0.910f,
-        0.975f, 0.970f,
+        POS_10, ALPHA_10,
+        POS_20, ALPHA_20,
+        POS_30, ALPHA_30,
+        POS_40, ALPHA_40,
+        POS_50, ALPHA_50,
+        POS_60, ALPHA_60,
+        POS_70, ALPHA_70,
+        POS_80, ALPHA_80,
+        POS_87, ALPHA_87,
+        POS_93, ALPHA_93,
+        POS_97, ALPHA_97,
         1.000f, 1.000f
     )
 

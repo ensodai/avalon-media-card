@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.plugin.recommendation.interpreter
 
-import org.ensodai.avalonmediacard.contract.i18n.EmptyPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.model.EntityType

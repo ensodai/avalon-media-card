@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.plugin.recommendation.calculator
 
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AffinityVector
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
@@ -18,10 +19,10 @@ class AffinityVectorReader(
 ) : RecommendationEngine {
 
     override suspend fun getAffinityVector(userId: Uuid): AffinityVector {
-        val rawVector = try {
+        val rawVector = suspendRunCatching {
             context.affinityStore.getVector(userId) ?: AffinityVector()
-        } catch (e: Exception) {
-            context.logger.error("Failed to read affinity vector for user $userId", e)
+        }.getOrElse { error ->
+            context.logger.error("Failed to read affinity vector for user $userId", error)
             AffinityVector()
         }
 

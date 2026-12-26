@@ -24,7 +24,8 @@ object GenreTranslationLayer {
         return when (targetType) {
             EntityType.MOVIE -> TV_TO_MOVIE_MAP[genreId] ?: genreId
             EntityType.TV -> MOVIE_TO_TV_MAP[genreId] ?: genreId
-            else -> genreId
+            EntityType.PERSON,
+            EntityType.CUSTOM -> genreId
         }
     }
 

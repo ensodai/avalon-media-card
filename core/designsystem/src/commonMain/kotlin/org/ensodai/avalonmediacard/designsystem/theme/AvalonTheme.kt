@@ -16,35 +16,60 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+private const val HEX_PURE_BLACK = 0xFF000000
+private const val HEX_OBSIDIAN_980 = 0xFF08080A
+private const val HEX_OBSIDIAN_950 = 0xFF0B0B0D
+private const val HEX_OBSIDIAN_900 = 0xFF131316
+private const val HEX_OBSIDIAN_850 = 0xFF1B1B1F
+private const val HEX_OBSIDIAN_800 = 0xFF17171C
+private const val HEX_OBSIDIAN_780 = 0xFF26262C
+private const val HEX_OBSIDIAN_740 = 0xFF323235
+private const val HEX_GRAPHITE_750 = 0xFF232328
+private const val HEX_GRAPHITE_650 = 0xFF34343C
+private const val HEX_GRAPHITE_500 = 0xFF6E6E78
+private const val HEX_PORCELAIN_100 = 0xFFF2F2F4
+private const val HEX_PORCELAIN_150 = 0xFFDCDCE0
+private const val HEX_PORCELAIN_200 = 0xFFD0D0D8
+private const val HEX_ZINC_400 = 0xFF9C9CA6
+private const val HEX_ZINC_450 = 0xFF8C8C98
+private const val HEX_ZINC_500 = 0xFF82828E
+private const val HEX_GOLD_400 = 0xFFE5B85B
+private const val HEX_EMERALD_400 = 0xFF6BCB8B
+private const val HEX_AMBER_400 = 0xFFE09F5A
+private const val HEX_CORAL_400 = 0xFFE06C6C
+private const val HEX_INDIGO_WATCH_PARTY = 0xFF6C63FF
+private const val HEX_INDIGO_WATCH_PARTY_LIGHT = 0xFF8C82FF
+private const val HEX_WHITE = 0xFFFFFFFF
+
 /**
  * Level 1: Global Primitive Tokens (strictly internal).
  * Raw immutable hex palette for Obsidian Cinema.
  */
 internal object AvalonPalette {
-    val PureBlack = Color(0xFF000000)
-    val Obsidian980 = Color(0xFF08080A)
-    val Obsidian950 = Color(0xFF0B0B0D)
-    val Obsidian900 = Color(0xFF131316)
-    val Obsidian850 = Color(0xFF1B1B1F)
-    val Obsidian800 = Color(0xFF17171C)
-    val Obsidian780 = Color(0xFF26262C)
-    val Obsidian740 = Color(0xFF323235)
-    val Graphite750 = Color(0xFF232328)
-    val Graphite650 = Color(0xFF34343C)
-    val Graphite500 = Color(0xFF6E6E78)
-    val Porcelain100 = Color(0xFFF2F2F4)
-    val Porcelain150 = Color(0xFFDCDCE0)
-    val Porcelain200 = Color(0xFFD0D0D8)
-    val Zinc400 = Color(0xFF9C9CA6)
-    val Zinc450 = Color(0xFF8C8C98)
-    val Zinc500 = Color(0xFF82828E)
-    val Gold400 = Color(0xFFE5B85B)
-    val Emerald400 = Color(0xFF6BCB8B)
-    val Amber400 = Color(0xFFE09F5A)
-    val Coral400 = Color(0xFFE06C6C)
-    val IndigoWatchParty = Color(0xFF6C63FF)
-    val IndigoWatchPartyLight = Color(0xFF8C82FF)
-    val White = Color(0xFFFFFFFF)
+    val PureBlack = Color(HEX_PURE_BLACK)
+    val Obsidian980 = Color(HEX_OBSIDIAN_980)
+    val Obsidian950 = Color(HEX_OBSIDIAN_950)
+    val Obsidian900 = Color(HEX_OBSIDIAN_900)
+    val Obsidian850 = Color(HEX_OBSIDIAN_850)
+    val Obsidian800 = Color(HEX_OBSIDIAN_800)
+    val Obsidian780 = Color(HEX_OBSIDIAN_780)
+    val Obsidian740 = Color(HEX_OBSIDIAN_740)
+    val Graphite750 = Color(HEX_GRAPHITE_750)
+    val Graphite650 = Color(HEX_GRAPHITE_650)
+    val Graphite500 = Color(HEX_GRAPHITE_500)
+    val Porcelain100 = Color(HEX_PORCELAIN_100)
+    val Porcelain150 = Color(HEX_PORCELAIN_150)
+    val Porcelain200 = Color(HEX_PORCELAIN_200)
+    val Zinc400 = Color(HEX_ZINC_400)
+    val Zinc450 = Color(HEX_ZINC_450)
+    val Zinc500 = Color(HEX_ZINC_500)
+    val Gold400 = Color(HEX_GOLD_400)
+    val Emerald400 = Color(HEX_EMERALD_400)
+    val Amber400 = Color(HEX_AMBER_400)
+    val Coral400 = Color(HEX_CORAL_400)
+    val IndigoWatchParty = Color(HEX_INDIGO_WATCH_PARTY)
+    val IndigoWatchPartyLight = Color(HEX_INDIGO_WATCH_PARTY_LIGHT)
+    val White = Color(HEX_WHITE)
 }
 
 /**

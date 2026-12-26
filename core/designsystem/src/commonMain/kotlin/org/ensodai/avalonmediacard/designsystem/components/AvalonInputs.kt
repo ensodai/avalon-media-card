@@ -197,7 +197,10 @@ private fun RowScope.AvalonTextFieldInput(
     val colors = AvalonTheme.colors
     val textFieldState = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
     val textStyle = AvalonTheme.typography.uiLabel.copy(color = if (enabled) colors.textPrimary else colors.textMuted)
-    val fieldModifier = Modifier.weight(1f).focusRequester(focusRequester).onFocusChanged { onFocusChanged(it.isFocused) }
+    val fieldModifier = Modifier
+        .weight(1f)
+        .focusRequester(focusRequester)
+        .onFocusChanged { onFocusChanged(it.isFocused) }
     val decorator = buildPlaceholderDecorator(
         isEmpty = textFieldState.text.isEmpty(),
         placeholder = placeholder,

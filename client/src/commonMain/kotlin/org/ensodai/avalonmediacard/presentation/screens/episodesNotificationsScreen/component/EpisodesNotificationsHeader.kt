@@ -41,9 +41,6 @@ import org.jetbrains.compose.resources.stringResource
 fun EpisodesNotificationsHeader(
     totalUnreadCount: Int,
     selectedFilter: EpisodeFilter,
-    countAll: Int = 0,
-    countRecent: Int = 0,
-    countUnwatched: Int = 0,
     onFilterSelected: (EpisodeFilter) -> Unit,
     onMarkAllReadClicked: () -> Unit,
     modifier: Modifier = Modifier

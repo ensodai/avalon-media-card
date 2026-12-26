@@ -1,8 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.action
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
@@ -19,26 +19,19 @@ fun WatchPartyViewModel.loadSavedRooms(mediaId: String) {
     savedRoomsStreamJob?.cancel()
     savedRoomsStreamJob = viewModelScope.launch {
         updateViewState { it.copy(isLoadingSavedRooms = true) }
-        try {
+        val _ = suspendRunCatching {
             getSavedWatchRoomsUseCase.stream(RoomMediaId(mediaId)).collect { rooms ->
-                updateViewState { it.copy(savedRooms = rooms, isLoadingSavedRooms = false) }
+                updateViewState { state -> state.copy(savedRooms = rooms, isLoadingSavedRooms = false) }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            updateViewState { it.copy(isLoadingSavedRooms = false) }
+        }.onFailure {
+            updateViewState { state -> state.copy(isLoadingSavedRooms = false) }
         }
     }
 }
 
 fun WatchPartyViewModel.searchSources(key: MediaKey) {
     viewModelScope.launch {
-        try {
-            searchMediaSourcesUseCase(key).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
+        val _ = suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = false) }
     }
 }
 
@@ -46,13 +39,10 @@ fun WatchPartyViewModel.subscribeToMediaSources(key: MediaKey) {
     sourcesStreamJob?.cancel()
     sourcesStreamJob = viewModelScope.launch {
         val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
-        try {
+        val _ = suspendRunCatching {
             streamScreenSlotsUseCase(Screen.Details(key)).collect { event ->
                 if (event is ScreenStreamEvent.Update) applyMediaSourceSlotUpdate(currentSlotsMap, event.update)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
         }
     }
 }
@@ -78,22 +68,12 @@ private fun WatchPartyViewModel.applyMediaSourceSlotUpdate(
 fun WatchPartyViewModel.onRefreshSources() {
     val key = viewState.value.mediaKey ?: return
     viewModelScope.launch {
-        try {
-            searchMediaSourcesUseCase(key, forceRefresh = true).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
+        val _ = suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = true) }
     }
 }
 
 fun WatchPartyViewModel.onExecuteServerAction(action: ServerAction) {
     viewModelScope.launch {
-        try {
-            executeServerActionUseCase(action).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
+        val _ = suspendRunCatching { executeServerActionUseCase(action) }
     }
 }

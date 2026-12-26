@@ -56,7 +56,7 @@ fun TvPlayerLayout(
     TvPlayerAutoHideEffect(state, controller, tvDrawerState, uiState)
 
     CompositionLocalProvider(LocalContentFocusRequester provides focusHolders.playerDomain) {
-        TvPlayerInputContainer(state, actions, controller, uiState, focusHolders, modifier) {
+        TvPlayerInputContainer(state, actions, uiState, focusHolders, modifier) {
             TvPlayerStageContent(state, actions, controller, videoSurface, uiState, focusHolders)
         }
     }
@@ -67,7 +67,6 @@ fun TvPlayerLayout(
 private fun TvPlayerInputContainer(
     state: PlayerViewState,
     actions: PlayerActions,
-    controller: PlaybackController,
     uiState: TvLayoutStateHolder,
     focusHolders: TvPlayerFocusHolders,
     modifier: Modifier,
@@ -75,7 +74,6 @@ private fun TvPlayerInputContainer(
 ) {
     TvPlayerInputHandler(
         actions = actions,
-        controller = controller,
         isUiVisible = uiState.isUiVisible,
         isShelfVisible = uiState.isShelfExpanded,
         isChatVisible = state.chatState.isVisible,
@@ -87,9 +85,6 @@ private fun TvPlayerInputContainer(
         onCloseReactions = { uiState.showReactionsBar = false; focusHolders.smileButton.safeRequestFocus().let { } },
         onWakeUpUi = { uiState.wakeUpUi() },
         onHideUi = { uiState.isUiVisible = false },
-        onToggleShelf = {
-            uiState.shelfState = if (uiState.isShelfExpanded) TvShelfState.COLLAPSED else TvShelfState.EXPANDED
-        },
         onCloseShelf = { uiState.shelfState = TvShelfState.COLLAPSED },
         onClosePlayer = { actions.onCloseClicked() },
         focusRequester = focusHolders.mainInput,

@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>AbstractClassCanBeInterface:BaseActions.kt:BaseActions$BaseActions</ID>
-    <ID>AbstractClassCanBeInterface:BaseViewState.kt:BaseViewState$BaseViewState</ID>
     <ID>CognitiveComplexMethod:AdminUserRowComponents.kt:@Composable private fun AdminUserRoleAndFreezeButtons</ID>
     <ID>CognitiveComplexMethod:AiCardDetailDrawer.kt:@Composable fun AiCardDetailDrawerOverlay</ID>
     <ID>CognitiveComplexMethod:AiSettingsFields.kt:@Composable internal fun TestStatusBanner</ID>
@@ -57,30 +55,6 @@
     <ID>CognitiveComplexMethod:WebToolbarMenus.kt:@Composable private fun StatusOptionsMenu</ID>
     <ID>CognitiveComplexMethod:WebTvSeasonsSection.kt:@Composable private fun SeasonsSectionScrollEffects</ID>
     <ID>CognitiveComplexMethod:onEpisodeInteractions.kt:fun PlayerViewModel.onToggleEpisodeWatched</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:AiRecommendationsSettingsPersistence.kt:when (val result = repository.testAiConnection(buildTestRequest(editor))) { is AiConnectionTestResultDto.Connected -> null else -> result.toStatusBanner().second }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:AppActionHandler.kt:AppActionHandler$when (screen) { is Screen.Dashboard, is Screen.Movies, is Screen.TvShows, is Screen.Trends -> { navigation.navigateToDashboard() true } is Screen.PluginHome -> { navigation.navigateToPluginHome(screen.pluginId) true } is Screen.MovieDetails -> { navigation.navigateToDetails(screen.key) true } is Screen.TvShowDetails -> { navigation.navigateToDetails(screen.key) true } else -> false }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:AppActionHandler.kt:AppActionHandler$when (screen) { is Screen.Integrations -> navigation.navigateToIntegrations() is Screen.Search -> navigation.navigateToSearch(screen.initialQuery) is Screen.Admin -> navigation.navigateToAdmin() is Screen.Settings -> navigation.navigateToSettings() Screen.EpisodesNotifications -> navigation.navigateToEpisodesNotifications() Screen.Stats -> navigation.navigateToStats() Screen.WatchRooms -> navigation.navigateTo(Screen.WatchRooms) Screen.AiRecommendations -> navigation.navigateTo(Screen.AiRecommendations) else -> Unit }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:AppActionHandler.kt:AppActionHandler$when (screen) { is Screen.Person -> { navigation.navigateToPerson(screen.key, screen.personName) true } is Screen.Dynamic -> { navigation.navigateToDynamic(screen.screenId, screen.title, screen.params) true } is Screen.MediaList -> { navigation.navigateToMediaList(screen.key, screen.listType, screen.title) true } is Screen.CustomList -> { navigation.navigateToCustomList(screen.listId, screen.title) true } is Screen.UserMediaList -> { navigation.navigateTo(screen) true } Screen.MyCollection -> { navigation.navigateToMyCollection() true } else -> false }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:DashboardViewModel.kt:DashboardViewModel$when (node.slotId) { SlotId.HeroBanner -> FeedItem.HeroBanner(node.nodeId, SlotUiState(isLoading = true)) SlotId.CarouselBackdrops -> FeedItem.Backdrops(node.nodeId, SlotUiState(isLoading = true)) SlotId.Exploration -> FeedItem.Exploration(node.nodeId, SlotUiState(isLoading = true)) SlotId.Banner -> FeedItem.Banner(node.nodeId, SlotUiState(isLoading = true)) else -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true)) }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:DetailsReducers.kt:DetailsSlotMapper$when (slotId) { SlotId.Description -> current.copy( description = slotsMap.extractSlot&lt;SlotData.Text>(SlotId.Description, current.description) ) SlotId.TvSeasons -> current.copy( tvSeasons = slotsMap.extractSlot&lt;SlotData.TvSeasons>(SlotId.TvSeasons, current.tvSeasons) ) SlotId.MediaSources -> current.copy( mediaSourcesList = slotsMap.extractSlots&lt;SlotData.MediaSources>( SlotId.MediaSources, current.mediaSourcesList ) ) SlotId.TorrentInspector -> current.copy( torrentInspector = slotsMap.extractSlot&lt;SlotData.TorrentInspector>( SlotId.TorrentInspector, current.torrentInspector ) ) SlotId.Cast -> current.copy( cast = slotsMap.extractSlot&lt;SlotData.Cast>(SlotId.Cast, current.cast) ) SlotId.Carousels -> current.copy( carousels = slotsMap.extractSlots&lt;SlotData.Carousel>( SlotId.Carousels, current.carousels ) ) SlotId.Comments -> current.copy( comments = slotsMap.extractSlot&lt;SlotData.Comments>(SlotId.Comments, current.comments) ) else -> current }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:DetailsReducers.kt:DetailsSlotMapper$when (slotId) { SlotId.Header -> current.copy( header = slotsMap.extractSlot&lt;SlotData.Header>(SlotId.Header, current.header) ) SlotId.PlayButtons -> current.copy( playButtons = slotsMap.extractSlot&lt;SlotData.ButtonGroup>( SlotId.PlayButtons, current.playButtons ) ) SlotId.CollectionButtons -> current.copy( collectionButtons = slotsMap.extractSlot&lt;SlotData.ButtonGroup>( SlotId.CollectionButtons, current.collectionButtons ) ) SlotId.ContinueWatching -> current.copy( continueWatching = slotsMap.extractSlot&lt;SlotData.ContinueWatching>( SlotId.ContinueWatching, current.continueWatching ) ) SlotId.UserActions -> current.copy( userActions = slotsMap.extractSlot&lt;SlotData.UserActions>( SlotId.UserActions, current.userActions ) ) SlotId.SyncStatus -> current.copy( syncStatus = slotsMap.extractSlot&lt;SlotData.SyncStatus>( SlotId.SyncStatus, current.syncStatus ) ) else -> applySecondarySlotUpdate(current, slotId, slotsMap) }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:DetailsScreen.kt:when (mediaKey.type) { EntityType.PERSON -> ClickstreamTargetType.PERSON EntityType.TV -> ClickstreamTargetType.MEDIA_TV else -> ClickstreamTargetType.MEDIA_MOVIE }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MainAppDestination.kt:when (screen) { is Screen.Dashboard, is Screen.PluginHome -> DashboardScreen(screen = screen, title = tabTitle) is Screen.Movies -> MoviesScreen(screen = screen, title = tabTitle) is Screen.TvShows -> TvShowsScreen(screen = screen, title = tabTitle) is Screen.Trends -> TrendsScreen(screen = screen, title = tabTitle) is Screen.Search -> SearchScreen(screen = screen) is Screen.MediaList -> MediaListScreen(screen = screen) else -> Unit }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MainAppDestination.kt:when (screen) { is Screen.MovieDetails -> DetailsScreen(mediaKey = screen.key) is Screen.TvShowDetails -> DetailsScreen(mediaKey = screen.key) is Screen.MyCollection -> MyCollectionScreen(expectedItemsCount = tabCount) is Screen.EpisodesNotifications -> EpisodesNotificationsScreen(expectedItemsCount = tabCount) is Screen.Person -> PersonScreen(screen = screen) is Screen.Dynamic -> DynamicScreen(screen = screen) else -> Unit }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MainAppDestination.kt:when (screen) { is Screen.UserMediaList -> UserMediaListScreen(screen = screen) is Screen.CustomList -> CustomListScreen(screen = screen, expectedItemsCount = tabCount) is Screen.Settings -> SettingsScreen() is Screen.Integrations -> IntegrationsScreen() is Screen.Admin -> AdminScreen() is Screen.WatchRooms -> { val expectedCount = allSidebarItems.find { it.itemId == WATCH_ROOMS_TAB_ID }?.itemsCount WatchRoomsScreen(expectedItemsCount = expectedCount) } is Screen.AiRecommendations -> AiRecommendationsScreen() is Screen.Stats -> StatsScreen() else -> Unit }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MainAppTabs.kt:when (val tab = activeTabState.value) { is RootTab.Plugin -> tab.item is RootTab.WatchRooms -> allSidebarItems.find { it.itemId == WATCH_ROOMS_TAB_ID } is RootTab.AiRecommendations -> allSidebarItems.find { it.itemId == AI_RECOMMENDATIONS_TAB_ID } else -> null }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MediaSourcesActionHelpers.kt:when (item) { is SeasonGroupSourceUiItem -> 1 is SingleEpisodeSourceUiItem -> item.episodeNumber else -> item.stream.episodeNumber }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MediaSourcesActionHelpers.kt:when (item) { is SeasonGroupSourceUiItem -> item.seasonNumber is SingleEpisodeSourceUiItem -> item.seasonNumber else -> item.stream.seasonNumber }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MediaSourcesActionHelpers.kt:when (result) { is ActionResult.ExecuteAction -> { onCloseRequested?.invoke() val act = result.action if (act is ActionPlayVideo &amp;&amp; onPlayVideo != null) { onPlayVideo?.invoke(act) } else { onAction?.invoke(act) } } is ActionResult.Error -> { updateViewState { it.copy(uploadErrorMessage = result.message) } } is ActionResult.ShowNotification -> { updateViewState { it.copy(uploadErrorMessage = result.message) } } else -> { onCloseRequested?.invoke() onRefreshSources?.invoke() } }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MovieCarouselComponents.kt:when (item.key.type) { EntityType.PERSON -> ClickstreamTargetType.PERSON EntityType.TV -> ClickstreamTargetType.MEDIA_TV else -> ClickstreamTargetType.MEDIA_MOVIE }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:MoviesViewModel.kt:MoviesViewModel$when (slotId) { SlotId.HeroBanner -> FeedItem.HeroBanner(nodeId, SlotUiState(isLoading = true)) SlotId.CarouselBackdrops -> FeedItem.Backdrops(nodeId, SlotUiState(isLoading = true)) SlotId.Exploration -> FeedItem.Exploration(nodeId, SlotUiState(isLoading = true)) SlotId.Banner -> FeedItem.Banner(nodeId, SlotUiState(isLoading = true)) else -> FeedItem.Carousel(nodeId, SlotUiState(isLoading = true)) }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:PlayerSessionHelpers.kt:PlayerRoomEventReducer$when (event) { is WatchRoomEvent.ParticipantsUpdated -> { val myRole = event.participants .find { it.userId.toString() == state.currentUserId } ?.role state.copy( watchRoomParticipants = event.participants, isHost = state.isHost || myRole == WatchRoomParticipantRole.HOST ) } is WatchRoomEvent.ReturnedToLobby -> { state.watchRoomId?.let(onReturnedToLobby) state } is WatchRoomEvent.ChatHistorySnapshot -> { val uiMessages = event.messages.map { toUiMessage(it, state.currentUserId, state.watchRoomParticipants) } state.copy(chatState = state.chatState.copy(messages = uiMessages)) } is WatchRoomEvent.ChatMessageReceived -> applyIncomingChatMessage(state, event) is WatchRoomEvent.ReactionTriggered -> applyReaction(state, event, nextReactionId) else -> state }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:SduiCoordinator.kt:when (result) { is ActionResult.Navigate -> navigation.navigateTo(result.screen) is ActionResult.ExecuteAction -> handleClientAction(result.action, viewModel, navigation, uriHandler) is ActionResult.ShowNotification -> scope.launch { snackbarHostState.showSnackbar(result.message) } is ActionResult.Error -> scope.launch { snackbarHostState.showSnackbar(result.message) } else -> Unit }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:ShimmerImage.kt:when (targetState) { is AsyncImagePainter.State.Loading -> Box( modifier = Modifier.fillMaxSize().shimmerPlaceholder(isLoading = true, shape = shape) ) is AsyncImagePainter.State.Error -> Box( modifier = Modifier.fillMaxSize().background(errorBackground), contentAlignment = Alignment.Center ) { AvalonIcon( imageVector = errorIcon, contentDescription = null, tint = errorIconTint, modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp) ) } else -> SubcomposeAsyncImageContent(colorFilter = colorFilter) }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:TrendsViewModel.kt:TrendsViewModel$when (slotId) { SlotId.HeroBanner -> FeedItem.HeroBanner(nodeId, SlotUiState(isLoading = true)) SlotId.CarouselBackdrops -> FeedItem.Backdrops(nodeId, SlotUiState(isLoading = true)) SlotId.Exploration -> FeedItem.Exploration(nodeId, SlotUiState(isLoading = true)) SlotId.Banner -> FeedItem.Banner(nodeId, SlotUiState(isLoading = true)) else -> FeedItem.Carousel(nodeId, SlotUiState(isLoading = true)) }</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:TvShowsViewModel.kt:TvShowsViewModel$when (slotId) { SlotId.HeroBanner -> FeedItem.HeroBanner(nodeId, SlotUiState(isLoading = true)) SlotId.CarouselBackdrops -> FeedItem.Backdrops(nodeId, SlotUiState(isLoading = true)) SlotId.Exploration -> FeedItem.Exploration(nodeId, SlotUiState(isLoading = true)) SlotId.Banner -> FeedItem.Banner(nodeId, SlotUiState(isLoading = true)) else -> FeedItem.Carousel(nodeId, SlotUiState(isLoading = true)) }</ID>
-    <ID>EmptyCatchBlock:WatchPartyMediaSourcesActions.kt:{ }</ID>
-    <ID>EmptyCatchBlock:WatchPartyRoomLifecycleActions.kt:{ }</ID>
     <ID>ExplicitCollectionElementAccessMethod:Drawable0.commonMain.kt:map.put("compose_multiplatform", Res.drawable.compose_multiplatform)</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEvent$@JvmField</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEventEndFile$@JvmField</ID>
@@ -279,31 +253,10 @@
     <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebEpisodesPagerPane</ID>
     <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebTvSeasonsHeader</ID>
     <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebTvSeasonsTwoColumnBody</ID>
-    <ID>MagicNumber:AvalonTransitions.kt:TelegramEasings$0.1f</ID>
-    <ID>MagicNumber:AvalonTransitions.kt:TelegramEasings$0.23f</ID>
-    <ID>MagicNumber:AvalonTransitions.kt:TelegramEasings$0.25f</ID>
-    <ID>MagicNumber:AvalonTransitions.kt:TelegramEasings$0.32f</ID>
     <ID>MagicNumber:Drawable0.commonMain.kt:1_689_756_144</ID>
-    <ID>MagicNumber:TripleBufferPool.kt:TripleBufferPool$3</ID>
-    <ID>MagicNumber:TripleBufferPool.kt:TripleBufferPool$4</ID>
     <ID>MaxLineLength:Res.kt:Res$public</ID>
     <ID>MaxLineLength:Res.kt:Res$public suspend</ID>
     <ID>NewLineAtEndOfFile:AppVersion.kt:org.ensodai.avalonmediacard.core.AppVersion.kt</ID>
-    <ID>NoDefaultParameterValues:GetPlaybackMetadataUseCase.kt:GetPlaybackMetadataUseCase$episodeNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:GetPlaybackMetadataUseCase.kt:GetPlaybackMetadataUseCase$seasonNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:GetPlaybackStreamUseCase.kt:GetPlaybackStreamUseCase$episodeNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:GetPlaybackStreamUseCase.kt:GetPlaybackStreamUseCase$seasonNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:PlaybackRepository.kt:PlaybackRepository$episodeNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:PlaybackRepository.kt:PlaybackRepository$forceRefresh: Boolean = false</ID>
-    <ID>NoDefaultParameterValues:PlaybackRepository.kt:PlaybackRepository$seasonNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:SearchMediaSourcesUseCase.kt:SearchMediaSourcesUseCase$forceRefresh: Boolean = false</ID>
-    <ID>NoDefaultParameterValues:SelectMediaSourceUseCase.kt:SelectMediaSourceUseCase$episodeNumber: Int? = null</ID>
-    <ID>NoDefaultParameterValues:SelectMediaSourceUseCase.kt:SelectMediaSourceUseCase$seasonNumber: Int? = null</ID>
-    <ID>NoNullableTypesInDomain:GetPlaybackMetadataUseCase.kt:GetPlaybackMetadataUseCase$Int?</ID>
-    <ID>NoNullableTypesInDomain:GetPlaybackStreamUseCase.kt:GetPlaybackStreamUseCase$Int?</ID>
-    <ID>NoNullableTypesInDomain:PlaybackRepository.kt:PlaybackRepository$Int?</ID>
-    <ID>NoNullableTypesInDomain:SelectMediaSourceUseCase.kt:SelectMediaSourceUseCase$Int?</ID>
-    <ID>RedundantSuspendModifier:WatchPartyRoomLifecycleActions.kt:suspend</ID>
     <ID>TooGenericExceptionCaught:AddUserUseCase.kt:AddUserUseCase$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AppActionHandler.kt:AppActionHandler$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AppSessionEffects.kt:e: Exception</ID>
@@ -364,35 +317,10 @@
     <ID>TooGenericExceptionCaught:UpdateUserStatusUseCase.kt:UpdateUserStatusUseCase$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UserMediaListViewModel.kt:UserMediaListViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WatchPartyLobbyStreamActions.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WatchPartyRoomLifecycleActions.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:onChatActions.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:persistProgress.kt:e: Exception</ID>
-    <ID>UnusedParameter:AppActionHandler.kt:AppActionHandler$dialogManager: DialogManager</ID>
-    <ID>UnusedParameter:EpisodesNotificationsHeader.kt:countAll: Int = 0</ID>
-    <ID>UnusedParameter:EpisodesNotificationsHeader.kt:countRecent: Int = 0</ID>
-    <ID>UnusedParameter:EpisodesNotificationsHeader.kt:countUnwatched: Int = 0</ID>
-    <ID>UnusedParameter:MainAppContent.kt:actionRpcService: ActionRpcService</ID>
-    <ID>UnusedParameter:MainAppContent.kt:dialogManager: DialogManager</ID>
-    <ID>UnusedParameter:MainAppContent.kt:sduiRpcService: SduiRpcService</ID>
-    <ID>UnusedParameter:MediaDetailsLayout.kt:poster: @Composable () -> Unit</ID>
-    <ID>UnusedParameter:MediaSourceCards.kt:isTv: Boolean</ID>
-    <ID>UnusedParameter:MediaSourceFilterBar.kt:isTv: Boolean</ID>
     <ID>UnusedParameter:MetadataPill.kt:modifier: Modifier = Modifier</ID>
     <ID>UnusedParameter:MetadataPill.kt:text: String</ID>
-    <ID>UnusedParameter:MetadataSlotContent.kt:onAction: (Action) -> Unit = {}</ID>
-    <ID>UnusedParameter:MoviesScreen.kt:title: String</ID>
-    <ID>UnusedParameter:MoviesViewModel.kt:MoviesViewModel$manifestRepository: GlobalManifestRepository</ID>
-    <ID>UnusedParameter:PlayerSectionSlot.kt:onAction: ((Action) -> Unit)? = null</ID>
-    <ID>UnusedParameter:TorrentInspectorSection.kt:isExpanded: Boolean</ID>
-    <ID>UnusedParameter:TrendsScreen.kt:title: String</ID>
-    <ID>UnusedParameter:TrendsViewModel.kt:TrendsViewModel$manifestRepository: GlobalManifestRepository</ID>
-    <ID>UnusedParameter:TvBottomEpisodeShelf.kt:currentEpisode: MediaStream? = null</ID>
-    <ID>UnusedParameter:TvEpisodeCard.kt:onOptions: () -> Unit</ID>
-    <ID>UnusedParameter:TvPlayerInputHandler.kt:controller: PlaybackController</ID>
-    <ID>UnusedParameter:TvPlayerInputHandler.kt:onToggleShelf: () -> Unit</ID>
-    <ID>UnusedParameter:TvShowsScreen.kt:title: String</ID>
-    <ID>UnusedParameter:TvShowsViewModel.kt:TvShowsViewModel$manifestRepository: GlobalManifestRepository</ID>
-    <ID>UnusedParameter:WebMetaLine.kt:onAction: (Action) -> Unit</ID>
     <ID>UseEmptyCounterpart:Drawable0.commonMain.kt:setOf()</ID>
   </CurrentIssues>
 </SmellBaseline>

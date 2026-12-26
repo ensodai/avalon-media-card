@@ -88,4 +88,4 @@ data class AiRecommendationsUiState(
     val activeSessionId: String? = null,
     val justCompletedSessionId: String? = null,
     val settingsEditor: AiSettingsEditorUiState = AiSettingsEditorUiState()
-) : BaseViewState()
+) : BaseViewState

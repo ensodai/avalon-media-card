@@ -59,7 +59,7 @@ data class WatchPartyViewState(
     val isActionPending: Boolean = false,
     val isStartingPlayback: Boolean = false,
     val systemNotice: String? = null
-) : BaseViewState() {
+) : BaseViewState {
     val participants: List<WatchRoomParticipantDto>
         get() = participantsMap.values.sortedByDescending { it.role == WatchRoomParticipantRole.HOST }
 }

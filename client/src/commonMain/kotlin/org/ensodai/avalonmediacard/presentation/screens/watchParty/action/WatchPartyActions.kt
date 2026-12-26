@@ -34,4 +34,4 @@ data class WatchPartyActions(
     val onRefreshSources: () -> Unit,
     val onExecuteServerAction: (ServerAction) -> Unit,
     val onClose: () -> Unit
-) : BaseActions()
+) : BaseActions

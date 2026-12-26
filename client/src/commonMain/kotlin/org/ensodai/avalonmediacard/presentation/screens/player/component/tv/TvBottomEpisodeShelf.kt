@@ -57,7 +57,6 @@ fun TvBottomEpisodeShelf(
     seasonEpisodes: Map<Int, List<MediaStream>>,
     currentStreamId: String = "",
     currentUrl: String? = null,
-    currentEpisode: MediaStream? = null,
     onEpisodeClick: ((MediaStream) -> Unit)? = null,
     modifier: Modifier = Modifier,
     upTarget: FocusRequester? = null,

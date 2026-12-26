@@ -40,3 +40,13 @@ sealed interface OptionalPasswordRaw {
     data object Absent : OptionalPasswordRaw
     data class Present(val value: PasswordRaw) : OptionalPasswordRaw
 }
+
+sealed interface OptionalSeasonNumber {
+    data object Absent : OptionalSeasonNumber
+    data class Present(val value: Int) : OptionalSeasonNumber
+}
+
+sealed interface OptionalEpisodeNumber {
+    data object Absent : OptionalEpisodeNumber
+    data class Present(val value: Int) : OptionalEpisodeNumber
+}

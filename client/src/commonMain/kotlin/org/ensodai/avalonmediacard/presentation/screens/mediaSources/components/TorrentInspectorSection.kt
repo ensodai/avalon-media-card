@@ -64,7 +64,6 @@ private const val INSPECTOR_SAVED_GREEN_HEX = 0xFF4CAF50
 fun TorrentInspectorSection(
     component: SlotData.TorrentInspector,
     onAction: (Action) -> Unit,
-    isExpanded: Boolean,
     onCloseSources: () -> Unit,
     modifier: Modifier = Modifier
 ) {

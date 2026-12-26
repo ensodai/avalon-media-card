@@ -11,7 +11,6 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun TrendsScreen(
     screen: Screen,
-    title: String,
     viewModel: TrendsViewModel = koinViewModel(key = screen.toString()) { parametersOf(screen) }
 ) {
     val state by viewModel.viewState.collectAsState()

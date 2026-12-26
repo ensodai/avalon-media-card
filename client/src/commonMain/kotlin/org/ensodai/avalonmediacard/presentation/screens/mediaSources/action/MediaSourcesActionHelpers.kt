@@ -7,6 +7,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.presentation.core.SduiSlot
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.MediaSourcesViewModel
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.MediaSourceUiItem
+import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.MovieSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SeasonGroupSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SingleEpisodeSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SourceSubFilter
@@ -106,12 +107,14 @@ internal fun resolveTargetSelection(
     val targetSeason = when (item) {
         is SeasonGroupSourceUiItem -> item.seasonNumber
         is SingleEpisodeSourceUiItem -> item.seasonNumber
-        else -> item.stream.seasonNumber
+        is MovieSourceUiItem,
+        is TorrentSourceUiItem -> item.stream.seasonNumber
     }
     val targetEpisode = when (item) {
         is SeasonGroupSourceUiItem -> 1
         is SingleEpisodeSourceUiItem -> item.episodeNumber
-        else -> item.stream.episodeNumber
+        is MovieSourceUiItem,
+        is TorrentSourceUiItem -> item.stream.episodeNumber
     }
     return TargetEpisodeSelection(providerId, sourceId, targetSeason, targetEpisode)
 }
@@ -143,7 +146,9 @@ internal fun MediaSourcesViewModel.handleUploadResult(result: ActionResult) {
         is ActionResult.ShowNotification -> {
             updateViewState { it.copy(uploadErrorMessage = result.message) }
         }
-        else -> {
+        is ActionResult.SuccessSlotUpdate,
+        is ActionResult.Navigate,
+        ActionResult.NoOp -> {
             onCloseRequested?.invoke()
             onRefreshSources?.invoke()
         }

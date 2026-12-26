@@ -194,7 +194,6 @@ internal fun TvSubFiltersRow(
                 label = allFilterLabel,
                 count = state.currentSources.size,
                 isSelected = state.selectedSubFilter == null,
-                isTv = true,
                 onClick = { actions.onSelectSubFilter(null) }
             )
         }
@@ -203,7 +202,6 @@ internal fun TvSubFiltersRow(
                 label = filter.title,
                 count = filter.count,
                 isSelected = state.selectedSubFilter?.id == filter.id,
-                isTv = true,
                 onClick = { actions.onSelectSubFilter(filter) }
             )
         }

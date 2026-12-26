@@ -12,7 +12,6 @@ import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.data.AppSettingsStorage
-import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
 import org.ensodai.avalonmediacard.presentation.core.SduiViewModel
@@ -29,7 +28,6 @@ class MoviesViewModel(
     @InjectedParam private val screen: Screen,
     private val streamDashboardSlots: StreamScreenSlotsUseCase,
     private val executeServerAction: ExecuteServerActionUseCase,
-    manifestRepository: GlobalManifestRepository,
     private val appSettingsStorage: AppSettingsStorage
 ) : SduiViewModel<DashboardViewState>(
     initialState = DashboardViewState()
@@ -85,7 +83,30 @@ class MoviesViewModel(
         SlotId.CarouselBackdrops -> FeedItem.Backdrops(nodeId, SlotUiState(isLoading = true))
         SlotId.Exploration -> FeedItem.Exploration(nodeId, SlotUiState(isLoading = true))
         SlotId.Banner -> FeedItem.Banner(nodeId, SlotUiState(isLoading = true))
-        else -> FeedItem.Carousel(nodeId, SlotUiState(isLoading = true))
+        SlotId.Header,
+        SlotId.PlayButtons,
+        SlotId.CollectionButtons,
+        SlotId.ContinueWatching,
+        SlotId.UserActions,
+        SlotId.SyncStatus,
+        SlotId.Description,
+        SlotId.TvSeasons,
+        SlotId.Cast,
+        SlotId.Carousels,
+        SlotId.Comments,
+        SlotId.Sidebar,
+        SlotId.HomeWidget,
+        SlotId.Integrations,
+        SlotId.PersonHeader,
+        SlotId.PersonImages,
+        SlotId.PersonBio,
+        SlotId.PersonCredits,
+        SlotId.MediaList,
+        SlotId.MediaGrid,
+        SlotId.MediaSources,
+        SlotId.TorrentInspector,
+        SlotId.SearchResults,
+        SlotId.EpisodesFeed -> FeedItem.Carousel(nodeId, SlotUiState(isLoading = true))
     }
 
     private fun applyUpdateEvent(event: ScreenStreamEvent.Update) {

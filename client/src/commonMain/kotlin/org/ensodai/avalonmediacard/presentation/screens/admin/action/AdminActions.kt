@@ -63,4 +63,4 @@ data class AdminActions(
     val onEditProxyPasswordChanged: (String) -> Unit,
     val onTestPluginProxy: () -> Unit,
     val onSavePluginProxy: () -> Unit
-) : BaseActions()
+) : BaseActions

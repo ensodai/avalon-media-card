@@ -168,7 +168,6 @@ private fun TvBottomDockColumn(
                 seasonEpisodes = state.seasonEpisodes,
                 currentStreamId = state.currentStreamId,
                 currentUrl = state.currentStreamUrl,
-                currentEpisode = state.currentEpisode,
                 onEpisodeClick = { actions.onEpisodeSelected(it) },
                 upTarget = focusHolders.playPause,
                 onFocusChanged = { hasFocus ->

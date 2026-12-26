@@ -37,4 +37,4 @@ data class PlayerActions(
     val onReturnToLobby: () -> Unit = {},
     val onSendReaction: (String) -> Unit = {},
     val chat: PlayerChatActions = PlayerChatActions()
-) : BaseActions()
+) : BaseActions

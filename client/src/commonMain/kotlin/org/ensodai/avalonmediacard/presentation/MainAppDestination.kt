@@ -44,12 +44,25 @@ internal fun MainAppScreenContent(
 private fun MainAppCatalogScreen(screen: Screen, tabTitle: String) {
     when (screen) {
         is Screen.Dashboard, is Screen.PluginHome -> DashboardScreen(screen = screen, title = tabTitle)
-        is Screen.Movies -> MoviesScreen(screen = screen, title = tabTitle)
-        is Screen.TvShows -> TvShowsScreen(screen = screen, title = tabTitle)
-        is Screen.Trends -> TrendsScreen(screen = screen, title = tabTitle)
+        is Screen.Movies -> MoviesScreen(screen = screen)
+        is Screen.TvShows -> TvShowsScreen(screen = screen)
+        is Screen.Trends -> TrendsScreen(screen = screen)
         is Screen.Search -> SearchScreen(screen = screen)
         is Screen.MediaList -> MediaListScreen(screen = screen)
-        else -> Unit
+        is Screen.MovieDetails,
+        is Screen.TvShowDetails,
+        is Screen.MyCollection,
+        is Screen.EpisodesNotifications,
+        is Screen.Person,
+        is Screen.Dynamic,
+        is Screen.UserMediaList,
+        is Screen.CustomList,
+        is Screen.Settings,
+        is Screen.Integrations,
+        is Screen.Admin,
+        is Screen.WatchRooms,
+        is Screen.AiRecommendations,
+        is Screen.Stats -> Unit
     }
 }
 
@@ -62,7 +75,21 @@ private fun MainAppDetailsOrCollectionScreen(screen: Screen, tabCount: Int?) {
         is Screen.EpisodesNotifications -> EpisodesNotificationsScreen(expectedItemsCount = tabCount)
         is Screen.Person -> PersonScreen(screen = screen)
         is Screen.Dynamic -> DynamicScreen(screen = screen)
-        else -> Unit
+        is Screen.Dashboard,
+        is Screen.PluginHome,
+        is Screen.Movies,
+        is Screen.TvShows,
+        is Screen.Trends,
+        is Screen.Search,
+        is Screen.MediaList,
+        is Screen.UserMediaList,
+        is Screen.CustomList,
+        is Screen.Settings,
+        is Screen.Integrations,
+        is Screen.Admin,
+        is Screen.WatchRooms,
+        is Screen.AiRecommendations,
+        is Screen.Stats -> Unit
     }
 }
 

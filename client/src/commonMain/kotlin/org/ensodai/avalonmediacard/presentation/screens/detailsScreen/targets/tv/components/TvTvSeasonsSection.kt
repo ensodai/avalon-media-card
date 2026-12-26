@@ -311,8 +311,7 @@ private fun TvEpisodesCarouselRow(
                     episode = episode,
                     isCurrentFocused = focusedEpisodeId == episode.id,
                     onFocus = { callbacks.onFocusEpisode(episode.id) },
-                    onPlay = { episode.playAction?.let(callbacks.onAction) },
-                    onOptions = { callbacks.onOpenEpisodeMenu(episode) }
+                    onPlay = { episode.playAction?.let(callbacks.onAction) }
                 )
             }
         }

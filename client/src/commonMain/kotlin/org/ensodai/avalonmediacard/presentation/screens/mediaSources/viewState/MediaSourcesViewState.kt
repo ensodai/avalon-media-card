@@ -26,4 +26,4 @@ data class MediaSourcesViewState(
     val isUploadingFile: Boolean = false,
     val uploadingFileName: String? = null,
     val uploadErrorMessage: String? = null
-) : BaseViewState()
+) : BaseViewState

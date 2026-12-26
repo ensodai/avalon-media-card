@@ -7,8 +7,8 @@ import avalonmediacard.client.generated.resources.watch_party_error_create_faile
 import avalonmediacard.client.generated.resources.watch_party_error_invalid_pin
 import avalonmediacard.client.generated.resources.watch_party_error_no_source
 import avalonmediacard.client.generated.resources.watch_party_title_format
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.JoinRoomResult
@@ -156,7 +156,7 @@ fun WatchPartyViewModel.onCreateRoom() {
             return@launch
         }
         updateViewState { it.copy(isCreatingRoom = true, createError = null) }
-        try {
+        suspendRunCatching {
             val request = buildCreateRoomRequest(state, key, state.selectedSourceType, state.selectedSourceId)
             val room = createWatchRoomUseCase(request)
             val fallbackTitle = state.mediaTitle.takeIf { t -> t.isNotBlank() && t != room.title }.orEmpty()
@@ -173,9 +173,7 @@ fun WatchPartyViewModel.onCreateRoom() {
                 )
             }
             subscribeToLobbyState(room.id.value)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             val errorFallback = getString(Res.string.watch_party_error_create_failed)
             updateViewState { it.copy(createError = e.message ?: errorFallback, isCreatingRoom = false) }
         }
@@ -251,11 +249,6 @@ private fun resetStateAfterLeave(state: WatchPartyViewState): WatchPartyViewStat
     savedRooms = emptyList()
 )
 
-private suspend inline fun runCatchingNetwork(block: () -> Unit) {
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-    }
+private suspend inline fun runCatchingNetwork(crossinline block: suspend () -> Unit) {
+    val _ = suspendRunCatching { block() }
 }

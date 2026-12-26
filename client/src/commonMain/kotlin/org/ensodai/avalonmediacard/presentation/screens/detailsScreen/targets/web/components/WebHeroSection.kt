@@ -262,7 +262,7 @@ private fun WebHeroLoadedContent(state: WebHeroContentState) {
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
-        WebMetaLine(headerData = state.headerData, isLoading = false, onAction = state.onAction)
+        WebMetaLine(headerData = state.headerData, isLoading = false)
         if (state.description.isNotBlank()) {
             AvalonText(
                 text = state.description, style = AvalonTheme.typography.bodySynopsis,

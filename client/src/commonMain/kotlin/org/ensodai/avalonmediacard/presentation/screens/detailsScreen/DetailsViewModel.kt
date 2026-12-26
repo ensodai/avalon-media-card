@@ -16,6 +16,8 @@ import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
 import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalEpisodeNumber
+import org.ensodai.avalonmediacard.domain.model.OptionalSeasonNumber
 import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.core.StreamScreenSlotsUseCase
@@ -126,8 +128,8 @@ class DetailsViewModel(
                     mediaKey,
                     ProviderId(providerId),
                     MediaSourceId(sourceId),
-                    seasonNumber,
-                    episodeNumber
+                    seasonNumber?.let(OptionalSeasonNumber::Present) ?: OptionalSeasonNumber.Absent,
+                    episodeNumber?.let(OptionalEpisodeNumber::Present) ?: OptionalEpisodeNumber.Absent
                 )
                 applySourceSelectionResult(result, providerId, sourceId, seasonNumber, episodeNumber)
             } finally {

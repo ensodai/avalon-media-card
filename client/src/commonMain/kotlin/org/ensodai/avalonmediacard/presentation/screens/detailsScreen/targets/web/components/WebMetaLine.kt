@@ -18,7 +18,6 @@ import avalonmediacard.client.generated.resources.details_meta_series
 import avalonmediacard.client.generated.resources.details_meta_status_canceled
 import avalonmediacard.client.generated.resources.details_meta_status_completed
 import avalonmediacard.client.generated.resources.details_meta_status_ongoing
-import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.GenreItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonMetaLine
@@ -39,7 +38,6 @@ private const val MAX_GENRES_DISPLAY = 4
 fun WebMetaLine(
     headerData: SlotData.Header?,
     isLoading: Boolean = false,
-    onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Crossfade(

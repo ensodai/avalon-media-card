@@ -62,7 +62,6 @@ internal fun TvEpisodeCard(
     isCurrentFocused: Boolean,
     onFocus: () -> Unit,
     onPlay: () -> Unit,
-    onOptions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }

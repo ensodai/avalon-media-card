@@ -139,7 +139,8 @@ private fun handleMovieCardClick(
         targetType = when (item.key.type) {
             EntityType.PERSON -> ClickstreamTargetType.PERSON
             EntityType.TV -> ClickstreamTargetType.MEDIA_TV
-            else -> ClickstreamTargetType.MEDIA_MOVIE
+            EntityType.MOVIE,
+            EntityType.CUSTOM -> ClickstreamTargetType.MEDIA_MOVIE
         },
         targetId = item.key.id,
         context = carouselContext,

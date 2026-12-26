@@ -105,7 +105,30 @@ class DashboardViewModel(
             SlotId.CarouselBackdrops -> FeedItem.Backdrops(node.nodeId, SlotUiState(isLoading = true))
             SlotId.Exploration -> FeedItem.Exploration(node.nodeId, SlotUiState(isLoading = true))
             SlotId.Banner -> FeedItem.Banner(node.nodeId, SlotUiState(isLoading = true))
-            else -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true))
+            SlotId.Header,
+            SlotId.PlayButtons,
+            SlotId.CollectionButtons,
+            SlotId.ContinueWatching,
+            SlotId.UserActions,
+            SlotId.SyncStatus,
+            SlotId.Description,
+            SlotId.TvSeasons,
+            SlotId.Cast,
+            SlotId.Carousels,
+            SlotId.Comments,
+            SlotId.Sidebar,
+            SlotId.HomeWidget,
+            SlotId.Integrations,
+            SlotId.PersonHeader,
+            SlotId.PersonImages,
+            SlotId.PersonBio,
+            SlotId.PersonCredits,
+            SlotId.MediaList,
+            SlotId.MediaGrid,
+            SlotId.MediaSources,
+            SlotId.TorrentInspector,
+            SlotId.SearchResults,
+            SlotId.EpisodesFeed -> FeedItem.Carousel(node.nodeId, SlotUiState(isLoading = true))
         }
     }
 

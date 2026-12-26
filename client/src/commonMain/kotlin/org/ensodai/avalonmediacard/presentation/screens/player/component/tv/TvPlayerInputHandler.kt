@@ -12,7 +12,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.presentation.navigation.AvalonBackHandler
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
 
@@ -36,7 +35,6 @@ private class TvInputNavigationConfig(
 @Composable
 fun TvPlayerInputHandler(
     actions: PlayerActions,
-    controller: PlaybackController,
     isUiVisible: Boolean,
     isShelfVisible: Boolean,
     isChatVisible: Boolean = false,
@@ -48,7 +46,6 @@ fun TvPlayerInputHandler(
     onCloseReactions: () -> Unit = {},
     onWakeUpUi: () -> Unit,
     onHideUi: () -> Unit,
-    onToggleShelf: () -> Unit,
     onCloseShelf: () -> Unit,
     onClosePlayer: () -> Unit,
     focusRequester: FocusRequester,

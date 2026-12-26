@@ -27,7 +27,6 @@ fun MetadataSlot(
     MetadataSlotContent(
         data = data,
         isLoading = state.isInitialLoading,
-        onAction = onAction,
         modifier = modifier
     )
 }

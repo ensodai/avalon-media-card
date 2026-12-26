@@ -187,7 +187,6 @@ internal fun WatchPartySourcesContent(
             TorrentInspectorSection(
                 component = inspectorData,
                 onAction = dispatchAction,
-                isExpanded = true,
                 onCloseSources = onCloseSources
             )
         }

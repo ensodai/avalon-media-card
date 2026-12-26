@@ -6,4 +6,4 @@ data class StatsActions(
     val onRefresh: () -> Unit,
     val onPersonClicked: (personId: String, name: String) -> Unit,
     val onShareArchetype: () -> Unit
-) : BaseActions()
+) : BaseActions

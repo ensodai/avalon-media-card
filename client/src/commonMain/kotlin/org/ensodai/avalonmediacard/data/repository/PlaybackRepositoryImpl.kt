@@ -6,8 +6,10 @@ import org.ensodai.avalonmediacard.contract.rpc.PlaybackRpcService
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
 import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalEpisodeNumber
 import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
 import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
+import org.ensodai.avalonmediacard.domain.model.OptionalSeasonNumber
 import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.domain.repository.PlaybackRepository
 import org.koin.core.annotation.Single
@@ -19,15 +21,15 @@ class PlaybackRepositoryImpl(
 
     override suspend fun getPlaybackMetadata(
         key: MediaKey,
-        seasonNumber: Int?,
-        episodeNumber: Int?,
+        seasonNumber: OptionalSeasonNumber,
+        episodeNumber: OptionalEpisodeNumber,
         sourceType: OptionalMediaSourceType,
         sourceId: OptionalMediaSourceId
     ): PlaybackMetadataResult {
         return playbackRpcService.getPlaybackMetadata(
             key,
-            seasonNumber,
-            episodeNumber,
+            (seasonNumber as? OptionalSeasonNumber.Present)?.value,
+            (episodeNumber as? OptionalEpisodeNumber.Present)?.value,
             (sourceType as? OptionalMediaSourceType.Present)?.value?.value,
             (sourceId as? OptionalMediaSourceId.Present)?.value?.value
         )
@@ -35,15 +37,15 @@ class PlaybackRepositoryImpl(
 
     override suspend fun getStreamUrl(
         key: MediaKey,
-        seasonNumber: Int?,
-        episodeNumber: Int?,
+        seasonNumber: OptionalSeasonNumber,
+        episodeNumber: OptionalEpisodeNumber,
         sourceType: OptionalMediaSourceType,
         sourceId: OptionalMediaSourceId
     ): StreamPlaybackResult {
         return playbackRpcService.getStreamUrl(
             key,
-            seasonNumber,
-            episodeNumber,
+            (seasonNumber as? OptionalSeasonNumber.Present)?.value,
+            (episodeNumber as? OptionalEpisodeNumber.Present)?.value,
             (sourceType as? OptionalMediaSourceType.Present)?.value?.value,
             (sourceId as? OptionalMediaSourceId.Present)?.value?.value
         )
@@ -53,10 +55,16 @@ class PlaybackRepositoryImpl(
         key: MediaKey,
         providerId: ProviderId,
         sourceId: MediaSourceId,
-        seasonNumber: Int?,
-        episodeNumber: Int?
+        seasonNumber: OptionalSeasonNumber,
+        episodeNumber: OptionalEpisodeNumber
     ): SourceSelectionResult {
-        return playbackRpcService.selectSource(key, providerId.value, sourceId.value, seasonNumber, episodeNumber)
+        return playbackRpcService.selectSource(
+            key,
+            providerId.value,
+            sourceId.value,
+            (seasonNumber as? OptionalSeasonNumber.Present)?.value,
+            (episodeNumber as? OptionalEpisodeNumber.Present)?.value
+        )
     }
 
     override suspend fun searchSources(

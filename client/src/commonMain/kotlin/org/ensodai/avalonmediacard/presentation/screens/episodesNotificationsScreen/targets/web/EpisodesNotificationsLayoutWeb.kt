@@ -71,9 +71,6 @@ fun EpisodesNotificationsLayoutWeb(
             EpisodesNotificationsHeader(
                 totalUnreadCount = slotData?.totalUnreadCount ?: 0,
                 selectedFilter = state.selectedFilter,
-                countAll = slotData?.totalUnreadCount ?: 0,
-                countRecent = slotData?.recentUnreadCount ?: 0,
-                countUnwatched = slotData?.unwatchedCount ?: 0,
                 onFilterSelected = onFilterSelected,
                 onMarkAllReadClicked = { slotData?.markAllReadAction?.let(onAction) }
             )

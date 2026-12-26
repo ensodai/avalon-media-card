@@ -11,7 +11,6 @@ private val logger = AppLogging.logger("MediaDetailsLayout")
 @Composable
 fun MediaDetailsLayout(
     backdrop: @Composable () -> Unit,
-    poster: @Composable () -> Unit,
     title: @Composable () -> Unit,
     metadata: @Composable () -> Unit,
     criticsRatings: @Composable () -> Unit,
@@ -62,7 +61,6 @@ fun MediaDetailsLayout(
 @Composable
 fun MediaDetailsLayoutTv(
     backdrop: @Composable () -> Unit,
-    poster: @Composable () -> Unit,
     title: @Composable () -> Unit,
     metadata: @Composable () -> Unit,
     criticsRatings: @Composable () -> Unit,
@@ -107,7 +105,6 @@ fun MediaDetailsLayoutTv(
 @Composable
 fun MediaDetailsLayoutWeb(
     backdrop: @Composable () -> Unit,
-    poster: @Composable () -> Unit,
     title: @Composable () -> Unit,
     metadata: @Composable () -> Unit,
     criticsRatings: @Composable () -> Unit,

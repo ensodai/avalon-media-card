@@ -176,8 +176,7 @@ private fun WebDetailsOverlays(
             seriesTitle = state.header?.state?.data?.title.orEmpty(),
             playerState = state.playerState,
             onClose = { callbacks.onClosePlayer?.invoke() },
-            onRequestOtherSource = callbacks.onRequestOtherSource,
-            onAction = callbacks.onAction
+            onRequestOtherSource = callbacks.onRequestOtherSource
         )
     }
     WebWatchPartyOverlay(state = state, callbacks = callbacks)

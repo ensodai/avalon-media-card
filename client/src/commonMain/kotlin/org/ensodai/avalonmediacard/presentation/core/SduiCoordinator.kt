@@ -161,6 +161,7 @@ private fun handleActionResult(
             scope.launch { snackbarHostState.showSnackbar(result.message) }
         is ActionResult.Error ->
             scope.launch { snackbarHostState.showSnackbar(result.message) }
-        else -> Unit
+        is ActionResult.SuccessSlotUpdate,
+        ActionResult.NoOp -> Unit
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalRootOverlay
@@ -31,7 +30,6 @@ fun PlayerSectionSlot(
     playerState: PlayerState,
     onClose: () -> Unit,
     onRequestOtherSource: (() -> Unit)? = null,
-    onAction: ((Action) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val rootOverlay = LocalRootOverlay.current

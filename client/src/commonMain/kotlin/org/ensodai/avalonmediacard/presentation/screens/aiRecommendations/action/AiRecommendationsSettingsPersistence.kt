@@ -105,7 +105,9 @@ private suspend fun verifyConnectionBeforeSave(
     return suspendRunCatching {
         when (val result = repository.testAiConnection(buildTestRequest(editor))) {
             is AiConnectionTestResultDto.Connected -> null
-            else -> result.toStatusBanner().second
+            AiConnectionTestResultDto.MissingCredentials,
+            is AiConnectionTestResultDto.EmptyResponse,
+            is AiConnectionTestResultDto.Failed -> result.toStatusBanner().second
         }
     }.getOrElse { e ->
         e.message ?: fallbackError

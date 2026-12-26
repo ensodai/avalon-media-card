@@ -142,7 +142,6 @@ private fun MediaSourcesModalBody(
             TorrentInspectorSection(
                 component = inspectorData,
                 onAction = onAction,
-                isExpanded = true,
                 onCloseSources = actions.onClose
             )
         }

@@ -15,8 +15,10 @@ import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.domain.model.MediaSourceId
 import org.ensodai.avalonmediacard.domain.model.MediaSourceType
+import org.ensodai.avalonmediacard.domain.model.OptionalEpisodeNumber
 import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceId
 import org.ensodai.avalonmediacard.domain.model.OptionalMediaSourceType
+import org.ensodai.avalonmediacard.domain.model.OptionalSeasonNumber
 import org.ensodai.avalonmediacard.domain.useCases.core.ExecuteServerActionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.playback.GetPlaybackMetadataUseCase
 import org.ensodai.avalonmediacard.domain.useCases.playback.GetPlaybackStreamUseCase
@@ -154,8 +156,8 @@ class PlayerViewModel(
                 targetEpisode = targetEpisode,
                 metaResult = getPlaybackMetadata(
                     key = currentParams.mediaKey,
-                    seasonNumber = targetSeason,
-                    episodeNumber = targetEpisode,
+                    seasonNumber = targetSeason?.let(OptionalSeasonNumber::Present) ?: OptionalSeasonNumber.Absent,
+                    episodeNumber = targetEpisode?.let(OptionalEpisodeNumber::Present) ?: OptionalEpisodeNumber.Absent,
                     sourceType = currentParams.sourceType?.let { OptionalMediaSourceType.Present(MediaSourceType(it)) }
                         ?: OptionalMediaSourceType.Absent,
                     sourceId = currentParams.sourceId?.let { OptionalMediaSourceId.Present(MediaSourceId(it)) }
@@ -169,10 +171,12 @@ class PlayerViewModel(
     fun loadStreamOnly(season: Int? = null, episode: Int? = null) {
         playbackJob?.cancel()
         playbackJob = viewModelScope.launch {
+            val resolvedSeason = season ?: currentParams.targetSeason
+            val resolvedEpisode = episode ?: currentParams.targetEpisode
             val result = getPlaybackStream(
                 key = currentParams.mediaKey,
-                seasonNumber = season ?: currentParams.targetSeason,
-                episodeNumber = episode ?: currentParams.targetEpisode,
+                seasonNumber = resolvedSeason?.let(OptionalSeasonNumber::Present) ?: OptionalSeasonNumber.Absent,
+                episodeNumber = resolvedEpisode?.let(OptionalEpisodeNumber::Present) ?: OptionalEpisodeNumber.Absent,
                 sourceType = currentParams.sourceType?.let { OptionalMediaSourceType.Present(MediaSourceType(it)) }
                     ?: OptionalMediaSourceType.Absent,
                 sourceId = currentParams.sourceId?.let { OptionalMediaSourceId.Present(MediaSourceId(it)) }

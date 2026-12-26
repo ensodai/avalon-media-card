@@ -25,7 +25,8 @@ fun DetailsScreen(
     val targetType = when (mediaKey.type) {
         EntityType.PERSON -> ClickstreamTargetType.PERSON
         EntityType.TV -> ClickstreamTargetType.MEDIA_TV
-        else -> ClickstreamTargetType.MEDIA_MOVIE
+        EntityType.MOVIE,
+        EntityType.CUSTOM -> ClickstreamTargetType.MEDIA_MOVIE
     }
     TrackPageView(
         screenId = mediaKey.id,

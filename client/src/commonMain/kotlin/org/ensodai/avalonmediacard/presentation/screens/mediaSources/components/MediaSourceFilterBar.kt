@@ -106,7 +106,6 @@ internal fun SubFilterChip(
     label: String,
     count: Int?,
     isSelected: Boolean,
-    isTv: Boolean,
     onClick: () -> Unit
 ) {
     val colors = AvalonTheme.colors

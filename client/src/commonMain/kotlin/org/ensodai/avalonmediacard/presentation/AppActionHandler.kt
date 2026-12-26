@@ -19,7 +19,6 @@ private val logger = AppLogging.logger("AppActionHandler")
 class AppActionHandler(
     private val actionRpcService: ActionRpcService,
     private val navigation: NavigationAvalon,
-    dialogManager: DialogManager,
     private val scope: CoroutineScope,
     private val onStatusChange: (String) -> Unit
 ) {
@@ -55,35 +54,44 @@ class AppActionHandler(
             navigation.navigateToDetails(screen.key)
             true
         }
-        else -> false
+        is Screen.Person,
+        is Screen.Dynamic,
+        is Screen.MediaList,
+        is Screen.CustomList,
+        is Screen.UserMediaList,
+        Screen.MyCollection,
+        is Screen.Integrations,
+        is Screen.Search,
+        is Screen.Admin,
+        is Screen.Settings,
+        Screen.EpisodesNotifications,
+        Screen.Stats,
+        Screen.WatchRooms,
+        Screen.AiRecommendations -> false
     }
 
     private fun navigateContentScreen(screen: Screen): Boolean = when (screen) {
-        is Screen.Person -> {
-            navigation.navigateToPerson(screen.key, screen.personName)
-            true
-        }
-        is Screen.Dynamic -> {
-            navigation.navigateToDynamic(screen.screenId, screen.title, screen.params)
-            true
-        }
-        is Screen.MediaList -> {
-            navigation.navigateToMediaList(screen.key, screen.listType, screen.title)
-            true
-        }
-        is Screen.CustomList -> {
-            navigation.navigateToCustomList(screen.listId, screen.title)
-            true
-        }
-        is Screen.UserMediaList -> {
-            navigation.navigateTo(screen)
-            true
-        }
-        Screen.MyCollection -> {
-            navigation.navigateToMyCollection()
-            true
-        }
-        else -> false
+        is Screen.Person -> { navigation.navigateToPerson(screen.key, screen.personName); true }
+        is Screen.Dynamic -> { navigation.navigateToDynamic(screen.screenId, screen.title, screen.params); true }
+        is Screen.MediaList -> { navigation.navigateToMediaList(screen.key, screen.listType, screen.title); true }
+        is Screen.CustomList -> { navigation.navigateToCustomList(screen.listId, screen.title); true }
+        is Screen.UserMediaList -> { navigation.navigateTo(screen); true }
+        Screen.MyCollection -> { navigation.navigateToMyCollection(); true }
+        is Screen.Dashboard,
+        is Screen.Movies,
+        is Screen.TvShows,
+        is Screen.Trends,
+        is Screen.PluginHome,
+        is Screen.MovieDetails,
+        is Screen.TvShowDetails,
+        is Screen.Integrations,
+        is Screen.Search,
+        is Screen.Admin,
+        is Screen.Settings,
+        Screen.EpisodesNotifications,
+        Screen.Stats,
+        Screen.WatchRooms,
+        Screen.AiRecommendations -> false
     }
 
     private fun navigateUtilityScreen(screen: Screen) {
@@ -96,7 +104,19 @@ class AppActionHandler(
             Screen.Stats -> navigation.navigateToStats()
             Screen.WatchRooms -> navigation.navigateTo(Screen.WatchRooms)
             Screen.AiRecommendations -> navigation.navigateTo(Screen.AiRecommendations)
-            else -> Unit
+            is Screen.Dashboard,
+            is Screen.Movies,
+            is Screen.TvShows,
+            is Screen.Trends,
+            is Screen.PluginHome,
+            is Screen.MovieDetails,
+            is Screen.TvShowDetails,
+            is Screen.Person,
+            is Screen.Dynamic,
+            is Screen.MediaList,
+            is Screen.CustomList,
+            is Screen.UserMediaList,
+            Screen.MyCollection -> Unit
         }
     }
 

@@ -264,7 +264,7 @@ private fun resolveEpisodesSummaryText(item: SeasonGroupSourceUiItem): String {
 }
 
 @Composable
-internal fun MappedEpisodeCard(source: MediaStream, isTv: Boolean, onClick: () -> Unit) {
+internal fun MappedEpisodeCard(source: MediaStream, onClick: () -> Unit) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
 

@@ -50,7 +50,7 @@ data class PlayerViewState(
     val lastReaction: WatchPartyReaction? = null,
     val qualityVariants: List<VideoQuality> = emptyList(),
     val selectedQuality: String? = null
-) : BaseViewState() {
+) : BaseViewState {
     val isEffectiveHost: Boolean
         get() = isHost || currentUserId?.let { uid ->
             watchRoomParticipants.find { it.userId.toString() == uid }?.role == WatchRoomParticipantRole.HOST

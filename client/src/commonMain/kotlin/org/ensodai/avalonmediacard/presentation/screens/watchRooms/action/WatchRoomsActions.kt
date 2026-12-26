@@ -9,4 +9,4 @@ data class WatchRoomsActions(
     val onOpenConnectModal: () -> Unit = {},
     val onOpenRoom: (Uuid) -> Unit = {},
     val onCloseModal: () -> Unit = {}
-) : BaseActions()
+) : BaseActions

@@ -219,7 +219,10 @@ internal fun MainAppSidebar(
         is RootTab.Plugin -> tab.item
         is RootTab.WatchRooms -> allSidebarItems.find { it.itemId == WATCH_ROOMS_TAB_ID }
         is RootTab.AiRecommendations -> allSidebarItems.find { it.itemId == AI_RECOMMENDATIONS_TAB_ID }
-        else -> null
+        RootTab.Admin,
+        RootTab.Settings,
+        RootTab.Integrations,
+        null -> null
     }
     Sidebar(
         modifier = Modifier.navigationDomain(sidebarFocusRequester, contentFocusRequester),

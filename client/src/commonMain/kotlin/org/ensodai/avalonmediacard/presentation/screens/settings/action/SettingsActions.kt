@@ -13,4 +13,4 @@ data class SettingsActions(
     val onTmdbTokenChanged: (String?) -> Unit,
     val onSaveClicked: () -> Unit,
     val clearMessages: () -> Unit
-) : BaseActions()
+) : BaseActions

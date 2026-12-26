@@ -16,4 +16,4 @@ data class SettingsViewState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val successMessage: String? = null
-) : BaseViewState()
+) : BaseViewState

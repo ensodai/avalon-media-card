@@ -13,4 +13,4 @@ data class WatchRoomsViewState(
     val isModalOpen: Boolean = false,
     val modalInitialStep: WatchPartyStep = WatchPartyStep.ENTRY,
     val selectedRoomIdToJoin: Uuid? = null
-) : BaseViewState()
+) : BaseViewState

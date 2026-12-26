@@ -100,8 +100,7 @@ fun MediaDetailsLayoutMobile(
                 seriesTitle = state.header?.state?.data?.title.orEmpty(),
                 playerState = state.playerState,
                 onClose = { onClosePlayer?.invoke() },
-                onRequestOtherSource = onRequestOtherSource,
-                onAction = onAction
+                onRequestOtherSource = onRequestOtherSource
             )
         }
     }

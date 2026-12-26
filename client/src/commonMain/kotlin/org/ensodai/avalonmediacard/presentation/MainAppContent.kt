@@ -35,9 +35,7 @@ import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.SidebarItemType
 import org.ensodai.avalonmediacard.contract.model.UserRole
-import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
-import org.ensodai.avalonmediacard.contract.rpc.SduiRpcService
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
@@ -73,9 +71,6 @@ private val logger = AppLogging.logger("MainAppContent")
 fun MainAppContent(
     sidebarItems: List<SidebarItem>,
     tokenStorage: TokenStorage,
-    sduiRpcService: SduiRpcService,
-    actionRpcService: ActionRpcService,
-    dialogManager: DialogManager,
     configuration: SavedStateConfiguration,
     uploadStatus: String,
     onUploadStatusChange: (String) -> Unit,

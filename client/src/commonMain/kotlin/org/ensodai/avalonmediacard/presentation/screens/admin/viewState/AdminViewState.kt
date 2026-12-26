@@ -78,4 +78,4 @@ data class AdminViewState(
     val pluginProxyTestSuccess: Boolean? = null,
     val isPluginProxySaving: Boolean = false,
     val pluginProxySaveResult: String? = null
-) : BaseViewState()
+) : BaseViewState

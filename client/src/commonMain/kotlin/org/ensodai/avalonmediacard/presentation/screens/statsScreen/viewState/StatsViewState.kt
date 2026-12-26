@@ -7,4 +7,4 @@ data class StatsViewState(
     val isLoading: Boolean = true,
     val stats: UserStatsDto? = null,
     val errorMessage: String? = null
-) : BaseViewState()
+) : BaseViewState

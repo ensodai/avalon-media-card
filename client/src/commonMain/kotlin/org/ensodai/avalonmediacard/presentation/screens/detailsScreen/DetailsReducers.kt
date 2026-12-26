@@ -54,15 +54,17 @@ internal object DetailsSlotMapper {
         current: DetailsViewState,
         slotId: SlotId,
         slotsMap: Map<SlotId, Map<String, SlotUpdate>>
-    ): DetailsViewState = when (slotId) {
-        SlotId.Header -> current.copy(
-            header = slotsMap.extractSlot<SlotData.Header>(SlotId.Header, current.header)
-        )
+    ): DetailsViewState = applyPrimarySlotUpdate(current, slotId, slotsMap)
+        ?: applySecondarySlotUpdate(current, slotId, slotsMap)
+
+    private fun applyPrimarySlotUpdate(
+        current: DetailsViewState,
+        slotId: SlotId,
+        slotsMap: Map<SlotId, Map<String, SlotUpdate>>
+    ): DetailsViewState? = when (slotId) {
+        SlotId.Header -> current.copy(header = slotsMap.extractSlot<SlotData.Header>(SlotId.Header, current.header))
         SlotId.PlayButtons -> current.copy(
-            playButtons = slotsMap.extractSlot<SlotData.ButtonGroup>(
-                SlotId.PlayButtons,
-                current.playButtons
-            )
+            playButtons = slotsMap.extractSlot<SlotData.ButtonGroup>(SlotId.PlayButtons, current.playButtons)
         )
         SlotId.CollectionButtons -> current.copy(
             collectionButtons = slotsMap.extractSlot<SlotData.ButtonGroup>(
@@ -77,18 +79,17 @@ internal object DetailsSlotMapper {
             )
         )
         SlotId.UserActions -> current.copy(
-            userActions = slotsMap.extractSlot<SlotData.UserActions>(
-                SlotId.UserActions,
-                current.userActions
-            )
+            userActions = slotsMap.extractSlot<SlotData.UserActions>(SlotId.UserActions, current.userActions)
         )
         SlotId.SyncStatus -> current.copy(
-            syncStatus = slotsMap.extractSlot<SlotData.SyncStatus>(
-                SlotId.SyncStatus,
-                current.syncStatus
-            )
+            syncStatus = slotsMap.extractSlot<SlotData.SyncStatus>(SlotId.SyncStatus, current.syncStatus)
         )
-        else -> applySecondarySlotUpdate(current, slotId, slotsMap)
+        SlotId.Description, SlotId.TvSeasons, SlotId.MediaSources, SlotId.TorrentInspector,
+        SlotId.Cast, SlotId.Carousels, SlotId.Comments, SlotId.Sidebar, SlotId.HomeWidget,
+        SlotId.Integrations, SlotId.PersonHeader, SlotId.PersonImages, SlotId.PersonBio,
+        SlotId.PersonCredits, SlotId.MediaList, SlotId.MediaGrid, SlotId.SearchResults,
+        SlotId.HeroBanner, SlotId.CarouselBackdrops, SlotId.Exploration, SlotId.Banner,
+        SlotId.EpisodesFeed -> null
     }
 
     private fun applySecondarySlotUpdate(
@@ -114,19 +115,19 @@ internal object DetailsSlotMapper {
                 current.torrentInspector
             )
         )
-        SlotId.Cast -> current.copy(
-            cast = slotsMap.extractSlot<SlotData.Cast>(SlotId.Cast, current.cast)
-        )
+        SlotId.Cast -> current.copy(cast = slotsMap.extractSlot<SlotData.Cast>(SlotId.Cast, current.cast))
         SlotId.Carousels -> current.copy(
-            carousels = slotsMap.extractSlots<SlotData.Carousel>(
-                SlotId.Carousels,
-                current.carousels
-            )
+            carousels = slotsMap.extractSlots<SlotData.Carousel>(SlotId.Carousels, current.carousels)
         )
         SlotId.Comments -> current.copy(
             comments = slotsMap.extractSlot<SlotData.Comments>(SlotId.Comments, current.comments)
         )
-        else -> current
+        SlotId.Header, SlotId.PlayButtons, SlotId.CollectionButtons, SlotId.ContinueWatching,
+        SlotId.UserActions, SlotId.SyncStatus, SlotId.Sidebar, SlotId.HomeWidget,
+        SlotId.Integrations, SlotId.PersonHeader, SlotId.PersonImages, SlotId.PersonBio,
+        SlotId.PersonCredits, SlotId.MediaList, SlotId.MediaGrid, SlotId.SearchResults,
+        SlotId.HeroBanner, SlotId.CarouselBackdrops, SlotId.Exploration, SlotId.Banner,
+        SlotId.EpisodesFeed -> current
     }
 
     fun detailsScreenName(mediaKey: MediaKey): String =

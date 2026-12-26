@@ -1,3 +1,3 @@
 package org.ensodai.avalonmediacard.presentation.core.mvi
 
-abstract class BaseActions
+interface BaseActions

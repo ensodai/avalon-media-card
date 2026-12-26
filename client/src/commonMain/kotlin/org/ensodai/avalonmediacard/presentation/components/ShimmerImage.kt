@@ -153,6 +153,7 @@ private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
                 modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp)
             )
         }
-        else -> SubcomposeAsyncImageContent(colorFilter = colorFilter)
+        is AsyncImagePainter.State.Success,
+        AsyncImagePainter.State.Empty -> SubcomposeAsyncImageContent(colorFilter = colorFilter)
     }
 }

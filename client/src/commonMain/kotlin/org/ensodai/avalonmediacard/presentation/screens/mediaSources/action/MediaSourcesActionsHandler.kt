@@ -9,6 +9,8 @@ import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.UploadCustomTorrentCommand
 import org.ensodai.avalonmediacard.domain.model.MediaSourceId
+import org.ensodai.avalonmediacard.domain.model.OptionalEpisodeNumber
+import org.ensodai.avalonmediacard.domain.model.OptionalSeasonNumber
 import org.ensodai.avalonmediacard.domain.model.ProviderId
 import org.ensodai.avalonmediacard.presentation.core.SduiSlot
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.MediaSourcesViewModel
@@ -131,8 +133,8 @@ private fun MediaSourcesViewModel.selectOrPlaySource(
                 key,
                 ProviderId(target.providerId),
                 MediaSourceId(target.sourceId),
-                target.seasonNumber,
-                target.episodeNumber
+                target.seasonNumber?.let(OptionalSeasonNumber::Present) ?: OptionalSeasonNumber.Absent,
+                target.episodeNumber?.let(OptionalEpisodeNumber::Present) ?: OptionalEpisodeNumber.Absent
             )
             if (result is SourceSelectionResult.Ready) {
                 onCloseRequested?.invoke()

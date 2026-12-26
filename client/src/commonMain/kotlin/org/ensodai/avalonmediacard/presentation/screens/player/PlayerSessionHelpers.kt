@@ -214,7 +214,8 @@ internal object PlayerRoomEventReducer {
         }
         is WatchRoomEvent.ChatMessageReceived -> applyIncomingChatMessage(state, event)
         is WatchRoomEvent.ReactionTriggered -> applyReaction(state, event, nextReactionId)
-        else -> state
+        is WatchRoomEvent.SyncState,
+        is WatchRoomEvent.SystemNotice -> state
     }
 
     private fun applyIncomingChatMessage(

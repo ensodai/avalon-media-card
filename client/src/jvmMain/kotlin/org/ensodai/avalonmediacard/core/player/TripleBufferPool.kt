@@ -7,18 +7,21 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import java.util.concurrent.atomic.AtomicBoolean
 
+private const val BUFFER_COUNT = 3
+private const val BYTES_PER_PIXEL_BGRA = 4
+
 class TripleBufferPool(val width: Int, val height: Int) {
-    val bytesPerPixel = 4
+    val bytesPerPixel = BYTES_PER_PIXEL_BGRA
     val stride = width * bytesPerPixel
     val bufferSize = (stride * height).toLong()
 
-    val bitmaps: Array<Bitmap> = Array(3) {
+    val bitmaps: Array<Bitmap> = Array(BUFFER_COUNT) {
         val bmp = Bitmap()
         bmp.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE))
         bmp
     }
 
-    val nativePointers: Array<Pointer> = Array(3) { index ->
+    val nativePointers: Array<Pointer> = Array(BUFFER_COUNT) { index ->
         val pixmap = bitmaps[index].peekPixels()
             ?: throw BufferAllocationException("Failed to peek pixels for buffer $index")
         Pointer(pixmap.addr)

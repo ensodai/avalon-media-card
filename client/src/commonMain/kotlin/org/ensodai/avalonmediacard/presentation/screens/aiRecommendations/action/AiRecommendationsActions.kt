@@ -37,4 +37,4 @@ data class AiRecommendationsActions(
     val onResetDefaultModels: () -> Unit,
     val onSaveSettings: () -> Unit,
     val onTestConnection: () -> Unit
-) : BaseActions()
+) : BaseActions

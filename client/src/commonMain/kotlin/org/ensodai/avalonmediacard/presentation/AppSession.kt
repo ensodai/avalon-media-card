@@ -181,7 +181,7 @@ private fun AppAuthenticatedHost(
         AppLoadingScreen()
     } else {
         AppAuthenticatedShell(
-            sidebarItems, tokenStorage, sduiRpcService, actionRpcService,
+            sidebarItems, tokenStorage,
             uploadStatus, { uploadStatus = it }, userRoleState, finalTarget, scope
         )
     }
@@ -221,15 +221,12 @@ private fun AppAuthenticatedSyncEffect(
 private fun AppAuthenticatedShell(
     sidebarItems: List<SidebarItem>,
     tokenStorage: TokenStorage,
-    sduiRpcService: SduiRpcService,
-    actionRpcService: ActionRpcService,
     uploadStatus: String,
     onUploadStatusChange: (String) -> Unit,
     userRoleState: UserRole?,
     finalTarget: DeviceTarget,
     scope: CoroutineScope
 ) {
-    val dialogManager = koinInject<DialogManager>()
     val telemetryTracker = koinInject<TelemetryTracker>()
     val appUpdateManager = koinInject<AppUpdateManager>()
     val configuration = remember { createNavSavedStateConfiguration() }
@@ -242,9 +239,6 @@ private fun AppAuthenticatedShell(
                 MainAppContent(
                     sidebarItems = sidebarItems,
                     tokenStorage = tokenStorage,
-                    sduiRpcService = sduiRpcService,
-                    actionRpcService = actionRpcService,
-                    dialogManager = dialogManager,
                     configuration = configuration,
                     uploadStatus = uploadStatus,
                     onUploadStatusChange = onUploadStatusChange,

@@ -13,4 +13,4 @@ data class MediaSourcesActions(
     val onTorrentFileSelected: (fileName: String, bytes: ByteArray) -> Unit,
     val onRefresh: () -> Unit,
     val onClose: () -> Unit
-) : BaseActions()
+) : BaseActions

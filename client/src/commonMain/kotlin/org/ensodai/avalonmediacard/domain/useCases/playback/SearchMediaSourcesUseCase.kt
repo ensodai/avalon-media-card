@@ -10,7 +10,7 @@ class SearchMediaSourcesUseCase(
 ) {
     suspend operator fun invoke(
         key: MediaKey,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean
     ): Boolean {
         return repository.searchSources(key, forceRefresh)
     }

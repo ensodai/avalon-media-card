@@ -257,7 +257,7 @@ fun isTimeInBufferedRangesJs(video: HTMLVideoElement, targetTime: Double): Boole
 
 class VideoElementPlaybackController(
     val videoElement: HTMLVideoElement
-) : CommonPlaybackController() {
+) : CommonPlaybackController(Dispatchers.Default) {
 
     private var intentToPlay = true
     var isSeeking = false

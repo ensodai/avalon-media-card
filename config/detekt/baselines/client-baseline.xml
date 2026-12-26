@@ -59,12 +59,6 @@
     <ID>ForbiddenSuppress:UnknownServerAction.kt:@Suppress("UNCHECKED_CAST")</ID>
     <ID>ForbiddenSuppress:UnknownServerAction.kt:ClientServerActionSerializer$@Suppress("UNCHECKED_CAST")</ID>
     <ID>FunctionNaming:Drawable0.commonMain.kt:@InternalResourceApi internal fun _collectCommonMainDrawable0Resources</ID>
-    <ID>InjectDispatcher:AppSettingsStorage.kt:AppSettingsStorage$Default</ID>
-    <ID>InjectDispatcher:CommonPlaybackController.kt:CommonPlaybackController$Default</ID>
-    <ID>InjectDispatcher:DesktopMpvPlaybackController.kt:DesktopMpvPlaybackController$IO</ID>
-    <ID>InjectDispatcher:TelemetryTracker.kt:TelemetryTrackerImpl$Default</ID>
-    <ID>InjectDispatcher:TokenStorage.kt:TokenStorage$Default</ID>
-    <ID>InjectDispatcher:WatchPartyRepositoryImpl.kt:WatchPartyRepositoryImpl$Default</ID>
     <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable internal fun ActivityHeatmapMatrix</ID>
     <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable private fun HeatmapDayCell</ID>
     <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable private fun HeatmapWeekColumn</ID>

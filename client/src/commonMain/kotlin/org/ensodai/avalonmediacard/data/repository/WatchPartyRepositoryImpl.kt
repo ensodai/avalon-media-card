@@ -1,7 +1,7 @@
 package org.ensodai.avalonmediacard.data.repository
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,10 +26,11 @@ private const val STOP_TIMEOUT_MS = 5000L
 
 @Single
 class WatchPartyRepositoryImpl(
-    private val rpcService: WatchPartyRpcService
+    private val rpcService: WatchPartyRpcService,
+    dispatcher: CoroutineDispatcher
 ) : WatchPartyRepository {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
 
     override val userRoomsFlow: StateFlow<List<WatchRoomSummaryDto>> = flow {
         emitAll(rpcService.streamUserRooms())

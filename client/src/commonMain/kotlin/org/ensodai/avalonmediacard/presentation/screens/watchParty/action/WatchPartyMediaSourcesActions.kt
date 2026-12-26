@@ -19,19 +19,19 @@ fun WatchPartyViewModel.loadSavedRooms(mediaId: String) {
     savedRoomsStreamJob?.cancel()
     savedRoomsStreamJob = viewModelScope.launch {
         updateViewState { it.copy(isLoadingSavedRooms = true) }
-        val _ = suspendRunCatching {
+        suspendRunCatching {
             getSavedWatchRoomsUseCase.stream(RoomMediaId(mediaId)).collect { rooms ->
                 updateViewState { state -> state.copy(savedRooms = rooms, isLoadingSavedRooms = false) }
             }
         }.onFailure {
             updateViewState { state -> state.copy(isLoadingSavedRooms = false) }
-        }
+        }.let { }
     }
 }
 
 fun WatchPartyViewModel.searchSources(key: MediaKey) {
     viewModelScope.launch {
-        val _ = suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = false) }
+        suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = false) }.let { }
     }
 }
 
@@ -39,11 +39,11 @@ fun WatchPartyViewModel.subscribeToMediaSources(key: MediaKey) {
     sourcesStreamJob?.cancel()
     sourcesStreamJob = viewModelScope.launch {
         val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
-        val _ = suspendRunCatching {
+        suspendRunCatching {
             streamScreenSlotsUseCase(Screen.Details(key)).collect { event ->
                 if (event is ScreenStreamEvent.Update) applyMediaSourceSlotUpdate(currentSlotsMap, event.update)
             }
-        }
+        }.let { }
     }
 }
 
@@ -68,12 +68,12 @@ private fun WatchPartyViewModel.applyMediaSourceSlotUpdate(
 fun WatchPartyViewModel.onRefreshSources() {
     val key = viewState.value.mediaKey ?: return
     viewModelScope.launch {
-        val _ = suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = true) }
+        suspendRunCatching { searchMediaSourcesUseCase(key, forceRefresh = true) }.let { }
     }
 }
 
 fun WatchPartyViewModel.onExecuteServerAction(action: ServerAction) {
     viewModelScope.launch {
-        val _ = suspendRunCatching { executeServerActionUseCase(action) }
+        suspendRunCatching { executeServerActionUseCase(action) }.let { }
     }
 }

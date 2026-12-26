@@ -13,7 +13,7 @@ import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 class AndroidPlaybackController(
     val exoPlayer: ExoPlayer,
     private val onFatalError: ((Long) -> Unit)? = null
-) : CommonPlaybackController() {
+) : CommonPlaybackController(Dispatchers.Default) {
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 

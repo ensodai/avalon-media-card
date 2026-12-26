@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +24,9 @@ import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 private val playbackLogger = AppLogging.logger("CommonPlaybackController")
 private const val MILLIS_PER_SECOND = 1000L
 
-abstract class CommonPlaybackController : PlaybackController {
+abstract class CommonPlaybackController(
+    dispatcher: CoroutineDispatcher
+) : PlaybackController {
 
     override val state: PlaybackState = PlaybackState()
 
@@ -50,7 +52,7 @@ abstract class CommonPlaybackController : PlaybackController {
         }
 
     private var activeSubtitleCues: List<SubtitleCue> = emptyList()
-    protected val playbackScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    protected val playbackScope = CoroutineScope(dispatcher + SupervisorJob())
     private val httpClient = HttpClient()
 
     fun setBuffering(buffering: Boolean) {

@@ -1,8 +1,8 @@
 package org.ensodai.avalonmediacard.presentation.telemetry
 
 import androidx.compose.runtime.compositionLocalOf
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
@@ -43,9 +43,10 @@ interface TelemetryTracker {
 
 @Single
 class TelemetryTrackerImpl(
-    private val telemetryRpcService: TelemetryRpcService
+    private val telemetryRpcService: TelemetryRpcService,
+    dispatcher: CoroutineDispatcher
 ) : TelemetryTracker {
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val scope = CoroutineScope(dispatcher + SupervisorJob())
     private val seenImpressions = mutableSetOf<String>()
 
     override fun startScreenSession() {

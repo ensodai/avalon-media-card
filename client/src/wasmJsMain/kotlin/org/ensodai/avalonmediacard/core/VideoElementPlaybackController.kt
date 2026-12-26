@@ -2,6 +2,7 @@
 
 package org.ensodai.avalonmediacard.core
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -13,7 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class VideoElementPlaybackController(
     val videoElement: HTMLVideoElement
-) : CommonPlaybackController() {
+) : CommonPlaybackController(Dispatchers.Default) {
 
     private var intentToPlay = true
     var isSeeking = false

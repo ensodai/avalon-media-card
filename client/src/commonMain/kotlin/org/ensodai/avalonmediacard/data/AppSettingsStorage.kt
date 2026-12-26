@@ -4,8 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +16,11 @@ enum class UiModeOverride {
     AUTO, TV, PC
 }
 
-class AppSettingsStorage(private val dataStore: DataStore<Preferences>) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+class AppSettingsStorage(
+    private val dataStore: DataStore<Preferences>,
+    dispatcher: CoroutineDispatcher
+) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val defaultPlayerKey = stringPreferencesKey("default_player_engine")
     private val uiModeOverrideKey = stringPreferencesKey("ui_mode_override")
     private val appLanguageKey = stringPreferencesKey("app_language")

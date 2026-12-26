@@ -71,7 +71,12 @@ actual fun VideoPlayer(
     modifier: Modifier
 ) {
     val tokenStorage = koinInject<TokenStorage>()
-    val controller = remember { DesktopMpvPlaybackController() }
+    val controller = remember {
+        DesktopMpvPlaybackController(
+            ioDispatcher = DesktopDispatchers.io,
+            defaultDispatcher = ClientDispatchers.default
+        )
+    }
     val url = state.currentStreamUrl
     val audioTrackIndex = state.selectedAudioTrackIndex
     val resolvedUrl = remember(url, audioTrackIndex) {

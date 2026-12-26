@@ -14,7 +14,7 @@ import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 
 class MpvPlaybackController(
     val context: Context
-) : CommonPlaybackController() {
+) : CommonPlaybackController(Dispatchers.Default) {
 
     val mpv = MPV()
 

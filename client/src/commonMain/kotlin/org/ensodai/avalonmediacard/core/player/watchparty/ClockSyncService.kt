@@ -68,14 +68,14 @@ class ClockSyncService(
     suspend fun sync(samplesCount: Int = 5) {
         val samples = mutableListOf<ClockSample>()
         for (i in 0 until samplesCount) {
-            val _ = suspendRunCatching {
+            suspendRunCatching {
                 samples.add(measureSample())
                 if (i < samplesCount - 1) {
                     delay(50.milliseconds)
                 }
             }.onFailure { e ->
                 logger.w(e) { "Failed clock sync sample $i" }
-            }
+            }.let { }
         }
 
         if (samples.isEmpty()) return

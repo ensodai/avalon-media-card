@@ -250,5 +250,5 @@ private fun resetStateAfterLeave(state: WatchPartyViewState): WatchPartyViewStat
 )
 
 private suspend inline fun runCatchingNetwork(crossinline block: suspend () -> Unit) {
-    val _ = suspendRunCatching { block() }
+    suspendRunCatching { block() }.let { }
 }

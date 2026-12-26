@@ -3,8 +3,8 @@ package org.ensodai.avalonmediacard.core.player
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 
 import com.sun.jna.Pointer
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
@@ -14,11 +14,14 @@ import java.io.File
 
 private val mpvLogger = AppLogging.logger("DesktopMpvPlaybackController")
 
-class DesktopMpvPlaybackController : CommonPlaybackController() {
+class DesktopMpvPlaybackController(
+    ioDispatcher: CoroutineDispatcher,
+    defaultDispatcher: CoroutineDispatcher
+) : CommonPlaybackController(defaultDispatcher) {
 
     private val mpv: MpvNative = MpvNative.INSTANCE
     private var mpvHandle: Pointer? = null
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
     private val renderer = DesktopMpvRenderer(mpv, scope)
     private val dispatcher = DesktopMpvEventDispatcher(
         mpv = mpv,

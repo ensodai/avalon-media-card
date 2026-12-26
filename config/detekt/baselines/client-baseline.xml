@@ -49,11 +49,8 @@
     <ID>ForbiddenSuppress:Sidebar.kt:@Suppress("LongParameterList", "UnusedParameter")</ID>
     <ID>ForbiddenSuppress:SyncDriftProcessor.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TrendsContent.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvAndWebHoverEffect.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TvBottomEpisodeShelf.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TvEpisodeRatingPopup.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvHoverEffectHelpers.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvHoverModifierHelpers.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TvModalSurface.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TvPlayerLayout.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TvPlayerLayoutParts.kt:@Suppress("LongParameterList")</ID>
@@ -157,8 +154,6 @@
     <ID>LongParameterList:SyncDriftProcessor.kt:SyncDriftProcessor</ID>
     <ID>LongParameterList:SyncDriftProcessor.kt:private fun applyDriftAdjustment</ID>
     <ID>LongParameterList:SyncRoomTelemetry.kt:SyncRoomTelemetry</ID>
-    <ID>LongParameterList:TvAndWebHoverEffect.kt:HoverAnimatedStyle</ID>
-    <ID>LongParameterList:TvAndWebHoverEffect.kt:HoverMutableStates</ID>
     <ID>LongParameterList:TvBottomEpisodeShelf.kt:@Composable fun TvBottomEpisodeShelf</ID>
     <ID>LongParameterList:TvDrawerLegacyBridge.kt:LegacyTvDrawerScreen</ID>
     <ID>LongParameterList:TvDrawerNavigator.kt:TvDrawerNavigator$internal fun addOrUpdateLegacy</ID>

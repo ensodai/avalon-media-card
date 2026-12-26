@@ -5,8 +5,8 @@ import org.jetbrains.exposed.v1.core.ReferenceOption
 
 object UserFeedSectionCacheTable : BaseUuidTable("user_feed_section_cache") {
     val userId = reference("user_id", UserTable, onDelete = ReferenceOption.CASCADE)
-    val scope = varchar("scope", 32)
-    val language = varchar("language", 10)
+    val scope = varchar("scope", COL_LEN_KEY)
+    val language = varchar("language", COL_LEN_LOCALE)
     val sectionsJson = text("sections_json")
 
     init {

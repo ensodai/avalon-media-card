@@ -11,6 +11,7 @@ import org.ensodai.avalonmediacard.contract.model.TopPeopleStatsDto
 import org.ensodai.avalonmediacard.contract.model.UserStatsDto
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityDateKey
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityHeatmapCalculator
+import org.ensodai.avalonmediacard.feature.stats.domain.ArchetypeClassification
 import org.ensodai.avalonmediacard.feature.stats.domain.CinematicArchetypeClassifier
 import org.ensodai.avalonmediacard.feature.stats.domain.StatsBreakdownCalculator
 import org.ensodai.avalonmediacard.feature.stats.domain.TopPeopleCalculator
@@ -54,7 +55,10 @@ class UserStatsService(
 
         val releaseYears = statsMetadataRepository.getMediaReleaseYears(watchedMediaIds)
         val decadesBreakdown = StatsBreakdownCalculator.calculateDecadesBreakdown(releaseYears)
-        val archetype = archetypeClassifier.classify(genreBreakdown, decadesBreakdown)
+        val archetype = when (val result = archetypeClassifier.classify(genreBreakdown, decadesBreakdown)) {
+            is ArchetypeClassification.Classified -> result.archetype
+            ArchetypeClassification.EmptyLibrary -> null
+        }
 
         val topPeople = loadTopPeople(movieSnapshots, watchedMediaIds, locale)
 

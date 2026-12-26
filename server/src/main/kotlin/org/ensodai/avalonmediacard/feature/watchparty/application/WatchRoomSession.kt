@@ -22,7 +22,7 @@ import org.ensodai.avalonmediacard.service.TorrServerKeepAlivePinger
 /**
  * Модель активного участника комнаты в оперативной памяти сервера.
  */
-data class ActiveParticipant(
+class ActiveParticipant(
     val userId: Uuid,
     val username: String,
     var role: WatchRoomParticipantRole,

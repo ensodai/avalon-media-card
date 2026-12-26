@@ -7,10 +7,22 @@ import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 private const val TYPE_KEY = "type"
+
+private val PRIMITIVE_SCHEMA_TYPES: Map<SerialKind, String> = mapOf(
+    PrimitiveKind.STRING to "string",
+    PrimitiveKind.INT to "integer",
+    PrimitiveKind.LONG to "integer",
+    PrimitiveKind.SHORT to "integer",
+    PrimitiveKind.BYTE to "integer",
+    PrimitiveKind.DOUBLE to "number",
+    PrimitiveKind.FLOAT to "number",
+    PrimitiveKind.BOOLEAN to "boolean"
+)
 
 /**
  * Builds a cross-provider JSON Schema subset (Gemini + OpenRouter strict mode) from a kotlinx.serialization
@@ -25,15 +37,15 @@ object JsonSchemaGenerator {
         if (descriptor.isInline) {
             return fromDescriptor(descriptor.getElementDescriptor(0))
         }
-        return when (descriptor.kind) {
-            PrimitiveKind.STRING -> primitive("string")
-            PrimitiveKind.INT, PrimitiveKind.LONG, PrimitiveKind.SHORT, PrimitiveKind.BYTE -> primitive("integer")
-            PrimitiveKind.DOUBLE, PrimitiveKind.FLOAT -> primitive("number")
-            PrimitiveKind.BOOLEAN -> primitive("boolean")
-            SerialKind.ENUM -> enumSchema(descriptor)
-            StructureKind.LIST -> arraySchema(descriptor)
-            StructureKind.CLASS -> objectSchema(descriptor)
-            else -> throw IllegalArgumentException("Unsupported kind ${descriptor.kind} for ${descriptor.serialName}")
+        val primitiveType = PRIMITIVE_SCHEMA_TYPES[descriptor.kind]
+        return when {
+            primitiveType != null -> primitive(primitiveType)
+            descriptor.kind == SerialKind.ENUM -> enumSchema(descriptor)
+            descriptor.kind == StructureKind.LIST -> arraySchema(descriptor)
+            descriptor.kind == StructureKind.CLASS -> objectSchema(descriptor)
+            else -> throw UnsupportedOperationException(
+                "Unsupported kind ${descriptor.kind} for ${descriptor.serialName}"
+            )
         }
     }
 
@@ -56,7 +68,7 @@ object JsonSchemaGenerator {
 
     private fun objectSchema(descriptor: SerialDescriptor): JsonObject {
         val names = descriptor.elementNames.toList()
-        val properties = LinkedHashMap<String, kotlinx.serialization.json.JsonElement>()
+        val properties = LinkedHashMap<String, JsonElement>()
         names.forEachIndexed { index, name ->
             properties[name] = fromDescriptor(descriptor.getElementDescriptor(index))
         }

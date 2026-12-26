@@ -28,10 +28,10 @@ internal object ActivityHeatmapCalculator {
     private const val SECONDS_PER_MINUTE = 60L
     private const val RATING_ROUND_FACTOR = 10
 
-    private data class DayAccumulator(
-        var totalSeconds: Long = 0L,
-        var count: Int = 0,
-        val ratings: MutableList<Int> = mutableListOf()
+    private class DayAccumulator(
+        var totalSeconds: Long,
+        var count: Int,
+        val ratings: MutableList<Int>
     )
 
     private data class StreakSummary(
@@ -134,7 +134,7 @@ internal object ActivityHeatmapCalculator {
         val dayMap = mutableMapOf<String, DayAccumulator>()
         for (event in events) {
             val dateStr = toUtcLocalDate(event.watchedAt).toString()
-            val acc = dayMap.getOrPut(dateStr) { DayAccumulator() }
+            val acc = dayMap.getOrPut(dateStr) { DayAccumulator(0L, 0, mutableListOf()) }
             acc.totalSeconds += event.watchedSeconds
             acc.count += 1
             event.userRating?.let(acc.ratings::add)

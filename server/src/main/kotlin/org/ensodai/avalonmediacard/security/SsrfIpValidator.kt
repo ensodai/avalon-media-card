@@ -12,6 +12,30 @@ private const val IPV4_MAPPED_START_BYTE = 12
 private const val IPV4_MAPPED_END_BYTE = 16
 private const val IPV6_ULA_PREFIX_BITS = 7
 private const val IPV6_LINK_LOCAL_PREFIX_BITS = 10
+private const val IPV4_FULL_PREFIX_BITS = 32
+private const val PREFIX_LEN_4 = 4
+private const val PREFIX_LEN_8 = 8
+private const val PREFIX_LEN_10 = 10
+private const val PREFIX_LEN_12 = 12
+private const val PREFIX_LEN_15 = 15
+private const val PREFIX_LEN_16 = 16
+private const val OCTET_10: Byte = 10
+private const val OCTET_16: Byte = 16
+private const val OCTET_18: Byte = 18
+private const val OCTET_64: Byte = 64
+private const val OCTET_100: Byte = 100
+private const val OCTET_127: Byte = 127
+private const val OCTET_128 = 128
+private const val OCTET_168 = 168
+private const val OCTET_169 = 169
+private const val OCTET_172 = 172
+private const val OCTET_192 = 192
+private const val OCTET_198 = 198
+private const val OCTET_224 = 224
+private const val OCTET_240 = 240
+private const val OCTET_252 = 252
+private const val OCTET_254 = 254
+private const val OCTET_255 = 255
 
 /**
  * Валидатор IP-адресов, реализующий бинарное побитовое сравнение с CIDR-масками.
@@ -19,23 +43,30 @@ private const val IPV6_LINK_LOCAL_PREFIX_BITS = 10
  */
 object SsrfIpValidator {
 
-    private val ipv4MappedPrefix = byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255.toByte(), 255.toByte())
-    private val ipv6UlaPrefix = byteArrayOf(252.toByte(), 0)
-    private val ipv6LinkLocalPrefix = byteArrayOf(254.toByte(), 128.toByte())
+    private val ipv4MappedPrefix = byteArrayOf(
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, OCTET_255.toByte(), OCTET_255.toByte()
+    )
+    private val ipv6UlaPrefix = byteArrayOf(OCTET_252.toByte(), 0)
+    private val ipv6LinkLocalPrefix = byteArrayOf(OCTET_254.toByte(), OCTET_128.toByte())
 
     // Таблица блокируемых IPv4 подсетей (RFC 1918, RFC 5735, RFC 3927, Bogon)
     private val blockedIpv4Cidrs: List<Pair<ByteArray, Int>> = listOf(
-        byteArrayOf(0, 0, 0, 0) to 8,                                         // "This" network (0.0.0.0/8)
-        byteArrayOf(10, 0, 0, 0) to 8,                                        // Private-use (10.0.0.0/8)
-        byteArrayOf(100, 64, 0, 0) to 10,                                     // Carrier-grade NAT (100.64.0.0/10)
-        byteArrayOf(127, 0, 0, 0) to 8,                                       // Loopback (127.0.0.0/8)
-        byteArrayOf(169.toByte(), 254.toByte(), 0, 0) to 16,                  // Link-local & Metadata (169.254.0.0/16)
-        byteArrayOf(172.toByte(), 16, 0, 0) to 12,                            // Private-use (172.16.0.0/12)
-        byteArrayOf(192.toByte(), 168.toByte(), 0, 0) to 16,                  // Private-use (192.168.0.0/16)
-        byteArrayOf(198.toByte(), 18, 0, 0) to 15,                            // Benchmark testing (198.18.0.0/15)
-        byteArrayOf(224.toByte(), 0, 0, 0) to 4,                              // Multicast (224.0.0.0/4)
-        byteArrayOf(240.toByte(), 0, 0, 0) to 4,                              // Future use / Reserved (240.0.0.0/4)
-        byteArrayOf(255.toByte(), 255.toByte(), 255.toByte(), 255.toByte()) to 32 // Broadcast
+        byteArrayOf(0, 0, 0, 0) to PREFIX_LEN_8,
+        byteArrayOf(OCTET_10, 0, 0, 0) to PREFIX_LEN_8,
+        byteArrayOf(OCTET_100, OCTET_64, 0, 0) to PREFIX_LEN_10,
+        byteArrayOf(OCTET_127, 0, 0, 0) to PREFIX_LEN_8,
+        byteArrayOf(OCTET_169.toByte(), OCTET_254.toByte(), 0, 0) to PREFIX_LEN_16,
+        byteArrayOf(OCTET_172.toByte(), OCTET_16, 0, 0) to PREFIX_LEN_12,
+        byteArrayOf(OCTET_192.toByte(), OCTET_168.toByte(), 0, 0) to PREFIX_LEN_16,
+        byteArrayOf(OCTET_198.toByte(), OCTET_18, 0, 0) to PREFIX_LEN_15,
+        byteArrayOf(OCTET_224.toByte(), 0, 0, 0) to PREFIX_LEN_4,
+        byteArrayOf(OCTET_240.toByte(), 0, 0, 0) to PREFIX_LEN_4,
+        byteArrayOf(
+            OCTET_255.toByte(),
+            OCTET_255.toByte(),
+            OCTET_255.toByte(),
+            OCTET_255.toByte()
+        ) to IPV4_FULL_PREFIX_BITS
     )
 
     /**
@@ -45,10 +76,12 @@ object SsrfIpValidator {
         if (isJvmSpecialAddress(inetAddress)) return false
 
         val addressBytes = inetAddress.address
-        return when (inetAddress) {
-            is Inet4Address -> blockedIpv4Cidrs.none { (subnet, prefix) -> matchBytes(addressBytes, subnet, prefix) }
-            is Inet6Address -> isAllowedIpv6(inetAddress, addressBytes)
-            else -> true
+        return if (inetAddress is Inet4Address) {
+            blockedIpv4Cidrs.none { (subnet, prefix) -> matchBytes(addressBytes, subnet, prefix) }
+        } else if (inetAddress is Inet6Address) {
+            isAllowedIpv6(inetAddress, addressBytes)
+        } else {
+            true
         }
     }
 

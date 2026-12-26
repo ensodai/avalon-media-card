@@ -41,14 +41,26 @@ internal object StatsBreakdownCalculator {
     private const val TOP_GENRES_LIMIT = 10
     private const val PERCENT_MULTIPLIER = 100f
 
+    private const val DECADE_1970 = 1970
+    private const val DECADE_1979 = 1979
+    private const val DECADE_1980 = 1980
+    private const val DECADE_1989 = 1989
+    private const val DECADE_1990 = 1990
+    private const val DECADE_1999 = 1999
+    private const val DECADE_2000 = 2000
+    private const val DECADE_2009 = 2009
+    private const val DECADE_2010 = 2010
+    private const val DECADE_2019 = 2019
+    private const val DECADE_2020 = 2020
+
     private val DECADE_PREDICATES: List<Pair<Int, (Int) -> Boolean>> = listOf(
-        0 to { year -> year < 1970 },
-        1970 to { year -> year in 1970..1979 },
-        1980 to { year -> year in 1980..1989 },
-        1990 to { year -> year in 1990..1999 },
-        2000 to { year -> year in 2000..2009 },
-        2010 to { year -> year in 2010..2019 },
-        2020 to { year -> year >= 2020 }
+        0 to { year -> year < DECADE_1970 },
+        DECADE_1970 to { year -> year in DECADE_1970..DECADE_1979 },
+        DECADE_1980 to { year -> year in DECADE_1980..DECADE_1989 },
+        DECADE_1990 to { year -> year in DECADE_1990..DECADE_1999 },
+        DECADE_2000 to { year -> year in DECADE_2000..DECADE_2009 },
+        DECADE_2010 to { year -> year in DECADE_2010..DECADE_2019 },
+        DECADE_2020 to { year -> year >= DECADE_2020 }
     )
 
     fun calculateTimeStats(

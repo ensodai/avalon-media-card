@@ -12,8 +12,8 @@ object UserEpisodeTable : BaseUuidTable("user_episodes") {
     val inCollection = bool("in_collection").default(false)
     val userRating = integer("user_rating").nullable()
     val lastWatchedAt = timestamp("last_watched_at")
-    val lastSourceProviderId = varchar("last_source_provider_id", 100).nullable()
-    val lastSourceId = varchar("last_source_id", 255).nullable()
+    val lastSourceProviderId = varchar("last_source_provider_id", COL_LEN_MEDIUM).nullable()
+    val lastSourceId = varchar("last_source_id", COL_LEN_STANDARD).nullable()
     val lastSourcePayload = text("last_source_payload").nullable()
 
     init {

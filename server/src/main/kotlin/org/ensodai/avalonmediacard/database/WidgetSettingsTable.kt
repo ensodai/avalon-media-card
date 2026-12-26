@@ -4,7 +4,7 @@ import kotlin.uuid.Uuid
 
 
 object WidgetSettingsTable : BaseUuidTable("widget_settings") {
-    val pluginId = varchar("plugin_id", 100)
+    val pluginId = varchar("plugin_id", COL_LEN_MEDIUM)
     val isVisible = bool("is_visible")
     val orderIndex = integer("order_index")
     val widthSpan = integer("width_span").default(2)

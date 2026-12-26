@@ -145,9 +145,11 @@ class DefaultRecommendationEngine(
     }
 
     private fun resolveTabHeroTitle(normalizedScope: String, isEn: Boolean): String = when (normalizedScope) {
-        "movies", "movie" -> if (isEn) "Popular Movies" else "Популярные фильмы"
-        "tv_shows", "tvshows", "tv" -> if (isEn) "Popular TV Shows" else "Популярные сериалы"
-        "trends", "trend" -> if (isEn) "Trending This Week" else "Тренды недели"
-        else -> if (isEn) "Popular" else "Популярное"
+        "movies", "movie" -> pickLocale(isEn, "Popular Movies", "Популярные фильмы")
+        "tv_shows", "tvshows", "tv" -> pickLocale(isEn, "Popular TV Shows", "Популярные сериалы")
+        "trends", "trend" -> pickLocale(isEn, "Trending This Week", "Тренды недели")
+        else -> pickLocale(isEn, "Popular", "Популярное")
     }
+
+    private fun pickLocale(isEn: Boolean, en: String, ru: String): String = if (isEn) en else ru
 }

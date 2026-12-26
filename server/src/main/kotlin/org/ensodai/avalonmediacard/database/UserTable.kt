@@ -5,8 +5,8 @@ import org.ensodai.avalonmediacard.contract.model.UserStatus
 
 
 object UserTable : BaseUuidTable("users") {
-    val username = varchar("username", 100).uniqueIndex()
-    val passwordHash = varchar("password_hash", 255)
-    val role = enumerationByName("role", 20, UserRole::class).default(UserRole.USER)
-    val status = enumerationByName("status", 20, UserStatus::class).default(UserStatus.ACTIVE)
+    val username = varchar("username", COL_LEN_MEDIUM).uniqueIndex()
+    val passwordHash = varchar("password_hash", COL_LEN_STANDARD)
+    val role = enumerationByName("role", COL_LEN_CODE, UserRole::class).default(UserRole.USER)
+    val status = enumerationByName("status", COL_LEN_CODE, UserStatus::class).default(UserStatus.ACTIVE)
 }

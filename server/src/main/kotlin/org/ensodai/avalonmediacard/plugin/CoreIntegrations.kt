@@ -173,30 +173,44 @@ class CoreIntegrations(
 
     private fun setupValidateTmdbCommand(coreContext: PluginContext, changeEvents: MutableSharedFlow<String>) {
         coreContext.actions.bind<ValidateTmdbToken> { cmd, userId ->
-            val locale = if (userId != null) userSettingsRepository.getUserLocale(userId) else "ru"
+            val locale = userId?.let { userSettingsRepository.getUserLocale(it) } ?: "ru"
             val isEn = locale.startsWith("en", ignoreCase = true)
 
-            tmdbValidationStatus = ValidationStatus.Pending
-            tmdbValidationMessage = if (isEn) "Checking token..." else "Проверяем токен..."
-            isTmdbSaveEnabled = false
+            updateTmdbValidation(
+                ValidationStatus.Pending,
+                pickLocale(isEn, "Checking token...", "Проверяем токен..."),
+                false
+            )
             changeEvents.emit("plugin:core:tmdb_read_token")
 
             val isValid = tmdbApi.validateToken(cmd.tmdbReadToken)
             if (isValid) {
                 systemSettingsRepository.saveSetting("tmdb_read_token", cmd.tmdbReadToken)
                 tmdbApi.resetClient()
-                tmdbValidationStatus = ValidationStatus.Success
-                tmdbValidationMessage = if (isEn) "Token verified and saved!" else "Токен успешно проверен и сохранен!"
-                isTmdbSaveEnabled = true
+                updateTmdbValidation(
+                    ValidationStatus.Success,
+                    pickLocale(isEn, "Token verified and saved!", "Токен успешно проверен и сохранен!"),
+                    true
+                )
             } else {
-                tmdbValidationStatus = ValidationStatus.Error
-                tmdbValidationMessage = if (isEn) "Invalid token or network error" else "Неверный токен или нет сети"
-                isTmdbSaveEnabled = false
+                updateTmdbValidation(
+                    ValidationStatus.Error,
+                    pickLocale(isEn, "Invalid token or network error", "Неверный токен или нет сети"),
+                    false
+                )
             }
             changeEvents.emit("plugin:core:tmdb_read_token")
             ActionResult.NoOp
         }
     }
+
+    private fun updateTmdbValidation(status: ValidationStatus, message: String, saveEnabled: Boolean) {
+        tmdbValidationStatus = status
+        tmdbValidationMessage = message
+        isTmdbSaveEnabled = saveEnabled
+    }
+
+    private fun pickLocale(isEn: Boolean, en: String, ru: String): String = if (isEn) en else ru
 
     private fun setupProgressCommands(coreContext: PluginContext) {
         coreContext.actions.bind<SaveEpisodeProgressCommand> { cmd, userId ->

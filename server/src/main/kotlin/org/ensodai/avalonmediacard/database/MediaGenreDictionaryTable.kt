@@ -9,8 +9,8 @@ import org.jetbrains.exposed.v1.core.Table
  */
 object MediaGenreDictionaryTable : Table("media_genre_dictionary") {
     val genreId = integer("genre_id")
-    val languageCode = varchar("language_code", 10)
-    val name = varchar("name", 255)
+    val languageCode = varchar("language_code", COL_LEN_LOCALE)
+    val name = varchar("name", COL_LEN_STANDARD)
 
     override val primaryKey = PrimaryKey(genreId, languageCode, name = "pk_media_genre_dictionary")
 }

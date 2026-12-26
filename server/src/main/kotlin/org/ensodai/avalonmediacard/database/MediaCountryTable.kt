@@ -9,7 +9,7 @@ import org.jetbrains.exposed.v1.core.Table
  */
 object MediaCountryTable : Table("media_countries") {
     val mediaId = reference("media_id", MediaTable)
-    val countryCode = varchar("country_code", 8)
+    val countryCode = varchar("country_code", COL_LEN_COUNTRY)
 
     override val primaryKey = PrimaryKey(mediaId, countryCode, name = "pk_media_countries")
 }

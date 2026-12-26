@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.data.rpc
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.url
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,10 +84,9 @@ open class RpcConnectionManager(
 
     private suspend fun connectAndAuthenticateLocked(): RpcClient {
         mutableConnectionState.value = RpcConnectionState.Connecting
-        val client = try {
+        val client = suspendRunCatching {
             createRpcClient()
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
+        }.getOrElse { e ->
             logger.e(e) { "🔴 Failed to open WebSocket connection: ${e.message.orEmpty()}" }
             mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Connection error")
             throw e
@@ -115,7 +113,7 @@ open class RpcConnectionManager(
         }
         mutableConnectionState.value = RpcConnectionState.Authenticating
         logger.d { "Token found locally. Authenticating inside channel..." }
-        try {
+        suspendRunCatching {
             val authResponse = client.withService<AuthRpcService>().authenticate(token)
             if (authResponse == null || !authResponse.success) {
                 logger.w { "Token rejected by server as invalid. Clearing stored token." }
@@ -129,8 +127,7 @@ open class RpcConnectionManager(
                 )
                 logger.d { "Channel successfully authenticated!" }
             }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
+        }.onFailure { e ->
             logger.w(e) { "Transient network error during auth: ${e.message.orEmpty()}. Keeping stored token." }
             safelyCloseRpcClient(client, logger)
             mutableConnectionState.value = RpcConnectionState.Error(e.message ?: "Auth error")
@@ -230,7 +227,9 @@ private fun safelyCloseRpcClient(client: RpcClient?, logger: org.ensodai.avalonm
     try {
         if (client is AutoCloseable) client.close()
         (client as? KrpcClient)?.close()
-    } catch (e: Exception) {
+    } catch (e: IllegalStateException) {
+        logger.w(e) { "Failed to close RPC client: ${e.message.orEmpty()}" }
+    } catch (e: UnsupportedOperationException) {
         logger.w(e) { "Failed to close RPC client: ${e.message.orEmpty()}" }
     }
 }

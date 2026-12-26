@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.mediaSources.action
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -18,6 +17,7 @@ import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.Media
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.SourceSubFilter
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.TorrentSourceUiItem
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.model.toSourceUiItem
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 fun MediaSourcesViewModel.updateRawSlots(
     slots: List<SduiSlot<SlotData.MediaSources>>,
@@ -173,13 +173,11 @@ fun MediaSourcesViewModel.onUploadTorrentFile(fileName: String, bytes: ByteArray
     }
 
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             val result = executeServerActionUseCase(UploadCustomTorrentCommand(key, fileName, bytes))
             updateViewState { it.copy(isUploadingFile = false) }
             handleUploadResult(result)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             updateViewState {
                 it.copy(
                     isUploadingFile = false,

@@ -11,7 +11,9 @@ import androidx.compose.ui.graphics.Color
 import java.awt.Desktop
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
+import java.io.IOException
 import java.net.URI
+import java.net.URISyntaxException
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.core.player.DesktopMpvPlaybackController
 import org.ensodai.avalonmediacard.core.player.MpvVideoSurface
@@ -41,8 +43,14 @@ actual fun openUrl(url: String) {
         if (Desktop.isDesktopSupported()) {
             Desktop.getDesktop().browse(URI(url))
         }
-    } catch (e: Exception) {
+    } catch (e: IOException) {
         jvmPlatformLogger.w(e) { "Failed to open URL: $url" }
+    } catch (e: URISyntaxException) {
+        jvmPlatformLogger.w(e) { "Invalid URL: $url" }
+    } catch (e: UnsupportedOperationException) {
+        jvmPlatformLogger.w(e) { "Desktop browse unsupported for URL: $url" }
+    } catch (e: SecurityException) {
+        jvmPlatformLogger.w(e) { "Access denied opening URL: $url" }
     }
 }
 

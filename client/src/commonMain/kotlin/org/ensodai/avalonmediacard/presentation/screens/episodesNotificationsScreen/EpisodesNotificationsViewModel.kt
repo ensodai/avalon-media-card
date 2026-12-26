@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -24,6 +23,7 @@ import org.ensodai.avalonmediacard.presentation.core.extractSlot
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.viewState.EpisodeFilter
 import org.ensodai.avalonmediacard.presentation.screens.episodesNotificationsScreen.viewState.EpisodesNotificationsViewState
 import org.koin.core.annotation.KoinViewModel
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @KoinViewModel
 class EpisodesNotificationsViewModel(
@@ -65,7 +65,7 @@ class EpisodesNotificationsViewModel(
     private fun loadSlots() {
         streamJob?.cancel()
         streamJob = viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
                 streamScreenSlots(Screen.EpisodesNotifications).collect { event ->
                     when (event) {
@@ -73,9 +73,7 @@ class EpisodesNotificationsViewModel(
                         is ScreenStreamEvent.Update -> handleUpdateEvent(event.update, currentSlotsMap)
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed to load episodes notifications slots" }
             }
         }

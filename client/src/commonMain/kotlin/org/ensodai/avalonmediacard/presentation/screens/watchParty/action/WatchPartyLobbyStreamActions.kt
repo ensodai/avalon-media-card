@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.watchParty.action
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
@@ -9,6 +8,7 @@ import org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyViewModel
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("WatchParty")
 
@@ -21,11 +21,9 @@ fun WatchPartyViewModel.onSetMyIntent(intent: WatchParticipantIntent) {
 
     updateViewState { it.copy(myIntent = nextIntent, myIsReady = nextReady, isActionPending = true) }
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             setLobbyStatusUseCase(room.id.value, SetLobbyStatusRequest(isReady = nextReady, intent = intent)).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+        }.onFailure { _ ->
             updateViewState { it.copy(isActionPending = false) }
         }
     }
@@ -39,14 +37,12 @@ fun WatchPartyViewModel.onToggleReady() {
     val currentIntent = viewState.value.myIntent ?: WatchParticipantIntent.WATCHING_ATTENTIVELY
     updateViewState { it.copy(myIsReady = nextReady, isActionPending = true) }
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             setLobbyStatusUseCase(
                 room.id.value,
                 SetLobbyStatusRequest(isReady = nextReady, intent = currentIntent)
             ).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+        }.onFailure { _ ->
             updateViewState { it.copy(myIsReady = !nextReady, isActionPending = false) }
         }
     }
@@ -56,12 +52,10 @@ fun WatchPartyViewModel.onStartPlayback() {
     val room = viewState.value.activeRoom ?: return
     viewModelScope.launch {
         updateViewState { it.copy(isStartingPlayback = true) }
-        try {
+        suspendRunCatching {
             val success = triggerStartPlaybackUseCase(room.id.value)
             if (!success) updateViewState { it.copy(isStartingPlayback = false) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
+        }.onFailure { _ ->
             updateViewState { it.copy(isStartingPlayback = false) }
         }
     }
@@ -70,11 +64,9 @@ fun WatchPartyViewModel.onStartPlayback() {
 fun WatchPartyViewModel.subscribeToLobbyState(roomId: Uuid) {
     eventStreamJob?.cancel()
     eventStreamJob = viewModelScope.launch {
-        try {
+        suspendRunCatching {
             streamLobbyStateUseCase(roomId).collect { event -> handleLobbyEvent(roomId, event) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.e(e) { "Lobby state stream failed for room $roomId" }
         }
     }

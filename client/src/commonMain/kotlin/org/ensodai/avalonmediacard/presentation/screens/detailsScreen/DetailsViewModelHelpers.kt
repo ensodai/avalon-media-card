@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen
 
 import androidx.lifecycle.viewModelScope
 import kotlin.time.Clock
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
@@ -23,18 +22,17 @@ import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.presentation.core.SduiSlot
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.viewState.DetailsViewState
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 internal fun DetailsViewModel.loadDetailsSlots() {
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             logger.d { "[PROFILING] DetailsViewModel start stream: ${Clock.System.now()}" }
             val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
             streamScreenSlots(Screen.Details(mediaKey)).collect { event ->
                 handleStreamEvent(event, currentSlotsMap)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.e(e) { "Failed to stream details slots for $mediaKey" }
         }
     }

@@ -257,68 +257,7 @@
     <ID>MaxLineLength:Res.kt:Res$public</ID>
     <ID>MaxLineLength:Res.kt:Res$public suspend</ID>
     <ID>NewLineAtEndOfFile:AppVersion.kt:org.ensodai.avalonmediacard.core.AppVersion.kt</ID>
-    <ID>TooGenericExceptionCaught:AddUserUseCase.kt:AddUserUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AppActionHandler.kt:AppActionHandler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AppSessionEffects.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ClearDiscoverCacheUseCase.kt:ClearDiscoverCacheUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ClearFeedCacheUseCase.kt:ClearFeedCacheUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ClearMediaCacheUseCase.kt:ClearMediaCacheUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ClockSyncService.kt:ClockSyncService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CommonPlaybackController.kt:CommonPlaybackController$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CustomListViewModel.kt:CustomListViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DeleteUserUseCase.kt:DeleteUserUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DesktopMpvResources.kt:DesktopMpvResources$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DetailsViewModel.kt:DetailsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DetailsViewModelHelpers.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DynamicViewModel.kt:DynamicViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EpisodesNotificationsViewModel.kt:EpisodesNotificationsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GetGlobalIntegrationSettingsUseCase.kt:GetGlobalIntegrationSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GetPluginProxySettingsUseCase.kt:GetPluginProxySettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GetSystemInfoUseCase.kt:GetSystemInfoUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GetUsersUseCase.kt:GetUsersUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GlobalManifestRepository.kt:GlobalManifestRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:IntegrationsViewModel.kt:IntegrationsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:LoginScreen.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MainAppContent.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaListViewModel.kt:MediaListViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaSourcesActionsHandler.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaSourcesScreen.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MoviesViewModel.kt:MoviesViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MpvNativeLoader.kt:MpvNativeLoader$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MyCollectionViewModel.kt:MyCollectionViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PersonViewModel.kt:PersonViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Platform.jvm.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PlayerWatchPartyExtensions.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReloadPluginsUseCase.kt:ReloadPluginsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ResetUserPasswordUseCase.kt:ResetUserPasswordUseCase$e: Exception</ID>
     <ID>TooGenericExceptionCaught:RpcCallExecutor.kt:RpcCallExecutor$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RpcConnectionManager.kt:RpcConnectionManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RpcConnectionManager.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SduiCoordinator.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SearchViewModel.kt:SearchViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StatsViewModel.kt:StatsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SyncDriftProcessor.kt:SyncDriftProcessor$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SyncRoomTelemetry.kt:SyncRoomTelemetry$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TelemetryTracker.kt:TelemetryTrackerImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TestJackettConnectionUseCase.kt:TestJackettConnectionUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TestPluginProxyUseCase.kt:TestPluginProxyUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TestProwlarrConnectionUseCase.kt:TestProwlarrConnectionUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TestTmdbConnectionUseCase.kt:TestTmdbConnectionUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TestTorrServerConnectionUseCase.kt:TestTorrServerConnectionUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TrendsViewModel.kt:TrendsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TvShowsViewModel.kt:TvShowsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateGlobalIntegrationSettingsUseCase.kt:UpdateGlobalIntegrationSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateJackettSettingsUseCase.kt:UpdateJackettSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdatePluginProxySettingUseCase.kt:UpdatePluginProxySettingUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateProwlarrSettingsUseCase.kt:UpdateProwlarrSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateTmdbSettingsUseCase.kt:UpdateTmdbSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateTorrServerSettingsUseCase.kt:UpdateTorrServerSettingsUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateUserRoleUseCase.kt:UpdateUserRoleUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UpdateUserStatusUseCase.kt:UpdateUserStatusUseCase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserMediaListViewModel.kt:UserMediaListViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WatchPartyLobbyStreamActions.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:onChatActions.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:persistProgress.kt:e: Exception</ID>
     <ID>UnusedParameter:MetadataPill.kt:modifier: Modifier = Modifier</ID>
     <ID>UnusedParameter:MetadataPill.kt:text: String</ID>
     <ID>UseEmptyCounterpart:Drawable0.commonMain.kt:setOf()</ID>

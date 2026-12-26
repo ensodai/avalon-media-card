@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.integrations
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.ActionResult
@@ -19,6 +18,7 @@ import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.core.extractSlots
 import org.ensodai.avalonmediacard.presentation.screens.integrations.viewState.IntegrationsViewState
 import org.koin.core.annotation.KoinViewModel
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @KoinViewModel
 class IntegrationsViewModel(
@@ -41,7 +41,7 @@ class IntegrationsViewModel(
 
     private fun loadSlots() {
         viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
                 streamScreenSlots(Screen.Integrations).collect { event ->
                     if (event is ScreenStreamEvent.Update) {
@@ -51,8 +51,7 @@ class IntegrationsViewModel(
                         applySlotUpdates(currentSlotsMap)
                     }
                 }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
+            }.onFailure { e ->
                 logger.w(e) { "Failed to load integration slots" }
             }
         }

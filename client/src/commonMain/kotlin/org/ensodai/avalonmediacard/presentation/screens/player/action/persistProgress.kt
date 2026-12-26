@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -15,6 +14,7 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackSta
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import kotlin.coroutines.EmptyCoroutineContext
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("PlayerProgress")
 private const val WATCHED_THRESHOLD = 0.9
@@ -30,15 +30,13 @@ fun PlayerViewModel.persistProgress(state: PlayerViewState, force: Boolean = fal
     viewModelScope.launch {
         val context = if (force) NonCancellable else EmptyCoroutineContext
         withContext(context) {
-            try {
+            suspendRunCatching {
                 logger.d {
                     "persistProgress: type=${resolvedKey.type}, id=${resolvedKey.id}, " +
                         "pos=${currentSeconds}s/${state.duration.toLong()}s"
                 }
                 sendProgressToServer(state, resolvedKey, currentSeconds)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.e(e) { "Failed to persist progress: ${e.message.orEmpty()}" }
             }
         }

@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.core.player.watchparty
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,6 +15,7 @@ import org.ensodai.avalonmediacard.core.evaluateBufferState
 import org.ensodai.avalonmediacard.core.getCurrentPositionMs
 import kotlin.math.abs
 import kotlin.time.Instant
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 internal class SyncDriftProcessor(
     private val typedRoomId: WatchRoomId,
@@ -153,14 +153,12 @@ internal class SyncDriftProcessor(
     private fun reportPostPrerollBufferStall() {
         onPrerollBufferStalled()
         coroutineScope.launch {
-            try {
+            suspendRunCatching {
                 rpcService.sendPlaybackCommand(
                     typedRoomId,
                     RoomPlaybackCommand.ReportBuffer(isBuffering = true)
                 ).let { }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed to report buffer stall after preroll" }
             }
         }

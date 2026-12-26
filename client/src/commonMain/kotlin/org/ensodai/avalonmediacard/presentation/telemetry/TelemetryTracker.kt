@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.telemetry
 
 import androidx.compose.runtime.compositionLocalOf
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +15,7 @@ import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
 import org.ensodai.avalonmediacard.contract.rpc.TelemetryRpcService
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("TelemetryTracker")
 
@@ -145,11 +145,9 @@ class TelemetryTrackerImpl(
 
     private fun sendEvent(event: TelemetryEvent) {
         scope.launch {
-            try {
+            suspendRunCatching {
                 telemetryRpcService.logEvent(event)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed to send telemetry event: ${event.eventType}" }
             }
         }

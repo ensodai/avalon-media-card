@@ -4,7 +4,6 @@ import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.nav_oauth_auth_error
 import avalonmediacard.client.generated.resources.nav_oauth_error
 import avalonmediacard.client.generated.resources.nav_oauth_success
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
@@ -17,6 +16,7 @@ import org.ensodai.avalonmediacard.core.clearUrlQueryParameters
 import org.ensodai.avalonmediacard.core.getUrlQueryParameters
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
 import org.jetbrains.compose.resources.getString
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("AppSessionEffects")
 
@@ -36,11 +36,9 @@ internal fun CoroutineScope.launchAuthenticatedSync(
 }
 
 private suspend fun refreshManifestSafe(manifestRepository: GlobalManifestRepository) {
-    try {
+    suspendRunCatching {
         manifestRepository.refreshManifest()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.w(e) { "Failed to refresh global manifest" }
     }
 }
@@ -50,7 +48,7 @@ private suspend fun collectSidebarStream(
     currentSelected: () -> SidebarItem?,
     onItemsLoaded: (List<SidebarItem>, SidebarItem?) -> Unit
 ) {
-    try {
+    suspendRunCatching {
         sduiRpcService.streamSidebar().collect { items ->
             val titles = items.map { it.title ?: it.itemId }
             logger.d { "[CLIENT_SIDEBAR_LOG] streamSidebar collected ${items.size} items: $titles" }
@@ -62,9 +60,7 @@ private suspend fun collectSidebarStream(
             }
             onItemsLoaded(items, nextSelected)
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.w(e) { "Failed to collect sidebar stream" }
     }
 }
@@ -80,18 +76,18 @@ private suspend fun processOAuthCallback(
     if (code.isNullOrBlank() || state.isNullOrBlank()) return
 
     try {
-        val success = authRpcService.exchangeOAuthCode(service = state, code = code)
-        if (success) {
-            val formattedState = state.replaceFirstChar { it.uppercase() }
-            onStatusChange(getString(Res.string.nav_oauth_success, formattedState))
-            refreshIntegrationsAfterOAuth(actionRpcService, state)
-        } else {
-            onStatusChange(getString(Res.string.nav_oauth_error, state))
+        suspendRunCatching {
+            val success = authRpcService.exchangeOAuthCode(service = state, code = code)
+            if (success) {
+                val formattedState = state.replaceFirstChar { it.uppercase() }
+                onStatusChange(getString(Res.string.nav_oauth_success, formattedState))
+                refreshIntegrationsAfterOAuth(actionRpcService, state)
+            } else {
+                onStatusChange(getString(Res.string.nav_oauth_error, state))
+            }
+        }.onFailure { e ->
+            onStatusChange(getString(Res.string.nav_oauth_auth_error, e.message.orEmpty()))
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        onStatusChange(getString(Res.string.nav_oauth_auth_error, e.message.orEmpty()))
     } finally {
         clearUrlQueryParameters()
     }
@@ -101,11 +97,9 @@ private suspend fun refreshIntegrationsAfterOAuth(
     actionRpcService: ActionRpcService,
     state: String
 ) {
-    try {
+    suspendRunCatching {
         actionRpcService.handleAction(RefreshIntegrationsCommand(service = state)).let { }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.w(e) { "Failed to refresh integrations after OAuth" }
     }
 }

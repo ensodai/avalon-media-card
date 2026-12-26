@@ -69,8 +69,12 @@ internal object MpvNativeLoader {
         mpvLogger.d { "[MPV] Failed to load from $label ($path): ${e.message.orEmpty()}" }
         state.lastError = e
         null
-    } catch (e: Exception) {
-        mpvLogger.d { "[MPV] Failed to load from $label ($path): ${e.message.orEmpty()}" }
+    } catch (e: SecurityException) {
+        mpvLogger.d { "[MPV] Access denied loading $label ($path): ${e.message.orEmpty()}" }
+        state.lastError = e
+        null
+    } catch (e: IllegalArgumentException) {
+        mpvLogger.d { "[MPV] Invalid library path $label ($path): ${e.message.orEmpty()}" }
         state.lastError = e
         null
     }
@@ -117,24 +121,28 @@ internal object MpvNativeLoader {
             Platform.isLinux() -> listOf("linux-x86-64/libmpv.so.2", "linux-x86-64/libmpv.so")
             else -> emptyList()
         }
-        for (resPath in resourcePaths) {
-            try {
-                val extractedFile =
-                    Native.extractFromResourcePath(resPath, MpvNative::class.java.classLoader)
-                if (extractedFile != null && extractedFile.exists()) {
-                    return tryLoadPath(
-                        extractedFile.absolutePath,
-                        "bundled resources ($resPath)",
-                        state
-                    )
-                }
-            } catch (e: Exception) {
-                state.lastError = e
-            } catch (e: UnsatisfiedLinkError) {
-                state.lastError = e
-            }
+        return resourcePaths.firstNotNullOfOrNull { resPath -> tryLoadSingleResource(resPath, state) }
+    }
+
+    private fun tryLoadSingleResource(resPath: String, state: LoaderState): MpvNative? = try {
+        val extractedFile = Native.extractFromResourcePath(resPath, MpvNative::class.java.classLoader)
+        if (extractedFile != null && extractedFile.exists()) {
+            tryLoadPath(extractedFile.absolutePath, "bundled resources ($resPath)", state)
+        } else {
+            null
         }
-        return null
+    } catch (e: UnsatisfiedLinkError) {
+        state.lastError = e
+        null
+    } catch (e: java.io.IOException) {
+        state.lastError = e
+        null
+    } catch (e: IllegalStateException) {
+        state.lastError = e
+        null
+    } catch (e: SecurityException) {
+        state.lastError = e
+        null
     }
 
     private fun tryLoadSystemLibrary(state: LoaderState): MpvNative? {

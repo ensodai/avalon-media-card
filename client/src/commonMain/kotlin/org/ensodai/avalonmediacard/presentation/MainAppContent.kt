@@ -28,7 +28,6 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.plugins_empty_desc
 import avalonmediacard.client.generated.resources.plugins_empty_title
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
@@ -53,6 +52,7 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawe
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.tvDrawer.TvDrawerNavigator
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 internal const val WATCH_ROOMS_TAB_ID = "watch_rooms"
 internal const val AI_RECOMMENDATIONS_TAB_ID = "ai_recommendations"
@@ -136,11 +136,9 @@ private fun MainAppProviders(
 }
 
 private suspend fun refreshIntegrationsStatus(authRpcService: AuthRpcService) {
-    try {
+    suspendRunCatching {
         authRpcService.getIntegrationsStatus().let { }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.w(e) { "Failed to fetch integrations status on startup" }
     }
 }

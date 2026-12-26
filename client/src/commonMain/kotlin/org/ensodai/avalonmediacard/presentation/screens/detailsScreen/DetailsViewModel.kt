@@ -5,6 +5,7 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.slot.Action
@@ -61,17 +62,19 @@ class DetailsViewModel(
         val previousState = viewState.value
         updateViewState { it.copy(loadingActions = it.loadingActions + action) }
         return try {
-            val result = executeServerAction.invoke(action)
-            if (result is ActionResult.Error) {
+            suspendRunCatching {
+                val result = executeServerAction.invoke(action)
+                if (result is ActionResult.Error) {
+                    updateViewState { previousState.copy(loadingActions = it.loadingActions) }
+                }
+                result
+            }.getOrElse { e ->
                 updateViewState { previousState.copy(loadingActions = it.loadingActions) }
+                ActionResult.Error(INTERNAL_ERROR_CODE, e.message ?: "Action failed")
             }
-            result
         } catch (e: CancellationException) {
             updateViewState { previousState.copy(loadingActions = it.loadingActions) }
             throw e
-        } catch (e: Exception) {
-            updateViewState { previousState.copy(loadingActions = it.loadingActions) }
-            ActionResult.Error(INTERNAL_ERROR_CODE, e.message ?: "Action failed")
         } finally {
             updateViewState { it.copy(loadingActions = it.loadingActions - action) }
         }

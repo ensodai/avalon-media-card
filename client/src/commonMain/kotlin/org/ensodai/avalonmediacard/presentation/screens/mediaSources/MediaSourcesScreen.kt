@@ -14,7 +14,6 @@ import io.github.vinceglb.filekit.dialogs.compose.PickerResultLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.readBytes
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -35,6 +34,7 @@ import org.ensodai.avalonmediacard.presentation.screens.mediaSources.targets.tv.
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.targets.web.MediaSourcesLayoutWeb
 import org.ensodai.avalonmediacard.presentation.screens.mediaSources.viewState.MediaSourcesViewState
 import org.koin.compose.koinInject
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private const val WEB_SCRIM_ALPHA = 0.9f
 private val logger = AppLogging.logger("MediaSourcesScreen")
@@ -106,12 +106,10 @@ private fun rememberTorrentFilePicker(viewModel: MediaSourcesViewModel): PickerR
     ) { file ->
         file?.let { selectedFile ->
             coroutineScope.launch {
-                try {
+                suspendRunCatching {
                     val bytes = selectedFile.readBytes()
                     viewModel.actions.onTorrentFileSelected(selectedFile.name, bytes)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.w(e) { "Failed to read selected torrent file: ${selectedFile.name}" }
                 }
             }

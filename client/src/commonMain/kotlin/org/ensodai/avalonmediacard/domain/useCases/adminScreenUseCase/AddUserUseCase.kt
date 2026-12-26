@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase
 
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.CreateUserRequest
 import org.ensodai.avalonmediacard.contract.model.UserRole
@@ -15,7 +16,7 @@ class AddUserUseCase(private val adminRepository: AdminUsersRepository) {
         passwordRaw: PasswordRaw,
         role: UserRole
     ): Result<AdminActionResponse> {
-        return try {
+        return suspendRunCatching {
             val request = CreateUserRequest(username.value, passwordRaw.value, role)
             val response = adminRepository.createUser(request)
             if (response.success) {
@@ -23,8 +24,6 @@ class AddUserUseCase(private val adminRepository: AdminUsersRepository) {
             } else {
                 Result.failure(Exception(response.error ?: "Failed to create user"))
             }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        }.fold(onSuccess = { it }, onFailure = { Result.failure(it) })
     }
 }

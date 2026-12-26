@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +19,7 @@ import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.core.PlaybackState
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val playbackLogger = AppLogging.logger("CommonPlaybackController")
 private const val MILLIS_PER_SECOND = 1000L
@@ -116,15 +116,13 @@ abstract class CommonPlaybackController : PlaybackController {
 
     private fun loadExternalSubtitle(url: String) {
         playbackScope.launch {
-            try {
+            suspendRunCatching {
                 val rawText = httpClient.get(url).bodyAsText()
                 playbackLogger.d { "Fetched raw VTT text bytes=${rawText.length}" }
                 activeSubtitleCues = UniversalSubtitleParser.parseSubtitle(rawText)
                 playbackLogger.d { "Parsed activeSubtitleCues count=${activeSubtitleCues.size}" }
                 updateSubtitleForTime(state.currentTime)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 playbackLogger.w { "Failed to fetch/parse subtitle: ${e.message.orEmpty()}" }
                 activeSubtitleCues = emptyList()
                 state.currentSubtitleText = null

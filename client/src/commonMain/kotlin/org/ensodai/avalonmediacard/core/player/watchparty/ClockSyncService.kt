@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPong
@@ -67,12 +68,12 @@ class ClockSyncService(
     suspend fun sync(samplesCount: Int = 5) {
         val samples = mutableListOf<ClockSample>()
         for (i in 0 until samplesCount) {
-            try {
+            val _ = suspendRunCatching {
                 samples.add(measureSample())
                 if (i < samplesCount - 1) {
                     delay(50.milliseconds)
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed clock sync sample $i" }
             }
         }

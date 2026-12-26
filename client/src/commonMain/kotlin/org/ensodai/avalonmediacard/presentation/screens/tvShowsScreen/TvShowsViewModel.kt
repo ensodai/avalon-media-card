@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.tvShowsScreen
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -22,6 +21,7 @@ import org.ensodai.avalonmediacard.presentation.screens.dashboardScreen.viewStat
 import org.ensodai.avalonmediacard.presentation.screens.dashboardScreen.withUpdate
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @KoinViewModel
 class TvShowsViewModel(
@@ -52,16 +52,14 @@ class TvShowsViewModel(
     private fun loadSlots() {
         streamJob?.cancel()
         streamJob = viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 streamDashboardSlots(screen).collect { event ->
                     when (event) {
                         is ScreenStreamEvent.Layout -> applyLayoutEvent(event)
                         is ScreenStreamEvent.Update -> applyUpdateEvent(event)
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.e(e) { "streamDashboardSlots error: ${e.message.orEmpty()}" }
             }
         }

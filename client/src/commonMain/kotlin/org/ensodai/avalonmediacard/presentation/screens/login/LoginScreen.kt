@@ -6,10 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.auth.AuthResponse
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @Composable
 fun LoginScreen(
@@ -69,13 +69,14 @@ private fun launchAuthSubmit(
         callbacks.onLoadingChange(true)
         callbacks.onErrorChange(null)
         try {
-            val result = authAction(fields.username.trim(), fields.password, fields.serverUrl.trim())
-            handleAuthResult(result, errorStrings, callbacks.onLoginSuccess) { err ->
-                callbacks.onErrorChange(err)
+            suspendRunCatching {
+                val result = authAction(fields.username.trim(), fields.password, fields.serverUrl.trim())
+                handleAuthResult(result, errorStrings, callbacks.onLoginSuccess) { err ->
+                    callbacks.onErrorChange(err)
+                }
+            }.onFailure { e ->
+                callbacks.onErrorChange(formatAuthError(e, errorStrings))
             }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            callbacks.onErrorChange(formatAuthError(e, errorStrings))
         } finally {
             callbacks.onLoadingChange(false)
         }

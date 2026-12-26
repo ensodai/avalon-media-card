@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
@@ -28,6 +27,7 @@ import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHost
 import org.ensodai.avalonmediacard.designsystem.components.AvalonSnackbarHostState
 import org.ensodai.avalonmediacard.presentation.navigation.LocalNavigation
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("SduiCoordinator")
 
@@ -130,13 +130,13 @@ private suspend fun executeSduiServerAction(
 ) {
     executingActionState.value = action
     try {
-        val result = viewModel.executeServerAction(action)
-        handleActionResult(result, viewModel, navigation, uriHandler, scope, snackbarHostState)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        logger.w(e) { "Failed to execute SDUI server action: $action" }
-        snackbarHostState.showSnackbar(e.message ?: "Action failed")
+        suspendRunCatching {
+            val result = viewModel.executeServerAction(action)
+            handleActionResult(result, viewModel, navigation, uriHandler, scope, snackbarHostState)
+        }.onFailure { e ->
+            logger.w(e) { "Failed to execute SDUI server action: $action" }
+            snackbarHostState.showSnackbar(e.message ?: "Action failed")
+        }
     } finally {
         if (executingActionState.value == action) {
             executingActionState.value = null

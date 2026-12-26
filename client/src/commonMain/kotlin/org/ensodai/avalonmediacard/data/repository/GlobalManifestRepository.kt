@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.data.repository
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.rpc.SduiRpcService
 import org.ensodai.avalonmediacard.contract.slot.GlobalManifest
@@ -18,17 +19,13 @@ class GlobalManifestRepository(private val sduiRpcService: SduiRpcService) {
     val isLoaded = _isLoaded.asStateFlow()
 
     suspend fun refreshManifest() {
-        try {
+        suspendRunCatching {
             val loadedManifest = sduiRpcService.getGlobalManifest()
             logger.d { "Global Manifest Loaded successfully! Available screen keys: ${loadedManifest.screens.keys}" }
-            
             _manifest.value = loadedManifest
             _isLoaded.value = true
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.e(e) { "ERROR loading Global Manifest: ${e.message.orEmpty()}" }
-            // Even on error we might want to let the app load, just without skeleton
             _isLoaded.value = true
         }
     }

@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.player
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -18,6 +17,7 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackSta
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.model.WatchPartyReaction
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("PlayerWatchParty")
 private const val SOLO_PRESENCE_RECONNECT_DELAY_MS = 5_000L
@@ -88,16 +88,14 @@ fun PlayerViewModel.onSendReaction(emoji: String) {
         )
     }
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             val controller = syncController
             if (controller != null) {
                 controller.sendReaction(emoji).let { }
             } else {
                 rpcService.sendReaction(WatchRoomId(roomId), emoji).let { }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.w(e) { "Failed to send watch party reaction" }
         }
     }
@@ -106,14 +104,12 @@ fun PlayerViewModel.onSendReaction(emoji: String) {
 fun PlayerViewModel.onReturnToLobby() {
     val roomId = viewState.value.watchRoomId ?: return
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             rpcService.sendPlaybackCommand(
                 WatchRoomId(roomId),
                 RoomPlaybackCommand.ReturnToLobby
             ).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.w(e) { "Failed to return watch party to lobby" }
         }
     }
@@ -125,14 +121,12 @@ internal fun PlayerViewModel.startSoloPresence(sessionId: Uuid) {
     soloSessionJob?.cancel()
     soloSessionJob = viewModelScope.launch {
         while (isActive) {
-            try {
+            suspendRunCatching {
                 rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {}
                 if (isActive) {
                     logger.w { "Solo presence stream completed unexpectedly, reconnecting..." }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Solo presence stream ended, reconnecting..." }
             }
             if (isActive) {

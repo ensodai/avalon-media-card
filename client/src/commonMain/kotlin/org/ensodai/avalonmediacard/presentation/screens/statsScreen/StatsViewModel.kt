@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.presentation.screens.statsScreen
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.domain.repository.StatsRepository
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseViewModel
@@ -33,7 +34,7 @@ class StatsViewModel(
     fun loadStats() {
         viewModelScope.launch {
             updateViewState { it.copy(isLoading = true, errorMessage = null) }
-            try {
+            suspendRunCatching {
                 val stats = statsRepository.getUserStats()
                 updateViewState {
                     it.copy(
@@ -42,7 +43,7 @@ class StatsViewModel(
                         errorMessage = null
                     )
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.e(e) { "Failed to load user stats" }
                 updateViewState {
                     it.copy(

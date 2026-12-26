@@ -1,5 +1,6 @@
 package org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase
 
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.data.repository.AdminRepository
 import org.ensodai.avalonmediacard.domain.model.OptionalPasswordRaw
@@ -14,15 +15,13 @@ class TestTorrServerConnectionUseCase(private val adminRepository: AdminReposito
         login: OptionalServiceLogin,
         password: OptionalPasswordRaw
     ): Result<AdminActionResponse> {
-        return try {
+        return suspendRunCatching {
             val response = adminRepository.testTorrServerConnection(
                 host.value,
                 (login as? OptionalServiceLogin.Present)?.value?.value,
                 (password as? OptionalPasswordRaw.Present)?.value?.value
             )
-            Result.success(response)
-        } catch (e: Exception) {
-            Result.failure(e)
+            response
         }
     }
 }

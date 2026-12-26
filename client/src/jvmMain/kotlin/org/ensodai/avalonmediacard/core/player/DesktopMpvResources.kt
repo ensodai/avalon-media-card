@@ -141,8 +141,12 @@ internal object DesktopMpvResources {
         try {
             val srcDir = File(url.toURI())
             if (srcDir.exists()) srcDir.copyRecursively(targetDir, overwrite = false)
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             mpvLogger.d { "[MPV] File copy failed: ${e.message.orEmpty()}" }
+        } catch (e: java.net.URISyntaxException) {
+            mpvLogger.d { "[MPV] Invalid resource URI: ${e.message.orEmpty()}" }
+        } catch (e: IllegalArgumentException) {
+            mpvLogger.d { "[MPV] Invalid resource path: ${e.message.orEmpty()}" }
         }
     }
 

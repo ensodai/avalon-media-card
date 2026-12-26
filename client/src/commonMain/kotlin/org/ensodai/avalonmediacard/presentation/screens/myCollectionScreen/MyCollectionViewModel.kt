@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.myCollectionScreen
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -22,6 +21,7 @@ import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.core.extractSlots
 import org.ensodai.avalonmediacard.presentation.screens.myCollectionScreen.viewState.MyCollectionViewState
 import org.koin.core.annotation.KoinViewModel
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @KoinViewModel
 class MyCollectionViewModel(
@@ -60,7 +60,7 @@ class MyCollectionViewModel(
     private fun loadSlots() {
         streamJob?.cancel()
         streamJob = viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
 
                 streamScreenSlots(Screen.MyCollection).collect { event ->
@@ -85,9 +85,7 @@ class MyCollectionViewModel(
                         }
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed to stream collection slots" }
             }
         }

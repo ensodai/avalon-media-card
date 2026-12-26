@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.userMediaListScreen
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -22,6 +21,7 @@ import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.core.extractSlots
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 @KoinViewModel
 class UserMediaListViewModel(
@@ -61,7 +61,7 @@ class UserMediaListViewModel(
     private fun loadSlots() {
         streamJob?.cancel()
         streamJob = viewModelScope.launch {
-            try {
+            suspendRunCatching {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
 
                 streamScreenSlots(screen).collect { event ->
@@ -86,9 +86,7 @@ class UserMediaListViewModel(
                         }
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Failed to stream user media list slots" }
             }
         }

@@ -1,8 +1,8 @@
 package org.ensodai.avalonmediacard.presentation
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.rpc.ActionRpcService
 import org.ensodai.avalonmediacard.contract.slot.Action
@@ -122,11 +122,9 @@ class AppActionHandler(
 
     private fun executeServerAction(action: ServerAction) {
         scope.launch {
-            try {
+            suspendRunCatching {
                 actionRpcService.handleAction(action).let { }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 onStatusChange("Execution error: ${e.message.orEmpty()}")
                 logger.w(e) { "Failed to execute server action: $action" }
             }

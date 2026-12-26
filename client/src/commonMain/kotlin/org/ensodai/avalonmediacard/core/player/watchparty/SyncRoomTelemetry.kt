@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.core.player.watchparty
 
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,6 +13,7 @@ import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.core.getCurrentPositionMs
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 internal class SyncRoomTelemetry(
     private val roomId: String,
@@ -68,13 +68,11 @@ internal class SyncRoomTelemetry(
     private fun subscribeToRoomEvents() {
         eventSubscriptionJob?.cancel()
         eventSubscriptionJob = coroutineScope.launch {
-            try {
+            suspendRunCatching {
                 rpcService.streamRoomEvents(typedRoomId).collect { event ->
                     onRoomEvent(event)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.w(e) { "Error in room events subscription for room $roomId" }
             }
         }
@@ -101,14 +99,12 @@ internal class SyncRoomTelemetry(
     private suspend fun reportBufferIfChanged(isBuffering: Boolean) {
         if (isBuffering == lastReportedBuffering) return
         lastReportedBuffering = isBuffering
-        try {
+        suspendRunCatching {
             rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportBuffer(isBuffering = isBuffering)
             ).let { }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.w(e) { "Failed to send buffer telemetry to room $roomId" }
         }
     }
@@ -134,12 +130,12 @@ internal class SyncRoomTelemetry(
         controller: PlaybackController,
         reportedPos: Long
     ) {
-        try {
+        suspendRunCatching {
             rpcService.sendPlaybackCommand(
                 typedRoomId,
                 RoomPlaybackCommand.ReportMediaReady(positionMs = reportedPos)
             ).let { }
-            val state = latestSyncState() ?: return
+            val state = latestSyncState() ?: return@suspendRunCatching
             if (state.isPlaying && !isPrerolling()) {
                 controller.play()
                 onStartDriftLoop()
@@ -152,9 +148,7 @@ internal class SyncRoomTelemetry(
                     onSafeSeek(targetSec, "Media ready pause drift alignment")
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.w(e) { "Failed to send media ready telemetry to room $roomId" }
         }
     }

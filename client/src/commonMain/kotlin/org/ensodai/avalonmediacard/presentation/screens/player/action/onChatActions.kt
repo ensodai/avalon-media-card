@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
@@ -9,6 +8,7 @@ import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerChatUiMessage
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 private val logger = AppLogging.logger("PlayerChatActions")
 private const val MILLIS_PER_SECOND = 1000.0
@@ -80,7 +80,7 @@ fun PlayerViewModel.onSendChatMessage() {
     }
 
     viewModelScope.launch {
-        try {
+        suspendRunCatching {
             val success = rpcService.sendChatMessage(
                 roomId = WatchRoomId(roomId),
                 text = text,
@@ -89,9 +89,7 @@ fun PlayerViewModel.onSendChatMessage() {
             if (!success) {
                 removePendingChatMessage(tempId)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.w(e) { "Failed to send watch party chat message" }
             removePendingChatMessage(tempId)
         }

@@ -10,6 +10,7 @@ import org.ensodai.avalonmediacard.core.createHlsConfig
 import org.ensodai.avalonmediacard.core.safePlayWasm
 import org.w3c.dom.HTMLVideoElement
 import kotlin.js.JsAny
+import kotlin.math.abs
 
 class HlsStreamEngine(
     private val videoElement: HTMLVideoElement,
@@ -22,6 +23,7 @@ class HlsStreamEngine(
     private var networkErrorRetries = 0
     private var fragmentErrorSkips = 0
     private var isInitialLoad = true
+    private var lastFragRecoveryPosSec: Double? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
         val hls = Hls(createHlsConfig())
@@ -30,6 +32,7 @@ class HlsStreamEngine(
         networkErrorRetries = 0
         fragmentErrorSkips = 0
         isInitialLoad = true
+        lastFragRecoveryPosSec = null
 
         hls.attachMedia(videoElement)
         attachCoreHandlers(hls, url)
@@ -87,13 +90,6 @@ class HlsStreamEngine(
             "[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, " +
                 "details=$details, httpCode=$httpCode, url=$errorUrl"
         )
-        if (details.startsWith("frag", ignoreCase = true) && httpCode == HTTP_GONE_STATUS) {
-            consoleWarnWasm(
-                "[HlsStreamEngine] Reached GST end-of-stream ($HTTP_GONE_STATUS). Stopping further fragment loads."
-            )
-            hlsStopLoadWasm(hls)
-            return
-        }
         if (!fatal) return
 
         when (errorType) {
@@ -115,13 +111,8 @@ class HlsStreamEngine(
                 details.startsWith("level", ignoreCase = true)
 
         when {
-            isFragError && httpCode in SESSION_RECOVERY_HTTP_CODES -> {
-                consoleWarnWasm(
-                    "[HlsStreamEngine] Fatal frag error with upstream/session code $httpCode ($details). " +
-                        "Reloading manifest to recover session."
-                )
-                retryNetworkLoad(hls, url, details)
-            }
+            isFragError && httpCode in SESSION_RECOVERY_HTTP_CODES ->
+                recoverOrStopFragSession(hls, url, details, httpCode)
             isFragError -> handleFragmentError(hls, details, httpCode)
             isManifestError && httpCode in TRANSIENT_UPSTREAM_HTTP_CODES -> {
                 consoleWarnWasm(
@@ -138,6 +129,27 @@ class HlsStreamEngine(
             )
             else -> retryNetworkLoad(hls, url, details)
         }
+    }
+
+    private fun recoverOrStopFragSession(hls: Hls, url: String, details: String, httpCode: Int) {
+        val currentPos = videoElement.currentTime
+        val prevRecoveryPos = lastFragRecoveryPosSec
+        val isRepeatedAtSamePos = prevRecoveryPos != null &&
+            abs(currentPos - prevRecoveryPos) < SAME_POS_RECOVERY_EPSILON_SEC
+        if (isRepeatedAtSamePos) {
+            consoleWarnWasm(
+                "[HlsStreamEngine] Repeated fatal frag error ($httpCode) near $currentPos s. " +
+                    "Stopping further fragment loads to play remaining buffer."
+            )
+            hlsStopLoadWasm(hls)
+            return
+        }
+        lastFragRecoveryPosSec = currentPos
+        consoleWarnWasm(
+            "[HlsStreamEngine] Fatal frag error with upstream/session code $httpCode ($details). " +
+                "Reloading manifest to recover session."
+        )
+        retryNetworkLoad(hls, url, details)
     }
 
     private fun handleFragmentError(hls: Hls, details: String, httpCode: Int) {
@@ -208,9 +220,9 @@ class HlsStreamEngine(
         const val FRAG_SKIP_OFFSET_SEC = 3.5
         const val HTTP_ERROR_MIN = 400
         const val HTTP_ERROR_MAX = 599
-        const val HTTP_GONE_STATUS = 410
         const val MAX_NETWORK_RETRIES = 3
         const val READY_STATE_FUTURE_DATA = 3
+        const val SAME_POS_RECOVERY_EPSILON_SEC = 10.0
         val SESSION_RECOVERY_HTTP_CODES = setOf(404, 502, 503, 504)
         val TRANSIENT_UPSTREAM_HTTP_CODES = setOf(502, 503, 504)
     }

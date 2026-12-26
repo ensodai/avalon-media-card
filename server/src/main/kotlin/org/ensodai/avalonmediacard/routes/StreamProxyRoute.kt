@@ -6,6 +6,7 @@ import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -17,6 +18,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
+import io.ktor.utils.io.discard
 import java.net.URI
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -32,7 +34,8 @@ private const val GST_PATH_MARKER = "/gst/"
 private const val GST_MAX_RETRY_ATTEMPTS = 3
 private const val GST_RETRY_DELAY_MS = 1_200L
 private const val GST_RETRY_LOG_PREVIEW = 200
-private const val GST_EOS_ERROR_MARKER = "end of stream is exhausted"
+private const val GST_SEEK_RESET_OFFSET = 2
+private val GST_SEGMENT_URL_REGEX = Regex("(/gst/[^/]+/seg/)(\\d+)(\\.m4s(?:\\?.*)?$)")
 private const val CHROME_FALLBACK_USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -135,19 +138,18 @@ private suspend fun attemptUpstreamRequest(
     statement.execute { proxyResponse ->
         if (attempt < maxAttempts && proxyResponse.status in RETRYABLE_GST_STATUSES) {
             val errorBody = proxyResponse.bodyAsText()
-            if (!errorBody.contains(GST_EOS_ERROR_MARKER, ignoreCase = true)) {
-                logger.warn(
-                    "[STREAM_PROXY] Transient GST {} (attempt {}/{}) for {}: {}",
-                    proxyResponse.status.value,
-                    attempt,
-                    maxAttempts,
-                    target.targetUrl,
-                    errorBody.take(GST_RETRY_LOG_PREVIEW)
-                )
-                return@execute true
+            logger.warn(
+                "[STREAM_PROXY] Transient GST {} (attempt {}/{}) for {}: {}",
+                proxyResponse.status.value,
+                attempt,
+                maxAttempts,
+                target.targetUrl,
+                errorBody.take(GST_RETRY_LOG_PREVIEW)
+            )
+            if (attempt == 1) {
+                tryResetStuckGstSegment(spec, target, proxyHttpClient)
             }
-            respondUpstreamErrorBody(spec.call, proxyResponse, errorBody, logger, HttpStatusCode.Gone)
-            return@execute false
+            return@execute true
         }
         dispatchProxyResponse(
             spec,
@@ -161,6 +163,37 @@ private suspend fun attemptUpstreamRequest(
     throw e
 } catch (e: Exception) {
     handleUpstreamException(spec.call, target.targetUrl, e, attempt, maxAttempts)
+}
+
+private suspend fun tryResetStuckGstSegment(
+    spec: ProxyRequestSpec,
+    target: UpstreamTarget,
+    proxyHttpClient: HttpClient
+) {
+    val match = GST_SEGMENT_URL_REGEX.find(target.effectiveTargetUrl) ?: return
+    val segIndex = match.groupValues[2].toIntOrNull() ?: return
+    if (segIndex < GST_SEEK_RESET_OFFSET) return
+    val resetIndex = segIndex - GST_SEEK_RESET_OFFSET
+    val resetUrl = GST_SEGMENT_URL_REGEX.replace(target.effectiveTargetUrl) {
+        "${it.groupValues[1]}$resetIndex${it.groupValues[3]}"
+    }
+    try {
+        proxyHttpClient.prepareRequest(resetUrl) {
+            configureUpstreamRequest(spec.call, false, target.effectiveHeaders, spec.authHeader)
+        }.execute { response ->
+            val _ = response.bodyAsChannel().discard()
+            logger.info(
+                "[STREAM_PROXY] GST seek reset seg/{} -> seg/{} status={}",
+                segIndex,
+                resetIndex,
+                response.status.value
+            )
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.debug("[STREAM_PROXY] GST seek reset failed for {}: {}", resetUrl, e.message)
+    }
 }
 
 private suspend fun handleUpstreamException(

@@ -46,6 +46,7 @@ import org.ensodai.avalonmediacard.feature.watchparty.application.streamUserRoom
 import org.ensodai.avalonmediacard.feature.watchparty.application.triggerStartPlayback
 import org.ensodai.avalonmediacard.feature.watchparty.application.updateRoomSource
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomLookup
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.koin.core.annotation.Factory
@@ -93,7 +94,7 @@ class WatchPartyRpcServiceImpl(
 
         var pin = generateRoomPin()
         var retries = MAX_PIN_RETRIES
-        while (retries > 0 && watchRoomRepository.findRoomByPin(RoomPin(pin)) != null) {
+        while (retries > 0 && watchRoomRepository.findRoomByPin(RoomPin(pin)) is WatchRoomLookup.Found) {
             pin = generateRoomPin()
             retries--
         }
@@ -108,7 +109,7 @@ class WatchPartyRpcServiceImpl(
         val authUser = currentAuthorizedUser()
             ?: return JoinRoomResult.Error("Пользователь не авторизован")
         val cleanPin = pin.trim()
-        val room = watchRoomRepository.findRoomByPin(RoomPin(cleanPin))
+        val room = (watchRoomRepository.findRoomByPin(RoomPin(cleanPin)) as? WatchRoomLookup.Found)?.room
         val joinedRoom = room?.let { watchRoomSessionManager.joinRoom(it.id.value, authUser) }
 
         return when {

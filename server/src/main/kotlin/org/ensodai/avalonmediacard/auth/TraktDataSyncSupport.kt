@@ -270,7 +270,10 @@ internal object TraktFetchHelper {
                         item.movie?.let { m -> m.ids?.tmdb?.let { id -> (id to MediaType.MOVIE) to m.title } }
                     TraktListItemType.SHOW ->
                         item.show?.let { s -> s.ids?.tmdb?.let { id -> (id to MediaType.TV) to s.title } }
-                    else -> null
+                    TraktListItemType.SEASON,
+                    TraktListItemType.EPISODE,
+                    TraktListItemType.PERSON,
+                    null -> null
                 } ?: return@mapNotNull null
                 ExternalCustomListItem(
                     tmdbId = pair.first.first,

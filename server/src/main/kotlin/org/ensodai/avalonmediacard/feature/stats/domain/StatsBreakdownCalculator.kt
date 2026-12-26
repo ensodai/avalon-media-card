@@ -158,13 +158,17 @@ internal object StatsBreakdownCalculator {
     }
 
     fun extractUserRatingsMap(movies: List<UserMovieStatSnapshot>): Map<Uuid, Int> =
-        movies.mapNotNull { row -> row.userRating?.let { row.mediaId to it } }.toMap()
+        movies.mapNotNull { row ->
+            (row.userRating as? OptionalUserRating.Rated)?.let { row.mediaId to it.value }
+        }.toMap()
 
     fun calculateRatingDistribution(
         movies: List<UserMovieStatSnapshot>,
         episodes: List<UserEpisodeStatSnapshot>
     ): RatingDistributionDto {
-        val allRatings = (movies.mapNotNull { it.userRating } + episodes.mapNotNull { it.userRating })
+        val movieRatings = movies.mapNotNull { (it.userRating as? OptionalUserRating.Rated)?.value }
+        val episodeRatings = episodes.mapNotNull { (it.userRating as? OptionalUserRating.Rated)?.value }
+        val allRatings = (movieRatings + episodeRatings)
             .filter { it in MIN_RATING..MAX_RATING }
 
         val distribution = (MIN_RATING..MAX_RATING).associateWith { rating ->

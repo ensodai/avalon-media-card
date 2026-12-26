@@ -17,6 +17,7 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomEvent
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomPhase
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomQueryDefaults
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMode
@@ -25,7 +26,11 @@ private const val ROOM_UPDATES_DEBOUNCE_MS = 100L
 private const val SOLO_GRACE_PERIOD_MS = 45_000L
 
 suspend fun WatchRoomSessionManager.getUserRooms(userId: Uuid): List<WatchRoomSummaryDto> {
-    val dbRooms = watchRoomRepository.getRoomsForUser(userId)
+    val dbRooms = watchRoomRepository.getRoomsForUser(
+        userId = userId,
+        limit = WatchRoomQueryDefaults.DEFAULT_LIMIT,
+        offset = WatchRoomQueryDefaults.DEFAULT_OFFSET
+    )
     return enrichRoomsWithLiveSessionState(dbRooms)
 }
 
@@ -33,7 +38,12 @@ suspend fun WatchRoomSessionManager.getSavedRoomsForMedia(
     mediaId: String,
     currentUserId: Uuid
 ): List<WatchRoomSummaryDto> {
-    val dbRooms = watchRoomRepository.getRoomsForMedia(RoomMediaId(mediaId), currentUserId)
+    val dbRooms = watchRoomRepository.getRoomsForMedia(
+        mediaId = RoomMediaId(mediaId),
+        currentUserId = currentUserId,
+        limit = WatchRoomQueryDefaults.DEFAULT_LIMIT,
+        offset = WatchRoomQueryDefaults.DEFAULT_OFFSET
+    )
     return enrichRoomsWithLiveSessionState(dbRooms)
 }
 

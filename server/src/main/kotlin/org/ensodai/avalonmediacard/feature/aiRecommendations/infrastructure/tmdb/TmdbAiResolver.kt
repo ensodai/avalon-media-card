@@ -11,6 +11,8 @@ import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HardExclusionSet
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HydratedInputMedia
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.NormalizedTitle
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalInt
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalLong
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.RawLlmCandidate
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbResolutionBatchResult
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
@@ -46,8 +48,8 @@ class TmdbAiResolver(
         val enriched = hydrated.map { media ->
             val meta = userMeta[media.tmdbId]
             media.copy(
-                userRating = meta?.rating,
-                watchedAtEpochMs = meta?.watchedAtEpochMs
+                userRating = meta?.rating?.let(OptionalInt::Present) ?: OptionalInt.Absent,
+                watchedAtEpochMs = meta?.watchedAtEpochMs?.let(OptionalLong::Present) ?: OptionalLong.Absent
             )
         }
 
@@ -88,7 +90,7 @@ class TmdbAiResolver(
     ): HardExclusionSet {
         val inputMovieIds = hydrated.filter { it.mediaType == EntityType.MOVIE }.map { it.tmdbId }
         val inputTvIds = hydrated.filter { it.mediaType == EntityType.TV }.map { it.tmdbId }
-        val inputCollections = hydrated.mapNotNull { it.collectionId }
+        val inputCollections = hydrated.mapNotNull { (it.collectionId as? OptionalInt.Present)?.value }
         val inputTitles = hydrated.flatMap {
             listOf(
                 TmdbMatchScorer.normalizeTitle(it.title.value),

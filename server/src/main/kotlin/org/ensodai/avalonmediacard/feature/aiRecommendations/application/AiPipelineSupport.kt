@@ -12,6 +12,8 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.CriticItem
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.CriticVerdict
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.HydratedInputMedia
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.NarrativeDna
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalInt
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalLong
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalOverview
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalStatus
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbPopularityTier
@@ -25,18 +27,18 @@ object AiPromptInputs {
         put("mediaType", media.mediaType.name)
         put("title", media.title.value)
         put("originalTitle", media.originalTitle.value)
-        media.releaseYear?.let { put("year", it) }
+        putOptionalInt("year", media.releaseYear)
         put("overview", media.overview.value)
-        if (media.tagline is OptionalOverview.Present) put("tagline", media.tagline.text.value)
+        putOptionalOverview("tagline", media.tagline)
         putStrings("genres", media.genres.map { it.value })
         putStrings("keywords", media.keywords.map { it.value })
         putStrings("directorsOrCreators", media.directorOrCreators.map { it.value })
         putStrings("leadActors", media.leadActors.map { it.value })
-        if (media.status is OptionalStatus.Present) put("status", media.status.status.value)
-        media.numberOfSeasons?.let { put("seasons", it) }
-        media.numberOfEpisodes?.let { put("episodes", it) }
-        media.userRating?.let { put("userRating", it) }
-        media.watchedAtEpochMs?.let { put("watchedAt", Instant.fromEpochMilliseconds(it).toString()) }
+        putOptionalStatus("status", media.status)
+        putOptionalInt("seasons", media.numberOfSeasons)
+        putOptionalInt("episodes", media.numberOfEpisodes)
+        putOptionalInt("userRating", media.userRating)
+        putOptionalInstant("watchedAt", media.watchedAtEpochMs)
     }
 
     fun compactDna(dna: NarrativeDna, media: HydratedInputMedia?): JsonObject = buildJsonObject {
@@ -46,8 +48,10 @@ object AiPromptInputs {
         putStrings("microTropes", dna.verifiedMicroTropes.map { it.tropeLabel.value })
         put("powerDynamic", dna.powerDynamic.value)
         put("engagementEngine", dna.engagementEngine.value)
-        media?.userRating?.let { put("userRating", it) }
-        media?.watchedAtEpochMs?.let { put("watchedAt", Instant.fromEpochMilliseconds(it).toString()) }
+        media?.let {
+            putOptionalInt("userRating", it.userRating)
+            putOptionalInstant("watchedAt", it.watchedAtEpochMs)
+        }
     }
 
     fun candidateFacts(candidate: VerifiedTmdbCandidate): JsonObject = buildJsonObject {
@@ -63,10 +67,26 @@ object AiPromptInputs {
         putStrings("originCountries", candidate.originCountries.map { it.value })
         putStrings("genres", candidate.genres.map { it.value })
         putStrings("directorsOrCreators", candidate.directors.map { it.value })
-        if (candidate.status is OptionalStatus.Present) put("status", candidate.status.status.value)
-        candidate.numberOfSeasons?.let { put("seasons", it) }
-        candidate.numberOfEpisodes?.let { put("episodes", it) }
+        putOptionalStatus("status", candidate.status)
+        putOptionalInt("seasons", candidate.numberOfSeasons)
+        putOptionalInt("episodes", candidate.numberOfEpisodes)
         put("researcherHypothesis", candidate.structuralMatchHypothesis.value)
+    }
+
+    private fun JsonObjectBuilder.putOptionalInt(key: String, opt: OptionalInt) {
+        if (opt is OptionalInt.Present) put(key, opt.value)
+    }
+
+    private fun JsonObjectBuilder.putOptionalInstant(key: String, opt: OptionalLong) {
+        if (opt is OptionalLong.Present) put(key, Instant.fromEpochMilliseconds(opt.value).toString())
+    }
+
+    private fun JsonObjectBuilder.putOptionalOverview(key: String, opt: OptionalOverview) {
+        if (opt is OptionalOverview.Present) put(key, opt.text.value)
+    }
+
+    private fun JsonObjectBuilder.putOptionalStatus(key: String, opt: OptionalStatus) {
+        if (opt is OptionalStatus.Present) put(key, opt.status.value)
     }
 
     private fun JsonObjectBuilder.putStrings(key: String, values: List<String>) {

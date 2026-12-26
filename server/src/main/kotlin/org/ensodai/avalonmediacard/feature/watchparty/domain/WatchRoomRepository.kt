@@ -19,6 +19,21 @@ value class RoomSourceType(val value: String)
 @JvmInline
 value class RoomSourceId(val value: String)
 
+sealed interface WatchRoomLookup {
+    data object NotFound : WatchRoomLookup
+    data class Found(val room: WatchRoomDto) : WatchRoomLookup
+}
+
+sealed interface OptionalEpisodeIndex {
+    data object Unset : OptionalEpisodeIndex
+    data class Value(val number: Int) : OptionalEpisodeIndex
+}
+
+object WatchRoomQueryDefaults {
+    const val DEFAULT_LIMIT = 50
+    const val DEFAULT_OFFSET = 0L
+}
+
 /**
  * Репозиторий для управления комнатами совместного просмотра и участниками в БД.
  */
@@ -29,27 +44,27 @@ interface WatchRoomRepository {
         pin: RoomPin
     ): WatchRoomDto
 
-    suspend fun findRoomById(roomId: Uuid): WatchRoomDto?
+    suspend fun findRoomById(roomId: Uuid): WatchRoomLookup
 
-    suspend fun findRoomByPin(pin: RoomPin): WatchRoomDto?
+    suspend fun findRoomByPin(pin: RoomPin): WatchRoomLookup
 
     suspend fun getRoomsForMedia(
         mediaId: RoomMediaId,
         currentUserId: Uuid,
-        limit: Int = 50,
-        offset: Long = 0
+        limit: Int,
+        offset: Long
     ): List<WatchRoomSummaryDto>
 
     suspend fun getRoomsForUser(
         userId: Uuid,
-        limit: Int = 50,
-        offset: Long = 0
+        limit: Int,
+        offset: Long
     ): List<WatchRoomSummaryDto>
 
     suspend fun updateRoomProgress(
         roomId: Uuid,
-        season: Int?,
-        episode: Int?,
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex,
         positionSeconds: Long
     )
 
@@ -57,8 +72,8 @@ interface WatchRoomRepository {
         roomId: Uuid,
         sourceType: RoomSourceType,
         sourceId: RoomSourceId,
-        season: Int?,
-        episode: Int?
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex
     ): Boolean
 
     suspend fun updateRoomStatus(roomId: Uuid, status: WatchRoomStatus)
@@ -66,7 +81,7 @@ interface WatchRoomRepository {
     suspend fun addParticipant(
         roomId: Uuid,
         userId: Uuid,
-        role: WatchRoomParticipantRole = WatchRoomParticipantRole.MEMBER
+        role: WatchRoomParticipantRole
     ): Boolean
 
     suspend fun removeParticipant(roomId: Uuid, userId: Uuid): Boolean

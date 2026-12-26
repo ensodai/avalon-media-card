@@ -16,6 +16,8 @@ import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.TimeMilestoneType
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityDateKey
 import org.ensodai.avalonmediacard.feature.stats.domain.ActivityHeatmapCalculator
+import org.ensodai.avalonmediacard.feature.stats.domain.OptionalAverageRating
+import org.ensodai.avalonmediacard.feature.stats.domain.OptionalUserRating
 import org.ensodai.avalonmediacard.feature.stats.domain.PersonMediaCredit
 import org.ensodai.avalonmediacard.feature.stats.domain.TmdbPersonId
 import org.ensodai.avalonmediacard.feature.stats.domain.StatsBreakdownCalculator
@@ -61,13 +63,32 @@ class StatsCalculatorsTest {
         val tv2 = Uuid.random()
 
         val movies = listOf(
-            UserMovieStatSnapshot(m1, MediaType.MOVIE, MediaStatus.COMPLETED, 5000L, 7200L, 9),
-            UserMovieStatSnapshot(m2, MediaType.MOVIE, MediaStatus.NONE, 120L, 6000L, null),
-            UserMovieStatSnapshot(tv1, MediaType.TV, MediaStatus.WATCHING, 30L, 0L, 8)
+            UserMovieStatSnapshot(
+                m1,
+                MediaType.MOVIE,
+                MediaStatus.COMPLETED,
+                5000L,
+                7200L,
+                OptionalUserRating.Rated(9)
+            ),
+            UserMovieStatSnapshot(m2, MediaType.MOVIE, MediaStatus.NONE, 120L, 6000L, OptionalUserRating.Unrated),
+            UserMovieStatSnapshot(tv1, MediaType.TV, MediaStatus.WATCHING, 30L, 0L, OptionalUserRating.Rated(8))
         )
         val episodes = listOf(
-            UserEpisodeStatSnapshot(tv1, isWatched = true, progressSeconds = 100L, durationSeconds = 3600L, 8),
-            UserEpisodeStatSnapshot(tv2, isWatched = true, progressSeconds = 1800L, durationSeconds = 1800L, null)
+            UserEpisodeStatSnapshot(
+                tv1,
+                isWatched = true,
+                progressSeconds = 100L,
+                durationSeconds = 3600L,
+                userRating = OptionalUserRating.Rated(8)
+            ),
+            UserEpisodeStatSnapshot(
+                tv2,
+                isWatched = true,
+                progressSeconds = 1800L,
+                durationSeconds = 1800L,
+                userRating = OptionalUserRating.Unrated
+            )
         )
 
         val time = StatsBreakdownCalculator.calculateTimeStats(movies, episodes)
@@ -91,11 +112,25 @@ class StatsCalculatorsTest {
     @Test
     fun `breakdown calculator computes ratings and countries`() {
         val movies = listOf(
-            UserMovieStatSnapshot(Uuid.random(), MediaType.MOVIE, MediaStatus.COMPLETED, 5000L, 7200L, 9),
-            UserMovieStatSnapshot(Uuid.random(), MediaType.TV, MediaStatus.WATCHING, 30L, 0L, 8)
+            UserMovieStatSnapshot(
+                Uuid.random(),
+                MediaType.MOVIE,
+                MediaStatus.COMPLETED,
+                5000L,
+                7200L,
+                OptionalUserRating.Rated(9)
+            ),
+            UserMovieStatSnapshot(
+                Uuid.random(),
+                MediaType.TV,
+                MediaStatus.WATCHING,
+                30L,
+                0L,
+                OptionalUserRating.Rated(8)
+            )
         )
         val episodes = listOf(
-            UserEpisodeStatSnapshot(Uuid.random(), true, 100L, 3600L, 8)
+            UserEpisodeStatSnapshot(Uuid.random(), true, 100L, 3600L, OptionalUserRating.Rated(8))
         )
 
         val ratingDist = StatsBreakdownCalculator.calculateRatingDistribution(movies, episodes)
@@ -130,7 +165,7 @@ class StatsCalculatorsTest {
             movieRatingMap = mapOf(media1 to 9, media2 to 7)
         )
         assertEquals(1, directors.size)
-        assertEquals(8.0, directors.single().averageRating)
+        assertEquals(OptionalAverageRating.Present(8.0), directors.single().averageRating)
 
         val actorGroups = TopPeopleCalculator.selectActorPreCandidates(
             actorCredits = listOf(
@@ -152,9 +187,9 @@ class StatsCalculatorsTest {
     fun `activity heatmap and day activity compute streaks and parse providers`() {
         val now = Instant.parse("2026-12-10T12:00:00Z")
         val events = listOf(
-            WatchActivityEvent(now - 2.days, 1800L, 8),
-            WatchActivityEvent(now - 1.days, 3600L, 9),
-            WatchActivityEvent(now, 1200L, null)
+            WatchActivityEvent(now - 2.days, 1800L, OptionalUserRating.Rated(8)),
+            WatchActivityEvent(now - 1.days, 3600L, OptionalUserRating.Rated(9)),
+            WatchActivityEvent(now, 1200L, OptionalUserRating.Unrated)
         )
 
         val heatmap = ActivityHeatmapCalculator.calculateHeatmap(now, events)

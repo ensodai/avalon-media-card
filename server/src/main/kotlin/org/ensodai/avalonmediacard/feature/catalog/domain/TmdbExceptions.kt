@@ -1,9 +1,21 @@
 package org.ensodai.avalonmediacard.feature.catalog.domain
 
-open class TmdbException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+open class TmdbException : RuntimeException {
+    constructor(message: String) : super(message)
+    constructor(message: String, cause: Throwable) : super(message, cause)
+}
 
-class TmdbAuthException(message: String, cause: Throwable? = null) : TmdbException(message, cause)
+class TmdbAuthException : TmdbException {
+    constructor(message: String) : super(message)
+    constructor(message: String, cause: Throwable) : super(message, cause)
+}
 
-class TmdbNetworkException(message: String, cause: Throwable? = null) : TmdbException(message, cause)
+class TmdbNetworkException : TmdbException {
+    constructor(message: String) : super(message)
+    constructor(message: String, cause: Throwable) : super(message, cause)
+}
 
-class TmdbTimeoutException(message: String, cause: Throwable? = null) : TmdbException(message, cause)
+class TmdbTimeoutException : TmdbException {
+    constructor(message: String) : super(message)
+    constructor(message: String, cause: Throwable) : super(message, cause)
+}

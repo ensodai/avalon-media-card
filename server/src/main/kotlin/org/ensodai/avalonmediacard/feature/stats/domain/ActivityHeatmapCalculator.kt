@@ -137,7 +137,9 @@ internal object ActivityHeatmapCalculator {
             val acc = dayMap.getOrPut(dateStr) { DayAccumulator(0L, 0, mutableListOf()) }
             acc.totalSeconds += event.watchedSeconds
             acc.count += 1
-            event.userRating?.let(acc.ratings::add)
+            if (event.userRating is OptionalUserRating.Rated) {
+                acc.ratings.add(event.userRating.value)
+            }
         }
         return dayMap
     }

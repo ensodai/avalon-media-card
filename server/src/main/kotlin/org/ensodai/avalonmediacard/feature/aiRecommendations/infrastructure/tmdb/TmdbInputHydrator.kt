@@ -7,6 +7,8 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaOvervie
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaStatusText
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTagText
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTitleText
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalInt
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalLong
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalOverview
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalStatus
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PersonNameText
@@ -49,7 +51,7 @@ class TmdbInputHydrator(
             mediaType = EntityType.MOVIE,
             title = MediaTitleText(detail.title ?: item.title),
             originalTitle = MediaTitleText(detail.originalTitle ?: detail.title ?: item.title),
-            releaseYear = year,
+            releaseYear = year.toOptionalInt(),
             overview = MediaOverviewText(overview),
             tagline = detail.tagline?.takeIf { it.isNotBlank() }
                 ?.let { OptionalOverview.Present(MediaOverviewText(it)) } ?: OptionalOverview.Absent,
@@ -57,12 +59,12 @@ class TmdbInputHydrator(
             keywords = keywords.map(::MediaTagText),
             directorOrCreators = directors.map(::PersonNameText),
             leadActors = actors.map(::PersonNameText),
-            collectionId = detail.belongsToCollection?.id,
+            collectionId = detail.belongsToCollection?.id.toOptionalInt(),
             status = OptionalStatus.Absent,
-            numberOfSeasons = null,
-            numberOfEpisodes = null,
-            userRating = null,
-            watchedAtEpochMs = null
+            numberOfSeasons = OptionalInt.Absent,
+            numberOfEpisodes = OptionalInt.Absent,
+            userRating = OptionalInt.Absent,
+            watchedAtEpochMs = OptionalLong.Absent
         )
     }
 
@@ -81,19 +83,19 @@ class TmdbInputHydrator(
             mediaType = EntityType.TV,
             title = MediaTitleText(detail.name ?: item.title),
             originalTitle = MediaTitleText(originalTitle),
-            releaseYear = year,
+            releaseYear = year.toOptionalInt(),
             overview = MediaOverviewText(overview),
             tagline = detail.tagline.toOptionalOverview(),
             genres = detail.genres.map { MediaTagText(it.name) },
             keywords = keywords.map(::MediaTagText),
             directorOrCreators = creators.map(::PersonNameText),
             leadActors = actors.map(::PersonNameText),
-            collectionId = null,
+            collectionId = OptionalInt.Absent,
             status = detail.status.toOptionalStatus(),
-            numberOfSeasons = detail.numberOfSeasons,
-            numberOfEpisodes = detail.numberOfEpisodes,
-            userRating = null,
-            watchedAtEpochMs = null
+            numberOfSeasons = detail.numberOfSeasons.toOptionalInt(),
+            numberOfEpisodes = detail.numberOfEpisodes.toOptionalInt(),
+            userRating = OptionalInt.Absent,
+            watchedAtEpochMs = OptionalLong.Absent
         )
     }
 
@@ -113,4 +115,7 @@ class TmdbInputHydrator(
         crew?.filter { member -> jobs.any { job -> member.job.equals(job, ignoreCase = true) } }
             ?.map { it.name }
             .orEmpty()
+
+    private fun Int?.toOptionalInt(): OptionalInt =
+        if (this != null) OptionalInt.Present(this) else OptionalInt.Absent
 }

@@ -51,11 +51,17 @@ internal fun List<TmdbMovieDto>.toRelatedMedia(prefix: RelatedMediaPrefix): List
     )
 }
 
-internal fun TmdbDetails.extractDirector(): TmdbCrewResponse? {
-    val crew = (credits as? DomainOptional.Present)?.value?.crew ?: return null
-    return crew.firstOrNull { it.job == "Director" }
+internal sealed interface OptionalDirectorCrew {
+    data object Absent : OptionalDirectorCrew
+    data class Present(val crew: TmdbCrewResponse) : OptionalDirectorCrew
+}
+
+internal fun TmdbDetails.extractDirector(): OptionalDirectorCrew {
+    val crew = (credits as? DomainOptional.Present)?.value?.crew ?: return OptionalDirectorCrew.Absent
+    val match = crew.firstOrNull { it.job == "Director" }
         ?: crew.firstOrNull { it.job == "Creator" }
         ?: crew.firstOrNull { it.job == "Executive Producer" }
+    return match?.let(OptionalDirectorCrew::Present) ?: OptionalDirectorCrew.Absent
 }
 
 internal fun List<TmdbCompanyResponse>.toProductionCompanies(): List<ProductionCompanyMetadata> = map { company ->

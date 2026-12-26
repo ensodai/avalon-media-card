@@ -56,6 +56,16 @@ sealed interface OptionalImagePath {
     data class Present(val path: ImagePath) : OptionalImagePath
 }
 
+sealed interface OptionalInt {
+    data object Absent : OptionalInt
+    data class Present(val value: Int) : OptionalInt
+}
+
+sealed interface OptionalLong {
+    data object Absent : OptionalLong
+    data class Present(val value: Long) : OptionalLong
+}
+
 enum class TmdbPopularityTier {
     DEEP_CUT,
     CULT_MID_TIER,
@@ -67,19 +77,19 @@ data class HydratedInputMedia(
     val mediaType: EntityType,
     val title: MediaTitleText,
     val originalTitle: MediaTitleText,
-    val releaseYear: Int?,
+    val releaseYear: OptionalInt,
     val overview: MediaOverviewText,
     val tagline: OptionalOverview,
     val genres: List<MediaTagText>,
     val keywords: List<MediaTagText>,
     val directorOrCreators: List<PersonNameText>,
     val leadActors: List<PersonNameText>,
-    val collectionId: Int?,
+    val collectionId: OptionalInt,
     val status: OptionalStatus,
-    val numberOfSeasons: Int?,
-    val numberOfEpisodes: Int?,
-    val userRating: Int?,
-    val watchedAtEpochMs: Long?
+    val numberOfSeasons: OptionalInt,
+    val numberOfEpisodes: OptionalInt,
+    val userRating: OptionalInt,
+    val watchedAtEpochMs: OptionalLong
 )
 
 data class HardExclusionSet(
@@ -91,13 +101,14 @@ data class HardExclusionSet(
     fun isExcluded(
         tmdbId: Int,
         mediaType: EntityType,
-        collectionId: Int?,
+        collectionId: OptionalInt,
         normalizedTitle: NormalizedTitle,
         normalizedOriginalTitle: NormalizedTitle,
         includeRemakeOriginals: Boolean
     ): Boolean {
         val isIdExcluded = isTmdbIdExcluded(tmdbId, mediaType)
-        val isCollectionExcluded = collectionId != null && collectionId in excludedCollectionIds
+        val isCollectionExcluded = collectionId is OptionalInt.Present &&
+            collectionId.value in excludedCollectionIds
         val isTitleExcluded = !includeRemakeOriginals &&
             isNormalizedTitleExcluded(normalizedTitle, normalizedOriginalTitle)
         return isIdExcluded || isCollectionExcluded || isTitleExcluded
@@ -146,10 +157,10 @@ data class VerifiedTmdbCandidate(
     val originCountries: List<CountryCode>,
     val genres: List<MediaTagText>,
     val directors: List<PersonNameText>,
-    val collectionId: Int?,
+    val collectionId: OptionalInt,
     val status: OptionalStatus,
-    val numberOfSeasons: Int?,
-    val numberOfEpisodes: Int?,
+    val numberOfSeasons: OptionalInt,
+    val numberOfEpisodes: OptionalInt,
     val structuralMatchHypothesis: MatchReasoningText,
     val howItDivergesFromSurface: MatchReasoningText
 )

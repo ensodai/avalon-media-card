@@ -17,7 +17,11 @@ import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.catalog.domain.FreshnessStatus
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalExpectedEpisodeCount
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalLastUpdatedAt
+import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonCacheSnapshot
 import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonFreshnessPolicy
+import kotlin.time.Clock
 import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalLanguage
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbLanguageCode
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbMediaId
@@ -213,11 +217,17 @@ class TmdbMediaCatalog(
         language: String
     ): List<EpisodeItem> {
         val cached = cacheRepository.getSeasonDetails("tmdb", key.id, language, seasonNumber)
-        val status = freshnessPolicy.evaluate(
-            episodes = cached?.episodes,
-            lastUpdatedAt = cached?.updatedAt,
-            expectedEpisodeCount = cached?.expectedCount
-        )
+        val snapshot = if (cached == null) {
+            SeasonCacheSnapshot.Empty
+        } else {
+            SeasonCacheSnapshot.Cached(
+                episodes = cached.episodes,
+                lastUpdatedAt = cached.updatedAt?.let(OptionalLastUpdatedAt::At) ?: OptionalLastUpdatedAt.Never,
+                expectedEpisodeCount = cached.expectedCount?.let(OptionalExpectedEpisodeCount::Known)
+                    ?: OptionalExpectedEpisodeCount.Unknown
+            )
+        }
+        val status = freshnessPolicy.evaluate(snapshot, Clock.System.now())
         return when (status) {
             FreshnessStatus.FRESH -> cached?.episodes.orEmpty()
             FreshnessStatus.STALE_REVALIDATE -> {

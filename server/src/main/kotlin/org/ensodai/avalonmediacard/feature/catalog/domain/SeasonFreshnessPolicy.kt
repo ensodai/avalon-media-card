@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.feature.catalog.domain
 
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -8,25 +7,9 @@ import kotlin.time.Instant
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.koin.core.annotation.Single
 
-
-/**
- * Статус актуальности закешированных данных сезона сериала.
- */
 enum class FreshnessStatus {
-    /**
-     * Кэш полностью актуален. Внешние сетевые запросы не требуются.
-     */
     FRESH,
-
-    /**
-     * Кэш устарел или содержит временные заглушки (например, непереведенные названия "Эпизод N").
-     * Данные из БД можно отдать клиенту немедленно (паттерн SWR), параллельно запустив фоновое обновление.
-     */
     STALE_REVALIDATE,
-
-    /**
-     * Кэш отсутствует или пуст. Требуется синхронная загрузка с внешнего источника перед отдачей клиенту.
-     */
     EXPIRED
 }
 
@@ -38,44 +21,37 @@ sealed interface OptionalEpisodeTitle {
     data class Present(val title: EpisodeTitle) : OptionalEpisodeTitle
 }
 
-/**
- * Доменный сервис оценки актуальности кэша сезонов и серий сериалов.
- *
- * Инкапсулирует эвристики жизненного цикла эпизодов:
- * 1. **Детекция заглушек TMDB**: выявление непереведенных названий ("Эпизод 8", "Episode 1")
- *    и отсутствующих постеров у вышедших серий. При наличии заглушек опрос TMDB ускоряется до [PLACEHOLDER_RECHECK_INTERVAL].
- * 2. **Горячее окно (Hot Window)**: активный мониторинг серий, выходящих в диапазоне ±2 дней от текущей даты.
- *    Интервал проверки — [HOT_WINDOW_RECHECK_INTERVAL].
- * 3. **Активный онгоинг**: сезон с выходящими в будущем сериями либо сериями за последние 30 дней.
- *    Интервал проверки — [ACTIVE_ONGOING_RECHECK_INTERVAL].
- * 4. **Архивный сезон**: завершенные сезоны, все серии которых вышли более месяца назад.
- *    Интервал проверки — [ARCHIVE_RECHECK_INTERVAL].
- */
+sealed interface OptionalExpectedEpisodeCount {
+    data object Unknown : OptionalExpectedEpisodeCount
+    data class Known(val count: Int) : OptionalExpectedEpisodeCount
+}
+
+sealed interface OptionalLastUpdatedAt {
+    data object Never : OptionalLastUpdatedAt
+    data class At(val instant: Instant) : OptionalLastUpdatedAt
+}
+
+sealed interface SeasonCacheSnapshot {
+    data object Empty : SeasonCacheSnapshot
+    data class Cached(
+        val episodes: List<EpisodeItem>,
+        val lastUpdatedAt: OptionalLastUpdatedAt,
+        val expectedEpisodeCount: OptionalExpectedEpisodeCount
+    ) : SeasonCacheSnapshot
+}
+
 @Single
 class SeasonFreshnessPolicy {
 
     companion object {
-        /**
-         * Регулярное выражение для обнаружения дефолтных автосгенерированных заглушек TMDB.
-         */
         private val PLACEHOLDER_TITLE_REGEX = Regex("^(?:Эпизод|Episode|Серия)\\s+\\d+$", RegexOption.IGNORE_CASE)
 
-        /** Интервал повторной проверки серий с заглушками названий или недавних серий без кадров (15 минут). */
         val PLACEHOLDER_RECHECK_INTERVAL = 15.minutes
-
-        /** Интервал повторной проверки серий в горячем окне премьеры (30 минут). */
         val HOT_WINDOW_RECHECK_INTERVAL = 30.minutes
-
-        /** Интервал повторной проверки активных транслируемых онгоингов (6 часов). */
         val ACTIVE_ONGOING_RECHECK_INTERVAL = 6.hours
-
-        /** Интервал фоновой актуализации завершенных архивных сезонов (30 дней). */
         val ARCHIVE_RECHECK_INTERVAL = 30.days
     }
 
-    /**
-     * Проверяет, является ли заголовок эпизода пустой строкой или дефолтной заглушкой TMDB ("Эпизод N").
-     */
     fun isPlaceholderTitle(title: OptionalEpisodeTitle): Boolean = when (title) {
         OptionalEpisodeTitle.Absent -> true
         is OptionalEpisodeTitle.Present -> {
@@ -84,11 +60,6 @@ class SeasonFreshnessPolicy {
         }
     }
 
-    /**
-     * Определяет наличие эпизодов с неполными метаданными в сезоне:
-     * - эпизоды с датой премьеры <= сегодня + 3 дня, имеющие заглушку вместо перевода названия;
-     * - эпизоды, вышедшие за последние 14 дней, у которых ещё отсутствует превью-кадр ([EpisodeItem.stillUrl]).
-     */
     fun hasPlaceholders(episodes: List<EpisodeItem>, now: Instant): Boolean {
         val todayPlus3DaysStr = (now + 3.days).toString().substringBefore("T")
         val todayMinus14DaysStr = (now - 14.days).toString().substringBefore("T")
@@ -98,18 +69,14 @@ class SeasonFreshnessPolicy {
             val isRelevantDate = airDate == null || airDate <= todayPlus3DaysStr
             val isPlaceholder = isPlaceholderTitle(OptionalEpisodeTitle.Present(EpisodeTitle(ep.name)))
             val isMissingRecentStill = ep.stillUrl.isNullOrBlank() &&
-                    airDate != null &&
-                    airDate >= todayMinus14DaysStr &&
-                    airDate <= todayPlus3DaysStr
+                airDate != null &&
+                airDate >= todayMinus14DaysStr &&
+                airDate <= todayPlus3DaysStr
 
             (isRelevantDate && isPlaceholder) || isMissingRecentStill
         }
     }
 
-    /**
-     * Проверяет, находится ли сезон в «горячем окне» премьеры
-     * (есть серии с датой выхода в пределах [now - 2 дня, now + 2 дня]).
-     */
     fun isInHotWindow(episodes: List<EpisodeItem>, now: Instant): Boolean {
         val hotWindowStart = (now - 2.days).toString().substringBefore("T")
         val hotWindowEnd = (now + 2.days).toString().substringBefore("T")
@@ -120,16 +87,18 @@ class SeasonFreshnessPolicy {
         }
     }
 
-    /**
-     * Проверяет, является ли сезон активно выходящим онгоингом:
-     * - количество закешированных серий меньше ожидаемого общего числа серий сезона;
-     * - либо присутствуют серии с датой выхода в будущем или за последние 30 дней.
-     */
-    fun isActiveOngoing(episodes: List<EpisodeItem>, now: Instant, expectedCount: Int?): Boolean {
+    fun isActiveOngoing(
+        episodes: List<EpisodeItem>,
+        now: Instant,
+        expectedCount: OptionalExpectedEpisodeCount
+    ): Boolean {
         val todayPlus2Days = (now + 2.days).toString().substringBefore("T")
         val todayMinus30Days = (now - 30.days).toString().substringBefore("T")
 
-        if (expectedCount != null && expectedCount > 0 && episodes.size < expectedCount) {
+        if (expectedCount is OptionalExpectedEpisodeCount.Known &&
+            expectedCount.count > 0 &&
+            episodes.size < expectedCount.count
+        ) {
             return true
         }
 
@@ -139,34 +108,28 @@ class SeasonFreshnessPolicy {
         }
     }
 
-    /**
-     * Вычисляет статус свежести сезона на основе текущего состояния кэша, времени последнего обновления и даты.
-     *
-     * @param episodes Список эпизодов из локальной БД (null или пустой означает отсутствие кэша).
-     * @param lastUpdatedAt Временная метка последнего обновления сезона в БД.
-     * @param expectedEpisodeCount Ожидаемое общее количество эпизодов в сезоне из метаданных сериала.
-     * @param now Текущий момент времени (по умолчанию системное время).
-     * @return [FreshnessStatus] для принятия решения каталогом (отдать сразу, запустить фон или ждать сеть).
-     */
-    fun evaluate(
-        episodes: List<EpisodeItem>?,
-        lastUpdatedAt: Instant?,
-        expectedEpisodeCount: Int? = null,
-        now: Instant = Clock.System.now()
-    ): FreshnessStatus {
-        if (episodes.isNullOrEmpty()) return FreshnessStatus.EXPIRED
+    fun evaluate(snapshot: SeasonCacheSnapshot, now: Instant): FreshnessStatus = when (snapshot) {
+        SeasonCacheSnapshot.Empty -> FreshnessStatus.EXPIRED
+        is SeasonCacheSnapshot.Cached -> evaluateCached(snapshot, now)
+    }
+
+    private fun evaluateCached(snapshot: SeasonCacheSnapshot.Cached, now: Instant): FreshnessStatus {
+        if (snapshot.episodes.isEmpty()) return FreshnessStatus.EXPIRED
 
         val requiredInterval = when {
-            hasPlaceholders(episodes, now) -> PLACEHOLDER_RECHECK_INTERVAL
-            isInHotWindow(episodes, now) -> HOT_WINDOW_RECHECK_INTERVAL
-            isActiveOngoing(episodes, now, expectedEpisodeCount) -> ACTIVE_ONGOING_RECHECK_INTERVAL
+            hasPlaceholders(snapshot.episodes, now) -> PLACEHOLDER_RECHECK_INTERVAL
+            isInHotWindow(snapshot.episodes, now) -> HOT_WINDOW_RECHECK_INTERVAL
+            isActiveOngoing(snapshot.episodes, now, snapshot.expectedEpisodeCount) -> ACTIVE_ONGOING_RECHECK_INTERVAL
             else -> ARCHIVE_RECHECK_INTERVAL
         }
-        val elapsed = lastUpdatedAt?.let { now - it }
-        return if (elapsed == null || elapsed >= requiredInterval) {
-            FreshnessStatus.STALE_REVALIDATE
-        } else {
-            FreshnessStatus.FRESH
+        return when (val updated = snapshot.lastUpdatedAt) {
+            OptionalLastUpdatedAt.Never -> FreshnessStatus.STALE_REVALIDATE
+            is OptionalLastUpdatedAt.At ->
+                if (now - updated.instant >= requiredInterval) {
+                    FreshnessStatus.STALE_REVALIDATE
+                } else {
+                    FreshnessStatus.FRESH
+                }
         }
     }
 }

@@ -5,15 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.feature.catalog.domain.EpisodeTitle
 import org.ensodai.avalonmediacard.feature.catalog.domain.FreshnessStatus
 import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalEpisodeTitle
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalExpectedEpisodeCount
+import org.ensodai.avalonmediacard.feature.catalog.domain.OptionalLastUpdatedAt
+import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonCacheSnapshot
 import org.ensodai.avalonmediacard.feature.catalog.domain.SeasonFreshnessPolicy
-
 
 class SeasonFreshnessPolicyTest {
 
@@ -70,13 +71,11 @@ class SeasonFreshnessPolicyTest {
         )
         assertFalse(policy.hasPlaceholders(withoutPlaceholder, fixedNow))
 
-        // Archive episode with missing still is NOT considered a placeholder
         val archiveMissingStill = listOf(
             createEpisode(1, "Начало", airDate = "2020-01-01", stillUrl = null)
         )
         assertFalse(policy.hasPlaceholders(archiveMissingStill, fixedNow))
 
-        // Recent episode with missing still IS considered a placeholder
         val recentMissingStill = listOf(
             createEpisode(1, "Начало", airDate = todayStr, stillUrl = null)
         )
@@ -101,53 +100,91 @@ class SeasonFreshnessPolicyTest {
     fun testActiveOngoingDetection() {
         val futureDate = (fixedNow + 7.days).toString().substringBefore("T")
         val episodesFuture = listOf(createEpisode(1, "Будущая серия", airDate = futureDate))
-        assertTrue(policy.isActiveOngoing(episodesFuture, fixedNow, expectedCount = null))
+        assertTrue(policy.isActiveOngoing(episodesFuture, fixedNow, OptionalExpectedEpisodeCount.Unknown))
 
-        // Incomplete season: expected 10 episodes, but have 8
         val episodesIncomplete = listOf(createEpisode(1, "Серия 1", airDate = "2025-01-01"))
-        assertTrue(policy.isActiveOngoing(episodesIncomplete, fixedNow, expectedCount = 10))
+        assertTrue(policy.isActiveOngoing(episodesIncomplete, fixedNow, OptionalExpectedEpisodeCount.Known(10)))
 
-        // Fully completed archive season
         val episodesArchive = listOf(createEpisode(1, "Серия 1", airDate = "2025-01-01"))
-        assertFalse(policy.isActiveOngoing(episodesArchive, fixedNow, expectedCount = 1))
+        assertFalse(policy.isActiveOngoing(episodesArchive, fixedNow, OptionalExpectedEpisodeCount.Known(1)))
     }
 
     @Test
     fun testEvaluateFreshnessStatuses() {
-        // 1. Empty cache -> EXPIRED
-        assertEquals(FreshnessStatus.EXPIRED, policy.evaluate(null, null, now = fixedNow))
-        assertEquals(FreshnessStatus.EXPIRED, policy.evaluate(emptyList(), null, now = fixedNow))
+        assertEquals(FreshnessStatus.EXPIRED, policy.evaluate(SeasonCacheSnapshot.Empty, fixedNow))
+        assertEquals(
+            FreshnessStatus.EXPIRED,
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    episodes = emptyList(),
+                    lastUpdatedAt = OptionalLastUpdatedAt.Never,
+                    expectedEpisodeCount = OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
+        )
 
-        // 2. Season with placeholder title
         val placeholderEpisodes = listOf(
             createEpisode(1, "Эпизод 8", airDate = fixedNow.toString().substringBefore("T"))
         )
-        // Never updated or updated > 15m ago -> STALE_REVALIDATE
         assertEquals(
             FreshnessStatus.STALE_REVALIDATE,
-            policy.evaluate(placeholderEpisodes, lastUpdatedAt = null, now = fixedNow)
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    placeholderEpisodes,
+                    OptionalLastUpdatedAt.Never,
+                    OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
         )
         assertEquals(
             FreshnessStatus.STALE_REVALIDATE,
-            policy.evaluate(placeholderEpisodes, lastUpdatedAt = fixedNow - 20.minutes, now = fixedNow)
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    placeholderEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 20.minutes),
+                    OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
         )
-        // Updated 5 minutes ago -> FRESH
         assertEquals(
             FreshnessStatus.FRESH,
-            policy.evaluate(placeholderEpisodes, lastUpdatedAt = fixedNow - 5.minutes, now = fixedNow)
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    placeholderEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 5.minutes),
+                    OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
         )
 
-        // 3. Hot Window season (no placeholders)
         val hotWindowEpisodes = listOf(
             createEpisode(1, "Реальный заголовок", airDate = fixedNow.toString().substringBefore("T"))
         )
         assertEquals(
             FreshnessStatus.FRESH,
-            policy.evaluate(hotWindowEpisodes, lastUpdatedAt = fixedNow - 10.minutes, now = fixedNow)
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    hotWindowEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 10.minutes),
+                    OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
         )
         assertEquals(
             FreshnessStatus.STALE_REVALIDATE,
-            policy.evaluate(hotWindowEpisodes, lastUpdatedAt = fixedNow - 35.minutes, now = fixedNow)
+            policy.evaluate(
+                SeasonCacheSnapshot.Cached(
+                    hotWindowEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 35.minutes),
+                    OptionalExpectedEpisodeCount.Unknown
+                ),
+                fixedNow
+            )
         )
     }
 
@@ -159,19 +196,23 @@ class SeasonFreshnessPolicyTest {
         assertEquals(
             FreshnessStatus.FRESH,
             policy.evaluate(
-                archiveEpisodes,
-                lastUpdatedAt = fixedNow - 10.days,
-                expectedEpisodeCount = 1,
-                now = fixedNow
+                SeasonCacheSnapshot.Cached(
+                    archiveEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 10.days),
+                    OptionalExpectedEpisodeCount.Known(1)
+                ),
+                fixedNow
             )
         )
         assertEquals(
             FreshnessStatus.STALE_REVALIDATE,
             policy.evaluate(
-                archiveEpisodes,
-                lastUpdatedAt = fixedNow - 35.days,
-                expectedEpisodeCount = 1,
-                now = fixedNow
+                SeasonCacheSnapshot.Cached(
+                    archiveEpisodes,
+                    OptionalLastUpdatedAt.At(fixedNow - 35.days),
+                    OptionalExpectedEpisodeCount.Known(1)
+                ),
+                fixedNow
             )
         )
     }

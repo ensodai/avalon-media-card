@@ -10,6 +10,7 @@ import org.ensodai.avalonmediacard.database.MediaImageTable
 import org.ensodai.avalonmediacard.database.MediaTranslationTable
 import org.ensodai.avalonmediacard.database.UserMovieTable
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalTmdbMediaType
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbEntityTypeLookup
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbMediaTypeRaw
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.parseTmdbEntityType
 import org.jetbrains.exposed.v1.core.Op
@@ -73,7 +74,8 @@ internal fun loadPosters(mediaIds: List<Uuid>): Map<Uuid, String> {
 }
 
 internal fun toSearchInputItem(dto: TmdbMultiSearchDto): AiRecommendationInputItemDto? {
-    val type = parseTmdbEntityType(OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(dto.mediaType))) ?: return null
+    val type = (parseTmdbEntityType(OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(dto.mediaType)))
+        as? TmdbEntityTypeLookup.Supported)?.type ?: return null
     val title = dto.title ?: dto.name ?: dto.originalTitle ?: dto.originalName ?: "#${dto.id}"
     val year = (dto.releaseDate ?: dto.firstAirDate)?.take(RELEASE_YEAR_PREFIX_LENGTH)?.toIntOrNull()
     return AiRecommendationInputItemDto(

@@ -13,10 +13,12 @@ import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.WatchRoomParticipantTable
 import org.ensodai.avalonmediacard.database.WatchRoomTable
 import org.ensodai.avalonmediacard.database.dbQuery
+import org.ensodai.avalonmediacard.feature.watchparty.domain.OptionalEpisodeIndex
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomLookup
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -73,27 +75,31 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
         )
     }
 
-    override suspend fun findRoomById(roomId: Uuid): WatchRoomDto? = dbQuery {
+    override suspend fun findRoomById(roomId: Uuid): WatchRoomLookup = dbQuery {
         val row = (WatchRoomTable innerJoin MediaTable)
             .selectAll()
             .where { WatchRoomTable.id eq roomId }
-            .singleOrNull() ?: return@dbQuery null
+            .singleOrNull() ?: return@dbQuery WatchRoomLookup.NotFound
         val participants = loadWatchRoomParticipants(roomId, isOnline = true)
         val internalMediaId = row[WatchRoomTable.mediaId].value
         val (backdrops, titles) = loadWatchRoomMediaMeta(listOf(internalMediaId))
-        mapToWatchRoomDto(row, participants, backdrops[internalMediaId], titles[internalMediaId])
+        WatchRoomLookup.Found(
+            mapToWatchRoomDto(row, participants, backdrops[internalMediaId], titles[internalMediaId])
+        )
     }
 
-    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomDto? = dbQuery {
+    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomLookup = dbQuery {
         val row = (WatchRoomTable innerJoin MediaTable)
             .selectAll()
             .where { (WatchRoomTable.joinPin eq pin.value) and (WatchRoomTable.status neq WatchRoomStatus.ARCHIVED) }
-            .singleOrNull() ?: return@dbQuery null
+            .singleOrNull() ?: return@dbQuery WatchRoomLookup.NotFound
         val roomId = row[WatchRoomTable.id].value
         val participants = loadWatchRoomParticipants(roomId, isOnline = true)
         val internalMediaId = row[WatchRoomTable.mediaId].value
         val (backdrops, titles) = loadWatchRoomMediaMeta(listOf(internalMediaId))
-        mapToWatchRoomDto(row, participants, backdrops[internalMediaId], titles[internalMediaId])
+        WatchRoomLookup.Found(
+            mapToWatchRoomDto(row, participants, backdrops[internalMediaId], titles[internalMediaId])
+        )
     }
 
     override suspend fun getRoomsForMedia(
@@ -180,27 +186,27 @@ internal class WatchRoomRepositoryImpl : WatchRoomRepository {
         roomId: Uuid,
         sourceType: RoomSourceType,
         sourceId: RoomSourceId,
-        season: Int?,
-        episode: Int?
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex
     ): Boolean = dbQuery {
         WatchRoomTable.update({ WatchRoomTable.id eq roomId }) {
             it[this.sourceType] = sourceType.value
             it[this.sourceId] = sourceId.value
-            if (season != null) it[currentSeason] = season
-            if (episode != null) it[currentEpisode] = episode
+            if (season is OptionalEpisodeIndex.Value) it[currentSeason] = season.number
+            if (episode is OptionalEpisodeIndex.Value) it[currentEpisode] = episode.number
         } > 0
     }
 
     override suspend fun updateRoomProgress(
         roomId: Uuid,
-        season: Int?,
-        episode: Int?,
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex,
         positionSeconds: Long
     ) {
         dbQuery<Unit> {
             WatchRoomTable.update({ WatchRoomTable.id eq roomId }) {
-                it[currentSeason] = season
-                it[currentEpisode] = episode
+                it[currentSeason] = (season as? OptionalEpisodeIndex.Value)?.number
+                it[currentEpisode] = (episode as? OptionalEpisodeIndex.Value)?.number
                 it[lastPositionSeconds] = positionSeconds
                 it[updatedAt] = Clock.System.now()
             }

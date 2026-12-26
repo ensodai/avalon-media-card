@@ -15,6 +15,11 @@ value class AiInputSourceWireId(val value: String)
 @JvmInline
 value class AiInputSourceTitle(val value: String)
 
+sealed interface AiInputSourceParseResult {
+    data class Parsed(val sourceId: AiInputSourceId) : AiInputSourceParseResult
+    data object Unknown : AiInputSourceParseResult
+}
+
 /**
  * Типизированный идентификатор источника входных элементов для AI-подбора.
  * Преобразует внешний строковый wire-ID контракта ровно один раз на RPC-границе.
@@ -39,9 +44,9 @@ sealed interface AiInputSourceId {
     }
 
     companion object {
-        fun parse(raw: AiInputSourceWireId): AiInputSourceId? {
+        fun parse(raw: AiInputSourceWireId): AiInputSourceParseResult {
             val text = raw.value
-            return when {
+            val parsed = when {
                 text == WIRE_RECENT_WATCHED -> RecentWatched
                 text == WIRE_HIGH_RATED -> HighRated
                 text == WIRE_PLANNED -> Planned
@@ -49,6 +54,7 @@ sealed interface AiInputSourceId {
                     Uuid.parseOrNull(text.removePrefix(WIRE_CUSTOM_PREFIX))?.let(::CustomList)
                 else -> null
             }
+            return parsed?.let(AiInputSourceParseResult::Parsed) ?: AiInputSourceParseResult.Unknown
         }
     }
 }

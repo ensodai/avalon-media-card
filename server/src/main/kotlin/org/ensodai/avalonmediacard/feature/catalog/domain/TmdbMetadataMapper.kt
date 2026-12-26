@@ -57,6 +57,32 @@ private sealed interface OptionalImdbId {
     data class Present(val id: MappedImdbId) : OptionalImdbId
 }
 
+private sealed interface OptionalShowDetails {
+    data object Absent : OptionalShowDetails
+    data class Present(val show: TmdbDetails.Show) : OptionalShowDetails
+}
+
+private data class MappingBaseInput(
+    val mediaId: TmdbMediaId,
+    val movie: TmdbDetails,
+    val recs: List<TmdbMovieDto>,
+    val similar: List<TmdbMovieDto>,
+    val companiesList: List<ProductionCompanyMetadata>
+)
+
+private data class MappingPresentationInput(
+    val showSpec: OptionalShowDetails,
+    val localizedPostersMap: Map<String, String>,
+    val selectedPoster: OptionalImageUrl
+)
+
+private data class ResolvedMediaLabels(
+    val titleText: MappedDisplayText,
+    val subtitleText: OptionalDisplayText,
+    val networkName: OptionalDisplayText,
+    val animeSubType: AnimeSubType
+)
+
 @Single
 class TmdbMetadataMapper {
 
@@ -71,127 +97,112 @@ class TmdbMetadataMapper {
             is TmdbDetails.Movie -> movie.detail.productionCompanies.toProductionCompanies()
             is TmdbDetails.Show -> movie.detail.productionCompanies.toProductionCompanies()
         }
-        val showSpec = movie as? TmdbDetails.Show
-        val localizedPostersMap = movie.buildLocalizedPosters()
-        val normLang = when (language) {
-            OptionalLanguage.Default -> null
-            is OptionalLanguage.Explicit ->
-                language.code.value.lowercase().substringBefore("-").substringBefore("_").trim()
+        val showSpec = when (movie) {
+            is TmdbDetails.Show -> OptionalShowDetails.Present(movie)
+            is TmdbDetails.Movie -> OptionalShowDetails.Absent
         }
-        val selectedPoster = (normLang?.takeIf { it.isNotBlank() }?.let { localizedPostersMap[it] })
-            ?: (movie.posterPath as? DomainOptional.Present)?.value?.value.toProxyImageUrl("w342")
+        val localizedPostersMap = movie.buildLocalizedPosters()
+        val selectedPoster = resolveSelectedPoster(movie, localizedPostersMap, language)
 
         return assembleMediaMetadata(
-            mediaId = mediaId,
-            movie = movie,
-            recs = recs,
-            similar = similar,
-            companiesList = companiesList,
-            showSpec = showSpec,
-            localizedPostersMap = localizedPostersMap,
-            selectedPoster = selectedPoster?.let { OptionalImageUrl.Present(MappedImageUrl(it)) }
-                ?: OptionalImageUrl.Absent
+            base = MappingBaseInput(mediaId, movie, recs, similar, companiesList),
+            presentation = MappingPresentationInput(
+                showSpec = showSpec,
+                localizedPostersMap = localizedPostersMap,
+                selectedPoster = selectedPoster
+            )
         )
     }
 
-    @Suppress("LongParameterList")
-    private fun assembleMediaMetadata(
-        mediaId: TmdbMediaId,
+    private fun resolveSelectedPoster(
         movie: TmdbDetails,
-        recs: List<TmdbMovieDto>,
-        similar: List<TmdbMovieDto>,
-        companiesList: List<ProductionCompanyMetadata>,
-        showSpec: TmdbDetails.Show?,
         localizedPostersMap: Map<String, String>,
-        selectedPoster: OptionalImageUrl
+        language: OptionalLanguage
+    ): OptionalImageUrl {
+        val normLang = when (language) {
+            OptionalLanguage.Default -> ""
+            is OptionalLanguage.Explicit ->
+                language.code.value.lowercase().substringBefore("-").substringBefore("_").trim()
+        }
+        val selected = normLang.takeIf { it.isNotBlank() }?.let { localizedPostersMap[it] }
+            ?: (movie.posterPath as? DomainOptional.Present)?.value?.value.toProxyImageUrl("w342")
+        return selected?.let { OptionalImageUrl.Present(MappedImageUrl(it)) } ?: OptionalImageUrl.Absent
+    }
+
+    private fun assembleMediaMetadata(
+        base: MappingBaseInput,
+        presentation: MappingPresentationInput
     ): MediaMetadata {
         val titleText = when (
             val resolvedTitle = resolveCleanText(
-                (movie.title as? DomainOptional.Present)?.value?.value.toOptionalDisplayText(),
-                (movie.englishTitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText()
+                (base.movie.title as? DomainOptional.Present)?.value?.value.toOptionalDisplayText(),
+                (base.movie.englishTitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText()
             )
         ) {
             OptionalDisplayText.Absent -> MappedDisplayText("")
             is OptionalDisplayText.Present -> resolvedTitle.text
         }
         val subtitleText = resolveCleanText(
-            (movie.subtitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText(),
-            (movie.englishTitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText()
+            (base.movie.subtitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText(),
+            (base.movie.englishTitle as? DomainOptional.Present)?.value?.value.toOptionalDisplayText()
         )
-        val networkName = showSpec?.detail?.networks?.firstOrNull()?.name.toOptionalDisplayText()
+        val showDetail = (presentation.showSpec as? OptionalShowDetails.Present)?.show
+        val networkName = showDetail?.detail?.networks?.firstOrNull()?.name.toOptionalDisplayText()
         val animeSubType = classifyAnimeSubType(
-            movie = movie,
-            companiesList = companiesList,
+            movie = base.movie,
+            companiesList = base.companiesList,
             networkName = networkName,
             titleText = titleText,
             subtitleText = subtitleText
         )
         return buildMediaMetadata(
-            mediaId = mediaId,
-            movie = movie,
-            recs = recs,
-            similar = similar,
-            companiesList = companiesList,
-            showSpec = showSpec,
-            localizedPostersMap = localizedPostersMap,
-            selectedPoster = selectedPoster,
-            titleText = titleText,
-            subtitleText = subtitleText,
-            networkName = networkName,
-            animeSubType = animeSubType
+            base = base,
+            presentation = presentation,
+            labels = ResolvedMediaLabels(titleText, subtitleText, networkName, animeSubType)
         )
     }
 
-    @Suppress("LongParameterList")
     private fun buildMediaMetadata(
-        mediaId: TmdbMediaId,
-        movie: TmdbDetails,
-        recs: List<TmdbMovieDto>,
-        similar: List<TmdbMovieDto>,
-        companiesList: List<ProductionCompanyMetadata>,
-        showSpec: TmdbDetails.Show?,
-        localizedPostersMap: Map<String, String>,
-        selectedPoster: OptionalImageUrl,
-        titleText: MappedDisplayText,
-        subtitleText: OptionalDisplayText,
-        networkName: OptionalDisplayText,
-        animeSubType: AnimeSubType
+        base: MappingBaseInput,
+        presentation: MappingPresentationInput,
+        labels: ResolvedMediaLabels
     ): MediaMetadata {
-        val prefix = if (mediaId.value.startsWith("tv:")) "tv:" else ""
-        val directorCrew = movie.extractDirector()
-        val subtitleRaw = (subtitleText as? OptionalDisplayText.Present)?.text?.value
+        val prefix = if (base.mediaId.value.startsWith("tv:")) "tv:" else ""
+        val directorCrew = (base.movie.extractDirector() as? OptionalDirectorCrew.Present)?.crew
+        val showSpec = (presentation.showSpec as? OptionalShowDetails.Present)?.show
+        val subtitleRaw = (labels.subtitleText as? OptionalDisplayText.Present)?.text?.value
         return MediaMetadata(
-            title = titleText.value,
+            title = labels.titleText.value,
             originalTitle = subtitleRaw,
-            imdbId = (resolveImdbId(movie) as? OptionalImdbId.Present)?.id?.value,
+            imdbId = (resolveImdbId(base.movie) as? OptionalImdbId.Present)?.id?.value,
             subtitle = subtitleRaw,
-            description = (movie.overview as? DomainOptional.Present)?.value?.value,
-            posterUrl = (selectedPoster as? OptionalImageUrl.Present)?.url?.value,
-            backgroundUrl = (movie.backdropPath as? DomainOptional.Present)?.value?.value.toProxyImageUrl("w1280"),
-            rating = (movie.voteAverage as? DomainOptional.Present)?.value
+            description = (base.movie.overview as? DomainOptional.Present)?.value?.value,
+            posterUrl = (presentation.selectedPoster as? OptionalImageUrl.Present)?.url?.value,
+            backgroundUrl = (base.movie.backdropPath as? DomainOptional.Present)?.value?.value.toProxyImageUrl("w1280"),
+            rating = (base.movie.voteAverage as? DomainOptional.Present)?.value
                 ?.let { String.format(Locale.US, "%.1f", it) },
-            runtime = (movie as? TmdbDetails.Movie)?.detail?.runtime,
-            genres = movie.genres.map { GenreMetadata(id = it.id, name = it.name) },
+            runtime = (base.movie as? TmdbDetails.Movie)?.detail?.runtime,
+            genres = base.movie.genres.map { GenreMetadata(id = it.id, name = it.name) },
             keywords = emptyList(),
-            productionCompanies = companiesList,
-            productionCountries = movie.originCountry.map { it.value },
-            releaseDate = (movie.releaseDate as? DomainOptional.Present)?.value?.value,
-            tagline = (movie.tagline as? DomainOptional.Present)?.value?.value,
+            productionCompanies = base.companiesList,
+            productionCountries = base.movie.originCountry.map { it.value },
+            releaseDate = (base.movie.releaseDate as? DomainOptional.Present)?.value?.value,
+            tagline = (base.movie.tagline as? DomainOptional.Present)?.value?.value,
             director = directorCrew?.name,
             directorImageUrl = directorCrew?.profilePath.toProxyImageUrl("w185"),
             directorId = directorCrew?.id?.toString(),
-            cast = movie.extractCast(),
-            trailers = movie.extractTrailers(),
-            recommendations = recs.toRelatedMedia(RelatedMediaPrefix(prefix)),
-            similar = similar.toRelatedMedia(RelatedMediaPrefix(prefix)),
+            cast = base.movie.extractCast(),
+            trailers = base.movie.extractTrailers(),
+            recommendations = base.recs.toRelatedMedia(RelatedMediaPrefix(prefix)),
+            similar = base.similar.toRelatedMedia(RelatedMediaPrefix(prefix)),
             numberOfSeasons = showSpec?.detail?.numberOfSeasons,
             numberOfEpisodes = showSpec?.detail?.numberOfEpisodes,
             status = showSpec?.detail?.status,
-            network = (networkName as? OptionalDisplayText.Present)?.text?.value,
+            network = (labels.networkName as? OptionalDisplayText.Present)?.text?.value,
             seasons = showSpec?.extractSeasons().orEmpty(),
-            localizedPosters = localizedPostersMap,
-            localizedOverviews = movie.buildLocalizedOverviews(),
-            animeSubType = animeSubType
+            localizedPosters = presentation.localizedPostersMap,
+            localizedOverviews = base.movie.buildLocalizedOverviews(),
+            animeSubType = labels.animeSubType
         )
     }
 

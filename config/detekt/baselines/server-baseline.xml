@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues />
   <CurrentIssues>
     <ID>DataClassShouldBeImmutable:CoreIntegrations.kt:CoreIntegrations.ValidateTmdbToken$override var userId: Uuid? = null</ID>
-    <ID>ElseCaseInsteadOfExhaustiveWhen:TraktDataSyncSupport.kt:TraktFetchHelper$when (item.type) { TraktListItemType.MOVIE -&gt; item.movie?.let { m -&gt; m.ids?.tmdb?.let { id -&gt; (id to MediaType.MOVIE) to m.title } } TraktListItemType.SHOW -&gt; item.show?.let { s -&gt; s.ids?.tmdb?.let { id -&gt; (id to MediaType.TV) to s.title } } else -&gt; null }</ID>
     <ID>ForbiddenSuppress:AdminRpcServiceImpl.kt:AdminRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:AiRecommendationsRpcServiceImpl.kt:AiRecommendationsRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:CollectionSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
@@ -15,7 +14,6 @@
     <ID>ForbiddenSuppress:RatingSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
     <ID>ForbiddenSuppress:SyncWorker.kt:@file:Suppress("DEPRECATION")</ID>
     <ID>ForbiddenSuppress:TmdbMediaCatalog.kt:TmdbMediaCatalog$@Suppress("TooManyFunctions")</ID>
-    <ID>ForbiddenSuppress:TmdbMetadataMapper.kt:TmdbMetadataMapper$@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:TraktDataSyncProvider.kt:@file:Suppress("DEPRECATION")</ID>
     <ID>ForbiddenSuppress:TraktDataSyncSupport.kt:@file:Suppress("DEPRECATION")</ID>
     <ID>ForbiddenSuppress:TraktIntegrationProvider.kt:@file:Suppress("DEPRECATION")</ID>
@@ -66,41 +64,6 @@
     <ID>LongParameterList:WatchRoomSession.kt:ActiveParticipant</ID>
     <ID>LongParameterList:WatchRoomSession.kt:WatchRoomSession</ID>
     <ID>LongParameterList:WatchRoomSessionManager.kt:WatchRoomSessionManager.SoloSessionParams</ID>
-    <ID>NoDefaultParameterValues:AiPipelineModels.kt:AiPipelineException$cause: Throwable? = null</ID>
-    <ID>NoDefaultParameterValues:AiPipelineModels.kt:AiPipelineException$override val message: String = failure.toDiagnosticMessage().value</ID>
-    <ID>NoDefaultParameterValues:AiPipelineModels.kt:LatentProfileOutput$val sessionTitle: SessionTitleText = SessionTitleText("")</ID>
-    <ID>NoDefaultParameterValues:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$expectedEpisodeCount: Int? = null</ID>
-    <ID>NoDefaultParameterValues:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$now: Instant = Clock.System.now()</ID>
-    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbAuthException$cause: Throwable? = null</ID>
-    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbException$cause: Throwable? = null</ID>
-    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbNetworkException$cause: Throwable? = null</ID>
-    <ID>NoDefaultParameterValues:TmdbExceptions.kt:TmdbTimeoutException$cause: Throwable? = null</ID>
-    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$limit: Int = 50</ID>
-    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$offset: Long = 0</ID>
-    <ID>NoDefaultParameterValues:WatchRoomRepository.kt:WatchRoomRepository$role: WatchRoomParticipantRole = WatchRoomParticipantRole.MEMBER</ID>
-    <ID>NoNullableTypesInDomain:AiInputSourceModels.kt:AiInputSourceId.Companion$AiInputSourceId?</ID>
-    <ID>NoNullableTypesInDomain:AiPipelineModels.kt:AiPipelineException$Throwable?</ID>
-    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$Instant?</ID>
-    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$Int?</ID>
-    <ID>NoNullableTypesInDomain:SeasonFreshnessPolicy.kt:SeasonFreshnessPolicy$List&lt;EpisodeItem&gt;?</ID>
-    <ID>NoNullableTypesInDomain:TmdbEntityTypeParser.kt:EntityType?</ID>
-    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbAuthException$Throwable?</ID>
-    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbException$Throwable?</ID>
-    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbNetworkException$Throwable?</ID>
-    <ID>NoNullableTypesInDomain:TmdbExceptions.kt:TmdbTimeoutException$Throwable?</ID>
-    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HardExclusionSet$Int?</ID>
-    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HydratedInputMedia$Int?</ID>
-    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:HydratedInputMedia$Long?</ID>
-    <ID>NoNullableTypesInDomain:TmdbGroundingModels.kt:VerifiedTmdbCandidate$Int?</ID>
-    <ID>NoNullableTypesInDomain:TmdbMetadataMapper.kt:TmdbMetadataMapper$TmdbDetails.Show?</ID>
-    <ID>NoNullableTypesInDomain:TmdbMetadataMappingHelpers.kt:TmdbCrewResponse?</ID>
-    <ID>NoNullableTypesInDomain:TopPeopleCalculator.kt:RankedPersonCandidate$Double?</ID>
-    <ID>NoNullableTypesInDomain:UserStatsModels.kt:UserEpisodeStatSnapshot$Int?</ID>
-    <ID>NoNullableTypesInDomain:UserStatsModels.kt:UserMovieStatSnapshot$Int?</ID>
-    <ID>NoNullableTypesInDomain:UserStatsModels.kt:WatchActivityEvent$Int?</ID>
-    <ID>NoNullableTypesInDomain:WatchRoomRepository.kt:WatchRoomRepository$Int?</ID>
-    <ID>NoNullableTypesInDomain:WatchRoomRepository.kt:WatchRoomRepository$WatchRoomDto?</ID>
-    <ID>RedundantSuspendModifier:AdminSystemRpcDelegate.kt:AdminSystemRpcDelegate$suspend</ID>
     <ID>RedundantSuspendModifier:AiTasteProfileStage.kt:AiTasteProfileStage$suspend</ID>
     <ID>SpreadOperator:DatabaseSchemaSupport.kt:(*AllDatabaseTables)</ID>
     <ID>SuspendFunWithFlowReturnType:WatchRoomStreamingSupport.kt:suspend</ID>

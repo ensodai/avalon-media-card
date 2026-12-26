@@ -13,11 +13,13 @@ import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaStatusT
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTagText
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.MediaTitleText
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalImagePath
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalInt
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalStatus
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PersonNameText
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.RawLlmCandidate
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalTmdbMediaType
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbEntityTypeLookup
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbMediaTypeRaw
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.parseTmdbEntityType
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
@@ -76,7 +78,7 @@ class TmdbCandidateLookup(
             ?.filter { credit ->
                 val typeInput = credit.mediaType?.let { OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(it)) }
                     ?: OptionalTmdbMediaType.Absent
-                parseTmdbEntityType(typeInput) == EntityType.MOVIE &&
+                (parseTmdbEntityType(typeInput) as? TmdbEntityTypeLookup.Supported)?.type == EntityType.MOVIE &&
                     credit.job.equals(CREW_JOB_DIRECTOR, ignoreCase = true) &&
                     isYearMatch(credit.releaseDate, candidate.releaseYear, allowUnknown = false)
             }
@@ -157,10 +159,10 @@ class TmdbCandidateLookup(
             originCountries = detail.originCountry.map(::CountryCode),
             genres = detail.genres.map { MediaTagText(it.name) },
             directors = extractDirectors(detail.credits?.crew).map(::PersonNameText),
-            collectionId = detail.belongsToCollection?.id,
+            collectionId = detail.belongsToCollection?.id.toOptionalInt(),
             status = OptionalStatus.Absent,
-            numberOfSeasons = null,
-            numberOfEpisodes = null,
+            numberOfSeasons = OptionalInt.Absent,
+            numberOfEpisodes = OptionalInt.Absent,
             structuralMatchHypothesis = candidate.structuralMatchHypothesis,
             howItDivergesFromSurface = candidate.howItDivergesFromSurface
         )
@@ -189,10 +191,10 @@ class TmdbCandidateLookup(
             originCountries = detail.originCountry.map(::CountryCode),
             genres = detail.genres.map { MediaTagText(it.name) },
             directors = detail.createdBy.map { PersonNameText(it.name) },
-            collectionId = null,
+            collectionId = OptionalInt.Absent,
             status = detail.status.toOptionalStatus(),
-            numberOfSeasons = detail.numberOfSeasons,
-            numberOfEpisodes = detail.numberOfEpisodes,
+            numberOfSeasons = detail.numberOfSeasons.toOptionalInt(),
+            numberOfEpisodes = detail.numberOfEpisodes.toOptionalInt(),
             structuralMatchHypothesis = candidate.structuralMatchHypothesis,
             howItDivergesFromSurface = candidate.howItDivergesFromSurface
         )
@@ -231,3 +233,6 @@ private fun String?.toOptionalImagePath(): OptionalImagePath =
 
 private fun String?.toOptionalStatus(): OptionalStatus =
     if (this != null) OptionalStatus.Present(MediaStatusText(this)) else OptionalStatus.Absent
+
+private fun Int?.toOptionalInt(): OptionalInt =
+    if (this != null) OptionalInt.Present(this) else OptionalInt.Absent

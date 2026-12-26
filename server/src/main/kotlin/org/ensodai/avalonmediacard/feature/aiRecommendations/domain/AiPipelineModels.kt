@@ -120,7 +120,7 @@ data class LatentVector(
 
 @Serializable
 data class LatentProfileOutput(
-    val sessionTitle: SessionTitleText = SessionTitleText(""),
+    val sessionTitle: SessionTitleText,
     val redThreadSummary: NarrativeText,
     val vectors: List<LatentVector>
 )
@@ -351,8 +351,18 @@ private fun AiRecommendationFailure.RuntimeError.toRuntimeDiagnosticMessage(): A
         }
     )
 
-class AiPipelineException(
-    val failure: AiRecommendationFailure,
-    override val message: String = failure.toDiagnosticMessage().value,
-    cause: Throwable? = null
-) : Exception(message, cause)
+class AiPipelineException : Exception {
+    val failure: AiRecommendationFailure
+
+    constructor(failure: AiRecommendationFailure) : super(failure.toDiagnosticMessage().value) {
+        this.failure = failure
+    }
+
+    constructor(failure: AiRecommendationFailure, message: String) : super(message) {
+        this.failure = failure
+    }
+
+    constructor(failure: AiRecommendationFailure, message: String, cause: Throwable) : super(message, cause) {
+        this.failure = failure
+    }
+}

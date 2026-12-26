@@ -91,7 +91,7 @@ class AiRecommendationOrchestrator(
             throw e
         } catch (e: AiPipelineException) {
             logger.warn("AI pipeline failed [sessionId={}, failure={}]: {}", sessionId, e.failure, e.message)
-            sessionRepository.markFailed(sessionUuid, e.message)
+            sessionRepository.markFailed(sessionUuid, e.message.orEmpty())
             emit(failed(sessionId, e.failure))
         } catch (e: Exception) {
             logger.error("AI pipeline crashed [sessionId={}]", sessionId, e)

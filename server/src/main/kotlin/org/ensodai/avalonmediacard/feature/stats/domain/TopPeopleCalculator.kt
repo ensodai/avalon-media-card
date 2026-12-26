@@ -13,11 +13,16 @@ internal data class PersonCreditGroup(
     val credits: List<PersonMediaCredit>
 )
 
+internal sealed interface OptionalAverageRating {
+    data object Absent : OptionalAverageRating
+    data class Present(val value: Double) : OptionalAverageRating
+}
+
 internal data class RankedPersonCandidate(
     val personUuid: Uuid,
     val tmdbPersonId: TmdbPersonId,
     val watchedCount: Int,
-    val averageRating: Double?
+    val averageRating: OptionalAverageRating
 )
 
 /**
@@ -106,9 +111,11 @@ internal object TopPeopleCalculator {
             } else {
                 val ratings = distinctMediaIds.mapNotNull { movieRatingMap[it] }
                 val avgRating = if (ratings.isNotEmpty()) {
-                    (ratings.average() * RATING_ROUND_FACTOR).roundToLong() / RATING_ROUND_FACTOR
+                    OptionalAverageRating.Present(
+                        (ratings.average() * RATING_ROUND_FACTOR).roundToLong() / RATING_ROUND_FACTOR
+                    )
                 } else {
-                    null
+                    OptionalAverageRating.Absent
                 }
                 RankedPersonCandidate(
                     personUuid = group.personUuid,
@@ -120,7 +127,7 @@ internal object TopPeopleCalculator {
         }
         .sortedWith(
             compareByDescending<RankedPersonCandidate> { it.watchedCount }
-                .thenByDescending { it.averageRating ?: 0.0 }
+                .thenByDescending { (it.averageRating as? OptionalAverageRating.Present)?.value ?: 0.0 }
         )
         .take(limit)
 
@@ -134,7 +141,7 @@ internal object TopPeopleCalculator {
             name = name,
             photoUrl = photosMap[candidate.personUuid],
             watchedCount = candidate.watchedCount,
-            averageRating = candidate.averageRating
+            averageRating = (candidate.averageRating as? OptionalAverageRating.Present)?.value
         )
     }
 }

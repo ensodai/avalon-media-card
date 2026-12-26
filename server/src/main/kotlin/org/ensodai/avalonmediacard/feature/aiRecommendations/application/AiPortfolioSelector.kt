@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.feature.aiRecommendations.application
 
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationSlotCategory
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiPipelineConfig
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalInt
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.PortfolioPick
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.VerifiedTmdbCandidate
 
@@ -59,7 +60,10 @@ private class PortfolioAccumulator(
     private fun hasCapacityFor(candidate: VerifiedTmdbCandidate): Boolean {
         val directors = candidate.directors.map { it.value.lowercase() }
         val directorLimitOk = directors.count { it in usedDirectors } < AiPipelineConfig.MAX_PER_DIRECTOR
-        val collectionOk = candidate.collectionId?.let { it !in usedCollections } ?: true
+        val collectionOk = when (val collection = candidate.collectionId) {
+            OptionalInt.Absent -> true
+            is OptionalInt.Present -> collection.value !in usedCollections
+        }
         val mainstreamOk = !AiPortfolioRules.isMainstream(candidate) ||
             mainstreamCount < AiPipelineConfig.MAX_MAINSTREAM_PICKS
         return directorLimitOk && collectionOk && mainstreamOk
@@ -67,7 +71,9 @@ private class PortfolioAccumulator(
 
     private fun record(pick: PortfolioPick, candidate: VerifiedTmdbCandidate) {
         usedDirectors.addAll(candidate.directors.map { it.value.lowercase() })
-        candidate.collectionId?.let { usedCollections.add(it) }
+        if (candidate.collectionId is OptionalInt.Present) {
+            usedCollections.add(candidate.collectionId.value)
+        }
         if (AiPortfolioRules.isMainstream(candidate)) mainstreamCount++
         accepted.add(pick)
     }

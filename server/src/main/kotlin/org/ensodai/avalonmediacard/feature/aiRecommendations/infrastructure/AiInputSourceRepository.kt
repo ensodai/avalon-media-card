@@ -14,6 +14,7 @@ import org.ensodai.avalonmediacard.database.dbQuery
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceId
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiInputSourceTitleResolver
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.OptionalTmdbMediaType
+import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbEntityTypeLookup
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.TmdbMediaTypeRaw
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.parseTmdbEntityType
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
@@ -149,9 +150,11 @@ class AiInputSourceRepository(
             .orderBy(UserCustomListItemTable.rank to SortOrder.ASC)
             .limit(MAX_SOURCE_ITEMS)
             .map { row ->
-                val entityType = parseTmdbEntityType(
-                    OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(row[MediaTable.mediaType].lowercase()))
-                ) ?: EntityType.MOVIE
+                val entityType = (
+                    parseTmdbEntityType(
+                        OptionalTmdbMediaType.Present(TmdbMediaTypeRaw(row[MediaTable.mediaType].lowercase()))
+                    ) as? TmdbEntityTypeLookup.Supported
+                    )?.type ?: EntityType.MOVIE
                 row[MediaTable.id].value to MediaMeta(
                     externalId = row[MediaTable.externalId],
                     entityType = entityType,

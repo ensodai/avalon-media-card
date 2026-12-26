@@ -20,6 +20,7 @@ import org.ensodai.avalonmediacard.coroutines.ServerDispatchers
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserEpisodeRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserMovieRepository
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMode
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomLookup
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 import org.ensodai.avalonmediacard.service.TorrServerKeepAlivePinger
 import org.koin.core.annotation.Single
@@ -141,7 +142,8 @@ class WatchRoomSessionManager(
         val existing = sessions[roomId]
         if (existing != null) return existing
 
-        val roomDto = watchRoomRepository.findRoomById(roomId)
+        val roomDto = (watchRoomRepository.findRoomById(roomId) as? WatchRoomLookup.Found)
+            ?.room
             ?.takeIf { it.status != WatchRoomStatus.ARCHIVED }
         if (roomDto != null) {
             val newSession = createPartySession(roomDto, roomDto.hostUserId.value)

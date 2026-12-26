@@ -9,6 +9,7 @@ import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
+import org.ensodai.avalonmediacard.feature.watchparty.domain.OptionalEpisodeIndex
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMode
 
 internal const val DEFAULT_EPISODE_INDEX = 1
@@ -30,7 +31,12 @@ internal fun WatchRoomSessionManager.createPartySession(
         initialSourceId = roomDto.sourceId,
         scope = scope,
         onProgressChanged = { season, episode, posSec ->
-            watchRoomRepository.updateRoomProgress(roomDto.id.value, season, episode, posSec)
+            watchRoomRepository.updateRoomProgress(
+                roomDto.id.value,
+                season?.let(OptionalEpisodeIndex::Value) ?: OptionalEpisodeIndex.Unset,
+                episode?.let(OptionalEpisodeIndex::Value) ?: OptionalEpisodeIndex.Unset,
+                posSec
+            )
             launchParticipantProgressSync(
                 roomId = roomDto.id.value,
                 mediaId = roomDto.mediaId,

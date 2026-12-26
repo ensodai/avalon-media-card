@@ -29,7 +29,7 @@ internal class AdminSystemRpcDelegate(
 ) {
     private val logger = LoggerFactory.getLogger(AdminSystemRpcDelegate::class.java)
 
-    suspend fun uploadPlugin(fileName: String, fileContent: ByteArray): Boolean = try {
+    fun uploadPlugin(fileName: String, fileContent: ByteArray): Boolean = try {
         val safeName = File(fileName).name
         val pluginsDir = if (File("server/plugins").exists()) {
             File("server/plugins")
@@ -86,7 +86,7 @@ internal class AdminSystemRpcDelegate(
         return AdminActionResponse(success = true, error = "Кэш метаданных медиа очищен (удалено записей: $count)")
     }
 
-    suspend fun reloadPlugins(): AdminActionResponse = try {
+    fun reloadPlugins(): AdminActionResponse = try {
         val count = pluginManager.reloadAllPlugins()
         AdminActionResponse(success = true, error = "Плагины успешно перезагружены (активно модулей: $count)")
     } catch (e: Exception) {

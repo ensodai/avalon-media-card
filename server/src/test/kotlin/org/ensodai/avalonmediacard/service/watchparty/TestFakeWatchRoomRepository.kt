@@ -8,10 +8,12 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
 import org.ensodai.avalonmediacard.contract.model.WatchRoomSummaryDto
+import org.ensodai.avalonmediacard.feature.watchparty.domain.OptionalEpisodeIndex
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomMediaId
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomPin
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomLookup
 import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomRepository
 
 internal class TestFakeWatchRoomRepository(
@@ -24,28 +26,30 @@ internal class TestFakeWatchRoomRepository(
 
     override suspend fun createRoom(hostUserId: Uuid, request: CreateRoomRequest, pin: RoomPin): WatchRoomDto = TODO()
 
-    override suspend fun findRoomById(roomId: Uuid): WatchRoomDto? {
-        val room = rooms.find { it.id.value == roomId } ?: return null
+    override suspend fun findRoomById(roomId: Uuid): WatchRoomLookup {
+        val room = rooms.find { it.id.value == roomId } ?: return WatchRoomLookup.NotFound
         val hostUserId = room.participants
             .firstOrNull { it.role == WatchRoomParticipantRole.HOST }?.userId
             ?: UserId.generate()
-        return WatchRoomDto(
-            id = room.id,
-            title = room.title,
-            mediaId = room.mediaId,
-            mediaType = room.mediaType,
-            currentSeason = room.currentSeason,
-            currentEpisode = room.currentEpisode,
-            lastPositionSeconds = room.lastPositionSeconds,
-            hostUserId = hostUserId,
-            controlMode = WatchRoomControlMode.HOST_ONLY,
-            status = room.status,
-            joinPin = room.joinPin,
-            participants = room.participants
+        return WatchRoomLookup.Found(
+            WatchRoomDto(
+                id = room.id,
+                title = room.title,
+                mediaId = room.mediaId,
+                mediaType = room.mediaType,
+                currentSeason = room.currentSeason,
+                currentEpisode = room.currentEpisode,
+                lastPositionSeconds = room.lastPositionSeconds,
+                hostUserId = hostUserId,
+                controlMode = WatchRoomControlMode.HOST_ONLY,
+                status = room.status,
+                joinPin = room.joinPin,
+                participants = room.participants
+            )
         )
     }
 
-    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomDto? = TODO()
+    override suspend fun findRoomByPin(pin: RoomPin): WatchRoomLookup = TODO()
 
     override suspend fun getRoomsForMedia(
         mediaId: RoomMediaId,
@@ -57,15 +61,22 @@ internal class TestFakeWatchRoomRepository(
 
     override suspend fun getRoomsForUser(userId: Uuid, limit: Int, offset: Long): List<WatchRoomSummaryDto> = rooms
 
-    override suspend fun updateRoomProgress(roomId: Uuid, season: Int?, episode: Int?, positionSeconds: Long) {
-        lastSavedSeason = season
-        lastSavedEpisode = episode
+    override suspend fun updateRoomProgress(
+        roomId: Uuid,
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex,
+        positionSeconds: Long
+    ) {
+        val seasonNum = (season as? OptionalEpisodeIndex.Value)?.number
+        val episodeNum = (episode as? OptionalEpisodeIndex.Value)?.number
+        lastSavedSeason = seasonNum
+        lastSavedEpisode = episodeNum
         lastSavedPositionSec = positionSeconds
         val idx = rooms.indexOfFirst { it.id.value == roomId }
         if (idx != -1) {
             rooms[idx] = rooms[idx].copy(
-                currentSeason = season,
-                currentEpisode = episode,
+                currentSeason = seasonNum,
+                currentEpisode = episodeNum,
                 lastPositionSeconds = positionSeconds
             )
         }
@@ -75,16 +86,18 @@ internal class TestFakeWatchRoomRepository(
         roomId: Uuid,
         sourceType: RoomSourceType,
         sourceId: RoomSourceId,
-        season: Int?,
-        episode: Int?
+        season: OptionalEpisodeIndex,
+        episode: OptionalEpisodeIndex
     ): Boolean {
+        val seasonNum = (season as? OptionalEpisodeIndex.Value)?.number
+        val episodeNum = (episode as? OptionalEpisodeIndex.Value)?.number
         val idx = rooms.indexOfFirst { it.id.value == roomId }
         if (idx != -1) {
             rooms[idx] = rooms[idx].copy(
                 sourceType = sourceType.value,
                 sourceId = sourceId.value,
-                currentSeason = season ?: rooms[idx].currentSeason,
-                currentEpisode = episode ?: rooms[idx].currentEpisode
+                currentSeason = seasonNum ?: rooms[idx].currentSeason,
+                currentEpisode = episodeNum ?: rooms[idx].currentEpisode
             )
         }
         return true

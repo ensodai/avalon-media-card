@@ -14,6 +14,7 @@ import org.ensodai.avalonmediacard.database.MediaTable
 import org.ensodai.avalonmediacard.database.UserEpisodeTable
 import org.ensodai.avalonmediacard.database.UserMovieTable
 import org.ensodai.avalonmediacard.database.dbReadQuery
+import org.ensodai.avalonmediacard.feature.stats.domain.OptionalUserRating
 import org.ensodai.avalonmediacard.feature.stats.domain.UserEpisodeStatSnapshot
 import org.ensodai.avalonmediacard.feature.stats.domain.UserMovieStatSnapshot
 import org.ensodai.avalonmediacard.feature.stats.domain.WatchActivityEvent
@@ -56,7 +57,7 @@ class UserStatsRepository {
                     status = row[UserMovieTable.status],
                     progressSeconds = row[UserMovieTable.progressSeconds],
                     durationSeconds = row[UserMovieTable.durationSeconds],
-                    userRating = row[UserMovieTable.userRating]
+                    userRating = row[UserMovieTable.userRating].toOptionalUserRating()
                 )
             }
     }
@@ -77,7 +78,7 @@ class UserStatsRepository {
                     isWatched = row[UserEpisodeTable.isWatched],
                     progressSeconds = row[UserEpisodeTable.progressSeconds],
                     durationSeconds = row[UserEpisodeTable.durationSeconds],
-                    userRating = row[UserEpisodeTable.userRating]
+                    userRating = row[UserEpisodeTable.userRating].toOptionalUserRating()
                 )
             }
     }
@@ -133,7 +134,7 @@ class UserStatsRepository {
                         durationSeconds = row[UserMovieTable.durationSeconds],
                         progressSeconds = row[UserMovieTable.progressSeconds]
                     ),
-                    userRating = row[UserMovieTable.userRating]
+                    userRating = row[UserMovieTable.userRating].toOptionalUserRating()
                 )
             }
 
@@ -159,7 +160,7 @@ class UserStatsRepository {
                         durationSeconds = row[UserEpisodeTable.durationSeconds],
                         progressSeconds = row[UserEpisodeTable.progressSeconds]
                     ),
-                    userRating = row[UserEpisodeTable.userRating]
+                    userRating = row[UserEpisodeTable.userRating].toOptionalUserRating()
                 )
             }
 
@@ -298,6 +299,9 @@ private fun toEpisodeDayActivityItem(
         lastWatchedAt = row[UserEpisodeTable.lastWatchedAt]
     )
 }
+
+private fun Int?.toOptionalUserRating(): OptionalUserRating =
+    if (this != null) OptionalUserRating.Rated(this) else OptionalUserRating.Unrated
 
 data class DayActivityRawItem(
     val catalogId: String?,

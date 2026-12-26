@@ -68,10 +68,17 @@ class AiStageRunner(
                 }
             }
         }
-        throw AiPipelineException(
-            failure = AiRecommendationFailure.RuntimeError.InvalidModelJson(stageName = spec.name),
-            cause = lastParseError
-        )
+        val failure = AiRecommendationFailure.RuntimeError.InvalidModelJson(stageName = spec.name)
+        val parseError = lastParseError
+        throw if (parseError != null) {
+            AiPipelineException(
+                failure = failure,
+                message = parseError.message ?: failure.stageName,
+                cause = parseError
+            )
+        } else {
+            AiPipelineException(failure = failure)
+        }
     }
 
     private fun <T> buildRequest(

@@ -9,8 +9,10 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomChatMessageDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.contract.model.WatchRoomStatus
+import org.ensodai.avalonmediacard.feature.watchparty.domain.OptionalEpisodeIndex
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceId
 import org.ensodai.avalonmediacard.feature.watchparty.domain.RoomSourceType
+import org.ensodai.avalonmediacard.feature.watchparty.domain.WatchRoomLookup
 
 suspend fun WatchRoomSessionManager.joinRoom(roomId: Uuid, user: AuthState.Authorized): WatchRoomDto? {
     val session = getOrCreateSession(roomId)
@@ -23,7 +25,9 @@ suspend fun WatchRoomSessionManager.joinRoom(roomId: Uuid, user: AuthState.Autho
         notifyRoomUpdated(roomId)
     }
 
-    val dbRoom = session?.let { watchRoomRepository.findRoomById(roomId) }
+    val dbRoom = session?.let {
+        (watchRoomRepository.findRoomById(roomId) as? WatchRoomLookup.Found)?.room
+    }
     return if (session != null && dbRoom != null) {
         dbRoom.copy(
             joinPin = if (isHost) dbRoom.joinPin else null,
@@ -79,8 +83,8 @@ suspend fun WatchRoomSessionManager.updateRoomSource(
             roomId,
             RoomSourceType(request.sourceType),
             RoomSourceId(request.sourceId),
-            request.season,
-            request.episode
+            request.season?.let(OptionalEpisodeIndex::Value) ?: OptionalEpisodeIndex.Unset,
+            request.episode?.let(OptionalEpisodeIndex::Value) ?: OptionalEpisodeIndex.Unset
         )
     ) {
         false

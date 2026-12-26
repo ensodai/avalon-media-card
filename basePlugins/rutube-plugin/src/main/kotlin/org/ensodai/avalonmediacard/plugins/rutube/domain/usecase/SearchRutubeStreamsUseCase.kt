@@ -3,19 +3,35 @@ package org.ensodai.avalonmediacard.plugins.rutube.domain.usecase
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
+import org.ensodai.avalonmediacard.contract.model.MediaMetadata
 import org.ensodai.avalonmediacard.contract.parsers.EpisodeMatcher
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeDurationFilter
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeIdPrefix
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalDuration
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalInt
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalText
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeQuery
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamInfoLookup
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeTextValue
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoId
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem
 import org.ensodai.avalonmediacard.plugins.rutube.domain.repository.RutubeRepository
-import kotlin.uuid.Uuid
 
 private const val SINGLE_SEARCH_LIMIT = 50
 private const val MAX_SINGLE_STREAMS = 5
 private const val YEAR_PREFIX_LENGTH = 4
 private const val DEFAULT_SEASON_NUMBER = 1
 private const val DEFAULT_AUTHOR_NAME = "Rutube"
+
+private data class DirectStreamSpec(
+    val idPrefix: RutubeIdPrefix,
+    val seasonNumber: RutubeOptionalInt,
+    val episodeNumber: RutubeOptionalInt,
+    val fallbackSubtitle: RutubeOptionalText
+)
 
 /**
  * Discovers, verifies, and builds Rutube HLS [MediaStream] results for movies,
@@ -35,71 +51,87 @@ class SearchRutubeStreamsUseCase(
 
     suspend fun execute(
         key: MediaKey,
-        season: Int?,
-        episode: Int?,
-        userId: Uuid?
+        season: RutubeOptionalInt,
+        episode: RutubeOptionalInt
     ): List<MediaStream> {
         val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }
             .onFailure { error ->
-                context.logger.warn("Rutube: Failed to fetch TMDB details for key=$key: ${error.message}")
+                context.logger.warn("Rutube: Failed to fetch TMDB details for key=$key: ${error.message.orEmpty()}")
             }
             .getOrNull() ?: return emptyList()
 
-        val mainTitle = metadata.title.trim()
-        val originalTitle = metadata.originalTitle?.trim()
-        val year = metadata.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull()
+        val mainTitle = RutubeTextValue(metadata.title.trim())
+        val originalTitle = extractOriginalTitle(metadata)
+        val year = extractReleaseYear(metadata)
+        val runtime = metadata.runtime?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
+        val totalSeasons = metadata.numberOfSeasons?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
 
         return when {
-            key.type == EntityType.MOVIE -> searchMovieStreams(metadata.runtime, mainTitle, originalTitle, year)
-            episode != null -> searchSpecificEpisodeStreams(
-                targetSeason = season ?: DEFAULT_SEASON_NUMBER,
-                targetEpisode = episode,
+            key.type == EntityType.MOVIE -> searchMovieStreams(runtime, mainTitle, originalTitle, year)
+            episode is RutubeOptionalInt.Present -> searchSpecificEpisodeStreams(
+                targetSeason = (season as? RutubeOptionalInt.Present)?.value ?: DEFAULT_SEASON_NUMBER,
+                targetEpisode = episode.value,
                 mainTitle = mainTitle,
                 originalTitle = originalTitle
             )
             else -> seasonCoordinator.searchSeasonGroupedStreams(
                 SeasonSearchRequest(
                     key = key,
-                    targetSeasonHint = season,
-                    metadataSeasons = metadata.seasons,
-                    totalSeasonsCount = metadata.numberOfSeasons,
-                    expectedRuntimeMinutes = metadata.runtime,
-                    mainTitle = mainTitle,
-                    originalTitle = originalTitle
+                    meta = SeasonSearchMeta(season, metadata.seasons, totalSeasons, runtime),
+                    titles = SeasonSearchTitles(mainTitle, originalTitle)
                 )
             )
         }
     }
 
+    private fun extractOriginalTitle(metadata: MediaMetadata): RutubeOptionalText {
+        val cleaned = metadata.originalTitle?.trim().orEmpty()
+        return if (cleaned.isNotBlank()) {
+            RutubeOptionalText.Present(RutubeTextValue(cleaned))
+        } else {
+            RutubeOptionalText.Absent
+        }
+    }
+
+    private fun extractReleaseYear(metadata: MediaMetadata): RutubeOptionalInt =
+        metadata.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull()
+            ?.let(RutubeOptionalInt::Present)
+            ?: RutubeOptionalInt.Absent
+
     private suspend fun searchMovieStreams(
-        expectedRuntimeMinutes: Int?,
-        mainTitle: String,
-        originalTitle: String?,
-        year: Int?
+        expectedRuntimeMinutes: RutubeOptionalInt,
+        mainTitle: RutubeTextValue,
+        originalTitle: RutubeOptionalText,
+        year: RutubeOptionalInt
     ): List<MediaStream> {
         val searchQueries = RutubeQueryBuilder.buildMovieQueries(mainTitle, originalTitle, year)
-        context.logger.info("Rutube: Searching movie streams for '$mainTitle' (queries=$searchQueries)")
+        context.logger.info(
+            "Rutube: Searching movie streams for '${mainTitle.value}' (queries=${searchQueries.map { it.value }})"
+        )
 
-        val foundVideos = collectMatchingVideos(searchQueries, duration = "movie") { item ->
-            isMatchingMovieCandidate(item, expectedRuntimeMinutes)
-        }
+        val foundVideos = collectMatchingVideos(
+            queries = searchQueries,
+            duration = RutubeOptionalDuration.Present(RutubeDurationFilter("movie"))
+        ) { item -> isMatchingMovieCandidate(item, expectedRuntimeMinutes) }
 
         val streams = buildDirectStreams(
             videos = foundVideos,
-            idPrefix = "rutube_",
-            seasonNumber = null,
-            episodeNumber = null,
-            fallbackSubtitle = { null }
+            spec = DirectStreamSpec(
+                idPrefix = RutubeIdPrefix("rutube_"),
+                seasonNumber = RutubeOptionalInt.Absent,
+                episodeNumber = RutubeOptionalInt.Absent,
+                fallbackSubtitle = RutubeOptionalText.Absent
+            )
         )
-        context.logger.info("Rutube: Resolved ${streams.size} movie streams for '$mainTitle'")
+        context.logger.info("Rutube: Resolved ${streams.size} movie streams for '${mainTitle.value}'")
         return streams
     }
 
     private suspend fun searchSpecificEpisodeStreams(
         targetSeason: Int,
         targetEpisode: Int,
-        mainTitle: String,
-        originalTitle: String?
+        mainTitle: RutubeTextValue,
+        originalTitle: RutubeOptionalText
     ): List<MediaStream> {
         val searchQueries = RutubeQueryBuilder.buildSpecificEpisodeQueries(
             mainTitle,
@@ -108,35 +140,43 @@ class SearchRutubeStreamsUseCase(
             targetEpisode
         )
         context.logger.info(
-            "Rutube: Searching specific episode S${targetSeason}E$targetEpisode for '$mainTitle'"
+            "Rutube: Searching specific episode S${targetSeason}E$targetEpisode for '${mainTitle.value}'"
         )
 
-        val foundVideos = collectMatchingVideos(searchQueries, duration = null) { item ->
-            isMatchingEpisodeCandidate(item, episodeMatcher, mainTitle, targetSeason, targetEpisode)
-        }
+        val foundVideos = collectMatchingVideos(
+            queries = searchQueries,
+            duration = RutubeOptionalDuration.Absent
+        ) { item -> isMatchingEpisodeCandidate(item, episodeMatcher, mainTitle, targetSeason, targetEpisode) }
 
         val streams = buildDirectStreams(
             videos = foundVideos,
-            idPrefix = "rutube_ep_",
-            seasonNumber = targetSeason,
-            episodeNumber = targetEpisode,
-            fallbackSubtitle = { "S${targetSeason}E$targetEpisode" }
+            spec = DirectStreamSpec(
+                idPrefix = RutubeIdPrefix("rutube_ep_"),
+                seasonNumber = RutubeOptionalInt.Present(targetSeason),
+                episodeNumber = RutubeOptionalInt.Present(targetEpisode),
+                fallbackSubtitle = RutubeOptionalText.Present(RutubeTextValue("S${targetSeason}E$targetEpisode"))
+            )
         )
         context.logger.info(
-            "Rutube: Resolved ${streams.size} streams for S${targetSeason}E$targetEpisode of '$mainTitle'"
+            "Rutube: Resolved ${streams.size} streams for S${targetSeason}E$targetEpisode of '${mainTitle.value}'"
         )
         return streams
     }
 
     private suspend fun collectMatchingVideos(
-        queries: List<String>,
-        duration: String?,
+        queries: List<RutubeQuery>,
+        duration: RutubeOptionalDuration,
         predicate: (RutubeVideoItem) -> Boolean
     ): List<RutubeVideoItem> {
         val foundVideos = mutableListOf<RutubeVideoItem>()
-        val seenIds = mutableSetOf<String>()
+        val seenIds = mutableSetOf<RutubeVideoId>()
         for (query in queries) {
-            val results = repository.searchVideos(query = query, duration = duration, limit = SINGLE_SEARCH_LIMIT)
+            val results = repository.searchVideos(
+                query = query,
+                duration = duration,
+                limit = SINGLE_SEARCH_LIMIT,
+                page = 1
+            )
             results.filterTo(foundVideos) { seenIds.add(it.id) && predicate(it) }
             if (foundVideos.size >= MAX_SINGLE_STREAMS) break
         }
@@ -145,24 +185,24 @@ class SearchRutubeStreamsUseCase(
 
     private suspend fun buildDirectStreams(
         videos: List<RutubeVideoItem>,
-        idPrefix: String,
-        seasonNumber: Int?,
-        episodeNumber: Int?,
-        fallbackSubtitle: () -> String?
+        spec: DirectStreamSpec
     ): List<MediaStream> = videos.mapNotNull { video ->
-        val streamInfo = repository.getStreamInfo(video.id) ?: return@mapNotNull null
+        val streamLookup = repository.getStreamInfo(video.id)
+        if (streamLookup !is RutubeStreamInfoLookup.Found) return@mapNotNull null
+        val streamInfo = streamLookup.info
         val bestQuality = streamInfo.qualities.firstOrNull()?.label ?: "Auto"
-        val authorClean = video.authorName?.replace("✔", "")?.trim()
+        val authorRaw = (video.authorName as? RutubeOptionalText.Present)?.text?.value
+        val authorClean = authorRaw?.replace("✔", "")?.trim()
         val channelSubtitle = if (!authorClean.isNullOrBlank() && authorClean != DEFAULT_AUTHOR_NAME) {
             "Канал «$authorClean»"
         } else {
-            fallbackSubtitle()
+            (spec.fallbackSubtitle as? RutubeOptionalText.Present)?.text?.value
         }
 
         MediaStream(
-            id = "$idPrefix${video.id}",
-            title = video.title,
-            url = streamInfo.masterHlsUrl,
+            id = "${spec.idPrefix.value}${video.id.value}",
+            title = video.title.value,
+            url = streamInfo.masterHlsUrl.value,
             type = StreamType.Hls,
             quality = bestQuality,
             format = "HLS",
@@ -170,8 +210,8 @@ class SearchRutubeStreamsUseCase(
             sourceName = DEFAULT_AUTHOR_NAME,
             durationSeconds = video.durationSeconds,
             isMapped = true,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
+            seasonNumber = (spec.seasonNumber as? RutubeOptionalInt.Present)?.value,
+            episodeNumber = (spec.episodeNumber as? RutubeOptionalInt.Present)?.value,
             episodeName = channelSubtitle,
             qualityVariants = streamInfo.qualities
         )

@@ -138,7 +138,7 @@ class RutubeApiClient(
         }
         if (response.status.isSuccess()) response.bodyAsText() else null
     }.getOrElse { e ->
-        logger.warn("Rutube: Error fetching master playlist from $url: ${e.message}")
+        logger.warn("Rutube: Error fetching master playlist from $url: ${e.message.orEmpty()}")
         null
     }
 }

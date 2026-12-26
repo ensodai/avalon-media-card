@@ -3,7 +3,6 @@ package org.ensodai.avalonmediacard.plugins.rutube.presentation.playback
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.ScreenSlots
 import org.ensodai.avalonmediacard.contract.slot.LayoutNode
 import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
@@ -11,7 +10,6 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
-import kotlin.uuid.Uuid
 
 /**
  * **Rutube Playback Screen Presenter**
@@ -19,20 +17,17 @@ import kotlin.uuid.Uuid
  * Emits reactive slot flows for rendering the Rutube provider entry in the host client UI.
  *
  * @property pluginId Unique identifier of this plugin (`rutube-plugin`).
- * @property context Host plugin context.
  */
 class RutubePlaybackScreenPresenter(
-    private val pluginId: String,
-    private val context: PluginContext
+    private val pluginId: String
 ) {
     /**
      * Builds the [ScreenSlots] definition and update flow for the media details screen.
      *
      * @param key Canonical [MediaKey] of the movie or series.
-     * @param userId Optional active user identifier.
      * @return [ScreenSlots] containing the layout node and update stream.
      */
-    fun getPlaybackSlots(key: MediaKey, userId: Uuid?): ScreenSlots {
+    fun getPlaybackSlots(key: MediaKey): ScreenSlots {
         val mediaSourcesFlow = flow {
             emit(
                 SlotUpdate(

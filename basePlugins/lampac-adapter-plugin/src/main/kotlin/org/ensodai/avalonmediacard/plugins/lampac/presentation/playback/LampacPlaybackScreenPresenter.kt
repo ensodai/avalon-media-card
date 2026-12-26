@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.plugins.lampac.presentation.playback
 
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -22,7 +21,7 @@ class LampacPlaybackScreenPresenter(
     private val pluginId: String,
     private val context: PluginContext
 ) {
-    fun getPlaybackSlots(key: MediaKey, userId: Uuid?): ScreenSlots {
+    fun getPlaybackSlots(key: MediaKey): ScreenSlots {
         val mediaSourcesFlow = flow {
             emit(
                 SlotUpdate(

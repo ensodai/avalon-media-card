@@ -1,16 +1,35 @@
 package org.ensodai.avalonmediacard.plugins.lampac.data.repository
 
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacApiClient
+import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacBalancerFetchRequest
+import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacBalancerListRequest
+import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacRequestIds
+import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacRequestMedia
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.JacRedTorrentDto
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.LampacItemDto
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.LampacResponseDto
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacBalancer
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacBalancerId
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisode
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalImdbId
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalInt
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalLanguage
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalLong
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalTranslationId
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSeason
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceDescriptor
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfo
-import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacVoice
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfoLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUrl
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacBalancerQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacEpisodeQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacMediaLookupIds
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacMediaLookupTitles
 import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacRepository
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacStreamQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacTorrentQuery
 
 class LampacRepositoryImpl(
     private val apiClient: LampacApiClient
@@ -18,53 +37,32 @@ class LampacRepositoryImpl(
 
     override suspend fun isGatewayAvailable(): Boolean = apiClient.ping()
 
-    override suspend fun getAvailableBalancers(
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?,
-        isSerial: Boolean,
-        isAnime: Boolean,
-        originalLanguage: String?
-    ): List<LampacBalancer> {
+    override suspend fun getAvailableBalancers(query: LampacBalancerQuery): List<LampacBalancer> {
         val dtos = apiClient.getAvailableBalancers(
-            title = title,
-            originalTitle = originalTitle,
-            year = year,
-            tmdbId = tmdbId,
-            imdbId = imdbId,
-            kinopoiskId = kinopoiskId,
-            isSerial = isSerial,
-            isAnime = isAnime,
-            originalLanguage = originalLanguage
+            LampacBalancerListRequest(
+                media = query.titles.toRequestMedia(query.ids, isSerial = query.isSerial),
+                isAnime = query.isAnime,
+                originalLanguage = (query.originalLanguage as? LampacOptionalLanguage.Present)?.language?.value
+            )
         )
         return dtos.filter { it.show }.map { dto ->
-            LampacBalancer(id = dto.balanser, name = dto.name, endpointUrl = dto.url)
+            LampacBalancer(
+                id = LampacBalancerId(dto.balanser),
+                name = LampacText(dto.name),
+                endpointUrl = LampacUrl(dto.url)
+            )
         }
     }
 
-    override suspend fun getMovieStreams(
-        balancer: String,
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?
-    ): List<LampacStreamInfo> {
+    override suspend fun getMovieStreams(query: LampacStreamQuery): List<LampacStreamInfo> {
         val responses = apiClient.fetchFromBalancer(
-            balancer = balancer,
-            title = title,
-            originalTitle = originalTitle,
-            year = year,
-            tmdbId = tmdbId,
-            imdbId = imdbId,
-            kinopoiskId = kinopoiskId,
-            isSerial = false
+            LampacBalancerFetchRequest(
+                balancer = query.balancer.value,
+                media = query.titles.toRequestMedia(query.ids, isSerial = false)
+            )
         )
-        return extractMovieStreams(responses, balancer, title, year)
+        val year = (query.titles.year as? LampacOptionalInt.Present)?.value
+        return extractMovieStreams(responses, query.balancer.value, query.titles.title.value, year)
     }
 
     private suspend fun extractMovieStreams(
@@ -97,10 +95,11 @@ class LampacRepositoryImpl(
     ) {
         val hasDirectUrl = !resp.url.isNullOrBlank() && resp.method != "call"
         val isPlayable = resp.method == "play" || !resp.stream.isNullOrBlank() || hasDirectUrl
+        val callUrl = resp.url
         when {
             isPlayable -> resp.toStreamInfo(balancer, defaultTitle, apiClient)?.let { results.add(it) }
-            resp.method == "call" && !resp.url.isNullOrBlank() -> {
-                results.addAll(extractMovieStreams(apiClient.fetchUrl(resp.url), balancer, defaultTitle, year))
+            resp.method == "call" && !callUrl.isNullOrBlank() -> {
+                results.addAll(extractMovieStreams(apiClient.fetchUrl(callUrl), balancer, defaultTitle, year))
             }
         }
     }
@@ -115,35 +114,25 @@ class LampacRepositoryImpl(
     ) {
         val isDirectStream = item.method == "play" || !item.stream.isNullOrBlank()
         val isLink = !item.url.isNullOrBlank() && item.method != "link" && item.method != "call"
+        val callUrl = item.url
         when {
             isDirectStream || isLink -> {
                 item.toStreamInfo(parent, balancer, defaultTitle, apiClient)?.let { results.add(it) }
             }
-            item.method == "call" && !item.url.isNullOrBlank() -> {
-                results.addAll(extractMovieStreams(apiClient.fetchUrl(item.url), balancer, defaultTitle, year))
+            item.method == "call" && !callUrl.isNullOrBlank() -> {
+                results.addAll(extractMovieStreams(apiClient.fetchUrl(callUrl), balancer, defaultTitle, year))
             }
         }
     }
 
-    override suspend fun getSeasons(
-        balancer: String,
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?
-    ): List<LampacSeason> {
+    override suspend fun getSeasons(query: LampacStreamQuery): List<LampacSeason> {
         var responses = apiClient.fetchFromBalancer(
-            balancer = balancer,
-            title = title,
-            originalTitle = originalTitle,
-            year = year,
-            tmdbId = tmdbId,
-            imdbId = imdbId,
-            kinopoiskId = kinopoiskId,
-            isSerial = true
+            LampacBalancerFetchRequest(
+                balancer = query.balancer.value,
+                media = query.titles.toRequestMedia(query.ids, isSerial = true)
+            )
         )
+        val year = (query.titles.year as? LampacOptionalInt.Present)?.value
         if (responses.none { it.type == "season" }) {
             pickBestSimilarUrl(responses, year)?.let { responses = apiClient.fetchUrl(it) }
         }
@@ -156,43 +145,31 @@ class LampacRepositoryImpl(
             val sNum = item.seasonNumber ?: return@mapNotNull null
             LampacSeason(
                 seasonNumber = sNum,
-                name = item.title ?: item.name ?: "$sNum сезон",
-                url = item.url ?: "",
+                name = LampacText(item.title ?: item.name ?: "$sNum сезон"),
+                url = LampacUrl(item.url.orEmpty()),
                 voices = voices,
-                maxQuality = seasonResponse.maxquality
+                maxQuality = seasonResponse.maxquality.toOptionalLampacText()
             )
-        } ?: emptyList()
+        }.orEmpty()
     }
 
-    override suspend fun getEpisodes(
-        balancer: String,
-        title: String,
-        season: Int,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?,
-        translationId: String?
-    ): List<LampacEpisode> {
+    override suspend fun getEpisodes(query: LampacEpisodeQuery): List<LampacEpisode> {
+        val translationId = (query.translationId as? LampacOptionalTranslationId.Present)?.translationId?.value
         var responses = apiClient.fetchFromBalancer(
-            balancer = balancer,
-            title = title,
-            originalTitle = originalTitle,
-            year = year,
-            tmdbId = tmdbId,
-            imdbId = imdbId,
-            kinopoiskId = kinopoiskId,
-            season = season,
-            translationId = translationId,
-            isSerial = true
+            LampacBalancerFetchRequest(
+                balancer = query.balancer.value,
+                media = query.titles.toRequestMedia(query.ids, isSerial = true),
+                season = query.season,
+                translationId = translationId
+            )
         )
+        val year = (query.titles.year as? LampacOptionalInt.Present)?.value
         val hasEpisode = responses.any {
             it.type == "episode" || it.data?.any { item -> item.episodeNumber != null } == true
         }
         if (!hasEpisode) {
             pickBestSimilarUrl(responses, year)?.let { url ->
-                responses = apiClient.fetchUrl(url, season = season, translationId = translationId)
+                responses = apiClient.fetchUrl(url, season = query.season, translationId = translationId)
             }
         }
 
@@ -202,21 +179,48 @@ class LampacRepositoryImpl(
 
         val voices = episodeResponse.voice.toDomainVoices()
         return episodeResponse.data?.mapNotNull { item ->
-            mapLampacEpisodeItem(item, season, episodeResponse.translate, voices, apiClient)
-        } ?: emptyList()
+            mapLampacEpisodeItem(item, query.season, episodeResponse.translate, voices, apiClient)
+        }.orEmpty()
     }
 
-    override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfo? =
-        getMovieStreams(
-            balancer = descriptor.balancer,
-            title = descriptor.title ?: "",
-            originalTitle = descriptor.originalTitle,
-            year = descriptor.year,
-            tmdbId = descriptor.tmdbId,
-            imdbId = descriptor.imdbId,
-            kinopoiskId = descriptor.kinopoiskId
+    override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfoLookup {
+        val title = (descriptor.titles.title as? LampacOptionalText.Present)?.text ?: LampacText("")
+        val stream = getMovieStreams(
+            LampacStreamQuery(
+                balancer = descriptor.balancer,
+                titles = LampacMediaLookupTitles(
+                    title = title,
+                    originalTitle = descriptor.titles.originalTitle,
+                    year = descriptor.titles.year
+                ),
+                ids = LampacMediaLookupIds(
+                    tmdbId = descriptor.ids.tmdbId,
+                    imdbId = descriptor.ids.imdbId,
+                    kinopoiskId = descriptor.ids.kinopoiskId
+                )
+            )
         ).firstOrNull()
+        return if (stream != null) LampacStreamInfoLookup.Found(stream) else LampacStreamInfoLookup.Missing
+    }
 
-    override suspend fun searchTorrents(title: String, year: Int?): List<JacRedTorrentDto> =
-        apiClient.searchTorrents(title, year)
+    override suspend fun searchTorrents(query: LampacTorrentQuery): List<JacRedTorrentDto> =
+        apiClient.searchTorrents(
+            title = query.title.value,
+            year = (query.year as? LampacOptionalInt.Present)?.value
+        )
 }
+
+private fun LampacMediaLookupTitles.toRequestMedia(
+    ids: LampacMediaLookupIds,
+    isSerial: Boolean
+): LampacRequestMedia = LampacRequestMedia(
+    title = title.value,
+    originalTitle = (originalTitle as? LampacOptionalText.Present)?.text?.value,
+    year = (year as? LampacOptionalInt.Present)?.value,
+    ids = LampacRequestIds(
+        tmdbId = (ids.tmdbId as? LampacOptionalLong.Present)?.value,
+        imdbId = (ids.imdbId as? LampacOptionalImdbId.Present)?.imdbId?.value,
+        kinopoiskId = (ids.kinopoiskId as? LampacOptionalLong.Present)?.value
+    ),
+    isSerial = isSerial
+)

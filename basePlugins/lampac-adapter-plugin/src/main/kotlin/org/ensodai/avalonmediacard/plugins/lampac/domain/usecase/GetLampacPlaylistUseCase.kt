@@ -1,13 +1,10 @@
 package org.ensodai.avalonmediacard.plugins.lampac.domain.usecase
 
-import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
-import org.ensodai.avalonmediacard.contract.model.MediaMetadata
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.SeasonMetadata
-import org.ensodai.avalonmediacard.contract.model.UserMovieItem
 import org.ensodai.avalonmediacard.contract.parsers.EpisodeMatcher
 import org.ensodai.avalonmediacard.contract.parsers.MappingResult
 import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
@@ -16,12 +13,59 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacBalancerId
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisode
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisodeItemLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisodeProgressLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacImdbId
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacMetadataLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalImdbId
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalInt
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalLong
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalTranslationId
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceId
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfo
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUserMovieLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUserOwner
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacEpisodeQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacMediaLookupIds
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacMediaLookupTitles
 import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacRepository
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacStreamQuery
 
 private const val SECONDS_PER_MINUTE = 60.0
 private const val YEAR_PREFIX_LENGTH = 4
+
+private data class ResolvedTmdbEpisode(
+    val seasonNumber: Int,
+    val episodeNumber: Int,
+    val tmdbEpisode: EpisodeItemLookupResult
+)
+
+private sealed interface EpisodeItemLookupResult {
+    data class Present(val item: EpisodeItem) : EpisodeItemLookupResult
+    data object Absent : EpisodeItemLookupResult
+}
+
+private data class SeasonEpisodeStreamInput(
+    val balancer: LampacBalancerId,
+    val requestedSeason: Int,
+    val mainTitle: LampacText,
+    val metadata: LampacMetadataLookup,
+    val episode: LampacEpisode,
+    val resolved: ResolvedTmdbEpisode
+)
+
+private data class MovieStreamInput(
+    val sourceId: LampacSourceId,
+    val balancer: LampacBalancerId,
+    val streamInfos: List<LampacStreamInfo>,
+    val defaultStream: LampacStreamInfo,
+    val metadata: LampacMetadataLookup,
+    val movieLookup: LampacUserMovieLookup
+)
 
 class GetLampacPlaylistUseCase(
     private val context: PluginContext,
@@ -30,117 +74,119 @@ class GetLampacPlaylistUseCase(
     private val episodeMatcher = EpisodeMatcher()
     private val seasonSourceRegex = Regex("""lampac_season_(?:.+_)?(\d+)_([^_]+)$""")
 
-    suspend fun execute(key: MediaKey, sourceId: String, userId: Uuid?): List<MediaStream> {
-        val isMovie = key.type == EntityType.MOVIE || sourceId.startsWith("lampac_movie_")
+    suspend fun execute(
+        key: MediaKey,
+        sourceId: LampacSourceId,
+        user: LampacUserOwner
+    ): List<MediaStream> {
+        val isMovie = key.type == EntityType.MOVIE || sourceId.value.startsWith("lampac_movie_")
         return if (isMovie) {
-            buildMoviePlaylist(key, sourceId, userId)
+            buildMoviePlaylist(key, sourceId, user)
         } else {
-            buildSeasonPlaylist(key, sourceId, userId)
+            buildSeasonPlaylist(key, sourceId, user)
         }
     }
 
-    private suspend fun buildMoviePlaylist(key: MediaKey, sourceId: String, userId: Uuid?): List<MediaStream> {
-        val balancer = sourceId.removePrefix("lampac_movie_").substringBefore("_")
-        val metadata = loadMediaMetadataSafe(key)
+    private suspend fun buildMoviePlaylist(
+        key: MediaKey,
+        sourceId: LampacSourceId,
+        user: LampacUserOwner
+    ): List<MediaStream> {
+        val balancer = LampacBalancerId(sourceId.value.removePrefix("lampac_movie_").substringBefore("_"))
+        val metadataLookup = loadMediaMetadataSafe(key)
         val streamInfos = repository.getMovieStreams(
-            balancer = balancer,
-            title = metadata?.title ?: "",
-            originalTitle = metadata?.originalTitle,
-            year = metadata?.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull(),
-            tmdbId = key.id.substringAfterLast(":").toLongOrNull(),
-            imdbId = metadata?.imdbId
+            LampacStreamQuery(
+                balancer = balancer,
+                titles = buildLookupTitles(metadataLookup),
+                ids = buildLookupIds(key, metadataLookup)
+            )
         )
         val defaultStream = streamInfos.firstOrNull() ?: return emptyList()
-        val movieItem = loadMovieProgressSafe(key, userId)
-        return listOf(toMovieMediaStream(sourceId, balancer, streamInfos, defaultStream, metadata, movieItem))
+        val movieLookup = loadMovieProgressSafe(key, user)
+        return listOf(
+            buildMovieMediaStream(
+                MovieStreamInput(
+                    sourceId = sourceId,
+                    balancer = balancer,
+                    streamInfos = streamInfos,
+                    defaultStream = defaultStream,
+                    metadata = metadataLookup,
+                    movieLookup = movieLookup
+                )
+            )
+        )
     }
 
-    private fun toMovieMediaStream(
-        sourceId: String,
-        balancer: String,
-        streamInfos: List<LampacStreamInfo>,
-        defaultStream: LampacStreamInfo,
-        metadata: MediaMetadata?,
-        movieItem: UserMovieItem?
-    ): MediaStream = buildMovieMediaStream(sourceId, balancer, streamInfos, defaultStream, metadata, movieItem)
-
-    private suspend fun buildSeasonPlaylist(key: MediaKey, sourceId: String, userId: Uuid?): List<MediaStream> {
-        val seasonMatch = seasonSourceRegex.find(sourceId)
+    private suspend fun buildSeasonPlaylist(
+        key: MediaKey,
+        sourceId: LampacSourceId,
+        user: LampacUserOwner
+    ): List<MediaStream> {
+        val seasonMatch = seasonSourceRegex.find(sourceId.value)
         val seasonNum = seasonMatch?.groupValues?.get(1)?.toIntOrNull() ?: 1
-        val balancer = seasonMatch?.groupValues?.get(2) ?: "rezka"
-        val metadata = loadMediaMetadataSafe(key)
-        val mainTitle = metadata?.title ?: ""
-        val episodes = fetchSeasonEpisodes(key, metadata, balancer, seasonNum, mainTitle)
+        val balancer = LampacBalancerId(seasonMatch?.groupValues?.get(2) ?: "rezka")
+        val metadataLookup = loadMediaMetadataSafe(key)
+        val episodes = repository.getEpisodes(
+            LampacEpisodeQuery(
+                balancer = balancer,
+                titles = buildLookupTitles(metadataLookup),
+                ids = buildLookupIds(key, metadataLookup),
+                season = seasonNum,
+                translationId = LampacOptionalTranslationId.Absent
+            )
+        )
         if (episodes.isEmpty()) {
-            context.logger.warn("Lampac: No episodes returned by balancer '$balancer' for season $seasonNum")
+            context.logger.warn("Lampac: No episodes returned by balancer '${balancer.value}' for season $seasonNum")
             return emptyList()
         }
-
-        val seasonCache = mutableMapOf<Int, List<EpisodeItem>>()
-        val progressList = loadEpisodesProgressSafe(key, userId)
-        val playlist = episodes.map { ep ->
-            val (resolvedSeason, epInfo) = resolveTmdbEpisode(
-                key = key,
-                metadata = metadata,
-                seasonCache = seasonCache,
-                requestedSeason = seasonNum,
-                rawEpNum = ep.episodeNumber,
-                rawName = ep.name.ifBlank { ep.title }
-            )
-            buildSeasonEpisodeMediaStream(
-                balancer = balancer,
-                requestedSeason = seasonNum,
-                mainTitle = mainTitle,
-                metadata = metadata,
-                ep = ep,
-                resolvedSeason = resolvedSeason,
-                resolvedEpNum = epInfo.first,
-                tmdbEp = epInfo.second,
-                progressList = progressList
-            )
-        }
-        context.logger.info("Lampac: Assembled ${playlist.size} episodes for season $seasonNum ($balancer)")
+        val playlist = assembleSeasonStreams(key, balancer, seasonNum, metadataLookup, episodes, user)
+        context.logger.info("Lampac: Assembled ${playlist.size} episodes for season $seasonNum (${balancer.value})")
         return playlist
     }
 
-    private suspend fun fetchSeasonEpisodes(
+    private suspend fun assembleSeasonStreams(
         key: MediaKey,
-        metadata: MediaMetadata?,
-        balancer: String,
+        balancer: LampacBalancerId,
         seasonNum: Int,
-        mainTitle: String
-    ): List<LampacEpisode> = repository.getEpisodes(
-        balancer = balancer,
-        title = mainTitle,
-        season = seasonNum,
-        originalTitle = metadata?.originalTitle,
-        year = metadata?.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull(),
-        tmdbId = key.id.substringAfterLast(":").toLongOrNull(),
-        imdbId = metadata?.imdbId
-    )
+        metadataLookup: LampacMetadataLookup,
+        episodes: List<LampacEpisode>,
+        user: LampacUserOwner
+    ): List<MediaStream> {
+        val mainTitle = LampacText((metadataLookup as? LampacMetadataLookup.Loaded)?.metadata?.title.orEmpty())
+        val seasonCache = mutableMapOf<Int, List<EpisodeItem>>()
+        val progressList = loadEpisodesProgressSafe(key, user)
+        return episodes.map { ep ->
+            val resolved = resolveTmdbEpisode(key, metadataLookup, seasonCache, seasonNum, ep)
+            buildSeasonEpisodeMediaStream(
+                input = SeasonEpisodeStreamInput(balancer, seasonNum, mainTitle, metadataLookup, ep, resolved),
+                progressList = progressList
+            )
+        }
+    }
 
     private suspend fun resolveTmdbEpisode(
         key: MediaKey,
-        metadata: MediaMetadata?,
+        metadataLookup: LampacMetadataLookup,
         seasonCache: MutableMap<Int, List<EpisodeItem>>,
         requestedSeason: Int,
-        rawEpNum: Int,
-        rawName: String
-    ): Pair<Int, Pair<Int, EpisodeItem?>> {
+        episode: LampacEpisode
+    ): ResolvedTmdbEpisode {
+        val metadata = (metadataLookup as? LampacMetadataLookup.Loaded)?.metadata
         val tmdbSeasons = metadata?.seasons
             ?.filter { it.seasonNumber > 0 }
             ?.sortedBy { it.seasonNumber }
-            ?: emptyList()
-        val parsedEpNum = parseEpisodeNumber(episodeMatcher, rawEpNum, rawName)
-        val explicitSeasonTarget = when {
-            tmdbSeasons.isEmpty() -> requestedSeason
-            tmdbSeasons.size == 1 -> tmdbSeasons.first().seasonNumber
+            .orEmpty()
+        val rawName = episode.text.name.value.ifBlank { episode.text.title.value }
+        val parsedEpNum = parseEpisodeNumber(episodeMatcher, episode.position.episodeNumber, LampacText(rawName))
+        val explicitSeason = when {
+            tmdbSeasons.isEmpty() -> LampacOptionalInt.Present(requestedSeason)
+            tmdbSeasons.size == 1 -> LampacOptionalInt.Present(tmdbSeasons.first().seasonNumber)
             else -> findExplicitMultiSeason(tmdbSeasons, requestedSeason, parsedEpNum)
         }
-        return if (explicitSeasonTarget != null) {
-            val sEpisodes = getSeasonEpisodesCached(key, explicitSeasonTarget, seasonCache)
+        return if (explicitSeason is LampacOptionalInt.Present) {
+            val sEpisodes = getSeasonEpisodesCached(key, explicitSeason.value, seasonCache)
             val ep = sEpisodes.find { it.episodeNumber == parsedEpNum } ?: sEpisodes.getOrNull(parsedEpNum - 1)
-            explicitSeasonTarget to (parsedEpNum to ep)
+            ResolvedTmdbEpisode(explicitSeason.value, parsedEpNum, ep.toLookupResult())
         } else {
             resolveContinuousMultiSeason(key, tmdbSeasons, requestedSeason, parsedEpNum, seasonCache)
         }
@@ -152,7 +198,7 @@ class GetLampacPlaylistUseCase(
         requestedSeason: Int,
         parsedEpNum: Int,
         seasonCache: MutableMap<Int, List<EpisodeItem>>
-    ): Pair<Int, Pair<Int, EpisodeItem?>> {
+    ): ResolvedTmdbEpisode {
         var accumulated = 0
         for (season in tmdbSeasons) {
             val seasonEpisodesCount = if (season.episodeCount > 0) {
@@ -165,12 +211,13 @@ class GetLampacPlaylistUseCase(
                 val relativeEp = parsedEpNum - accumulated
                 val found = actualEpisodes.find { it.episodeNumber == relativeEp }
                     ?: actualEpisodes.getOrNull(relativeEp - 1)
-                return season.seasonNumber to (relativeEp to found)
+                return ResolvedTmdbEpisode(season.seasonNumber, relativeEp, found.toLookupResult())
             }
             accumulated += seasonEpisodesCount
         }
         val fallbackEpisodes = getSeasonEpisodesCached(key, requestedSeason, seasonCache)
-        return requestedSeason to (parsedEpNum to fallbackEpisodes.find { it.episodeNumber == parsedEpNum })
+        val found = fallbackEpisodes.find { it.episodeNumber == parsedEpNum }
+        return ResolvedTmdbEpisode(requestedSeason, parsedEpNum, found.toLookupResult())
     }
 
     private suspend fun getSeasonEpisodesCached(
@@ -181,26 +228,67 @@ class GetLampacPlaylistUseCase(
         suspendRunCatching { context.catalog.getSeasonDetails(key, seasonNumber) }.getOrDefault(emptyList())
     }
 
-    private suspend fun loadMediaMetadataSafe(key: MediaKey): MediaMetadata? =
-        suspendRunCatching { context.catalog.getMediaDetails(key) }.getOrNull()
+    private suspend fun loadMediaMetadataSafe(key: MediaKey): LampacMetadataLookup =
+        suspendRunCatching { LampacMetadataLookup.Loaded(context.catalog.getMediaDetails(key)) }
+            .getOrDefault(LampacMetadataLookup.Missing)
 
-    private suspend fun loadMovieProgressSafe(key: MediaKey, userId: Uuid?): UserMovieItem? =
-        if (userId != null) {
-            suspendRunCatching { context.userMovies.getUserMovies(userId).find { it.mediaId == key.id } }.getOrNull()
-        } else {
-            null
+    private suspend fun loadMovieProgressSafe(key: MediaKey, user: LampacUserOwner): LampacUserMovieLookup =
+        when (user) {
+            is LampacUserOwner.Identified -> suspendRunCatching {
+                when (val item = context.userMovies.getUserMovies(user.userId).find { it.mediaId == key.id }) {
+                    null -> LampacUserMovieLookup.Missing
+                    else -> LampacUserMovieLookup.Loaded(item)
+                }
+            }.getOrDefault(LampacUserMovieLookup.Missing)
+            LampacUserOwner.Anonymous -> LampacUserMovieLookup.Missing
         }
 
-    private suspend fun loadEpisodesProgressSafe(key: MediaKey, userId: Uuid?): List<UserEpisodeProgress> =
-        if (userId != null) {
-            suspendRunCatching { context.userEpisodes.getEpisodesProgress(userId, key.id) }.getOrDefault(emptyList())
-        } else {
-            emptyList()
-        }
+    private suspend fun loadEpisodesProgressSafe(
+        key: MediaKey,
+        user: LampacUserOwner
+    ): List<UserEpisodeProgress> = when (user) {
+        is LampacUserOwner.Identified -> suspendRunCatching {
+            context.userEpisodes.getEpisodesProgress(user.userId, key.id)
+        }.getOrDefault(emptyList())
+        LampacUserOwner.Anonymous -> emptyList()
+    }
 }
 
-private fun parseEpisodeNumber(matcher: EpisodeMatcher, rawEpNum: Int, rawName: String): Int =
-    when (val match = matcher.parse("", rawName)) {
+private fun buildLookupTitles(metadataLookup: LampacMetadataLookup): LampacMediaLookupTitles {
+    val metadata = (metadataLookup as? LampacMetadataLookup.Loaded)?.metadata
+    val orig = metadata?.originalTitle?.takeIf { it.isNotBlank() }
+        ?.let { LampacOptionalText.Present(LampacText(it)) }
+        ?: LampacOptionalText.Absent
+    val year = metadata?.releaseDate?.take(YEAR_PREFIX_LENGTH)?.toIntOrNull()
+        ?.let(LampacOptionalInt::Present)
+        ?: LampacOptionalInt.Absent
+    return LampacMediaLookupTitles(
+        title = LampacText(metadata?.title.orEmpty()),
+        originalTitle = orig,
+        year = year
+    )
+}
+
+private fun buildLookupIds(key: MediaKey, metadataLookup: LampacMetadataLookup): LampacMediaLookupIds {
+    val metadata = (metadataLookup as? LampacMetadataLookup.Loaded)?.metadata
+    val tmdb = key.id.substringAfterLast(":").toLongOrNull()
+        ?.let(LampacOptionalLong::Present)
+        ?: LampacOptionalLong.Absent
+    val imdb = metadata?.imdbId?.takeIf { it.isNotBlank() }
+        ?.let { LampacOptionalImdbId.Present(LampacImdbId(it)) }
+        ?: LampacOptionalImdbId.Absent
+    return LampacMediaLookupIds(
+        tmdbId = tmdb,
+        imdbId = imdb,
+        kinopoiskId = LampacOptionalLong.Absent
+    )
+}
+
+private fun EpisodeItem?.toLookupResult(): EpisodeItemLookupResult =
+    if (this != null) EpisodeItemLookupResult.Present(this) else EpisodeItemLookupResult.Absent
+
+private fun parseEpisodeNumber(matcher: EpisodeMatcher, rawEpNum: Int, rawName: LampacText): Int =
+    when (val match = matcher.parse("", rawName.value)) {
         is MappingResult.Success -> match.episodes.firstOrNull() ?: rawEpNum
         is MappingResult.Partial -> match.episodes.firstOrNull() ?: rawEpNum
         is MappingResult.Failed -> rawEpNum
@@ -210,133 +298,133 @@ private fun findExplicitMultiSeason(
     tmdbSeasons: List<SeasonMetadata>,
     requestedSeason: Int,
     parsedEpNum: Int
-): Int? {
+): LampacOptionalInt {
     val targetSeasonMeta = tmdbSeasons.find { it.seasonNumber == requestedSeason }
     val isExplicit = requestedSeason > 1 &&
         targetSeasonMeta != null &&
         parsedEpNum <= targetSeasonMeta.episodeCount
-    return if (isExplicit) requestedSeason else null
+    return if (isExplicit) LampacOptionalInt.Present(requestedSeason) else LampacOptionalInt.Absent
 }
 
-private fun buildMovieMediaStream(
-    sourceId: String,
-    balancer: String,
-    streamInfos: List<LampacStreamInfo>,
-    defaultStream: LampacStreamInfo,
-    metadata: MediaMetadata?,
-    movieItem: UserMovieItem?
-): MediaStream {
-    val combinedAudioTracks = if (streamInfos.size > 1) {
-        streamInfos.mapIndexed { idx, info ->
-            AudioTrack(
-                id = "$idx",
-                name = info.translation ?: "$balancer #${idx + 1}",
-                isDefault = idx == 0,
-                url = info.streamUrl
-            )
-        }
-    } else {
-        defaultStream.audioTracks
-    }
-    val finalTitle = metadata?.title ?: defaultStream.title
-    val bestQuality = defaultStream.qualities.firstOrNull()?.label ?: "1080p"
-    val isDirect = defaultStream.streamUrl.contains(".mp4", ignoreCase = true)
+private fun buildMovieMediaStream(input: MovieStreamInput): MediaStream {
+    val metadata = (input.metadata as? LampacMetadataLookup.Loaded)?.metadata
+    val movieItem = (input.movieLookup as? LampacUserMovieLookup.Loaded)?.movie
+    val defaultStream = input.defaultStream
+    val finalTitle = metadata?.title ?: defaultStream.title.value
+    val isDirect = defaultStream.streamUrl.value.contains(".mp4", ignoreCase = true)
+    val defaultTranslation = (defaultStream.translation as? LampacOptionalText.Present)?.text?.value
     return MediaStream(
-        id = sourceId,
+        id = input.sourceId.value,
         title = finalTitle,
-        url = defaultStream.streamUrl,
+        url = defaultStream.streamUrl.value,
         type = if (isDirect) StreamType.DirectUrl else StreamType.Hls,
-        quality = bestQuality,
+        quality = defaultStream.media.qualities.firstOrNull()?.label ?: "1080p",
         format = if (isDirect) "MP4" else "HLS",
         videoCodec = "H.264",
-        sourceName = "Lampac ($balancer)",
+        sourceName = "Lampac (${input.balancer.value})",
         durationSeconds = metadata?.runtime?.let { it * SECONDS_PER_MINUTE },
         isMapped = true,
         seasonNumber = null,
         episodeNumber = null,
-        episodeName = defaultStream.translation ?: finalTitle,
+        episodeName = defaultTranslation ?: finalTitle,
         episodePosterUrl = metadata?.posterUrl,
         watchedProgressSeconds = movieItem?.progressSeconds,
         isWatched = movieItem?.status == MediaStatus.COMPLETED,
         userRating = movieItem?.userRating,
         lastWatchedAtEpochMs = movieItem?.lastWatchedAt?.toEpochMilliseconds(),
-        audioTracks = combinedAudioTracks,
-        qualityVariants = defaultStream.qualities,
-        subtitleTracks = defaultStream.subtitles
+        audioTracks = resolveMovieAudioTracks(input),
+        qualityVariants = defaultStream.media.qualities,
+        subtitleTracks = defaultStream.media.subtitles
     )
 }
 
+private fun resolveMovieAudioTracks(input: MovieStreamInput): List<AudioTrack> =
+    if (input.streamInfos.size > 1) {
+        input.streamInfos.mapIndexed { idx, info ->
+            val label = (info.translation as? LampacOptionalText.Present)?.text?.value
+                ?: "${input.balancer.value} #${idx + 1}"
+            AudioTrack(id = "$idx", name = label, isDefault = idx == 0, url = info.streamUrl.value)
+        }
+    } else {
+        input.defaultStream.media.audioTracks
+    }
+
 private fun buildSeasonEpisodeMediaStream(
-    balancer: String,
-    requestedSeason: Int,
-    mainTitle: String,
-    metadata: MediaMetadata?,
-    ep: LampacEpisode,
-    resolvedSeason: Int,
-    resolvedEpNum: Int,
-    tmdbEp: EpisodeItem?,
+    input: SeasonEpisodeStreamInput,
     progressList: List<UserEpisodeProgress>
 ): MediaStream {
-    val progress = findMatchingProgress(
-        progressList = progressList,
-        resolvedSeason = resolvedSeason,
-        resolvedEpNum = resolvedEpNum,
-        requestedSeason = requestedSeason,
-        rawEpNum = ep.episodeNumber
-    )
-    val episodeName = resolveEpisodeDisplayName(tmdbEp, ep, resolvedEpNum)
-    val isDirect = ep.url.contains(".mp4", ignoreCase = true)
+    val metadata = (input.metadata as? LampacMetadataLookup.Loaded)?.metadata
+    val ep = input.episode
+    val resolved = input.resolved
+    val tmdbEp = (resolved.tmdbEpisode as? EpisodeItemLookupResult.Present)?.item
+    val progress = (findMatchingProgress(progressList, resolved, input.requestedSeason, ep.position.episodeNumber)
+        as? LampacEpisodeProgressLookup.Found)?.progress
+    val tmdbEpLookup = if (tmdbEp != null) LampacEpisodeItemLookup.Found(tmdbEp) else LampacEpisodeItemLookup.Missing
+    val episodeName = resolveEpisodeDisplayName(tmdbEpLookup, ep, resolved.episodeNumber)
+    val isDirect = ep.text.url.value.contains(".mp4", ignoreCase = true)
     return MediaStream(
-        id = "lampac_ep_${balancer}_s${resolvedSeason}e$resolvedEpNum",
-        title = formatEpisodeStreamTitle(mainTitle, resolvedSeason, resolvedEpNum, episodeName),
-        url = ep.url,
+        id = "lampac_ep_${input.balancer.value}_s${resolved.seasonNumber}e${resolved.episodeNumber}",
+        title = formatEpisodeStreamTitle(input.mainTitle, resolved.seasonNumber, resolved.episodeNumber, episodeName)
+            .value,
+        url = ep.text.url.value,
         type = if (isDirect) StreamType.DirectUrl else StreamType.Hls,
-        quality = ep.qualities.firstOrNull()?.label ?: "1080p",
+        quality = ep.media.qualities.firstOrNull()?.label ?: "1080p",
         format = if (isDirect) "MP4" else "HLS",
         videoCodec = "H.264",
-        sourceName = "Lampac ($balancer)",
+        sourceName = "Lampac (${input.balancer.value})",
         durationSeconds = (tmdbEp?.runtime ?: metadata?.runtime)?.let { it * SECONDS_PER_MINUTE },
         isMapped = true,
-        seasonNumber = resolvedSeason,
-        episodeNumber = resolvedEpNum,
-        episodeName = episodeName,
+        seasonNumber = resolved.seasonNumber,
+        episodeNumber = resolved.episodeNumber,
+        episodeName = episodeName.value,
         episodePosterUrl = tmdbEp?.stillUrl ?: metadata?.posterUrl,
         watchedProgressSeconds = progress?.progressSeconds,
         isWatched = progress?.isWatched ?: false,
         userRating = progress?.userRating,
         lastWatchedAtEpochMs = progress?.lastWatchedAtEpochMs,
-        audioTracks = ep.voices.map { v ->
-            AudioTrack(id = "${balancer}_${v.id}", name = v.name, isDefault = v.isActive)
-        },
-        qualityVariants = ep.qualities,
-        subtitleTracks = ep.subtitles
+        audioTracks = buildEpisodeAudioTracks(input.balancer, ep),
+        qualityVariants = ep.media.qualities,
+        subtitleTracks = ep.media.subtitles
     )
 }
 
+private fun buildEpisodeAudioTracks(balancer: LampacBalancerId, ep: LampacEpisode): List<AudioTrack> =
+    ep.media.voices.map { v ->
+        AudioTrack(id = "${balancer.value}_${v.id.value}", name = v.name.value, isDefault = v.isActive)
+    }
+
 private fun findMatchingProgress(
     progressList: List<UserEpisodeProgress>,
-    resolvedSeason: Int,
-    resolvedEpNum: Int,
+    resolved: ResolvedTmdbEpisode,
     requestedSeason: Int,
     rawEpNum: Int
-): UserEpisodeProgress? = progressList.find {
-    (it.season == resolvedSeason && it.episode == resolvedEpNum) ||
-        (it.season == requestedSeason && it.episode == rawEpNum)
+): LampacEpisodeProgressLookup {
+    val match = progressList.find {
+        (it.season == resolved.seasonNumber && it.episode == resolved.episodeNumber) ||
+            (it.season == requestedSeason && it.episode == rawEpNum)
+    }
+    return if (match != null) LampacEpisodeProgressLookup.Found(match) else LampacEpisodeProgressLookup.Missing
 }
 
 private fun resolveEpisodeDisplayName(
-    tmdbEp: EpisodeItem?,
+    tmdbEpLookup: LampacEpisodeItemLookup,
     ep: LampacEpisode,
     resolvedEpNum: Int
-): String = tmdbEp?.name?.ifBlank { null } ?: ep.name.ifBlank { null } ?: "$resolvedEpNum серия"
+): LampacText {
+    val tmdbName = (tmdbEpLookup as? LampacEpisodeItemLookup.Found)?.item?.name?.ifBlank { null }
+    val lampacName = ep.text.name.value.ifBlank { null }
+    return LampacText(tmdbName ?: lampacName ?: "$resolvedEpNum серия")
+}
 
 private fun formatEpisodeStreamTitle(
-    mainTitle: String,
+    mainTitle: LampacText,
     resolvedSeason: Int,
     resolvedEpNum: Int,
-    episodeName: String
-): String = if (mainTitle.isNotBlank()) {
-    "$mainTitle • S${resolvedSeason}E$resolvedEpNum «$episodeName»"
-} else {
-    "S${resolvedSeason}E$resolvedEpNum «$episodeName»"
-}
+    episodeName: LampacText
+): LampacText = LampacText(
+    if (mainTitle.value.isNotBlank()) {
+        "${mainTitle.value} • S${resolvedSeason}E$resolvedEpNum «${episodeName.value}»"
+    } else {
+        "S${resolvedSeason}E$resolvedEpNum «${episodeName.value}»"
+    }
+)

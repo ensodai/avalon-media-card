@@ -4,7 +4,16 @@ import java.util.concurrent.ConcurrentHashMap
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.RutubeApiClient
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.dto.RutubeVideoDto
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeAuthorId
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalAuthorId
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalDuration
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalText
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeQuery
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamInfo
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamInfoLookup
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamUrl
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeTextValue
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoId
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem
 import org.ensodai.avalonmediacard.plugins.rutube.domain.repository.RutubeRepository
 
@@ -33,44 +42,59 @@ class RutubeRepositoryImpl(
     private val streamInfoCache = ConcurrentHashMap<String, RutubeStreamInfo>()
 
     override suspend fun searchVideos(
-        query: String,
-        duration: String?,
+        query: RutubeQuery,
+        duration: RutubeOptionalDuration,
         limit: Int,
         page: Int
-    ): List<RutubeVideoItem> = mapVideos(apiClient.searchVideos(query, duration, limit, page))
+    ): List<RutubeVideoItem> {
+        val durationValue = (duration as? RutubeOptionalDuration.Present)?.filter?.value
+        return mapVideos(apiClient.searchVideos(query.value, durationValue, limit, page))
+    }
 
-    override suspend fun getAuthorVideos(authorId: String, limit: Int): List<RutubeVideoItem> =
-        mapVideos(apiClient.getAuthorVideos(authorId = authorId, limit = limit))
+    override suspend fun getAuthorVideos(authorId: RutubeAuthorId, limit: Int): List<RutubeVideoItem> =
+        mapVideos(apiClient.getAuthorVideos(authorId = authorId.value, limit = limit))
 
     private fun mapVideos(dtos: List<RutubeVideoDto>): List<RutubeVideoItem> = dtos
-        .filter { dto ->
-            !dto.isDeleted && !dto.isHidden && !dto.isLocked && !dto.isPaid && !dto.isAdult && !dto.isLivestream
-        }
+        .filter { dto -> dto.flags.isPlayablePublic }
         .map { dto ->
+            val poster = (dto.pictureUrl ?: dto.thumbnailUrl)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { RutubeOptionalText.Present(RutubeTextValue(it)) }
+                ?: RutubeOptionalText.Absent
+            val authorName = dto.author?.name
+                ?.takeIf { it.isNotBlank() }
+                ?.let { RutubeOptionalText.Present(RutubeTextValue(it)) }
+                ?: RutubeOptionalText.Absent
+            val authorId = dto.author?.id
+                ?.toString()
+                ?.let { RutubeOptionalAuthorId.Present(RutubeAuthorId(it)) }
+                ?: RutubeOptionalAuthorId.Absent
             RutubeVideoItem(
-                id = dto.id,
-                title = dto.title.trim(),
+                id = RutubeVideoId(dto.id),
+                title = RutubeTextValue(dto.title.trim()),
                 durationSeconds = dto.duration.toDouble(),
-                posterUrl = dto.pictureUrl ?: dto.thumbnailUrl,
-                authorName = dto.author?.name,
-                authorId = dto.author?.id?.toString()
+                posterUrl = poster,
+                authorName = authorName,
+                authorId = authorId
             )
         }
 
-    override suspend fun getStreamInfo(videoId: String): RutubeStreamInfo? {
-        val cached = streamInfoCache[videoId]
-        val options = if (cached == null) apiClient.getPlayOptions(videoId) else null
+    override suspend fun getStreamInfo(videoId: RutubeVideoId): RutubeStreamInfoLookup {
+        val cached = streamInfoCache[videoId.value]
+        if (cached != null) return RutubeStreamInfoLookup.Found(cached)
+        val options = apiClient.getPlayOptions(videoId.value)
         val balancerUrl = options?.videoBalancer?.m3u8 ?: options?.videoBalancer?.default
-        return cached ?: balancerUrl?.let { url ->
-            val masterText = apiClient.fetchMasterPlaylistText(url)
-            val qualities = if (!masterText.isNullOrBlank()) parseMasterPlaylist(masterText) else emptyList()
-            RutubeStreamInfo(
-                videoId = videoId,
-                title = options?.title ?: "Rutube Stream",
-                masterHlsUrl = qualities.firstOrNull()?.url ?: url,
-                qualities = qualities.ifEmpty { listOf(VideoQuality("1080p", url)) }
-            ).also { streamInfoCache[videoId] = it }
-        }
+            ?: return RutubeStreamInfoLookup.Missing
+        val masterText = apiClient.fetchMasterPlaylistText(balancerUrl)
+        val qualities = if (!masterText.isNullOrBlank()) parseMasterPlaylist(masterText) else emptyList()
+        val info = RutubeStreamInfo(
+            videoId = videoId,
+            title = RutubeTextValue(options?.title ?: "Rutube Stream"),
+            masterHlsUrl = RutubeStreamUrl(qualities.firstOrNull()?.url ?: balancerUrl),
+            qualities = qualities.ifEmpty { listOf(VideoQuality("1080p", balancerUrl)) }
+        )
+        streamInfoCache[videoId.value] = info
+        return RutubeStreamInfoLookup.Found(info)
     }
 
     private fun parseMasterPlaylist(playlistText: String): List<VideoQuality> {

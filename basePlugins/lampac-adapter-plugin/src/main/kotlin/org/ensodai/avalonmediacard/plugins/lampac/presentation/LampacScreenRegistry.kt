@@ -25,15 +25,15 @@ object LampacScreenRegistry {
         context.slots.declare<Screen.MovieDetails>(
             listOf(SlotId.MediaSources)
         ) { sourcesLayout }
-        context.slots.onScreen<Screen.MovieDetails> { screen, userId ->
-            playbackPresenter.getPlaybackSlots(screen.key, userId)
+        context.slots.onScreen<Screen.MovieDetails> { screen, _ ->
+            playbackPresenter.getPlaybackSlots(screen.key)
         }
 
         context.slots.declare<Screen.TvShowDetails>(
             listOf(SlotId.MediaSources)
         ) { sourcesLayout }
-        context.slots.onScreen<Screen.TvShowDetails> { screen, userId ->
-            playbackPresenter.getPlaybackSlots(screen.key, userId)
+        context.slots.onScreen<Screen.TvShowDetails> { screen, _ ->
+            playbackPresenter.getPlaybackSlots(screen.key)
         }
     }
 }

@@ -6,6 +6,11 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.RutubeApiClient
 import org.ensodai.avalonmediacard.plugins.rutube.data.repository.RutubeRepositoryImpl
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalInt
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeSourceId
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeStreamInfoLookup
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeUserOwner
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoId
 import org.ensodai.avalonmediacard.plugins.rutube.domain.usecase.GetRutubePlaylistUseCase
 import org.ensodai.avalonmediacard.plugins.rutube.domain.usecase.SearchRutubeStreamsUseCase
 import org.ensodai.avalonmediacard.plugins.rutube.presentation.RutubeScreenRegistry
@@ -47,7 +52,7 @@ class RutubePlugin : AvalonPlugin {
 
         registerStreamHandlers(context, repository, searchUseCase, playlistUseCase)
 
-        val playbackPresenter = RutubePlaybackScreenPresenter(id, context)
+        val playbackPresenter = RutubePlaybackScreenPresenter(id)
         RutubeScreenRegistry.register(
             context = context,
             pluginId = id,
@@ -63,9 +68,11 @@ class RutubePlugin : AvalonPlugin {
         searchUseCase: SearchRutubeStreamsUseCase,
         playlistUseCase: GetRutubePlaylistUseCase
     ) {
-        context.streams.onMedia { key, season, episode, userId ->
+        context.streams.onMedia { key, season, episode, _ ->
+            val seasonOpt = season?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
+            val episodeOpt = episode?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
             flow {
-                searchUseCase.execute(key, season, episode, userId).forEach { emit(it) }
+                searchUseCase.execute(key, seasonOpt, episodeOpt).forEach { emit(it) }
             }
         }
 
@@ -74,7 +81,8 @@ class RutubePlugin : AvalonPlugin {
         }
 
         context.streams.onPlaylist { key, sourceId, userId ->
-            playlistUseCase.execute(key, sourceId, userId)
+            val owner = userId?.let(RutubeUserOwner::Identified) ?: RutubeUserOwner.Anonymous
+            playlistUseCase.execute(key, RutubeSourceId(sourceId), owner)
         }
     }
 
@@ -86,15 +94,15 @@ class RutubePlugin : AvalonPlugin {
             stream.url.isBlank() ||
             stream.qualityVariants.isEmpty()
         val resolvedStream = if (needsResolve) {
-            val videoId = stream.id.removePrefix("rutube_ep_").removePrefix("rutube_")
-            val streamInfo = repository.getStreamInfo(videoId)
-            streamInfo?.let {
-                stream.copy(
-                    url = it.masterHlsUrl,
-                    qualityVariants = it.qualities,
-                    quality = it.qualities.firstOrNull()?.label ?: stream.quality
+            val videoId = RutubeVideoId(stream.id.removePrefix("rutube_ep_").removePrefix("rutube_"))
+            when (val streamLookup = repository.getStreamInfo(videoId)) {
+                is RutubeStreamInfoLookup.Found -> stream.copy(
+                    url = streamLookup.info.masterHlsUrl.value,
+                    qualityVariants = streamLookup.info.qualities,
+                    quality = streamLookup.info.qualities.firstOrNull()?.label ?: stream.quality
                 )
-            } ?: stream
+                RutubeStreamInfoLookup.Missing -> stream
+            }
         } else {
             stream
         }

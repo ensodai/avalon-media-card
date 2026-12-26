@@ -7,6 +7,8 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacAccsdbCredentials
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.LampacApiClient
 import org.ensodai.avalonmediacard.plugins.lampac.data.repository.LampacRepositoryImpl
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceId
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUserOwner
 import org.ensodai.avalonmediacard.plugins.lampac.domain.usecase.GetLampacPlaylistUseCase
 import org.ensodai.avalonmediacard.plugins.lampac.domain.usecase.SearchLampacStreamsUseCase
 import org.ensodai.avalonmediacard.plugins.lampac.presentation.LampacScreenRegistry
@@ -59,9 +61,9 @@ class LampacPlugin : AvalonPlugin {
         val playlistUseCase = GetLampacPlaylistUseCase(context, repository)
 
         // 3. Streams Registration: Search, Prepare & Playlist Resolution
-        context.streams.onMedia { key, season, episode, userId ->
+        context.streams.onMedia { key, _, _, _ ->
             flow {
-                val streams = searchUseCase.execute(key, season, episode, userId)
+                val streams = searchUseCase.execute(key)
                 streams.forEach { emit(it) }
             }
         }
@@ -72,7 +74,8 @@ class LampacPlugin : AvalonPlugin {
         }
 
         context.streams.onPlaylist { key, sourceId, userId ->
-            playlistUseCase.execute(key, sourceId, userId)
+            val owner = userId?.let(LampacUserOwner::Identified) ?: LampacUserOwner.Anonymous
+            playlistUseCase.execute(key, LampacSourceId(sourceId), owner)
         }
 
         // 4. Presentation Layer: Presenter & Screen Slot Declaration

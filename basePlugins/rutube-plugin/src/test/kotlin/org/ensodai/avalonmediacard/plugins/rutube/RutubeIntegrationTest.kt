@@ -46,6 +46,11 @@ import org.ensodai.avalonmediacard.contract.plugins.UserPluginSettings
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 import org.ensodai.avalonmediacard.plugins.rutube.data.network.RutubeApiClient
 import org.ensodai.avalonmediacard.plugins.rutube.data.repository.RutubeRepositoryImpl
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalDuration
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalInt
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalText
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeQuery
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoId
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem
 import org.ensodai.avalonmediacard.plugins.rutube.domain.usecase.SearchRutubeStreamsUseCase
 import kotlin.test.Ignore
@@ -167,7 +172,7 @@ class RutubeIntegrationTest {
             listOf("$mainTitle сериал", mainTitle)
         val discovered = discoverUniqueVideos(repo, queries)
         val parsed = discovered.mapNotNull { v ->
-            val match = matcher.parse(mainTitle, v.title) as? MappingResult.Success
+            val match = matcher.parse(mainTitle, v.title.value) as? MappingResult.Success
             val s = match?.seasons?.firstOrNull()
             val e = match?.episodes?.firstOrNull()
             if (s != null && e != null) Triple(s, e, v) else null
@@ -217,12 +222,14 @@ class RutubeIntegrationTest {
         } + listOf("Сериал $mainTitle", "$mainTitle сериал", mainTitle, "The Lost World")
         val videos = discoverUniqueVideos(repo, queries)
         val parsed = videos.mapNotNull { item ->
-            val match = matcher.parse(mainTitle, item.title) as? MappingResult.Success
+            val match = matcher.parse(mainTitle, item.title.value) as? MappingResult.Success
             val e = match?.episodes?.firstOrNull()
             val s = match?.seasons?.firstOrNull() ?: 1
             if (e != null) Triple(s, e, item) else null
         }
-        parsed.groupBy { it.first to (it.third.authorName ?: "Rutube") }.forEach { (key, list) ->
+        parsed.groupBy {
+            it.first to ((it.third.authorName as? RutubeOptionalText.Present)?.text?.value ?: "Rutube")
+        }.forEach { (key, list) ->
             println("  -> $mainTitle • S${key.first} (${list.distinctBy { it.second }.size} eps) | ${key.second}")
         }
         client.close()
@@ -249,9 +256,8 @@ class RutubeIntegrationTest {
         val useCase = SearchRutubeStreamsUseCase(createTestContext(catalog, testLogger), repo)
         val streams = useCase.execute(
             key = MediaKey(provider = MediaProvider.Tmdb, type = EntityType.TV, id = "100"),
-            season = null,
-            episode = null,
-            userId = null
+            season = RutubeOptionalInt.Absent,
+            episode = RutubeOptionalInt.Absent
         )
         assertTrue(streams.isNotEmpty(), "Adaptive search should emit streams for The Lost World")
         client.close()
@@ -278,9 +284,8 @@ class RutubeIntegrationTest {
         val useCase = SearchRutubeStreamsUseCase(createTestContext(catalog, testLogger), repo)
         val streams = useCase.execute(
             key = MediaKey(provider = MediaProvider.Tmdb, type = EntityType.TV, id = "580"),
-            season = null,
-            episode = null,
-            userId = null
+            season = RutubeOptionalInt.Absent,
+            episode = RutubeOptionalInt.Absent
         )
         println("DS9 emitted ${streams.size} streams")
         client.close()
@@ -307,8 +312,16 @@ class RutubeIntegrationTest {
         val mockContext = createTestContext(catalog, testLogger)
         val useCase = SearchRutubeStreamsUseCase(mockContext, repo)
         val key = MediaKey(provider = MediaProvider.Tmdb, type = EntityType.TV, id = "4364")
-        val streamsS1 = useCase.execute(key = key, season = 1, episode = null, userId = null)
-        val streamsS2 = useCase.execute(key = key, season = 2, episode = null, userId = null)
+        val streamsS1 = useCase.execute(
+            key = key,
+            season = RutubeOptionalInt.Present(1),
+            episode = RutubeOptionalInt.Absent
+        )
+        val streamsS2 = useCase.execute(
+            key = key,
+            season = RutubeOptionalInt.Present(2),
+            episode = RutubeOptionalInt.Absent
+        )
         println("Visitors streams: S1=${streamsS1.size}, S2=${streamsS2.size}")
         client.close()
     }
@@ -343,9 +356,9 @@ private suspend fun discoverUniqueVideos(
     queries: List<String>
 ): List<RutubeVideoItem> {
     val discovered = mutableListOf<RutubeVideoItem>()
-    val seenIds = mutableSetOf<String>()
+    val seenIds = mutableSetOf<RutubeVideoId>()
     for (q in queries.distinct()) {
-        for (v in repo.searchVideos(q)) {
+        for (v in repo.searchVideos(RutubeQuery(q), RutubeOptionalDuration.Absent, limit = 50, page = 1)) {
             if (seenIds.add(v.id) && v.durationSeconds >= MIN_DURATION_SECONDS) {
                 discovered.add(v)
             }

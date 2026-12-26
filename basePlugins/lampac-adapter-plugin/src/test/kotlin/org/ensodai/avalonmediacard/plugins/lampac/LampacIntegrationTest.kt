@@ -51,10 +51,23 @@ import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.LampacBalance
 import org.ensodai.avalonmediacard.plugins.lampac.data.network.dto.LampacResponseDto
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacBalancer
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisode
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisodeMedia
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisodePosition
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacEpisodeText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacOptionalText
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSeason
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceDescriptor
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacSourceId
 import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfo
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacStreamInfoLookup
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacText
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUrl
+import org.ensodai.avalonmediacard.plugins.lampac.domain.model.LampacUserOwner
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacBalancerQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacEpisodeQuery
 import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacRepository
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacStreamQuery
+import org.ensodai.avalonmediacard.plugins.lampac.domain.repository.LampacTorrentQuery
 import org.ensodai.avalonmediacard.plugins.lampac.domain.usecase.GetLampacPlaylistUseCase
 
 class LampacIntegrationTest {
@@ -103,8 +116,9 @@ class LampacIntegrationTest {
         val parsed = json.decodeFromString<LampacResponseDto>(sampleJson)
         assertEquals("play", parsed.method)
         assertEquals("1080p", parsed.maxquality)
-        assertNotNull(parsed.quality)
-        assertEquals(2, parsed.quality.size)
+        val quality = parsed.quality
+        assertNotNull(quality)
+        assertEquals(2, quality.size)
         assertEquals(1, parsed.subtitles?.size)
         assertEquals(2, parsed.voice?.size)
     }
@@ -162,7 +176,7 @@ class LampacIntegrationTest {
         )
         val mockRepo = createLampacMockRepo(episodes = buildNarutoLampacEpisodes())
         val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
-            .execute(tvKey, "lampac_season_31910_1_aniliberty", null)
+            .execute(tvKey, LampacSourceId("lampac_season_31910_1_aniliberty"), LampacUserOwner.Anonymous)
 
         assertEquals(2, playlist.size)
         assertEquals(17, playlist[0].seasonNumber)
@@ -194,11 +208,11 @@ class LampacIntegrationTest {
         val testContext = createLampacTestContext(buildWesternShowMetadata(), mapOf(2 to s2Episodes))
         val mockRepo = createLampacMockRepo(
             episodes = listOf(
-                LampacEpisode(2, 5, "5 серия", "Во все тяжкие (5 серия)", "http://localhost:9118/bb_s2e5.m3u8")
+                testEpisode(2, 5, "5 серия", "Во все тяжкие (5 серия)", "http://localhost:9118/bb_s2e5.m3u8")
             )
         )
         val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
-            .execute(tvKey, "lampac_season_1396_2_rezka", null)
+            .execute(tvKey, LampacSourceId("lampac_season_1396_2_rezka"), LampacUserOwner.Anonymous)
 
         assertEquals(1, playlist.size)
         val ep = playlist.first()
@@ -233,11 +247,11 @@ class LampacIntegrationTest {
         val testContext = createLampacTestContext(fakeMetadata, mapOf(1 to s1Episodes))
         val mockRepo = createLampacMockRepo(
             episodes = listOf(
-                LampacEpisode(1, 8, "8 серия", "8 серия", "http://localhost:9118/single_8.m3u8")
+                testEpisode(1, 8, "8 серия", "8 серия", "http://localhost:9118/single_8.m3u8")
             )
         )
         val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
-            .execute(tvKey, "lampac_season_99999_1_anilibria", null)
+            .execute(tvKey, LampacSourceId("lampac_season_99999_1_anilibria"), LampacUserOwner.Anonymous)
 
         assertEquals(1, playlist.size)
         assertEquals(1, playlist.first().seasonNumber)
@@ -275,11 +289,11 @@ class LampacIntegrationTest {
         val testContext = createLampacTestContext(fakeMetadata, mapOf(4 to s4Episodes))
         val mockRepo = createLampacMockRepo(
             episodes = listOf(
-                LampacEpisode(1, 64, "64 серия", "Блич (64 серия)", "http://localhost:9118/bleach_64.m3u8")
+                testEpisode(1, 64, "64 серия", "Блич (64 серия)", "http://localhost:9118/bleach_64.m3u8")
             )
         )
         val playlist = GetLampacPlaylistUseCase(testContext, mockRepo)
-            .execute(tvKey, "lampac_season_30984_1_aniliberty", null)
+            .execute(tvKey, LampacSourceId("lampac_season_30984_1_aniliberty"), LampacUserOwner.Anonymous)
 
         assertEquals(1, playlist.size)
         assertEquals(4, playlist.first().seasonNumber)
@@ -337,15 +351,36 @@ private fun buildNarutoS17Episodes(): List<EpisodeItem> = listOf(
     )
 )
 
+private fun testEpisode(
+    seasonNumber: Int,
+    episodeNumber: Int,
+    name: String,
+    title: String,
+    url: String
+): LampacEpisode = LampacEpisode(
+    position = LampacEpisodePosition(seasonNumber = seasonNumber, episodeNumber = episodeNumber),
+    text = LampacEpisodeText(
+        name = LampacText(name),
+        title = LampacText(title),
+        url = LampacUrl(url),
+        translation = LampacOptionalText.Absent
+    ),
+    media = LampacEpisodeMedia(
+        qualities = emptyList(),
+        subtitles = emptyList(),
+        voices = emptyList()
+    )
+)
+
 private fun buildNarutoLampacEpisodes(): List<LampacEpisode> = listOf(
-    LampacEpisode(
+    testEpisode(
         seasonNumber = 1,
         episodeNumber = 370,
         name = "370 серия",
         title = "Наруто: Ураганные хроники (370 серия)",
         url = "http://localhost:9118/stream370.m3u8"
     ),
-    LampacEpisode(
+    testEpisode(
         seasonNumber = 1,
         episodeNumber = 371,
         name = "371 серия",
@@ -565,52 +600,11 @@ private fun createLampacMockRepo(
     movieStreams: List<LampacStreamInfo> = emptyList()
 ): LampacRepository = object : LampacRepository {
     override suspend fun isGatewayAvailable(): Boolean = true
-    override suspend fun getAvailableBalancers(
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?,
-        isSerial: Boolean,
-        isAnime: Boolean,
-        originalLanguage: String?
-    ): List<LampacBalancer> = emptyList()
-
-    override suspend fun getMovieStreams(
-        balancer: String,
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?
-    ): List<LampacStreamInfo> = movieStreams
-
-    override suspend fun getSeasons(
-        balancer: String,
-        title: String,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?
-    ): List<LampacSeason> = emptyList()
-
-    override suspend fun getEpisodes(
-        balancer: String,
-        title: String,
-        season: Int,
-        originalTitle: String?,
-        year: Int?,
-        tmdbId: Long?,
-        imdbId: String?,
-        kinopoiskId: Long?,
-        translationId: String?
-    ): List<LampacEpisode> = episodes
-
-    override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfo? =
-        movieStreams.firstOrNull()
-
-    override suspend fun searchTorrents(title: String, year: Int?): List<JacRedTorrentDto> = emptyList()
+    override suspend fun getAvailableBalancers(query: LampacBalancerQuery): List<LampacBalancer> = emptyList()
+    override suspend fun getMovieStreams(query: LampacStreamQuery): List<LampacStreamInfo> = movieStreams
+    override suspend fun getSeasons(query: LampacStreamQuery): List<LampacSeason> = emptyList()
+    override suspend fun getEpisodes(query: LampacEpisodeQuery): List<LampacEpisode> = episodes
+    override suspend fun resolveStream(descriptor: LampacSourceDescriptor): LampacStreamInfoLookup =
+        movieStreams.firstOrNull()?.let(LampacStreamInfoLookup::Found) ?: LampacStreamInfoLookup.Missing
+    override suspend fun searchTorrents(query: LampacTorrentQuery): List<JacRedTorrentDto> = emptyList()
 }

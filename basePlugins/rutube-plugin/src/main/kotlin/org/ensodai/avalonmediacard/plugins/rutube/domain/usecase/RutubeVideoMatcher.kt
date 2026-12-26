@@ -2,6 +2,9 @@ package org.ensodai.avalonmediacard.plugins.rutube.domain.usecase
 
 import org.ensodai.avalonmediacard.contract.parsers.EpisodeMatcher
 import org.ensodai.avalonmediacard.contract.parsers.MappingResult
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalInt
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeOptionalText
+import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeTextValue
 import org.ensodai.avalonmediacard.plugins.rutube.domain.model.RutubeVideoItem
 
 internal const val MIN_EPISODE_DURATION_SECONDS = 300.0
@@ -38,14 +41,20 @@ internal data class ParsedRutubeEpisode(
     val episode: Int
 )
 
-internal fun isStopWordTitle(titleLower: String): Boolean =
-    STOP_WORDS.any { titleLower.contains(it) } || OST_REVIEW_REGEX.containsMatchIn(titleLower)
+internal sealed interface RutubeParsedEpisodeLookup {
+    data class Matched(val parsed: ParsedRutubeEpisode) : RutubeParsedEpisodeLookup
+    data object Unmatched : RutubeParsedEpisodeLookup
+}
+
+internal fun isStopWordTitle(titleLower: RutubeTextValue): Boolean =
+    STOP_WORDS.any { titleLower.value.contains(it) } || OST_REVIEW_REGEX.containsMatchIn(titleLower.value)
 
 internal fun isValidSeriesCandidate(item: RutubeVideoItem): Boolean =
-    !isStopWordTitle(item.title.lowercase()) && item.durationSeconds >= MIN_EPISODE_DURATION_SECONDS
+    !isStopWordTitle(RutubeTextValue(item.title.value.lowercase())) &&
+        item.durationSeconds >= MIN_EPISODE_DURATION_SECONDS
 
-internal fun normalizeTitleForSearch(text: String): String =
-    text.lowercase()
+internal fun normalizeTitleForSearch(text: RutubeTextValue): RutubeTextValue = RutubeTextValue(
+    text.value.lowercase()
         .replace('ё', 'е')
         .replace(LATIN_CYRILLIC_PREFIX_REGEX) { match ->
             when (match.value) {
@@ -60,25 +69,34 @@ internal fun normalizeTitleForSearch(text: String): String =
         .replace(NON_WORD_REGEX, " ")
         .replace(WHITESPACE_REGEX, " ")
         .trim()
+)
 
-internal fun extractSearchTitleKeywords(mainNormalizedTitle: String): List<String> =
-    mainNormalizedTitle.split(" ")
+internal fun extractSearchTitleKeywords(mainNormalizedTitle: RutubeTextValue): List<RutubeTextValue> =
+    mainNormalizedTitle.value.split(" ")
         .map { it.trim() }
         .filter { it.length >= MIN_KEYWORD_LENGTH && it !in NOISE_TITLE_WORDS }
+        .map(::RutubeTextValue)
 
 internal fun matchesSeriesTitleKeywords(
     video: RutubeVideoItem,
-    mainNorm: String,
-    origNorm: String,
-    mainWords: List<String>
+    mainNorm: RutubeTextValue,
+    origNorm: RutubeTextValue,
+    mainWords: List<RutubeTextValue>
 ): Boolean {
-    val titleNorm = normalizeTitleForSearch(video.title)
-    val authorNorm = normalizeTitleForSearch(video.authorName ?: "")
+    val titleNorm = normalizeTitleForSearch(video.title).value
+    val authorRaw = when (val author = video.authorName) {
+        is RutubeOptionalText.Present -> author.text
+        RutubeOptionalText.Absent -> RutubeTextValue("")
+    }
+    val authorNorm = normalizeTitleForSearch(authorRaw).value
 
-    val directMainMatch = mainNorm.isNotBlank() && (titleNorm.contains(mainNorm) || authorNorm.contains(mainNorm))
-    val directOrigMatch = origNorm.length >= MIN_KEYWORD_LENGTH &&
-        (titleNorm.contains(origNorm) || authorNorm.contains(origNorm))
-    val wordMatch = mainWords.count { titleNorm.contains(it) || authorNorm.contains(it) } >= MIN_MATCHED_KEYWORDS
+    val directMainMatch = mainNorm.value.isNotBlank() &&
+        (titleNorm.contains(mainNorm.value) || authorNorm.contains(mainNorm.value))
+    val directOrigMatch = origNorm.value.length >= MIN_KEYWORD_LENGTH &&
+        (titleNorm.contains(origNorm.value) || authorNorm.contains(origNorm.value))
+    val wordMatch = mainWords.count {
+        titleNorm.contains(it.value) || authorNorm.contains(it.value)
+    } >= MIN_MATCHED_KEYWORDS
 
     return directMainMatch || directOrigMatch || wordMatch
 }
@@ -86,32 +104,53 @@ internal fun matchesSeriesTitleKeywords(
 internal fun parseSeasonEpisodeCandidate(
     item: RutubeVideoItem,
     episodeMatcher: EpisodeMatcher,
-    mainTitle: String,
-    targetSeasonHint: Int?
-): ParsedRutubeEpisode? {
-    val fallbackSeason = targetSeasonHint ?: DEFAULT_SEASON_NUMBER
-    return when (val match = episodeMatcher.parse(mainTitle, item.title)) {
-        is MappingResult.Success -> match.episodes.firstOrNull()?.let { ep ->
-            ParsedRutubeEpisode(item, match.seasons.firstOrNull() ?: fallbackSeason, ep)
-        }
-        is MappingResult.Partial -> match.episodes.firstOrNull()?.let { ep ->
-            ParsedRutubeEpisode(item, fallbackSeason, ep)
-        }
+    mainTitle: RutubeTextValue,
+    targetSeasonHint: RutubeOptionalInt
+): RutubeParsedEpisodeLookup {
+    val fallbackSeason = when (targetSeasonHint) {
+        is RutubeOptionalInt.Present -> targetSeasonHint.value
+        RutubeOptionalInt.Absent -> DEFAULT_SEASON_NUMBER
+    }
+    return when (val match = episodeMatcher.parse(mainTitle.value, item.title.value)) {
+        is MappingResult.Success -> buildMatchedEpisode(
+            item = item,
+            season = match.seasons.firstOrNull() ?: fallbackSeason,
+            episode = match.episodes.firstOrNull()?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
+        )
+        is MappingResult.Partial -> buildMatchedEpisode(
+            item = item,
+            season = fallbackSeason,
+            episode = match.episodes.firstOrNull()?.let(RutubeOptionalInt::Present) ?: RutubeOptionalInt.Absent
+        )
         is MappingResult.Failed -> parseFallbackEpisode(item, fallbackSeason)
     }
 }
 
-internal fun isMatchingMovieCandidate(item: RutubeVideoItem, expectedRuntimeMinutes: Int?): Boolean {
-    if (isStopWordTitle(item.title.lowercase())) return false
+private fun buildMatchedEpisode(
+    item: RutubeVideoItem,
+    season: Int,
+    episode: RutubeOptionalInt
+): RutubeParsedEpisodeLookup = when (episode) {
+    is RutubeOptionalInt.Present -> RutubeParsedEpisodeLookup.Matched(
+        ParsedRutubeEpisode(item, season, episode.value)
+    )
+    RutubeOptionalInt.Absent -> RutubeParsedEpisodeLookup.Unmatched
+}
 
-    val hasRuntime = expectedRuntimeMinutes != null && expectedRuntimeMinutes > 0
+internal fun isMatchingMovieCandidate(
+    item: RutubeVideoItem,
+    expectedRuntimeMinutes: RutubeOptionalInt
+): Boolean {
+    if (isStopWordTitle(RutubeTextValue(item.title.value.lowercase()))) return false
+
+    val hasRuntime = expectedRuntimeMinutes is RutubeOptionalInt.Present && expectedRuntimeMinutes.value > 0
     val minSeconds = if (hasRuntime) {
-        expectedRuntimeMinutes * SECONDS_PER_MINUTE * MIN_MOVIE_DURATION_RATIO
+        expectedRuntimeMinutes.value * SECONDS_PER_MINUTE * MIN_MOVIE_DURATION_RATIO
     } else {
         DEFAULT_MIN_MOVIE_SECONDS
     }
     val maxSeconds = if (hasRuntime) {
-        expectedRuntimeMinutes * SECONDS_PER_MINUTE * MAX_MOVIE_DURATION_RATIO
+        expectedRuntimeMinutes.value * SECONDS_PER_MINUTE * MAX_MOVIE_DURATION_RATIO
     } else {
         DEFAULT_MAX_MOVIE_SECONDS
     }
@@ -121,27 +160,30 @@ internal fun isMatchingMovieCandidate(item: RutubeVideoItem, expectedRuntimeMinu
 internal fun isMatchingEpisodeCandidate(
     item: RutubeVideoItem,
     episodeMatcher: EpisodeMatcher,
-    rootTitle: String,
+    rootTitle: RutubeTextValue,
     targetSeason: Int,
     targetEpisode: Int
 ): Boolean {
     if (!isValidSeriesCandidate(item)) return false
 
-    return when (val match = episodeMatcher.parse(rootTitle, item.title)) {
+    return when (val match = episodeMatcher.parse(rootTitle.value, item.title.value)) {
         is MappingResult.Success ->
             (targetSeason in match.seasons || match.seasons.isEmpty()) && targetEpisode in match.episodes
         is MappingResult.Partial -> targetEpisode in match.episodes
         is MappingResult.Failed -> {
             val epPattern = Regex("""(?<!\d)$targetEpisode\s*(?:серия|сер|эпизод|ep)""", RegexOption.IGNORE_CASE)
-            epPattern.containsMatchIn(item.title)
+            epPattern.containsMatchIn(item.title.value)
         }
     }
 }
 
-private fun parseFallbackEpisode(item: RutubeVideoItem, fallbackSeason: Int): ParsedRutubeEpisode? {
-    val seasonMatch = FALLBACK_SEASON_REGEX.find(item.title)
-    val epMatch = FALLBACK_EPISODE_REGEX.find(item.title)
+private fun parseFallbackEpisode(item: RutubeVideoItem, fallbackSeason: Int): RutubeParsedEpisodeLookup {
+    val seasonMatch = FALLBACK_SEASON_REGEX.find(item.title.value)
+    val epMatch = FALLBACK_EPISODE_REGEX.find(item.title.value)
     val parsedSeason = seasonMatch?.groupValues?.get(1)?.toIntOrNull() ?: fallbackSeason
     val parsedEpisode = epMatch?.groupValues?.get(1)?.toIntOrNull()
-    return parsedEpisode?.let { ep -> ParsedRutubeEpisode(item, parsedSeason, ep) }
+    return when (parsedEpisode) {
+        null -> RutubeParsedEpisodeLookup.Unmatched
+        else -> RutubeParsedEpisodeLookup.Matched(ParsedRutubeEpisode(item, parsedSeason, parsedEpisode))
+    }
 }

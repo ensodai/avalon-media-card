@@ -147,7 +147,7 @@ class MediaDetailsPlugin : AvalonPlugin {
         }
         return ScreenSlots(
             layout = layout,
-            flow = merge(*promises.values.toTypedArray()).map { ScreenStreamEvent.Update(it) }
+            flow = promises.values.merge().map { ScreenStreamEvent.Update(it) }
         )
     }
 
@@ -311,6 +311,6 @@ private fun buildMediaListScreenSlots(
     }
     return ScreenSlots(
         layout = layout,
-        flow = merge(*promises.values.toTypedArray()).map { ScreenStreamEvent.Update(it) }
+        flow = promises.values.merge().map { ScreenStreamEvent.Update(it) }
     )
 }

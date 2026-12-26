@@ -8,33 +8,44 @@ import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkSubtitleDto
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkVideoDto
 import org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkVideoFilesDto
 import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkAlbumItem
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkOptionalText
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkQualityLabel
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkSearchQuery
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkStreamUrl
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkTextValue
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkTitle
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoIdentity
 import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoItem
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoLookup
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkVideoMedia
 import org.ensodai.avalonmediacard.plugins.vk.domain.repository.VkRepository
 
 class VkRepositoryImpl(
     private val apiClient: VkApiClient
 ) : VkRepository {
 
-    override suspend fun search(query: String): List<VkVideoItem> =
-        apiClient.searchVideos(query).mapNotNull { it.toDomain() }
+    override suspend fun search(query: VkSearchQuery): List<VkVideoItem> =
+        apiClient.searchVideos(query.value).mapNotNull { it.toDomain() }
 
-    override suspend fun searchAlbums(query: String): List<VkAlbumItem> =
-        apiClient.searchAlbums(query).map { it.toDomain() }
+    override suspend fun searchAlbums(query: VkSearchQuery): List<VkAlbumItem> =
+        apiClient.searchAlbums(query.value).map { it.toDomain() }
 
     override suspend fun getAlbumVideos(ownerId: Long, albumId: Long): List<VkVideoItem> =
         apiClient.getAlbumVideos(ownerId, albumId).mapNotNull { it.toDomain() }
 
-    override suspend fun getVideo(ownerId: Long, videoId: Long): VkVideoItem? =
-        apiClient.getVideo(ownerId, videoId)?.toDomain()
+    override suspend fun getVideo(ownerId: Long, videoId: Long): VkVideoLookup {
+        val domain = apiClient.getVideo(ownerId, videoId)?.toDomain()
+        return if (domain != null) VkVideoLookup.Found(domain) else VkVideoLookup.NotFound
+    }
 
     private fun VkAlbumDto.toDomain(): VkAlbumItem {
         val preview = image?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }?.url
         return VkAlbumItem(
             id = id,
             ownerId = ownerId,
-            title = title.trim(),
+            title = VkTitle(title.trim()),
             count = count,
-            previewUrl = preview
+            previewUrl = preview.toOptionalText()
         )
     }
 
@@ -42,26 +53,33 @@ class VkRepositoryImpl(
         val videoFiles = files ?: return null
         val qualities = videoFiles.extractQualities()
         val bestQuality = qualities.firstOrNull()?.label ?: "1080p"
-        val directUrl = qualities.firstOrNull()?.url ?: videoFiles.hls ?: ""
+        val directUrl = (qualities.firstOrNull()?.url ?: videoFiles.hls).orEmpty()
         return if (directUrl.isBlank() && qualities.isEmpty()) {
             null
         } else {
             VkVideoItem(
-                id = id,
-                ownerId = ownerId,
-                title = title.trim(),
-                description = description,
-                durationSeconds = duration.toDouble(),
-                qualities = qualities,
-                bestQuality = bestQuality,
-                directUrl = directUrl,
-                hlsUrl = videoFiles.hls,
-                subtitles = subtitles?.mapNotNull { it.toDomainTrack() } ?: emptyList(),
-                ownerName = ownerName
+                identity = VkVideoIdentity(
+                    id = id,
+                    ownerId = ownerId,
+                    title = VkTitle(title.trim()),
+                    description = metadata.description.toOptionalText(),
+                    ownerName = metadata.ownerName.toOptionalText()
+                ),
+                durationSeconds = metadata.duration.toDouble(),
+                media = VkVideoMedia(
+                    qualities = qualities,
+                    bestQuality = VkQualityLabel(bestQuality),
+                    directUrl = VkStreamUrl(directUrl),
+                    hlsUrl = videoFiles.hls.toOptionalText(),
+                    subtitles = subtitles?.mapNotNull { it.toDomainTrack() }.orEmpty()
+                )
             )
         }
     }
 }
+
+private fun String?.toOptionalText(): VkOptionalText =
+    if (this != null) VkOptionalText.Present(VkTextValue(this)) else VkOptionalText.Absent
 
 private fun VkVideoFilesDto.extractQualities(): List<VideoQuality> = buildList {
     val entries = listOf(

@@ -26,12 +26,17 @@ import org.ensodai.avalonmediacard.contract.utils.toProxyImageUrl
 import org.ensodai.avalonmediacard.plugins.mediadetails.LoadMoreRecommendations
 import org.ensodai.avalonmediacard.plugins.mediadetails.LoadMoreSimilar
 import org.ensodai.avalonmediacard.plugins.mediadetails.domain.DetailsWidgetState
+import org.ensodai.avalonmediacard.plugins.mediadetails.domain.DetailsWidgetStatus
 
-internal data class RelatedCarouselConfig(
+internal data class RelatedCarouselIds(
     val nodeId: String,
     val carouselId: String,
+    val listType: String
+)
+
+internal data class RelatedCarouselConfig(
+    val ids: RelatedCarouselIds,
     val resolveTitle: suspend () -> String,
-    val listType: String,
     val telemetryContext: ClickstreamContext,
     val createLoadMoreAction: (Int) -> Action,
     val startLoader: (String) -> Unit
@@ -54,15 +59,12 @@ internal class MediaDetailsRelatedFlows(
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?
     ): Flow<SlotUpdate> = buildRelatedCarouselFlow(
-        key = key,
         userId = userId,
         userSettingsProvider = userSettingsProvider,
         stateFlow = stateManager.getRecommendationsState(key),
         config = RelatedCarouselConfig(
-            nodeId = "${pluginId}_recs",
-            carouselId = "recs_${key.id}",
+            ids = RelatedCarouselIds("${pluginId}_recs", "recs_${key.id}", "recommendations"),
             resolveTitle = { i18n.t("details.recommendations") },
-            listType = "recommendations",
             telemetryContext = ClickstreamContext.CAROUSEL_DETAILS_RECOMMENDATIONS,
             createLoadMoreAction = { page -> LoadMoreRecommendations(key, page) },
             startLoader = { lang -> stateManager.loadRecommendationsInitial(key, language = lang) }
@@ -74,17 +76,14 @@ internal class MediaDetailsRelatedFlows(
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?
     ): Flow<SlotUpdate> = buildRelatedCarouselFlow(
-        key = key,
         userId = userId,
         userSettingsProvider = userSettingsProvider,
         stateFlow = stateManager.getSimilarState(key),
         config = RelatedCarouselConfig(
-            nodeId = "${pluginId}_similar",
-            carouselId = "similar_${key.id}",
+            ids = RelatedCarouselIds("${pluginId}_similar", "similar_${key.id}", "similar"),
             resolveTitle = {
                 if (key.type == EntityType.TV) i18n.t("details.similar_tv") else i18n.t("details.similar_movies")
             },
-            listType = "similar",
             telemetryContext = ClickstreamContext.CAROUSEL_DETAILS_SIMILAR,
             createLoadMoreAction = { page -> LoadMoreSimilar(key, page) },
             startLoader = { lang -> stateManager.loadSimilarInitial(key, language = lang) }
@@ -96,7 +95,6 @@ internal class MediaDetailsRelatedFlows(
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?
     ): Flow<SlotUpdate> = buildRelatedGridFlow(
-        key = key,
         userId = userId,
         userSettingsProvider = userSettingsProvider,
         stateFlow = stateManager.getRecommendationsState(key),
@@ -113,7 +111,6 @@ internal class MediaDetailsRelatedFlows(
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?
     ): Flow<SlotUpdate> = buildRelatedGridFlow(
-        key = key,
         userId = userId,
         userSettingsProvider = userSettingsProvider,
         stateFlow = stateManager.getSimilarState(key),
@@ -126,21 +123,19 @@ internal class MediaDetailsRelatedFlows(
     )
 
     private fun buildRelatedCarouselFlow(
-        key: MediaKey,
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?,
         stateFlow: StateFlow<DetailsWidgetState>,
         config: RelatedCarouselConfig
     ): Flow<SlotUpdate> = stateFlow
-        .map { state -> mapCarouselSlotUpdate(key, userId, userSettingsProvider, state, config) }
+        .map { state -> mapCarouselSlotUpdate(userId, userSettingsProvider, state, config) }
         .onStart {
             val targetLang = fetchUserSettings(userId, userSettingsProvider).resolveTargetLanguage()
-            emit(SlotUpdate(slotId = SlotId.Carousels, nodeId = config.nodeId, state = SlotState.Loading()))
+            emit(SlotUpdate(slotId = SlotId.Carousels, nodeId = config.ids.nodeId, state = SlotState.Loading()))
             config.startLoader(targetLang)
         }
 
     private suspend fun mapCarouselSlotUpdate(
-        key: MediaKey,
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?,
         state: DetailsWidgetState,
@@ -148,15 +143,18 @@ internal class MediaDetailsRelatedFlows(
     ): SlotUpdate {
         val items = mapMoviesToItems(userId, userSettingsProvider, state)
         val slotState = when {
-            state.isLoading && items.isEmpty() -> SlotState.Loading()
+            state.status is DetailsWidgetStatus.Loading -> SlotState.Loading()
             items.isEmpty() -> SlotState.Empty
-            state.isLoading -> SlotState.Loading()
             else -> {
                 val resolvedTitle = config.resolveTitle()
-                val loadMore = if (state.error == null) config.createLoadMoreAction(state.page + 1) else null
+                val loadMore = if (state.status is DetailsWidgetStatus.Idle) {
+                    config.createLoadMoreAction(state.page + 1)
+                } else {
+                    null
+                }
                 SlotState.Content(
                     SlotData.Carousel(
-                        id = config.carouselId,
+                        id = config.ids.carouselId,
                         title = resolvedTitle,
                         items = items,
                         loadMoreAction = loadMore,
@@ -166,11 +164,10 @@ internal class MediaDetailsRelatedFlows(
                 )
             }
         }
-        return SlotUpdate(slotId = SlotId.Carousels, nodeId = config.nodeId, state = slotState)
+        return SlotUpdate(slotId = SlotId.Carousels, nodeId = config.ids.nodeId, state = slotState)
     }
 
     private fun buildRelatedGridFlow(
-        key: MediaKey,
         userId: Uuid?,
         userSettingsProvider: UserGlobalSettingsProvider?,
         stateFlow: StateFlow<DetailsWidgetState>,
@@ -190,13 +187,13 @@ internal class MediaDetailsRelatedFlows(
         config: RelatedGridConfig
     ): SlotUpdate {
         val items = mapMoviesToItems(userId, userSettingsProvider, state)
-        val loadMore = if (!state.isLoading && state.error == null) {
+        val loadMore = if (state.status is DetailsWidgetStatus.Idle) {
             config.createLoadMoreAction(state.page + 1)
         } else {
             null
         }
         val slotState = when {
-            state.isLoading && items.isEmpty() -> SlotState.Loading()
+            state.status is DetailsWidgetStatus.Loading && items.isEmpty() -> SlotState.Loading()
             items.isEmpty() -> SlotState.Empty
             else -> SlotState.Content(
                 SlotData.Grid(id = config.gridId, items = items, loadMoreAction = loadMore)

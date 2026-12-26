@@ -1,27 +1,30 @@
 package org.ensodai.avalonmediacard.plugins.anilibria.data.repository
 
 import org.ensodai.avalonmediacard.plugins.anilibria.data.network.AniLibriaApiClient
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaDetailsLookup
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaEpisode
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaHlsStreams
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaOptionalDouble
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaOptionalInt
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaOptionalText
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaRelease
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaReleaseDetails
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaReleaseNames
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaSearchQuery
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaTextValue
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaTitle
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.repository.AniLibriaRepository
 
 /**
  * **AniLibria Repository Implementation**
- *
- * Implements [AniLibriaRepository] by delegating to [AniLibriaApiClient] and mapping
- * network DTOs into strongly typed Domain models with in-memory caching.
- *
- * @property apiClient The low-level Ktor HTTP client.
- * @property baseUrl Hostname for resolving relative image and asset URLs.
  */
 class AniLibriaRepositoryImpl(
     private val apiClient: AniLibriaApiClient,
     private val baseUrl: String = "https://anilibria.top"
 ) : AniLibriaRepository {
 
-    override suspend fun searchReleases(query: String): List<AniLibriaRelease> {
-        val dtos = apiClient.searchReleases(query)
+    override suspend fun searchReleases(query: AniLibriaSearchQuery): List<AniLibriaRelease> {
+        val dtos = apiClient.searchReleases(query.value)
         return dtos.map { dto ->
             val posterSrc = dto.poster?.src ?: dto.poster?.preview ?: dto.poster?.thumbnail
             val fullPosterUrl = if (!posterSrc.isNullOrBlank() && !posterSrc.startsWith("http")) {
@@ -32,37 +35,53 @@ class AniLibriaRepositoryImpl(
 
             AniLibriaRelease(
                 id = dto.id,
-                titleRu = dto.name?.main ?: "",
-                titleEn = dto.name?.english,
-                year = dto.year,
-                alias = dto.alias,
-                posterUrl = fullPosterUrl,
-                episodesTotal = dto.episodesTotal
+                names = AniLibriaReleaseNames(
+                    titleRu = AniLibriaTitle(dto.name?.main.orEmpty()),
+                    titleEn = dto.name?.english.toOptionalText(),
+                    alias = dto.alias.toOptionalText()
+                ),
+                year = dto.year.toOptionalInt(),
+                posterUrl = fullPosterUrl.toOptionalText(),
+                episodesTotal = dto.episodesTotal.toOptionalInt()
             )
         }
     }
 
-    override suspend fun getReleaseDetails(releaseId: Long): AniLibriaReleaseDetails? {
-        val dto = apiClient.getReleaseDetails(releaseId) ?: return null
+    override suspend fun getReleaseDetails(releaseId: Long): AniLibriaDetailsLookup {
+        val dto = apiClient.getReleaseDetails(releaseId) ?: return AniLibriaDetailsLookup.NotFound
         val episodes = dto.episodes.map { epDto ->
             AniLibriaEpisode(
-                id = epDto.id,
+                id = epDto.id.toOptionalText(),
                 ordinal = epDto.ordinal,
-                name = epDto.name,
-                durationSeconds = epDto.duration,
-                hls480 = epDto.hls480,
-                hls720 = epDto.hls720,
-                hls1080 = epDto.hls1080
+                name = epDto.name.toOptionalText(),
+                durationSeconds = epDto.duration.toOptionalDouble(),
+                streams = AniLibriaHlsStreams(
+                    hls1080 = epDto.streams.hls1080.toOptionalText(),
+                    hls720 = epDto.streams.hls720.toOptionalText(),
+                    hls480 = epDto.streams.hls480.toOptionalText()
+                )
             )
         }
 
-        return AniLibriaReleaseDetails(
+        val details = AniLibriaReleaseDetails(
             id = dto.id,
-            titleRu = dto.name?.main ?: "",
-            titleEn = dto.name?.english,
-            year = dto.year,
-            alias = dto.alias,
+            names = AniLibriaReleaseNames(
+                titleRu = AniLibriaTitle(dto.name?.main.orEmpty()),
+                titleEn = dto.name?.english.toOptionalText(),
+                alias = dto.alias.toOptionalText()
+            ),
+            year = dto.year.toOptionalInt(),
             episodes = episodes
         )
+        return AniLibriaDetailsLookup.Found(details)
     }
 }
+
+private fun String?.toOptionalText(): AniLibriaOptionalText =
+    if (this != null) AniLibriaOptionalText.Present(AniLibriaTextValue(this)) else AniLibriaOptionalText.Absent
+
+private fun Int?.toOptionalInt(): AniLibriaOptionalInt =
+    if (this != null) AniLibriaOptionalInt.Present(this) else AniLibriaOptionalInt.Absent
+
+private fun Double?.toOptionalDouble(): AniLibriaOptionalDouble =
+    if (this != null) AniLibriaOptionalDouble.Present(this) else AniLibriaOptionalDouble.Absent

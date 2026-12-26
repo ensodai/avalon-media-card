@@ -60,17 +60,21 @@ class VkIntegrationTest {
         id = 123456L,
         ownerId = 7890L,
         title = "Интерстеллар 2014 4K UHD",
-        description = "Фильм Кристофера Нолана",
-        duration = 10140L,
+        metadata = org.ensodai.avalonmediacard.plugins.vk.data.network.dto.VkVideoMetadataDto(
+            description = "Фильм Кристофера Нолана",
+            duration = 10140L,
+            ownerName = "CinemaClub"
+        ),
         files = VkVideoFilesDto(
-            mp42160 = "https://vkvideo.ru/video_2160.mp4",
-            mp41080 = "https://vkvideo.ru/video_1080.mp4",
-            mp4720 = "https://vkvideo.ru/video_720.mp4"
+            mapOf(
+                "mp4_2160" to "https://vkvideo.ru/video_2160.mp4",
+                "mp4_1080" to "https://vkvideo.ru/video_1080.mp4",
+                "mp4_720" to "https://vkvideo.ru/video_720.mp4"
+            )
         ),
         subtitles = listOf(
             VkSubtitleDto(lang = "rus", title = "Русские", url = "https://vkvideo.ru/subs_ru.vtt")
-        ),
-        ownerName = "CinemaClub"
+        )
     )
 
     @Test

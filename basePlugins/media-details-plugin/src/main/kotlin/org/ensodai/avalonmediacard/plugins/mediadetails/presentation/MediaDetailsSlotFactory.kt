@@ -39,10 +39,25 @@ import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.slot.ToggleEpisodeWatchedCommand
 import org.ensodai.avalonmediacard.plugins.mediadetails.domain.MediaDetailsState
+import org.ensodai.avalonmediacard.plugins.mediadetails.domain.MediaDetailsStatus
 import org.ensodai.avalonmediacard.plugins.mediadetails.useractions.RetryLoadMediaDetailsCommand
 
 private const val MAX_CAST_MEMBERS = 15
 private const val RATING_ROUND_FACTOR = 10.0
+
+private data class HeaderSlotContext(
+    val pluginId: String,
+    val userSettingsProvider: UserGlobalSettingsProvider?,
+    val genreDictionaryProvider: GenreDictionaryProvider?,
+    val logger: AppLogger
+)
+
+private data class TvSeasonsSlotContext(
+    val pluginId: String,
+    val userMovies: UserMovieProvider?,
+    val i18n: PluginI18n,
+    val logger: AppLogger
+)
 
 class MediaDetailsSlotFactory(
     private val pluginId: String,
@@ -57,17 +72,18 @@ class MediaDetailsSlotFactory(
         key: MediaKey,
         userId: Uuid? = null,
         userSettingsProvider: UserGlobalSettingsProvider? = null
-    ): Flow<SlotUpdate> = stateManager.getMediaDetailsState(key)
-        .map { state ->
-            mapHeaderSlotUpdate(pluginId, key, userId, userSettingsProvider, genreDictionaryProvider, logger, state)
-        }
-        .distinctUntilChanged()
-        .onStart {
-            val targetLang = fetchSettingsSafe(userId, userSettingsProvider).resolveTargetLanguage()
-            logger.d { "[PROFILING] SERVER buildHeaderFlow onStart emit Loading: ${Clock.System.now()}" }
-            emit(SlotUpdate(slotId = SlotId.Header, nodeId = pluginId, state = SlotState.Loading()))
-            stateManager.loadMediaDetailsInitial(key, language = targetLang)
-        }
+    ): Flow<SlotUpdate> {
+        val ctx = HeaderSlotContext(pluginId, userSettingsProvider, genreDictionaryProvider, logger)
+        return stateManager.getMediaDetailsState(key)
+            .map { state -> mapHeaderSlotUpdate(ctx, key, userId, state) }
+            .distinctUntilChanged()
+            .onStart {
+                val targetLang = fetchSettingsSafe(userId, userSettingsProvider).resolveTargetLanguage()
+                logger.d { "[PROFILING] SERVER buildHeaderFlow onStart emit Loading: ${Clock.System.now()}" }
+                emit(SlotUpdate(slotId = SlotId.Header, nodeId = pluginId, state = SlotState.Loading()))
+                stateManager.loadMediaDetailsInitial(key, language = targetLang)
+            }
+    }
 
     fun buildDescriptionFlow(
         key: MediaKey,
@@ -76,13 +92,13 @@ class MediaDetailsSlotFactory(
     ): Flow<SlotUpdate> = stateManager.getMediaDetailsState(key)
         .map { state ->
             val userSettings = fetchSettingsSafe(userId, userSettingsProvider)
-            val customized = state.metadata?.withUserSettings(userSettings)
-            val text = customized?.description ?: ""
-            val slotState = when {
-                state.error != null -> SlotState.Empty
-                state.isLoading -> SlotState.Loading()
-                text.isNotBlank() -> SlotState.Content(SlotData.Text(text))
-                else -> SlotState.Empty
+            val slotState = when (val status = state.status) {
+                is MediaDetailsStatus.Failed -> SlotState.Empty
+                is MediaDetailsStatus.Loading -> SlotState.Loading()
+                is MediaDetailsStatus.Loaded -> {
+                    val text = status.metadata.withUserSettings(userSettings).description.orEmpty()
+                    if (text.isNotBlank()) SlotState.Content(SlotData.Text(text)) else SlotState.Empty
+                }
             }
             SlotUpdate(slotId = SlotId.Description, nodeId = pluginId, state = slotState)
         }
@@ -108,6 +124,7 @@ class MediaDetailsSlotFactory(
         userMovies: UserMovieProvider?,
         userSettingsProvider: UserGlobalSettingsProvider? = null
     ): Flow<SlotUpdate> {
+        val ctx = TvSeasonsSlotContext(pluginId, userMovies, i18n, logger)
         val tmdbFlow = stateManager.getMediaDetailsState(key)
         val userTriggerFlow = if (userId != null && userMovies != null) {
             userMovies.observeUserMovies(userId).map { }
@@ -116,7 +133,7 @@ class MediaDetailsSlotFactory(
         }
 
         return combine(tmdbFlow, userTriggerFlow) { state, _ ->
-            mapTvSeasonsSlotUpdate(pluginId, key, userId, userMovies, i18n, logger, state)
+            mapTvSeasonsSlotUpdate(ctx, key, userId, state)
         }
             .distinctUntilChanged()
             .onStart {
@@ -168,26 +185,24 @@ private suspend fun fetchSettingsSafe(
 }
 
 private suspend fun mapHeaderSlotUpdate(
-    pluginId: String,
+    ctx: HeaderSlotContext,
     key: MediaKey,
     userId: Uuid?,
-    userSettingsProvider: UserGlobalSettingsProvider?,
-    genreDictionaryProvider: GenreDictionaryProvider?,
-    logger: AppLogger,
     state: MediaDetailsState
 ): SlotUpdate {
-    val meta = state.metadata
-    val slotState = when {
-        state.error != null -> SlotState.Error(
-            message = state.error,
+    val slotState = when (val status = state.status) {
+        is MediaDetailsStatus.Failed -> SlotState.Error(
+            message = status.message.value,
             retryAction = RetryLoadMediaDetailsCommand(key)
         )
-        state.isLoading || meta == null -> SlotState.Loading()
-        else -> SlotState.Content(buildHeaderData(key, userId, userSettingsProvider, genreDictionaryProvider, meta))
+        is MediaDetailsStatus.Loading -> SlotState.Loading()
+        is MediaDetailsStatus.Loaded -> SlotState.Content(
+            buildHeaderData(key, userId, ctx.userSettingsProvider, ctx.genreDictionaryProvider, status.metadata)
+        )
     }
-    val stateType = if (state.isLoading) "Loading" else "Content"
-    logger.d { "[PROFILING] SERVER buildHeaderFlow emit $stateType: ${Clock.System.now()}" }
-    return SlotUpdate(slotId = SlotId.Header, nodeId = pluginId, state = slotState)
+    val stateType = if (state.status is MediaDetailsStatus.Loading) "Loading" else "Content"
+    ctx.logger.d { "[PROFILING] SERVER buildHeaderFlow emit $stateType: ${Clock.System.now()}" }
+    return SlotUpdate(slotId = SlotId.Header, nodeId = ctx.pluginId, state = slotState)
 }
 
 private suspend fun buildHeaderData(
@@ -211,7 +226,7 @@ private suspend fun buildHeaderData(
         subtitle = customized.subtitle,
         tagline = customized.tagline,
         rating = ratingDouble,
-        ratings = ratingString?.let { listOf(MediaRatingItem("TMDB", it)) } ?: emptyList(),
+        ratings = ratingString?.let { listOf(MediaRatingItem("TMDB", it)) }.orEmpty(),
         genres = mappedGenres.map { GenreItem(id = it.id.toString(), name = it.name, clickAction = null) },
         releaseDate = customized.releaseDate,
         posterUrl = customized.posterUrl,
@@ -231,54 +246,55 @@ private suspend fun mapCastSlotUpdate(
     state: MediaDetailsState
 ): SlotUpdate {
     val userSettings = fetchSettingsSafe(userId, userSettingsProvider)
-    val customized = state.metadata?.withUserSettings(userSettings)
-    val cast = customized?.cast ?: state.metadata?.cast ?: emptyList()
-    val slotState = when {
-        state.error != null || (cast.isEmpty() && !state.isLoading) -> SlotState.Empty
-        state.isLoading && cast.isEmpty() -> SlotState.Loading()
-        else -> {
-            val members = cast.take(MAX_CAST_MEMBERS).map { member ->
-                CastMemberItem(
-                    key = MediaKey(MediaProvider.Tmdb, EntityType.PERSON, member.id ?: ""),
-                    name = member.name,
-                    character = member.character,
-                    profileUrl = member.profileUrl
-                )
+    val slotState = when (val status = state.status) {
+        is MediaDetailsStatus.Failed -> SlotState.Empty
+        is MediaDetailsStatus.Loading -> SlotState.Loading()
+        is MediaDetailsStatus.Loaded -> {
+            val cast = status.metadata.withUserSettings(userSettings).cast.ifEmpty { status.metadata.cast }
+            if (cast.isEmpty()) {
+                SlotState.Empty
+            } else {
+                val members = cast.take(MAX_CAST_MEMBERS).map { member ->
+                    CastMemberItem(
+                        key = MediaKey(MediaProvider.Tmdb, EntityType.PERSON, member.id.orEmpty()),
+                        name = member.name,
+                        character = member.character,
+                        profileUrl = member.profileUrl
+                    )
+                }
+                SlotState.Content(SlotData.Cast(i18n.t("details.cast_title"), members))
             }
-            SlotState.Content(SlotData.Cast(i18n.t("details.cast_title"), members))
         }
     }
     return SlotUpdate(slotId = SlotId.Cast, nodeId = pluginId, state = slotState)
 }
 
 private suspend fun mapTvSeasonsSlotUpdate(
-    pluginId: String,
+    ctx: TvSeasonsSlotContext,
     key: MediaKey,
     userId: Uuid?,
-    userMovies: UserMovieProvider?,
-    i18n: PluginI18n,
-    logger: AppLogger,
     state: MediaDetailsState
 ): SlotUpdate {
-    val userEpisodes = loadUserEpisodesSafe(key, userId, userMovies, logger)
-    val seasons = state.metadata?.seasons ?: emptyList()
-    logger.d {
-        "[buildTvSeasonsFlow] mediaId=${key.id}, isLoading=${state.isLoading}, " +
+    val userEpisodes = loadUserEpisodesSafe(key, userId, ctx.userMovies, ctx.logger)
+    val status = state.status
+    val seasons = (status as? MediaDetailsStatus.Loaded)?.metadata?.seasons.orEmpty()
+    val isLoading = status is MediaDetailsStatus.Loading
+    ctx.logger.d {
+        "[buildTvSeasonsFlow] mediaId=${key.id}, isLoading=$isLoading, " +
             "seasons.size=${seasons.size}, key.type=${key.type}"
     }
     val slotState = when {
-        state.isLoading && seasons.isEmpty() -> SlotState.Loading()
+        isLoading -> SlotState.Loading()
         seasons.isEmpty() || key.type != EntityType.TV -> SlotState.Empty
-        state.isLoading -> SlotState.Loading()
         else -> SlotState.Content(
             SlotData.TvSeasons(
                 seasons = mapSeasonItems(key, seasons, userEpisodes),
                 selectedSeasonNumber = state.selectedSeasonNumber,
-                seasonContents = mapSeasonContents(key, state.seasonContents, userEpisodes, i18n)
+                seasonContents = mapSeasonContents(key, state.seasonContents, userEpisodes, ctx.i18n)
             )
         )
     }
-    return SlotUpdate(slotId = SlotId.TvSeasons, nodeId = "${pluginId}_seasons", state = slotState)
+    return SlotUpdate(slotId = SlotId.TvSeasons, nodeId = "${ctx.pluginId}_seasons", state = slotState)
 }
 
 private suspend fun loadUserEpisodesSafe(
@@ -289,7 +305,7 @@ private suspend fun loadUserEpisodesSafe(
 ): List<UserEpisodeItem> {
     if (userId == null || userMovies == null) return emptyList()
     return suspendRunCatching { userMovies.getUserEpisodes(userId, key.id) }
-        .onFailure { logger.e(it) { "[buildTvSeasonsFlow] Error getting userEpisodes: ${it.message}" } }
+        .onFailure { logger.e(it) { "[buildTvSeasonsFlow] Error getting userEpisodes: ${it.message.orEmpty()}" } }
         .getOrDefault(emptyList())
 }
 

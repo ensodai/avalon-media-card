@@ -42,10 +42,7 @@ object SamsungTvPaths {
         return if (resolvedRoot != null) File(resolvedRoot, PUBLIC_DIR) else File(pluginDir, PUBLIC_DIR)
     }
 
-    fun normalizeBaseUrl(raw: String?): String {
-        val trimmed = raw?.trim()?.trimEnd('/') ?: ""
-        return trimmed
-    }
+    fun normalizeBaseUrl(raw: String?): String = raw?.trim()?.trimEnd('/').orEmpty()
 
     /**
      * Configured LAN/public URL wins; otherwise the origin of the current RPC request.

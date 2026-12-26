@@ -1,82 +1,111 @@
 package org.ensodai.avalonmediacard.plugins.anilibria.domain.model
 
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
+
+@JvmInline
+value class AniLibriaTitle(val value: String)
+
+@JvmInline
+value class AniLibriaSearchQuery(val value: String)
+
+@JvmInline
+value class AniLibriaSourceId(val value: String)
+
+@JvmInline
+value class AniLibriaEpisodeName(val value: String)
+
+@JvmInline
+value class AniLibriaQualityLabel(val value: String)
+
+@JvmInline
+value class AniLibriaTextValue(val value: String)
+
+sealed interface AniLibriaOptionalText {
+    data object Absent : AniLibriaOptionalText
+    data class Present(val text: AniLibriaTextValue) : AniLibriaOptionalText
+}
+
+sealed interface AniLibriaOptionalInt {
+    data object Absent : AniLibriaOptionalInt
+    data class Present(val value: Int) : AniLibriaOptionalInt
+}
+
+sealed interface AniLibriaOptionalDouble {
+    data object Absent : AniLibriaOptionalDouble
+    data class Present(val value: Double) : AniLibriaOptionalDouble
+}
+
+sealed interface AniLibriaDetailsLookup {
+    data object NotFound : AniLibriaDetailsLookup
+    data class Found(val details: AniLibriaReleaseDetails) : AniLibriaDetailsLookup
+}
+
+sealed interface AniLibriaUserOwner {
+    data object Anonymous : AniLibriaUserOwner
+    data class Authenticated(val userId: Uuid) : AniLibriaUserOwner
+}
+
+data class AniLibriaReleaseNames(
+    val titleRu: AniLibriaTitle,
+    val titleEn: AniLibriaOptionalText,
+    val alias: AniLibriaOptionalText
+)
 
 /**
  * Domain entity representing an anime release summary found via search.
- *
- * @property id Unique release ID in AniLibria's database.
- * @property titleRu Russian localized title.
- * @property titleEn English / Romaji title.
- * @property year Release broadcast year.
- * @property alias URL slug / alias of the release.
- * @property posterUrl Full direct CDN URL to the release cover art.
- * @property episodesTotal Total planned episodes in this release (or null if ongoing).
  */
 data class AniLibriaRelease(
     val id: Long,
-    val titleRu: String,
-    val titleEn: String?,
-    val year: Int?,
-    val alias: String?,
-    val posterUrl: String?,
-    val episodesTotal: Int?
+    val names: AniLibriaReleaseNames,
+    val year: AniLibriaOptionalInt,
+    val posterUrl: AniLibriaOptionalText,
+    val episodesTotal: AniLibriaOptionalInt
 )
 
 /**
  * Domain entity representing detailed release metadata and full list of available episodes.
- *
- * @property id Unique release ID.
- * @property titleRu Russian localized title.
- * @property titleEn English / Romaji title.
- * @property year Broadcast year.
- * @property alias URL slug / alias.
- * @property episodes Ordered list of available episodes on AniLibria CDN.
  */
 data class AniLibriaReleaseDetails(
     val id: Long,
-    val titleRu: String,
-    val titleEn: String?,
-    val year: Int?,
-    val alias: String?,
+    val names: AniLibriaReleaseNames,
+    val year: AniLibriaOptionalInt,
     val episodes: List<AniLibriaEpisode>
+)
+
+data class AniLibriaHlsStreams(
+    val hls1080: AniLibriaOptionalText,
+    val hls720: AniLibriaOptionalText,
+    val hls480: AniLibriaOptionalText
 )
 
 /**
  * Domain entity representing an individual episode with multi-bitrate HLS streams.
- *
- * @property id Unique episode GUID.
- * @property ordinal Absolute episode ordinal (e.g. 1, 2, ..., 370, 500).
- * @property name Episode title string if provided by dubbing team.
- * @property durationSeconds Approximate duration in seconds.
- * @property hls1080 Direct 1080p (Full HD) HLS stream URL (`.m3u8`), or null if not encoded.
- * @property hls720 Direct 720p (HD) HLS stream URL (`.m3u8`), or null if not encoded.
- * @property hls480 Direct 480p (SD) HLS stream URL (`.m3u8`), or null if not encoded.
  */
 data class AniLibriaEpisode(
-    val id: String?,
+    val id: AniLibriaOptionalText,
     val ordinal: Int,
-    val name: String?,
-    val durationSeconds: Double?,
-    val hls1080: String?,
-    val hls720: String?,
-    val hls480: String?
+    val name: AniLibriaOptionalText,
+    val durationSeconds: AniLibriaOptionalDouble,
+    val streams: AniLibriaHlsStreams
 ) {
     /**
      * Resolves the highest resolution HLS stream URL available for this episode.
      */
-    val bestHlsUrl: String?
-        get() = hls1080 ?: hls720 ?: hls480
+    val bestHlsUrl: AniLibriaOptionalText
+        get() = listOf(streams.hls1080, streams.hls720, streams.hls480)
+            .firstOrNull { it is AniLibriaOptionalText.Present }
+            ?: AniLibriaOptionalText.Absent
 
     /**
      * Human-readable label of the highest available quality tier.
      */
-    val bestQuality: String
+    val bestQuality: AniLibriaQualityLabel
         get() = when {
-            hls1080 != null -> "1080p"
-            hls720 != null -> "720p"
-            hls480 != null -> "480p"
-            else -> "720p"
+            streams.hls1080 is AniLibriaOptionalText.Present -> AniLibriaQualityLabel("1080p")
+            streams.hls720 is AniLibriaOptionalText.Present -> AniLibriaQualityLabel("720p")
+            streams.hls480 is AniLibriaOptionalText.Present -> AniLibriaQualityLabel("480p")
+            else -> AniLibriaQualityLabel("720p")
         }
 
     /**
@@ -84,8 +113,8 @@ data class AniLibriaEpisode(
      */
     val qualityVariants: List<VideoQuality>
         get() = listOfNotNull(
-            hls1080?.let { VideoQuality("1080p", it) },
-            hls720?.let { VideoQuality("720p", it) },
-            hls480?.let { VideoQuality("480p", it) }
+            (streams.hls1080 as? AniLibriaOptionalText.Present)?.let { VideoQuality("1080p", it.text.value) },
+            (streams.hls720 as? AniLibriaOptionalText.Present)?.let { VideoQuality("720p", it.text.value) },
+            (streams.hls480 as? AniLibriaOptionalText.Present)?.let { VideoQuality("480p", it.text.value) }
         )
 }

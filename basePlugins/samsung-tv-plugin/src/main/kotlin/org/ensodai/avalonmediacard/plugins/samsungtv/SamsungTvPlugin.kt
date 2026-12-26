@@ -10,9 +10,9 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.ActionResult
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.RegisterSamsungWidgetCommand
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SamsungWidgetRegistrar
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SaveSamsungTvSettingsCommand
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.RegisterSamsungWidgetCommand
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.SamsungWidgetRegistrar
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.SaveSamsungTvSettingsCommand
 import org.ensodai.avalonmediacard.plugins.samsungtv.presentation.SamsungTvScreenRegistry
 import org.ensodai.avalonmediacard.plugins.samsungtv.presentation.SamsungTvSettingsPresenter
 import java.io.IOException
@@ -52,7 +52,7 @@ class SamsungTvPlugin : AvalonPlugin {
         }
 
         val settingsPresenter = SamsungTvSettingsPresenter(id, context)
-        SamsungTvScreenRegistry.register(context, id, settingsPresenter)
+        SamsungTvScreenRegistry.register(context, settingsPresenter)
 
         context.actions.bind<SaveSamsungTvSettingsCommand> { cmd, userId ->
             saveSettings(context, cmd, userId)

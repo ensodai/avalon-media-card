@@ -1,4 +1,4 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv.widget
 
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
@@ -12,6 +12,8 @@ import org.ensodai.avalonmediacard.plugins.samsungtv.SamsungTvPaths
 import java.io.File
 import java.nio.charset.StandardCharsets
 import kotlin.uuid.Uuid
+
+class MissingPluginResourceException(path: String) : IllegalStateException("Missing plugin resource: $path")
 
 class SamsungWidgetRegistrar(
     private val context: PluginContext,
@@ -151,7 +153,7 @@ class SamsungWidgetRegistrar(
 
     private fun loadResourceBytes(path: String): ByteArray {
         val stream = javaClass.classLoader.getResourceAsStream(path)
-            ?: error("Missing plugin resource: $path")
+            ?: throw MissingPluginResourceException(path)
         return stream.use { it.readBytes() }
     }
 

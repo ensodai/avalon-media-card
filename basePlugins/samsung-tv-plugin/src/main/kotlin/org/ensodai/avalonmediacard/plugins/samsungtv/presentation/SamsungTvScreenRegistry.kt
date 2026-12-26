@@ -7,7 +7,6 @@ import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 object SamsungTvScreenRegistry {
     fun register(
         context: PluginContext,
-        pluginId: String,
         settingsPresenter: SamsungTvSettingsPresenter
     ) {
         context.slots.declare<Screen.Integrations>(

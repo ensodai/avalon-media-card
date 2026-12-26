@@ -93,7 +93,7 @@ class VkApiClient(
         logger.info("VK Video: Anonymous token successfully acquired from api.vkvideo.ru")
         token
     }.onFailure { error ->
-        logger.warn("VK Video: Primary token endpoint failed (${error.message}), trying fallback...")
+        logger.warn("VK Video: Primary token endpoint failed (${error.message.orEmpty()}), trying fallback...")
     }.getOrNull()
 
     private suspend fun fetchFallbackToken(currentNow: Long): String? = suspendRunCatching {
@@ -116,7 +116,7 @@ class VkApiClient(
         logger.info("VK Video: Anonymous token acquired via fallback login.vk.com")
         token
     }.onFailure { error ->
-        logger.error("VK Video: Error acquiring anonymous token from fallback: ${error.message}")
+        logger.error("VK Video: Error acquiring anonymous token from fallback: ${error.message.orEmpty()}")
     }.getOrNull()
 
     private fun updateCachedToken(token: String, expiresSec: Long, currentNow: Long) {
@@ -150,9 +150,9 @@ class VkApiClient(
                 }
             )
             val root = json.decodeFromString<VkRootResponseDto>(body)
-            root.response?.catalogVideos?.mapNotNull { it.video } ?: emptyList()
+            root.response?.catalogVideos?.mapNotNull { it.video }.orEmpty()
         }.onFailure { error ->
-            logger.warn("VK Video search failed for query '$query': ${error.message}")
+            logger.warn("VK Video search failed for query '$query': ${error.message.orEmpty()}")
         }.getOrDefault(emptyList())
     }
 
@@ -173,9 +173,9 @@ class VkApiClient(
                     append("extended", "1")
                 }
             )
-            json.decodeFromString<VkRootResponseDto>(body).response?.albums ?: emptyList()
+            json.decodeFromString<VkRootResponseDto>(body).response?.albums.orEmpty()
         }.onFailure { error ->
-            logger.warn("VK Video album search failed for query '$query': ${error.message}")
+            logger.warn("VK Video album search failed for query '$query': ${error.message.orEmpty()}")
         }.getOrDefault(emptyList())
     }
 
@@ -196,9 +196,11 @@ class VkApiClient(
                     append("access_token", token)
                 }
             )
-            json.decodeFromString<VkVideoGetResponseDto>(body).response?.items ?: emptyList()
+            json.decodeFromString<VkVideoGetResponseDto>(body).response?.items.orEmpty()
         }.onFailure { error ->
-            logger.error("VK Video failed to fetch album videos for owner=$ownerId album=$albumId: ${error.message}")
+            logger.error(
+                "VK Video failed to fetch album videos for owner=$ownerId album=$albumId: ${error.message.orEmpty()}"
+            )
         }.getOrDefault(emptyList())
     }
 
@@ -219,7 +221,7 @@ class VkApiClient(
             )
             json.decodeFromString<VkVideoGetResponseDto>(body).response?.items?.firstOrNull()
         }.onFailure { error ->
-            logger.error("VK Video failed to fetch video ${ownerId}_$videoId: ${error.message}")
+            logger.error("VK Video failed to fetch video ${ownerId}_$videoId: ${error.message.orEmpty()}")
         }.getOrNull()
     }
 

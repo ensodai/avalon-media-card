@@ -7,10 +7,10 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SamsungPreviewBuilder
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SamsungPreviewItem
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.TizenWidgetManifest
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.TizenWidgetPackager
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.SamsungPreviewBuilder
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.SamsungPreviewItem
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.TizenWidgetManifest
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.TizenWidgetPackager
 
 class TizenWidgetManifestTest {
     @Test

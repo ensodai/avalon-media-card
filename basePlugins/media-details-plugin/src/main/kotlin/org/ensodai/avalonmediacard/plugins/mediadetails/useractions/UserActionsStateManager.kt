@@ -64,7 +64,7 @@ class UserActionsStateManager(
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
                 flow.value = UserMediaState(item = item, customLists = lists, isLoading = false)
             }.onFailure { error ->
-                logger.w { "Failed to load user actions state for ${key.id}: ${error.message}" }
+                logger.w { "Failed to load user actions state for ${key.id}: ${error.message.orEmpty()}" }
                 flow.value = flow.value.copy(isLoading = false)
             }
         }
@@ -100,7 +100,7 @@ class UserActionsStateManager(
 
         scope.launch {
             suspendRunCatching { userMovieProvider.updateUserMovie(updated) }
-                .onFailure { error -> logger.w { "Failed to update user movie ${key.id}: ${error.message}" } }
+                .onFailure { error -> logger.w { "Failed to update user movie ${key.id}: ${error.message.orEmpty()}" } }
         }
     }
 
@@ -118,7 +118,7 @@ class UserActionsStateManager(
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
                 flow.value = flow.value.copy(customLists = lists)
             }.onFailure { error ->
-                logger.w { "Failed to toggle custom list $listId for ${key.id}: ${error.message}" }
+                logger.w { "Failed to toggle custom list $listId for ${key.id}: ${error.message.orEmpty()}" }
             }
         }
     }
@@ -135,7 +135,7 @@ class UserActionsStateManager(
                 val lists = userCustomListProvider.getCustomListsWithStatus(userId, key)
                 flow.value = flow.value.copy(customLists = lists)
             }.onFailure { error ->
-                logger.w { "Failed to create custom list '$listName': ${error.message}" }
+                logger.w { "Failed to create custom list '$listName': ${error.message.orEmpty()}" }
             }
         }
     }
@@ -156,7 +156,7 @@ class UserActionsStateManager(
                 }
                 userMovieProvider.notifyUpdate()
             }.onFailure { error ->
-                logger.w { "Failed to toggle episode S${seasonNumber}E$episodeNumber: ${error.message}" }
+                logger.w { "Failed to toggle episode S${seasonNumber}E$episodeNumber: ${error.message.orEmpty()}" }
             }
         }
     }
@@ -171,7 +171,7 @@ class UserActionsStateManager(
                 val _ = userMovieProvider.updateUserEpisode(item)
                 userMovieProvider.notifyUpdate()
             }.onFailure { error ->
-                logger.w { "Failed to rate episode S${seasonNumber}E$episodeNumber: ${error.message}" }
+                logger.w { "Failed to rate episode S${seasonNumber}E$episodeNumber: ${error.message.orEmpty()}" }
             }
         }
     }
@@ -196,7 +196,7 @@ class UserActionsStateManager(
                 }
                 userMovieProvider.notifyUpdate()
             }.onFailure { error ->
-                logger.w { "Failed to mark season $seasonNumber watched: ${error.message}" }
+                logger.w { "Failed to mark season $seasonNumber watched: ${error.message.orEmpty()}" }
             }
         }
     }

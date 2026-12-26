@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.plugins.anilibria.domain.usecase
 
-import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -10,50 +9,56 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaDetailsLookup
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaEpisode
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaEpisodeName
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaOptionalDouble
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaOptionalText
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaReleaseDetails
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaSearchQuery
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaSourceId
+import org.ensodai.avalonmediacard.plugins.anilibria.domain.model.AniLibriaUserOwner
 import org.ensodai.avalonmediacard.plugins.anilibria.domain.repository.AniLibriaRepository
+
+private const val SECONDS_PER_MINUTE = 60.0
+
+private sealed interface TmdbEpisodeMatch {
+    data class Matched(val seasonNumber: Int, val episode: EpisodeItem) : TmdbEpisodeMatch
+    data class Missing(val seasonNumber: Int) : TmdbEpisodeMatch
+
+    val season: Int
+        get() = when (this) {
+            is Matched -> seasonNumber
+            is Missing -> seasonNumber
+        }
+}
+
+private sealed interface BuiltStreamResult {
+    data object Skipped : BuiltStreamResult
+    data class Ready(val stream: MediaStream) : BuiltStreamResult
+}
 
 /**
  * **Get AniLibria Playlist UseCase (Reference Implementation)**
- *
- * Constructs the complete playback playlist of [MediaStream] items for the video player.
- *
- * ### Key Responsibilities:
- * 1. **Release Resolution**: Fetches release details from AniLibria API using `sourceId` or title matching.
- * 2. **TMDB Season & Episode Resolution**:
- *    - Maps continuous absolute episode numbering (e.g. Naruto 370..500) into relative TMDB seasons and episodes.
- *    - Uses cumulative season episode counts with lazy catalog validation if metadata cache is incomplete.
- *    - Employs dual-matching: by `episodeNumber` and fallback to 0-based list index.
- * 3. **Stream Enrichment**:
- *    - Attaches episode title and still image URLs from TMDB metadata.
- *    - Attaches all available quality tiers (`1080p`, `720p`, `480p`).
- * 4. **User Progress Integration**:
- *    - Matches and attaches user watch progress, ratings, and completion status.
- *
- * @property context Host plugin context providing catalog, logger, and user storage.
- * @property repository AniLibria domain repository.
  */
 class GetAniLibriaPlaylistUseCase(
     private val context: PluginContext,
     private val repository: AniLibriaRepository
 ) {
-    /**
-     * Executes playlist generation for the given media and release identifier.
-     *
-     * @param key The canonical [MediaKey] of the movie or series.
-     * @param sourceId The release identifier (e.g. `"413"` or `"anilibria_413"`).
-     * @param userId Optional user UUID for fetching personalized watch progress.
-     * @return List of enriched [MediaStream] items ready for playback.
-     */
     suspend fun execute(
         key: MediaKey,
-        sourceId: String,
-        userId: Uuid?
+        sourceId: AniLibriaSourceId,
+        owner: AniLibriaUserOwner
     ): List<MediaStream> {
-        val details = resolveReleaseDetails(key, sourceId) ?: run {
-            context.logger.warn("AniLibria: Failed to retrieve release details for key=$key, sourceId=$sourceId")
-            return emptyList()
+        val lookup = resolveReleaseDetails(key, sourceId)
+        val details = when (lookup) {
+            is AniLibriaDetailsLookup.NotFound -> {
+                context.logger.warn(
+                    "AniLibria: Failed to retrieve release details for key=$key, sourceId=${sourceId.value}"
+                )
+                return emptyList()
+            }
+            is AniLibriaDetailsLookup.Found -> lookup.details
         }
 
         val tvKey = if (key.type == EntityType.MOVIE && details.episodes.size > 1) {
@@ -65,33 +70,41 @@ class GetAniLibriaPlaylistUseCase(
         val tmdbSeasons = mediaMetadata?.seasons
             ?.filter { it.seasonNumber > 0 }
             ?.sortedBy { it.seasonNumber }
-            ?: emptyList()
+            .orEmpty()
         val seasonCache = mutableMapOf<Int, List<EpisodeItem>>()
-        val progressHistory = loadUserProgress(userId, key)
+        val progressHistory = loadUserProgress(owner, key)
 
         return details.episodes.mapNotNull { ep ->
-            buildEpisodeStream(ep, details, tvKey, tmdbSeasons, seasonCache, progressHistory)
+            val built = buildEpisodeStream(ep, details, tvKey, tmdbSeasons, seasonCache, progressHistory)
+            (built as? BuiltStreamResult.Ready)?.stream
         }
     }
 
-    private suspend fun resolveReleaseDetails(key: MediaKey, sourceId: String): AniLibriaReleaseDetails? {
-        val releaseId = sourceId.removePrefix("anilibria_").toLongOrNull() ?: sourceId.toLongOrNull()
+    private suspend fun resolveReleaseDetails(
+        key: MediaKey,
+        sourceId: AniLibriaSourceId
+    ): AniLibriaDetailsLookup {
+        val releaseId = sourceId.value.removePrefix("anilibria_").toLongOrNull() ?: sourceId.value.toLongOrNull()
         if (releaseId != null) return repository.getReleaseDetails(releaseId)
 
         val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }.getOrNull()
-        val searchTitles = listOfNotNull(metadata?.title, metadata?.originalTitle).distinct()
-        return searchTitles.firstNotNullOfOrNull { query ->
-            val firstRelease = repository.searchReleases(query).firstOrNull() ?: return@firstNotNullOfOrNull null
-            repository.getReleaseDetails(firstRelease.id)
+        val searchTitles = listOfNotNull(metadata?.title, metadata?.originalTitle)
+            .distinct()
+            .map { AniLibriaSearchQuery(it) }
+        for (query in searchTitles) {
+            val firstRelease = repository.searchReleases(query).firstOrNull() ?: continue
+            val lookup = repository.getReleaseDetails(firstRelease.id)
+            if (lookup is AniLibriaDetailsLookup.Found) return lookup
         }
+        return AniLibriaDetailsLookup.NotFound
     }
 
-    private suspend fun loadUserProgress(userId: Uuid?, key: MediaKey) =
-        if (userId != null) {
-            suspendRunCatching { context.userEpisodes.getEpisodesProgress(userId, key.id) }
-                .getOrDefault(emptyList())
-        } else {
-            emptyList()
+    private suspend fun loadUserProgress(owner: AniLibriaUserOwner, key: MediaKey): List<UserEpisodeProgress> =
+        when (owner) {
+            is AniLibriaUserOwner.Anonymous -> emptyList()
+            is AniLibriaUserOwner.Authenticated -> suspendRunCatching {
+                context.userEpisodes.getEpisodesProgress(owner.userId, key.id)
+            }.getOrDefault(emptyList())
         }
 
     private suspend fun buildEpisodeStream(
@@ -101,51 +114,59 @@ class GetAniLibriaPlaylistUseCase(
         tmdbSeasons: List<SeasonMetadata>,
         seasonCache: MutableMap<Int, List<EpisodeItem>>,
         progressHistory: List<UserEpisodeProgress>
-    ): MediaStream? {
-        val hlsUrl = ep.bestHlsUrl ?: return null
-        val (resolvedSeason, tmdbEp) = resolveTmdbEpisode(tvKey, tmdbSeasons, seasonCache, ep.ordinal)
+    ): BuiltStreamResult {
+        val hlsUrl = (ep.bestHlsUrl as? AniLibriaOptionalText.Present)?.text?.value
+            ?: return BuiltStreamResult.Skipped
+        val match = resolveTmdbEpisode(tvKey, tmdbSeasons, seasonCache, ep.ordinal)
+        val tmdbEp = (match as? TmdbEpisodeMatch.Matched)?.episode
+        val resolvedSeason = match.season
         val epNum = tmdbEp?.episodeNumber ?: ep.ordinal
         val progress = progressHistory.find {
             (it.season == resolvedSeason && it.episode == epNum) ||
                 (it.season == 1 && it.episode == ep.ordinal)
         }
-        val finalEpisodeName = resolveEpisodeName(tmdbEp, ep)
-        val finalDuration = tmdbEp?.runtime?.toDouble()?.let { it * 60 } ?: ep.durationSeconds
+        val finalEpisodeName = resolveEpisodeName(match, ep).value
+        val epDuration = (ep.durationSeconds as? AniLibriaOptionalDouble.Present)?.value
+        val finalDuration = tmdbEp?.runtime?.toDouble()?.let { it * SECONDS_PER_MINUTE } ?: epDuration
 
-        return MediaStream(
-            id = "s${resolvedSeason}e$epNum",
-            title = "${details.titleRu} • $finalEpisodeName",
-            url = hlsUrl,
-            type = StreamType.Hls,
-            quality = ep.bestQuality,
-            format = "HLS",
-            videoCodec = "H.264",
-            sourceName = "AniLibria",
-            durationSeconds = finalDuration,
-            isMapped = true,
-            seasonNumber = resolvedSeason,
-            episodeNumber = epNum,
-            episodeName = finalEpisodeName,
-            episodePosterUrl = tmdbEp?.stillUrl,
-            watchedProgressSeconds = progress?.progressSeconds,
-            isWatched = progress?.isWatched ?: false,
-            userRating = progress?.userRating,
-            lastWatchedAtEpochMs = progress?.lastWatchedAtEpochMs,
-            qualityVariants = ep.qualityVariants
+        return BuiltStreamResult.Ready(
+            MediaStream(
+                id = "s${resolvedSeason}e$epNum",
+                title = "${details.names.titleRu.value} • $finalEpisodeName",
+                url = hlsUrl,
+                type = StreamType.Hls,
+                quality = ep.bestQuality.value,
+                format = "HLS",
+                videoCodec = "H.264",
+                sourceName = "AniLibria",
+                durationSeconds = finalDuration,
+                isMapped = true,
+                seasonNumber = resolvedSeason,
+                episodeNumber = epNum,
+                episodeName = finalEpisodeName,
+                episodePosterUrl = tmdbEp?.stillUrl,
+                watchedProgressSeconds = progress?.progressSeconds,
+                isWatched = progress?.isWatched ?: false,
+                userRating = progress?.userRating,
+                lastWatchedAtEpochMs = progress?.lastWatchedAtEpochMs,
+                qualityVariants = ep.qualityVariants
+            )
         )
     }
 
-    private suspend fun resolveEpisodeName(tmdbEp: EpisodeItem?, ep: AniLibriaEpisode): String =
-        tmdbEp?.name?.takeIf { it.isNotBlank() }
-            ?: ep.name?.takeIf { it.isNotBlank() }
-            ?: context.i18n.t("episode.ordinal_fmt", ep.ordinal)
+    private suspend fun resolveEpisodeName(match: TmdbEpisodeMatch, ep: AniLibriaEpisode): AniLibriaEpisodeName {
+        val tmdbName = (match as? TmdbEpisodeMatch.Matched)?.episode?.name?.takeIf { it.isNotBlank() }
+        val epName = (ep.name as? AniLibriaOptionalText.Present)?.text?.value?.takeIf { it.isNotBlank() }
+        val name = tmdbName ?: epName ?: context.i18n.t("episode.ordinal_fmt", ep.ordinal)
+        return AniLibriaEpisodeName(name)
+    }
 
     private suspend fun resolveTmdbEpisode(
         tvKey: MediaKey,
         tmdbSeasons: List<SeasonMetadata>,
         seasonCache: MutableMap<Int, List<EpisodeItem>>,
         ordinal: Int
-    ): Pair<Int, EpisodeItem?> = when {
+    ): TmdbEpisodeMatch = when {
         tmdbSeasons.isEmpty() -> resolveSingleSeasonEpisode(tvKey, 1, ordinal, seasonCache)
         tmdbSeasons.size == 1 -> resolveSingleSeasonEpisode(
             tvKey,
@@ -161,10 +182,14 @@ class GetAniLibriaPlaylistUseCase(
         seasonNumber: Int,
         ordinal: Int,
         seasonCache: MutableMap<Int, List<EpisodeItem>>
-    ): Pair<Int, EpisodeItem?> {
+    ): TmdbEpisodeMatch {
         val episodes = loadSeasonEpisodesCached(tvKey, seasonNumber, seasonCache)
         val match = episodes.find { it.episodeNumber == ordinal } ?: episodes.getOrNull(ordinal - 1)
-        return seasonNumber to match
+        return if (match != null) {
+            TmdbEpisodeMatch.Matched(seasonNumber, match)
+        } else {
+            TmdbEpisodeMatch.Missing(seasonNumber)
+        }
     }
 
     private suspend fun resolveMultiSeasonEpisode(
@@ -172,7 +197,7 @@ class GetAniLibriaPlaylistUseCase(
         tmdbSeasons: List<SeasonMetadata>,
         ordinal: Int,
         seasonCache: MutableMap<Int, List<EpisodeItem>>
-    ): Pair<Int, EpisodeItem?> {
+    ): TmdbEpisodeMatch {
         var accumulated = 0
         for (season in tmdbSeasons) {
             val loadedEpisodes = if (season.episodeCount > 0 && ordinal > accumulated + season.episodeCount) {
@@ -185,11 +210,15 @@ class GetAniLibriaPlaylistUseCase(
                 val actual = loadedEpisodes ?: loadSeasonEpisodesCached(tvKey, season.seasonNumber, seasonCache)
                 val relativeNumber = ordinal - accumulated
                 val match = actual.find { it.episodeNumber == relativeNumber } ?: actual.getOrNull(relativeNumber - 1)
-                return season.seasonNumber to match
+                return if (match != null) {
+                    TmdbEpisodeMatch.Matched(season.seasonNumber, match)
+                } else {
+                    TmdbEpisodeMatch.Missing(season.seasonNumber)
+                }
             }
             accumulated += episodesCount
         }
-        return 1 to null
+        return TmdbEpisodeMatch.Missing(1)
     }
 
     private suspend fun loadSeasonEpisodesCached(
@@ -199,7 +228,9 @@ class GetAniLibriaPlaylistUseCase(
     ): List<EpisodeItem> = seasonCache.getOrPut(seasonNumber) {
         suspendRunCatching { context.catalog.getSeasonDetails(tvKey, seasonNumber) }
             .onFailure {
-                context.logger.debug("AniLibria: Failed to load TMDB season $seasonNumber for $tvKey: ${it.message}")
+                context.logger.debug(
+                    "AniLibria: Failed to load TMDB season $seasonNumber for $tvKey: ${it.message.orEmpty()}"
+                )
             }
             .getOrDefault(emptyList())
     }

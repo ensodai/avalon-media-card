@@ -1,4 +1,4 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv.widget
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -6,6 +6,7 @@ import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.contract.slot.TemplateAction
 
 @Serializable
+@SerialName("org.ensodai.avalonmediacard.plugins.samsungtv.domain.SaveSamsungTvSettingsCommand")
 data class SaveSamsungTvSettingsCommand(
     @SerialName("widget_enabled") val widgetEnabled: String? = null,
     @SerialName("public_base_url") val publicBaseUrl: String? = null
@@ -20,4 +21,5 @@ data class SaveSamsungTvSettingsCommand(
 }
 
 @Serializable
+@SerialName("org.ensodai.avalonmediacard.plugins.samsungtv.domain.RegisterSamsungWidgetCommand")
 data object RegisterSamsungWidgetCommand : ServerAction

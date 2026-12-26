@@ -7,41 +7,47 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
 
 interface MediaDetailsRepository {
-    suspend fun getRecommendations(key: MediaKey, page: Int, language: String = "ru"): List<TmdbMovieDto>
-    suspend fun getSimilar(key: MediaKey, page: Int, language: String = "ru"): List<TmdbMovieDto>
+    suspend fun getRecommendations(key: MediaKey, page: Int, language: DetailsLanguageCode): List<TmdbMovieDto>
+    suspend fun getSimilar(key: MediaKey, page: Int, language: DetailsLanguageCode): List<TmdbMovieDto>
     suspend fun getMediaDetails(
         key: MediaKey,
-        requireSeasons: Boolean = true,
-        requireVideos: Boolean = true,
-        language: String = "ru"
+        requireSeasons: Boolean,
+        requireVideos: Boolean,
+        language: DetailsLanguageCode
     ): MediaMetadata
 
     suspend fun getSeasonDetails(
         key: MediaKey,
         seasonNumber: Int,
-        language: String = "ru"
+        language: DetailsLanguageCode
     ): List<EpisodeItem>
 }
 
 class MediaDetailsRepositoryImpl(
     private val context: PluginContext
 ) : MediaDetailsRepository {
-    override suspend fun getRecommendations(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> =
-        context.catalog.getRecommendations(key, page, language)
+    override suspend fun getRecommendations(
+        key: MediaKey,
+        page: Int,
+        language: DetailsLanguageCode
+    ): List<TmdbMovieDto> = context.catalog.getRecommendations(key, page, language.value)
 
-    override suspend fun getSimilar(key: MediaKey, page: Int, language: String): List<TmdbMovieDto> =
-        context.catalog.getSimilar(key, page, language)
+    override suspend fun getSimilar(
+        key: MediaKey,
+        page: Int,
+        language: DetailsLanguageCode
+    ): List<TmdbMovieDto> = context.catalog.getSimilar(key, page, language.value)
 
     override suspend fun getMediaDetails(
         key: MediaKey,
         requireSeasons: Boolean,
         requireVideos: Boolean,
-        language: String
-    ): MediaMetadata = context.catalog.getMediaDetails(key, requireSeasons, requireVideos, language)
+        language: DetailsLanguageCode
+    ): MediaMetadata = context.catalog.getMediaDetails(key, requireSeasons, requireVideos, language.value)
 
     override suspend fun getSeasonDetails(
         key: MediaKey,
         seasonNumber: Int,
-        language: String
-    ): List<EpisodeItem> = context.catalog.getSeasonDetails(key, seasonNumber, language)
+        language: DetailsLanguageCode
+    ): List<EpisodeItem> = context.catalog.getSeasonDetails(key, seasonNumber, language.value)
 }

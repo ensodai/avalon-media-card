@@ -6,6 +6,9 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
 import org.ensodai.avalonmediacard.plugins.vk.data.network.VkApiClient
 import org.ensodai.avalonmediacard.plugins.vk.data.repository.VkRepositoryImpl
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkOptionalText
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkTextValue
+import org.ensodai.avalonmediacard.plugins.vk.domain.model.VkUserOwner
 import org.ensodai.avalonmediacard.plugins.vk.domain.usecase.GetVkPlaylistUseCase
 import org.ensodai.avalonmediacard.plugins.vk.domain.usecase.SearchVkStreamsUseCase
 import org.ensodai.avalonmediacard.plugins.vk.presentation.VkScreenRegistry
@@ -50,9 +53,9 @@ class VkPlugin : AvalonPlugin {
         val playlistUseCase = GetVkPlaylistUseCase(context, repository)
 
         // 3. Streams Registration: Search, Prepare & Playlist Resolution
-        context.streams.onMedia { key, season, episode, userId ->
+        context.streams.onMedia { key, _, _, _ ->
             flow {
-                val streams = searchUseCase.execute(key, season, episode, userId)
+                val streams = searchUseCase.execute(key)
                 streams.forEach { emit(it) }
             }
         }
@@ -63,11 +66,17 @@ class VkPlugin : AvalonPlugin {
         }
 
         context.streams.onPlaylist { key, sourceId, userId ->
-            playlistUseCase.execute(key, sourceId, userId)
+            val optionalSource = if (sourceId.isNotBlank()) {
+                VkOptionalText.Present(VkTextValue(sourceId))
+            } else {
+                VkOptionalText.Absent
+            }
+            val owner = if (userId != null) VkUserOwner.Authenticated(userId) else VkUserOwner.Anonymous
+            playlistUseCase.execute(key, optionalSource, owner)
         }
 
         // 4. Presentation Layer: Presenter & Screen Slot Declaration
-        val playbackPresenter = VkPlaybackScreenPresenter(id, context)
+        val playbackPresenter = VkPlaybackScreenPresenter(id)
         VkScreenRegistry.register(
             context = context,
             pluginId = id,

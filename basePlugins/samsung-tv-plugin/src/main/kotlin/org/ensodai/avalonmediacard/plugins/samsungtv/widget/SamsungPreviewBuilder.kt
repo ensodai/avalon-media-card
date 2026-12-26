@@ -1,6 +1,5 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv.widget
 
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import java.time.OffsetDateTime

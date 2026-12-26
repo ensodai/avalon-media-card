@@ -15,7 +15,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
 import org.ensodai.avalonmediacard.contract.i18n.currentPluginRequestOrigin
 import org.ensodai.avalonmediacard.plugins.samsungtv.SamsungTvPaths
-import org.ensodai.avalonmediacard.plugins.samsungtv.domain.SaveSamsungTvSettingsCommand
+import org.ensodai.avalonmediacard.plugins.samsungtv.widget.SaveSamsungTvSettingsCommand
 import kotlin.uuid.Uuid
 
 class SamsungTvSettingsPresenter(

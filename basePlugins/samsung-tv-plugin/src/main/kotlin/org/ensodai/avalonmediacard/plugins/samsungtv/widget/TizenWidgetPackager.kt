@@ -1,4 +1,4 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv.widget
 
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry

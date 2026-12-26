@@ -1,4 +1,4 @@
-package org.ensodai.avalonmediacard.plugins.samsungtv.domain
+package org.ensodai.avalonmediacard.plugins.samsungtv.widget
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

@@ -11,9 +11,11 @@ import io.ktor.http.HttpStatusCode
 import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.JackettResponse
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.JackettResult
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ConnectionResult
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResponse
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResult
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
 
 private const val SEARCH_TIMEOUT_MS = 120_000L
 
@@ -44,10 +46,10 @@ class JackettClient(
         emptyList()
     }
 
-    private fun parseResults(responseBody: String): List<JackettResult> = try {
+    private suspend fun parseResults(responseBody: String): List<JackettResult> = suspendRunCatching {
         json.decodeFromString<JackettResponse>(responseBody).results
-    } catch (e: Exception) {
-        logger.error("Ошибка парсинга ответа Jackett: ${e.message}", e)
+    }.getOrElse { e ->
+        logger.error("Ошибка парсинга ответа Jackett: ${e.message.orEmpty()}", e)
         emptyList()
     }
 
@@ -64,11 +66,14 @@ class JackettClient(
             when (response.status) {
                 HttpStatusCode.OK -> ConnectionResult.Success
                 HttpStatusCode.Forbidden, HttpStatusCode.Unauthorized ->
-                    ConnectionResult.AuthError("Неверный API ключ")
-                else -> ConnectionResult.NetworkError("HTTP ${response.status}")
+                    ConnectionResult.AuthError(TorrOptionalText.Present(TorrText("Неверный API ключ")))
+                else -> ConnectionResult.NetworkError(TorrOptionalText.Present(TorrText("HTTP ${response.status}")))
             }
         }.getOrElse { e ->
-            ConnectionResult.NetworkError(e.message)
+            val msg = e.message?.takeIf { it.isNotBlank() }
+                ?.let { TorrOptionalText.Present(TorrText(it)) }
+                ?: TorrOptionalText.Absent
+            ConnectionResult.NetworkError(msg)
         }
     }
 }

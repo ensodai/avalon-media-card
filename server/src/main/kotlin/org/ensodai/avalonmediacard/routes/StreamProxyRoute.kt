@@ -35,7 +35,7 @@ private const val GST_MAX_RETRY_ATTEMPTS = 3
 private const val GST_RETRY_DELAY_MS = 1_200L
 private const val GST_RETRY_LOG_PREVIEW = 200
 private const val GST_SEEK_RESET_OFFSET = 2
-private val GST_SEGMENT_URL_REGEX = Regex("(/gst/[^/]+/seg/)(\\d+)(\\.m4s(?:\\?.*)?$)")
+private val GST_SEGMENT_URL_REGEX = Regex("""(/gst/[^/]+/seg/)(\d+)(\.m4s(?:\?.*)?$)""")
 private const val CHROME_FALLBACK_USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

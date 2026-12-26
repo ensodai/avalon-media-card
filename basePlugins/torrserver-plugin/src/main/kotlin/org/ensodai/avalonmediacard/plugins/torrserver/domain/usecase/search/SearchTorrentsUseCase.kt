@@ -6,10 +6,15 @@ import org.ensodai.avalonmediacard.contract.parsers.TitleParser
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResult
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.OpenTorrentInspectorCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.JackettResult
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrApiKey
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalInt
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrQuery
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrUrl
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.SearchRepository
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.OpenTorrentInspectorCommand
 
 private const val MIN_TORRENT_SEEDERS = 3
 private const val BYTES_PER_KIB = 1024L
@@ -24,64 +29,71 @@ class SearchTorrentsUseCase(
 
     suspend fun execute(
         key: MediaKey,
-        season: Int?,
-        episode: Int?,
-        userId: Uuid?
+        season: TorrOptionalInt,
+        episode: TorrOptionalInt,
+        user: TorrOptionalUserId
     ): List<MediaStream> {
         context.logger.info("[TorrServerPlugin] Запуск поиска торрентов для key=$key")
 
         val isTv = key.type == EntityType.TV
         val metadata = context.catalog.getMediaDetails(key)
-        val year = metadata.releaseDate?.split("-")?.firstOrNull().orEmpty()
+        val year = TorrText(metadata.releaseDate?.split("-")?.firstOrNull().orEmpty())
         val searchTitle = metadata.originalTitle ?: metadata.title
-        val query = if (isTv) searchTitle else "$searchTitle $year".trim()
-        context.logger.info("ИЩЕМ по запросу: \"$query\"")
+        val query = TorrQuery(if (isTv) searchTitle else "$searchTitle ${year.value}".trim())
+        context.logger.info("ИЩЕМ по запросу: \"${query.value}\"")
 
-        val allResults = collectProviderResults(userId, query)
+        val allResults = collectProviderResults(user, query)
         val minSizeBytes = if (isTv) MIN_TV_SIZE_MIB * BYTES_PER_MIB else MIN_MOVIE_SIZE_BYTES
 
         return allResults
             .asSequence()
             .filter { it.seeders >= MIN_TORRENT_SEEDERS && it.size > minSizeBytes }
-            .filter { result -> matchesMovieYear(result.title, isTv, year) }
+            .filter { result -> matchesMovieYear(TorrText(result.title), isTv, year) }
             .map { result -> toMediaStream(result, key, isTv, season, episode) }
             .filter { it.url.isNotEmpty() }
             .sortedByDescending { it.seeders ?: 0 }
             .toList()
     }
 
-    private suspend fun collectProviderResults(userId: Uuid?, query: String): List<JackettResult> = buildList {
-        context.integrationManager.getProwlarrSettings(userId)?.let { settings ->
+    private suspend fun collectProviderResults(
+        user: TorrOptionalUserId,
+        query: TorrQuery
+    ): List<JackettResult> = buildList {
+        val rawUserId = (user as? TorrOptionalUserId.Identified)?.userId
+        context.integrationManager.getProwlarrSettings(rawUserId)?.let { settings ->
             context.logger.info("Поиск торрентов через Prowlarr (${settings.source}): ${settings.url}")
-            addAll(searchRepository.searchProwlarr(settings.url, settings.apiKey, query))
+            addAll(searchRepository.searchProwlarr(TorrUrl(settings.url), TorrApiKey(settings.apiKey), query))
         }
-        context.integrationManager.getJackettSettings(userId)?.let { settings ->
+        context.integrationManager.getJackettSettings(rawUserId)?.let { settings ->
             context.logger.info("Поиск торрентов через Jackett (${settings.source}): ${settings.url}")
-            addAll(searchRepository.searchJackett(settings.url, settings.apiKey, query))
+            addAll(searchRepository.searchJackett(TorrUrl(settings.url), TorrApiKey(settings.apiKey), query))
         }
     }
 }
 
-private fun matchesMovieYear(title: String, isTv: Boolean, year: String): Boolean {
-    val y = if (!isTv && year.isNotEmpty()) year.toIntOrNull() else null
-    return y == null ||
-        title.contains(year) ||
-        title.contains((y - 1).toString()) ||
-        title.contains((y + 1).toString())
+private fun matchesMovieYear(title: TorrText, isTv: Boolean, year: TorrText): Boolean {
+    val parsedYear = if (!isTv && year.value.isNotEmpty()) year.value.toIntOrNull() else null
+    return parsedYear == null ||
+        title.value.contains(year.value) ||
+        title.value.contains((parsedYear - 1).toString()) ||
+        title.value.contains((parsedYear + 1).toString())
 }
 
 private fun toMediaStream(
     result: JackettResult,
     key: MediaKey,
     isTv: Boolean,
-    season: Int?,
-    episode: Int?
+    season: TorrOptionalInt,
+    episode: TorrOptionalInt
 ): MediaStream {
     val rawUrl = result.magnetUri ?: result.link.orEmpty()
-    val appendSeasonParams = rawUrl.isNotEmpty() && isTv && season != null && episode != null
+    val appendSeasonParams = rawUrl.isNotEmpty() &&
+        isTv &&
+        season is TorrOptionalInt.Present &&
+        episode is TorrOptionalInt.Present
     val url = if (appendSeasonParams) {
         val separator = if (rawUrl.contains("?")) "&" else "?"
-        "$rawUrl${separator}season=$season&episode=$episode"
+        "$rawUrl${separator}season=${season.value}&episode=${episode.value}"
     } else {
         rawUrl
     }

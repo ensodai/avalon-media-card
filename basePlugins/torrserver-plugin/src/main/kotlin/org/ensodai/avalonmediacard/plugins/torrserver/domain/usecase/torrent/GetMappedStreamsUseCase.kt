@@ -10,36 +10,63 @@ import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.contract.plugins.TorrentMapping
 import org.ensodai.avalonmediacard.contract.plugins.UserEpisodeProgress
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrFilePath
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrLanguageCode
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalEpisodeItem
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalInt
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrUrl
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrServerRepository
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrStreamUrlRequest
 
 private const val SECONDS_PER_MINUTE = 60
+
+private sealed interface OptionalAlignedEpisode {
+    data class Present(val result: AlignedEpisodeResult) : OptionalAlignedEpisode
+    data object Absent : OptionalAlignedEpisode
+}
+
+private data class EpisodeStreamInput(
+    val key: MediaKey,
+    val season: Int,
+    val user: TorrOptionalUserId,
+    val mapping: TorrentMapping,
+    val aligned: OptionalAlignedEpisode
+)
 
 class GetMappedStreamsUseCase(
     private val context: PluginContext,
     private val torrServerRepository: TorrServerRepository
 ) {
-    suspend fun execute(key: MediaKey, boundHash: String? = null, userId: Uuid? = null): List<MediaStream> {
+    suspend fun execute(
+        key: MediaKey,
+        boundHash: TorrOptionalHash,
+        user: TorrOptionalUserId
+    ): List<MediaStream> {
         val dbMappings = loadSortedMappings(key, boundHash)
         if (dbMappings.isEmpty()) return emptyList()
 
-        val progressHistory = if (userId != null) {
-            context.userEpisodes.getEpisodesProgress(userId, key.id)
-        } else {
-            emptyList()
+        val progressHistory = when (user) {
+            is TorrOptionalUserId.Identified -> context.userEpisodes.getEpisodesProgress(user.userId, key.id)
+            TorrOptionalUserId.Anonymous -> emptyList()
         }
         val isTvShow = key.type == EntityType.TV || dbMappings.any { !it.seasons.isNullOrEmpty() }
         val mappedStreams = if (!isTvShow || key.type == EntityType.MOVIE) {
-            buildMovieStreams(key, userId, dbMappings)
+            buildMovieStreams(key, user, dbMappings)
         } else {
-            buildTvStreams(key, userId, dbMappings, progressHistory)
+            buildTvStreams(key, user, dbMappings, progressHistory)
         }
         return mappedStreams.sortedWith(compareBy({ it.seasonNumber ?: 0 }, { it.episodeNumber ?: 0 }))
     }
 
-    private suspend fun loadSortedMappings(key: MediaKey, boundHash: String?): List<TorrentMapping> {
+    private suspend fun loadSortedMappings(key: MediaKey, boundHash: TorrOptionalHash): List<TorrentMapping> {
         val raw = context.torrentMappings.getMappingsByMediaId(key.id)
-        val filtered = if (boundHash != null) raw.filter { it.torrentHash == boundHash } else raw
+        val filtered = when (boundHash) {
+            is TorrOptionalHash.Present -> raw.filter { it.torrentHash == boundHash.hash.value }
+            TorrOptionalHash.Absent -> raw
+        }
         context.logger.info(
             "GetMappedStreamsUseCase: found ${filtered.size} mappings for mediaId=${key.id} (type: ${key.type})"
         )
@@ -50,25 +77,26 @@ class GetMappedStreamsUseCase(
 
     private suspend fun buildMovieStreams(
         key: MediaKey,
-        userId: Uuid?,
+        user: TorrOptionalUserId,
         mappings: List<TorrentMapping>
     ): List<MediaStream> {
-        val userMovie = if (userId != null) {
-            context.userMovies.getUserMovies(userId).find { it.mediaId == key.id }
+        val rawUserId = (user as? TorrOptionalUserId.Identified)?.userId
+        val userMovie = if (rawUserId != null) {
+            context.userMovies.getUserMovies(rawUserId).find { it.mediaId == key.id }
         } else {
             null
         }
-        val useGst = context.integrationManager.getTorrServerUseGst(userId)
+        val useGst = context.integrationManager.getTorrServerUseGst(rawUserId)
         val progressSec = userMovie?.progressSeconds?.takeIf { it > 0 }
         val isWatched = userMovie?.status == MediaStatus.COMPLETED
 
         return mappings.map { mapping ->
-            val resolvedUrl = resolveMappingStreamUrl(mapping, userId, useGst)
+            val resolvedUrl = resolveMappingStreamUrl(mapping, user, useGst)
             val fileName = mapping.filePath.substringAfterLast('/')
             MediaStream(
                 id = "movie",
                 title = if (useGst) "[GST] $fileName" else fileName,
-                url = resolvedUrl,
+                url = resolvedUrl.value,
                 type = StreamType.DirectUrl,
                 sourceName = "TorrServer",
                 isMapped = true,
@@ -83,21 +111,21 @@ class GetMappedStreamsUseCase(
 
     private suspend fun buildTvStreams(
         key: MediaKey,
-        userId: Uuid?,
+        user: TorrOptionalUserId,
         sortedMappings: List<TorrentMapping>,
         progressHistory: List<UserEpisodeProgress>
     ): List<MediaStream> {
         val seasonCacheRu = mutableMapOf<Int, List<EpisodeItem>>()
         val seasonCacheEn = mutableMapOf<Int, List<EpisodeItem>>()
         val tvMappings = sortedMappings.filter { !it.seasons.isNullOrEmpty() && !it.episodes.isNullOrEmpty() }
-        val bySeason = tvMappings.groupBy { it.seasons!!.first() }
+        val bySeason = tvMappings.groupBy { it.seasons?.firstOrNull() ?: 1 }
 
         return bySeason.flatMap { (season, seasonMappings) ->
-            val episodesRu = seasonCacheRu.getOrPut(season) { fetchSeasonSafe(key, season, "ru") }
-            val episodesEn = seasonCacheEn.getOrPut(season) { fetchSeasonSafe(key, season, "en") }
+            val episodesRu = seasonCacheRu.getOrPut(season) { fetchSeasonSafe(key, season, TorrLanguageCode("ru")) }
+            val episodesEn = seasonCacheEn.getOrPut(season) { fetchSeasonSafe(key, season, TorrLanguageCode("en")) }
             val fileInputs = seasonMappings.map { mapping ->
                 EpisodeAligner.FileInput(
-                    filePath = mapping.filePath,
+                    filePath = TorrFilePath(mapping.filePath),
                     parsedSeason = season,
                     parsedEpisodes = mapping.episodes.orEmpty(),
                     isManual = mapping.isManual
@@ -105,12 +133,11 @@ class GetMappedStreamsUseCase(
             }
             val alignedMap = EpisodeAligner.alignSeason(season, fileInputs, episodesRu, episodesEn)
             seasonMappings.map { mapping ->
+                val aligned = alignedMap[TorrFilePath(mapping.filePath)]
+                    ?.let(OptionalAlignedEpisode::Present)
+                    ?: OptionalAlignedEpisode.Absent
                 buildEpisodeStream(
-                    key = key,
-                    season = season,
-                    userId = userId,
-                    mapping = mapping,
-                    aligned = alignedMap[mapping.filePath],
+                    input = EpisodeStreamInput(key, season, user, mapping, aligned),
                     episodesRu = episodesRu,
                     progressHistory = progressHistory
                 )
@@ -118,45 +145,49 @@ class GetMappedStreamsUseCase(
         }
     }
 
-    private suspend fun fetchSeasonSafe(key: MediaKey, season: Int, lang: String): List<EpisodeItem> =
-        suspendRunCatching {
-            context.catalog.getSeasonDetails(key, season, lang)
-        }.getOrElse { e ->
-            context.logger.warn(
-                "GetMappedStreamsUseCase: Failed to fetch metadata ($lang) for season $season: ${e.message}"
-            )
-            emptyList()
-        }
-
-    private suspend fun buildEpisodeStream(
+    private suspend fun fetchSeasonSafe(
         key: MediaKey,
         season: Int,
-        userId: Uuid?,
-        mapping: TorrentMapping,
-        aligned: AlignedEpisodeResult?,
+        lang: TorrLanguageCode
+    ): List<EpisodeItem> = suspendRunCatching {
+        context.catalog.getSeasonDetails(key, season, lang.value)
+    }.getOrElse { e ->
+        context.logger.warn(
+            "GetMappedStreamsUseCase: Failed to fetch metadata (${lang.value}) for season $season: " +
+                e.message.orEmpty()
+        )
+        emptyList()
+    }
+
+    private suspend fun buildEpisodeStream(
+        input: EpisodeStreamInput,
         episodesRu: List<EpisodeItem>,
         progressHistory: List<UserEpisodeProgress>
     ): MediaStream {
-        val finalEpNum = aligned?.episodeNumber ?: mapping.episodes?.firstOrNull() ?: 1
-        val matchedTmdb = aligned?.matchedEpisode ?: episodesRu.find { it.episodeNumber == finalEpNum }
-        persistAutoAlignedMappingIfNeeded(key, season, mapping, aligned, finalEpNum)
+        val alignedResult = (input.aligned as? OptionalAlignedEpisode.Present)?.result
+        val finalEpNum = alignedResult?.episodeNumber ?: input.mapping.episodes?.firstOrNull() ?: 1
+        val alignedEpisode = (alignedResult?.matchedEpisode as? TorrOptionalEpisodeItem.Found)?.item
+        val matchedTmdb = alignedEpisode ?: episodesRu.find { it.episodeNumber == finalEpNum }
+        persistAutoAlignedMappingIfNeeded(input.key, input.season, input.mapping, input.aligned, finalEpNum)
 
-        val useGst = context.integrationManager.getTorrServerUseGst(userId)
-        val streamUrl = resolveMappingStreamUrl(mapping, userId, useGst)
-        val fileName = mapping.filePath.substringAfterLast('/')
-        val progress = progressHistory.find { it.season == season && it.episode == finalEpNum }
+        val useGst = context.integrationManager.getTorrServerUseGst(
+            (input.user as? TorrOptionalUserId.Identified)?.userId
+        )
+        val streamUrl = resolveMappingStreamUrl(input.mapping, input.user, useGst)
+        val fileName = input.mapping.filePath.substringAfterLast('/')
+        val progress = progressHistory.find { it.season == input.season && it.episode == finalEpNum }
 
         return MediaStream(
-            id = "s${season}e$finalEpNum",
+            id = "s${input.season}e$finalEpNum",
             title = if (useGst) "[GST] $fileName" else fileName,
-            url = streamUrl,
+            url = streamUrl.value,
             type = StreamType.DirectUrl,
             sourceName = "TorrServer",
             isMapped = true,
             episodeName = matchedTmdb?.name?.ifBlank { null } ?: context.i18n.t("stream.episode_fmt", finalEpNum),
             episodePosterUrl = matchedTmdb?.stillUrl,
             durationSeconds = matchedTmdb?.runtime?.let { (it * SECONDS_PER_MINUTE).toDouble() },
-            seasonNumber = season,
+            seasonNumber = input.season,
             episodeNumber = finalEpNum,
             sizeBytes = null,
             watchedProgressSeconds = progress?.progressSeconds,
@@ -170,10 +201,15 @@ class GetMappedStreamsUseCase(
         key: MediaKey,
         season: Int,
         mapping: TorrentMapping,
-        aligned: AlignedEpisodeResult?,
+        aligned: OptionalAlignedEpisode,
         finalEpisodeNumber: Int
     ) {
-        if (aligned == null || mapping.isManual || mapping.episodes?.firstOrNull() == finalEpisodeNumber) return
+        if (aligned !is OptionalAlignedEpisode.Present ||
+            mapping.isManual ||
+            mapping.episodes?.firstOrNull() == finalEpisodeNumber
+        ) {
+            return
+        }
         suspendRunCatching {
             val _ = context.torrentMappings.saveMapping(
                 torrentHash = mapping.torrentHash,
@@ -191,19 +227,22 @@ class GetMappedStreamsUseCase(
                     "-> Episode $finalEpisodeNumber"
             )
         }.onFailure { e ->
-            context.logger.warn("GetMappedStreamsUseCase: Failed to auto-align mapping in DB: ${e.message}")
+            context.logger.warn("GetMappedStreamsUseCase: Failed to auto-align mapping in DB: ${e.message.orEmpty()}")
         }
     }
 
     private suspend fun resolveMappingStreamUrl(
         mapping: TorrentMapping,
-        userId: Uuid?,
+        user: TorrOptionalUserId,
         useGst: Boolean
-    ): String = torrServerRepository.buildStreamUrl(
-        hash = mapping.torrentHash,
-        fileIndex = mapping.fileIndex,
-        filePath = mapping.filePath,
-        userId = userId,
-        useGst = useGst
+    ): TorrUrl = torrServerRepository.buildStreamUrl(
+        TorrStreamUrlRequest(
+            hash = TorrHash(mapping.torrentHash),
+            fileIndex = mapping.fileIndex?.let(TorrOptionalInt::Present) ?: TorrOptionalInt.Absent,
+            filePath = TorrFilePath(mapping.filePath),
+            user = user,
+            useGst = useGst,
+            audioTrackIndex = TorrOptionalInt.Absent
+        )
     )
 }

@@ -6,54 +6,67 @@ import org.ensodai.avalonmediacard.contract.slot.ActionResult
 import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
 import org.ensodai.avalonmediacard.plugins.torrserver.data.network.providers.JackettClient
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ConnectionResult
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrApiKey
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrFieldKey
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrUrl
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.ValidationStateStore
-import kotlin.uuid.Uuid
+
+private val JACKETT_URL_FIELD = TorrFieldKey("jackett_url")
 
 class TestJackettConnectionUseCase(
     private val context: PluginContext,
     private val httpClient: HttpClient,
     private val validationStore: ValidationStateStore
 ) {
-    suspend fun execute(userId: Uuid?, url: String, apiKey: String): ActionResult {
+    suspend fun execute(user: TorrOptionalUserId, url: TorrUrl, apiKey: TorrApiKey): ActionResult {
         validationStore.setValidationStatus(
-            userId,
-            "jackett_url",
+            user,
+            JACKETT_URL_FIELD,
             ValidationStatus.Pending,
-            context.i18n.t("status.checking")
+            TorrOptionalText.Present(TorrText(context.i18n.t("status.checking")))
         )
-        return if (url.isBlank()) {
+        return if (url.value.isBlank()) {
             validationStore.setValidationStatus(
-                userId,
-                "jackett_url",
+                user,
+                JACKETT_URL_FIELD,
                 ValidationStatus.Error,
-                context.i18n.t("status.enter_url")
+                TorrOptionalText.Present(TorrText(context.i18n.t("status.enter_url")))
             )
             ActionResult.NoOp
         } else {
-            applyConnectionResult(userId, JackettClient.testConnection(httpClient, url, apiKey))
+            applyConnectionResult(user, JackettClient.testConnection(httpClient, url.value, apiKey.value))
         }
     }
 
-    private suspend fun applyConnectionResult(userId: Uuid?, result: ConnectionResult): ActionResult = when (result) {
-        is ConnectionResult.Success -> {
-            validationStore.setValidationStatus(
-                userId,
-                "jackett_url",
-                ValidationStatus.Success,
-                context.i18n.t("status.connected")
-            )
-            ActionResult.ShowNotification(context.i18n.t("notification.jackett_success"), "success")
+    private suspend fun applyConnectionResult(user: TorrOptionalUserId, result: ConnectionResult): ActionResult =
+        when (result) {
+            ConnectionResult.Success -> {
+                validationStore.setValidationStatus(
+                    user,
+                    JACKETT_URL_FIELD,
+                    ValidationStatus.Success,
+                    TorrOptionalText.Present(TorrText(context.i18n.t("status.connected")))
+                )
+                ActionResult.ShowNotification(context.i18n.t("notification.jackett_success"), "success")
+            }
+            is ConnectionResult.AuthError -> setErrorStatus(user, result.message, TorrText("status.auth_error"))
+            is ConnectionResult.NetworkError -> setErrorStatus(user, result.message, TorrText("status.network_error"))
+            is ConnectionResult.UnknownError -> setErrorStatus(user, result.message, TorrText("status.network_error"))
         }
-        is ConnectionResult.AuthError -> {
-            val msg = result.message ?: context.i18n.t("status.auth_error")
-            validationStore.setValidationStatus(userId, "jackett_url", ValidationStatus.Error, msg)
-            ActionResult.NoOp
+
+    private suspend fun setErrorStatus(
+        user: TorrOptionalUserId,
+        message: TorrOptionalText,
+        fallbackKey: TorrText
+    ): ActionResult {
+        val resolved = when (message) {
+            is TorrOptionalText.Present -> message
+            TorrOptionalText.Absent -> TorrOptionalText.Present(TorrText(context.i18n.t(fallbackKey.value)))
         }
-        is ConnectionResult.NetworkError -> {
-            val msg = result.message ?: context.i18n.t("status.network_error")
-            validationStore.setValidationStatus(userId, "jackett_url", ValidationStatus.Error, msg)
-            ActionResult.NoOp
-        }
-        else -> ActionResult.NoOp
+        validationStore.setValidationStatus(user, JACKETT_URL_FIELD, ValidationStatus.Error, resolved)
+        return ActionResult.NoOp
     }
 }

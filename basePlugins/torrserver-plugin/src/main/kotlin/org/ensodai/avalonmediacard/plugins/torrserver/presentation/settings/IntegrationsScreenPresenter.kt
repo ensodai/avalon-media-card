@@ -11,19 +11,20 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.ScreenSlots
 import org.ensodai.avalonmediacard.contract.slot.LayoutNode
 import org.ensodai.avalonmediacard.contract.slot.ScreenStreamEvent
+import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.contract.slot.SettingField
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveJackettSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveProwlarrSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveTorrServerSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestJackettConnectionCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestProwlarrConnectionCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestTorrServerConnectionCommand
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.ValidationStateTracker
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveJackettSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveProwlarrSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveTorrServerSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestJackettConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestProwlarrConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestTorrServerConnectionCommand
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.settings.model.SearchEngineState
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.settings.model.TorrServerState
 import kotlin.uuid.Uuid
@@ -31,6 +32,33 @@ import kotlin.uuid.Uuid
 private const val DEFAULT_TORRSERVER_HOST = "http://127.0.0.1:8090"
 private const val DEFAULT_PROWLARR_URL = "http://localhost:9696"
 private const val DEFAULT_JACKETT_URL = "http://localhost:9117"
+
+private data class TextFieldValidation(
+    val validateAction: ServerAction? = null,
+    val status: ValidationStatus = ValidationStatus.None,
+    val message: String? = null
+)
+
+private data class TextFieldMeta(
+    val key: String,
+    val label: String,
+    val placeholder: String,
+    val isSensitive: Boolean
+)
+
+private data class SearchEngineMeta(
+    val prefix: String,
+    val urlLabel: String,
+    val defaultUrl: String
+)
+
+private data class SearchEngineSlotSpec(
+    val engine: SearchEngineState,
+    val meta: SearchEngineMeta,
+    val hasShared: Boolean,
+    val validation: TextFieldValidation,
+    val saveAction: ServerAction
+)
 
 private data class IntegrationsSnapshot(
     val torr: TorrServerState,
@@ -149,15 +177,19 @@ class IntegrationsScreenPresenter(
             onChangeAction = SaveTorrServerSettingsCommand()
         ),
         textField(
-            key = "torrserver_host",
-            label = context.i18n.t("settings.torrserver.address"),
+            meta = TextFieldMeta(
+                key = "torrserver_host",
+                label = context.i18n.t("settings.torrserver.address"),
+                placeholder = DEFAULT_TORRSERVER_HOST,
+                isSensitive = false
+            ),
             value = torr.host ?: DEFAULT_TORRSERVER_HOST,
-            placeholder = DEFAULT_TORRSERVER_HOST,
-            isSensitive = false,
             isEnabled = torr.use,
-            validateAction = TestTorrServerConnectionCommand(),
-            validationStatus = status,
-            validationMessage = msg
+            validation = TextFieldValidation(
+                validateAction = TestTorrServerConnectionCommand(),
+                status = status,
+                message = msg
+            )
         ),
         SettingField.Toggle(
             key = "use_torrserver_gst",
@@ -169,19 +201,23 @@ class IntegrationsScreenPresenter(
 
     private suspend fun buildTorrServerAuthFields(torr: TorrServerState): List<SettingField> = listOf(
         textField(
-            key = "torrserver_login",
-            label = context.i18n.t("settings.torrserver.login"),
+            meta = TextFieldMeta(
+                key = "torrserver_login",
+                label = context.i18n.t("settings.torrserver.login"),
+                placeholder = context.i18n.t("settings.torrserver.login_placeholder"),
+                isSensitive = false
+            ),
             value = torr.login.orEmpty(),
-            placeholder = context.i18n.t("settings.torrserver.login_placeholder"),
-            isSensitive = false,
             isEnabled = torr.use
         ),
         textField(
-            key = "torrserver_password",
-            label = context.i18n.t("settings.torrserver.password"),
+            meta = TextFieldMeta(
+                key = "torrserver_password",
+                label = context.i18n.t("settings.torrserver.password"),
+                placeholder = context.i18n.t("settings.torrserver.password_placeholder"),
+                isSensitive = true
+            ),
             value = torr.pass.orEmpty(),
-            placeholder = context.i18n.t("settings.torrserver.password_placeholder"),
-            isSensitive = true,
             isEnabled = torr.use
         )
     )
@@ -192,15 +228,13 @@ class IntegrationsScreenPresenter(
         msg: String?,
         hasShared: Boolean
     ): SlotUpdate = buildSearchEngineSlot(
-        engine = prowl,
-        prefix = "prowlarr",
-        urlLabel = "URL Prowlarr",
-        defaultUrl = DEFAULT_PROWLARR_URL,
-        status = status,
-        msg = msg,
-        hasShared = hasShared,
-        saveAction = SaveProwlarrSettingsCommand(),
-        validateAction = TestProwlarrConnectionCommand()
+        SearchEngineSlotSpec(
+            engine = prowl,
+            meta = SearchEngineMeta("prowlarr", "URL Prowlarr", DEFAULT_PROWLARR_URL),
+            hasShared = hasShared,
+            validation = TextFieldValidation(TestProwlarrConnectionCommand(), status, msg),
+            saveAction = SaveProwlarrSettingsCommand()
+        )
     )
 
     private suspend fun buildJackettSlot(
@@ -209,86 +243,76 @@ class IntegrationsScreenPresenter(
         msg: String?,
         hasShared: Boolean
     ): SlotUpdate = buildSearchEngineSlot(
-        engine = jack,
-        prefix = "jackett",
-        urlLabel = "URL Jackett",
-        defaultUrl = DEFAULT_JACKETT_URL,
-        status = status,
-        msg = msg,
-        hasShared = hasShared,
-        saveAction = SaveJackettSettingsCommand(),
-        validateAction = TestJackettConnectionCommand()
+        SearchEngineSlotSpec(
+            engine = jack,
+            meta = SearchEngineMeta("jackett", "URL Jackett", DEFAULT_JACKETT_URL),
+            hasShared = hasShared,
+            validation = TextFieldValidation(TestJackettConnectionCommand(), status, msg),
+            saveAction = SaveJackettSettingsCommand()
+        )
     )
 
-    private suspend fun buildSearchEngineSlot(
-        engine: SearchEngineState,
-        prefix: String,
-        urlLabel: String,
-        defaultUrl: String,
-        status: ValidationStatus,
-        msg: String?,
-        hasShared: Boolean,
-        saveAction: org.ensodai.avalonmediacard.contract.slot.ServerAction,
-        validateAction: org.ensodai.avalonmediacard.contract.slot.ServerAction
-    ): SlotUpdate {
-        val descKey = if (!engine.use && hasShared) "settings.$prefix.shared_desc" else "settings.$prefix.personal_desc"
-        val fields = listOf(
-            SettingField.Toggle(
-                key = "use_$prefix",
-                label = context.i18n.t("settings.$prefix.use_personal"),
-                value = engine.use,
-                onChangeAction = saveAction
-            ),
-            textField(
-                key = "${prefix}_url",
-                label = urlLabel,
-                value = engine.url ?: defaultUrl,
-                placeholder = defaultUrl,
-                isSensitive = false,
-                isEnabled = engine.use,
-                validateAction = validateAction,
-                validationStatus = status,
-                validationMessage = msg
-            ),
-            textField(
-                key = "${prefix}_api_key",
-                label = context.i18n.t("settings.$prefix.apikey"),
-                value = engine.key.orEmpty(),
-                placeholder = context.i18n.t("settings.$prefix.apikey_placeholder"),
-                isSensitive = true,
-                isEnabled = engine.use
-            )
-        )
+    private suspend fun buildSearchEngineSlot(spec: SearchEngineSlotSpec): SlotUpdate {
+        val prefix = spec.meta.prefix
+        val descKey = if (!spec.engine.use && spec.hasShared) {
+            "settings.$prefix.shared_desc"
+        } else {
+            "settings.$prefix.personal_desc"
+        }
         return settingsSlotUpdate(
             nodeId = "${pluginId}_$prefix",
             title = context.i18n.t("settings.$prefix.title"),
             description = context.i18n.t(descKey),
-            fields = fields,
-            saveAction = saveAction,
-            status = status
+            fields = buildSearchEngineFields(spec),
+            saveAction = spec.saveAction,
+            status = spec.validation.status
+        )
+    }
+
+    private suspend fun buildSearchEngineFields(spec: SearchEngineSlotSpec): List<SettingField> {
+        val prefix = spec.meta.prefix
+        val engine = spec.engine
+        return listOf(
+            SettingField.Toggle(
+                key = "use_$prefix",
+                label = context.i18n.t("settings.$prefix.use_personal"),
+                value = engine.use,
+                onChangeAction = spec.saveAction
+            ),
+            textField(
+                meta = TextFieldMeta("${prefix}_url", spec.meta.urlLabel, spec.meta.defaultUrl, isSensitive = false),
+                value = engine.url ?: spec.meta.defaultUrl,
+                isEnabled = engine.use,
+                validation = spec.validation
+            ),
+            textField(
+                meta = TextFieldMeta(
+                    key = "${prefix}_api_key",
+                    label = context.i18n.t("settings.$prefix.apikey"),
+                    placeholder = context.i18n.t("settings.$prefix.apikey_placeholder"),
+                    isSensitive = true
+                ),
+                value = engine.key.orEmpty(),
+                isEnabled = engine.use
+            )
         )
     }
 
     private fun textField(
-        key: String,
-        label: String,
+        meta: TextFieldMeta,
         value: String,
-        placeholder: String,
-        isSensitive: Boolean,
         isEnabled: Boolean,
-        validateAction: org.ensodai.avalonmediacard.contract.slot.ServerAction? = null,
-        validationStatus: ValidationStatus = ValidationStatus.None,
-        validationMessage: String? = null
+        validation: TextFieldValidation = TextFieldValidation()
     ) = SettingField.TextField(
-        key = key,
-        label = label,
+        key = meta.key,
+        label = meta.label,
         value = value,
-        placeholder = placeholder,
-        isSensitive = isSensitive,
+        placeholder = meta.placeholder,
+        isSensitive = meta.isSensitive,
         isEnabled = isEnabled,
-        validateAction = validateAction,
-        validationStatus = validationStatus,
-        validationMessage = validationMessage
+        validateAction = validation.validateAction,
+        validationStatus = validation.status,
+        validationMessage = validation.message
     )
 
     private suspend fun settingsSlotUpdate(

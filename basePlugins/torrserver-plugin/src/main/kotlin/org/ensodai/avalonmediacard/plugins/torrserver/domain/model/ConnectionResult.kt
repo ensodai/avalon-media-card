@@ -1,8 +1,8 @@
 package org.ensodai.avalonmediacard.plugins.torrserver.domain.model
 
-sealed class ConnectionResult {
-    object Success : ConnectionResult()
-    data class AuthError(val message: String? = null) : ConnectionResult()
-    data class NetworkError(val message: String? = null) : ConnectionResult()
-    data class UnknownError(val message: String? = null) : ConnectionResult()
+sealed interface ConnectionResult {
+    data object Success : ConnectionResult
+    data class AuthError(val message: TorrOptionalText) : ConnectionResult
+    data class NetworkError(val message: TorrOptionalText) : ConnectionResult
+    data class UnknownError(val message: TorrOptionalText) : ConnectionResult
 }

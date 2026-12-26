@@ -21,11 +21,11 @@ import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerAction
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerFile
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerFilesResponse
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerGstProbeInfo
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerResponse
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerAction
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerFile
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerFilesResponse
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerGstProbeInfo
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerResponse
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.util.Base64
@@ -70,7 +70,7 @@ class TorrServerApiClient(
             }
             mapAuthStatus(response.status, includeNotFound = false)
         }.getOrElse { e ->
-            logger.warn("TorrServer testConnection error: ${e.message}")
+            logger.warn("TorrServer testConnection error: ${e.message.orEmpty()}")
             "ERROR"
         }
     }
@@ -85,7 +85,7 @@ class TorrServerApiClient(
             }
             mapAuthStatus(response.status, includeNotFound = true)
         }.getOrElse { e ->
-            logger.warn("TorrServer testGstConnection error: ${e.message}")
+            logger.warn("TorrServer testGstConnection error: ${e.message.orEmpty()}")
             "ERROR"
         }
     }
@@ -93,18 +93,19 @@ class TorrServerApiClient(
     suspend fun addTorrent(urlOrMagnet: String, fileBytes: ByteArray? = null, userId: Uuid?): String? {
         val torrserverUrl = getTorrserverUrl(userId)
         val auth = getAuthHeader(userId)
-        return try {
+        return suspendRunCatching {
             val addResponse = if (fileBytes != null && fileBytes.isNotEmpty()) {
                 uploadTorrentBytes(httpClient, logger, torrserverUrl, auth, fileBytes)
             } else {
                 postTorrentLink(httpClient, logger, torrserverUrl, auth, urlOrMagnet)
             }
             parseAddedTorrentHash(json, logger, torrserverUrl, addResponse)
-        } catch (e: SocketTimeoutException) {
-            logger.error("Таймаут TorrServer ($torrserverUrl) (слишком долгий поиск пиров)", e)
-            null
-        } catch (e: Exception) {
-            logger.error("Ошибка при добавлении торрента в TorrServer ($torrserverUrl)", e)
+        }.getOrElse { e ->
+            if (e is SocketTimeoutException) {
+                logger.error("Таймаут TorrServer ($torrserverUrl) (слишком долгий поиск пиров)", e)
+            } else {
+                logger.error("Ошибка при добавлении торрента в TorrServer ($torrserverUrl)", e)
+            }
             null
         }
     }
@@ -134,7 +135,7 @@ class TorrServerApiClient(
                 emptyList()
             }
         }.getOrElse { e ->
-            logger.warn("Таймаут или ошибка при получении файлов торрента (попытка $attempt): ${e.message}")
+            logger.warn("Таймаут или ошибка при получении файлов торрента (попытка $attempt): ${e.message.orEmpty()}")
             null
         }
 
@@ -203,7 +204,7 @@ class TorrServerApiClient(
                 null
             }
         }.getOrElse { e ->
-            logger.warn("Не удалось получить информацию о треках (probe) от TorrServer: ${e.message}")
+            logger.warn("Не удалось получить информацию о треках (probe) от TorrServer: ${e.message.orEmpty()}")
             null
         }
 }
@@ -232,22 +233,16 @@ private fun buildRawStreamUrl(
     fileIndex: Int?,
     useGst: Boolean,
     audioTrackIndex: Int?
-): String {
-    val indexParam = if (fileIndex != null) {
-        if (useGst) "?index=$fileIndex" else "&index=$fileIndex"
-    } else {
-        ""
+): String = if (useGst) {
+    val params = buildList {
+        fileIndex?.let { add("index=$it") }
+        audioTrackIndex?.let { add("audio=$it") }
     }
-    val audioParam = if (useGst && audioTrackIndex != null) {
-        if (indexParam.isEmpty()) "?audio=$audioTrackIndex" else "&audio=$audioTrackIndex"
-    } else {
-        ""
-    }
-    return if (useGst) {
-        "$host/gst/$hash/master.m3u8$indexParam$audioParam"
-    } else {
-        "$host/stream/video.$ext?link=$hash$indexParam&play"
-    }
+    val query = if (params.isNotEmpty()) "?${params.joinToString("&")}" else ""
+    "$host/gst/$hash/master.m3u8$query"
+} else {
+    val indexParam = fileIndex?.let { "&index=$it" }.orEmpty()
+    "$host/stream/video.$ext?link=$hash$indexParam&play"
 }
 
 private fun buildProxyUrl(

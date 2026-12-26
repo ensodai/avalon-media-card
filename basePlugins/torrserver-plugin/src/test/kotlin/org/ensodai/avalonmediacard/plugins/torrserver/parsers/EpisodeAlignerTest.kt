@@ -1,6 +1,8 @@
 package org.ensodai.avalonmediacard.plugins.torrserver.parsers
 
 import org.ensodai.avalonmediacard.contract.slot.EpisodeItem
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrFilePath
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalEpisodeItem
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.EpisodeAligner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,25 +27,25 @@ class EpisodeAlignerTest {
         val aligned = EpisodeAligner.alignSeason(1, files, buildEnterpriseRu(), buildEnterpriseEn())
         assertEquals(25, aligned.size)
 
-        val res1 = aligned[enterpriseFilename(1, "Broken.Bow.Part.1.2")]
+        val res1 = aligned[TorrFilePath(enterpriseFilename(1, "Broken.Bow.Part.1.2"))]
         assertNotNull(res1)
         assertEquals(1, res1.episodeNumber)
-        assertEquals("Разорванный круг", res1.matchedEpisode?.name)
+        assertEquals("Разорванный круг", (res1.matchedEpisode as? TorrOptionalEpisodeItem.Found)?.item?.name)
 
-        val res2 = aligned[enterpriseFilename(2, "Fight.or.Flight")]
+        val res2 = aligned[TorrFilePath(enterpriseFilename(2, "Fight.or.Flight"))]
         assertNotNull(res2)
         assertEquals(3, res2.episodeNumber)
-        assertEquals("Бежать или сражаться", res2.matchedEpisode?.name)
+        assertEquals("Бежать или сражаться", (res2.matchedEpisode as? TorrOptionalEpisodeItem.Found)?.item?.name)
 
-        val res3 = aligned[enterpriseFilename(3, "Strange.New.World")]
+        val res3 = aligned[TorrFilePath(enterpriseFilename(3, "Strange.New.World"))]
         assertNotNull(res3)
         assertEquals(4, res3.episodeNumber)
-        assertEquals("Этот странный новый мир…", res3.matchedEpisode?.name)
+        assertEquals("Этот странный новый мир…", (res3.matchedEpisode as? TorrOptionalEpisodeItem.Found)?.item?.name)
 
-        val res25 = aligned[enterpriseFilename(25, "Shockwave.Part.1")]
+        val res25 = aligned[TorrFilePath(enterpriseFilename(25, "Shockwave.Part.1"))]
         assertNotNull(res25)
         assertEquals(26, res25.episodeNumber)
-        assertEquals("Ударная волна (часть 1)", res25.matchedEpisode?.name)
+        assertEquals("Ударная волна (часть 1)", (res25.matchedEpisode as? TorrOptionalEpisodeItem.Found)?.item?.name)
     }
 
     private fun enterpriseFilename(epNum: Int, slug: String): String =
@@ -57,7 +59,7 @@ class EpisodeAlignerTest {
         "Vox.Sola", "Fallen.Hero", "Desert.Crossing", "Two.Days.and.Two.Nights", "Shockwave.Part.1"
     ).mapIndexed { idx, slug ->
         val num = idx + 1
-        EpisodeAligner.FileInput(enterpriseFilename(num, slug), 1, listOf(num))
+        EpisodeAligner.FileInput(TorrFilePath(enterpriseFilename(num, slug)), 1, listOf(num), isManual = false)
     }
 
     private fun buildEnterpriseRu(): List<EpisodeItem> = listOf(
@@ -87,39 +89,49 @@ class EpisodeAlignerTest {
     @Test
     fun `test anonymous filenames sequence gap alignment`() {
         val files = (1..25).map { epNum ->
-            EpisodeAligner.FileInput("Show.S01E%02d.mkv".format(epNum), 1, listOf(epNum))
+            EpisodeAligner.FileInput(
+                TorrFilePath("Show.S01E%02d.mkv".format(epNum)),
+                1,
+                listOf(epNum),
+                isManual = false
+            )
         }
         val tmdbEpisodes = (listOf(1) + (3..26).toList()).map { ep(it, "Episode $it") }
-        val aligned = EpisodeAligner.alignSeason(1, files, tmdbEpisodes)
+        val aligned = EpisodeAligner.alignSeason(1, files, tmdbEpisodes, emptyList())
 
         assertEquals(25, aligned.size)
-        assertEquals(1, aligned["Show.S01E01.mkv"]?.episodeNumber)
-        assertEquals(3, aligned["Show.S01E02.mkv"]?.episodeNumber)
-        assertEquals(4, aligned["Show.S01E03.mkv"]?.episodeNumber)
-        assertEquals(26, aligned["Show.S01E25.mkv"]?.episodeNumber)
+        assertEquals(1, aligned[TorrFilePath("Show.S01E01.mkv")]?.episodeNumber)
+        assertEquals(3, aligned[TorrFilePath("Show.S01E02.mkv")]?.episodeNumber)
+        assertEquals(4, aligned[TorrFilePath("Show.S01E03.mkv")]?.episodeNumber)
+        assertEquals(26, aligned[TorrFilePath("Show.S01E25.mkv")]?.episodeNumber)
     }
 
     @Test
     fun `test standard series 1-to-1 matching`() {
         val files = (1..5).map { epNum ->
-            EpisodeAligner.FileInput("Breaking.Bad.S01E%02d.mkv".format(epNum), 1, listOf(epNum))
+            EpisodeAligner.FileInput(
+                TorrFilePath("Breaking.Bad.S01E%02d.mkv".format(epNum)),
+                1,
+                listOf(epNum),
+                isManual = false
+            )
         }
-        val aligned = EpisodeAligner.alignSeason(1, files, (1..5).map { ep(it, "BB Ep $it") })
+        val aligned = EpisodeAligner.alignSeason(1, files, (1..5).map { ep(it, "BB Ep $it") }, emptyList())
         for (i in 1..5) {
-            assertEquals(i, aligned["Breaking.Bad.S01E%02d.mkv".format(i)]?.episodeNumber)
+            assertEquals(i, aligned[TorrFilePath("Breaking.Bad.S01E%02d.mkv".format(i))]?.episodeNumber)
         }
     }
 
     @Test
     fun `test manual mapping preservation`() {
         val files = listOf(
-            EpisodeAligner.FileInput("FileA.mkv", 1, listOf(5), isManual = true),
-            EpisodeAligner.FileInput("FileB.mkv", 1, listOf(2), isManual = false)
+            EpisodeAligner.FileInput(TorrFilePath("FileA.mkv"), 1, listOf(5), isManual = true),
+            EpisodeAligner.FileInput(TorrFilePath("FileB.mkv"), 1, listOf(2), isManual = false)
         )
         val tmdb = listOf(ep(1, "Ep 1"), ep(2, "Ep 2"), ep(5, "Ep 5"))
-        val aligned = EpisodeAligner.alignSeason(1, files, tmdb)
+        val aligned = EpisodeAligner.alignSeason(1, files, tmdb, emptyList())
 
-        assertEquals(5, aligned["FileA.mkv"]?.episodeNumber)
+        assertEquals(5, aligned[TorrFilePath("FileA.mkv")]?.episodeNumber)
         assertEquals(true, files[0].isManual)
     }
 }

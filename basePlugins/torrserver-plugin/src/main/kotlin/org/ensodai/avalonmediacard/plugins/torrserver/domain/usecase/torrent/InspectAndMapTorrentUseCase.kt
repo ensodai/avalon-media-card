@@ -12,71 +12,110 @@ import org.ensodai.avalonmediacard.contract.parsers.MappingResult
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.rpc.SourceSelectionResult
 import org.ensodai.avalonmediacard.contract.slot.TorrentFileItem
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.RemapTorrentFileCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerFile
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.TorrServerFile
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrFilePath
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalEntityType
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalFileBytes
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalFiles
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalInt
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalMediaId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrUrl
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrServerRepository
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.RemapFileMeta
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.RemapTorrentFileCommand
 
 private val INSPECTOR_VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "mov", "m4v")
+
+data class TorrentInspectionTarget(
+    val mediaId: TorrOptionalMediaId,
+    val mediaType: TorrOptionalEntityType,
+    val user: TorrOptionalUserId,
+    val targetSeason: TorrOptionalInt,
+    val targetEpisode: TorrOptionalInt
+)
+
+data class TorrentInspectionRequest(
+    val magnetUrl: TorrUrl,
+    val title: TorrText,
+    val torrentFileBytes: TorrOptionalFileBytes,
+    val target: TorrentInspectionTarget
+)
+
+private data class SeriesInspectionContext(
+    val hash: TorrHash,
+    val title: TorrText,
+    val files: List<TorrServerFile>,
+    val target: TorrentInspectionTarget
+)
 
 class InspectAndMapTorrentUseCase(
     private val context: PluginContext,
     private val torrServerRepository: TorrServerRepository
 ) {
-    suspend fun execute(
-        magnetUrl: String,
-        title: String,
-        mediaId: String?,
-        mediaType: EntityType? = null,
-        userId: Uuid?,
-        torrentFileBytes: ByteArray? = null,
-        targetSeason: Int? = null,
-        targetEpisode: Int? = null
-    ): SourceSelectionResult {
-        context.logger.info("Запуск инспектора для $magnetUrl (type: $mediaType, title: $title)")
-        val cleanUrl = magnetUrl.substringBefore("&season=").substringBefore("?season=")
-        val fileBytes = torrentFileBytes ?: downloadTorrentFileIfNeeded(cleanUrl)
-        val hash = torrServerRepository.addTorrent(cleanUrl, fileBytes, userId)
-        val files = if (hash != null) torrServerRepository.getFiles(hash, userId).orEmpty() else emptyList()
-
-        return when {
-            hash == null -> {
+    suspend fun execute(request: TorrentInspectionRequest): SourceSelectionResult {
+        val typeLabel = (request.target.mediaType as? TorrOptionalEntityType.Present)?.type?.name.orEmpty()
+        context.logger.info(
+            "Запуск инспектора для ${request.magnetUrl.value} (type: $typeLabel, title: ${request.title.value})"
+        )
+        val cleanUrl = TorrUrl(request.magnetUrl.value.substringBefore("&season=").substringBefore("?season="))
+        val fileBytes = when (request.torrentFileBytes) {
+            is TorrOptionalFileBytes.Present -> request.torrentFileBytes
+            TorrOptionalFileBytes.Absent -> downloadTorrentFileIfNeeded(cleanUrl)
+        }
+        val hashLookup = torrServerRepository.addTorrent(TorrText(cleanUrl.value), fileBytes, request.target.user)
+        return when (hashLookup) {
+            TorrOptionalHash.Absent -> {
                 context.logger.error("InspectAndMapTorrentUseCase: Failed to add torrent to TorrServer", null)
                 SourceSelectionResult.Error("Не удалось добавить торрент в TorrServer")
             }
+            is TorrOptionalHash.Present -> inspectTorrentFiles(hashLookup.hash, request)
+        }
+    }
+
+    private suspend fun inspectTorrentFiles(
+        hash: TorrHash,
+        request: TorrentInspectionRequest
+    ): SourceSelectionResult {
+        val filesLookup = torrServerRepository.getFiles(hash, request.target.user)
+        val files = (filesLookup as? TorrOptionalFiles.Loaded)?.files.orEmpty()
+        val isMovie = (request.target.mediaType as? TorrOptionalEntityType.Present)?.type == EntityType.MOVIE
+        return when {
             files.isEmpty() -> {
                 context.logger.error("Не удалось получить файлы торрента из TorrServer", null)
                 SourceSelectionResult.Error("Не удалось получить список файлов из раздачи")
             }
-            mediaType == EntityType.MOVIE -> handleMovieTorrent(hash, files, mediaId, userId)
-            else -> handleSeriesTorrent(hash, title, files, mediaId, mediaType, userId, targetSeason, targetEpisode)
+            isMovie -> handleMovieTorrent(hash, files, request.target.mediaId, request.target.user)
+            else -> handleSeriesTorrent(SeriesInspectionContext(hash, request.title, files, request.target))
         }
     }
 
-    private suspend fun downloadTorrentFileIfNeeded(cleanUrl: String): ByteArray? =
-        if (!cleanUrl.startsWith("http")) {
+    private suspend fun downloadTorrentFileIfNeeded(cleanUrl: TorrUrl): TorrOptionalFileBytes {
+        if (!cleanUrl.value.startsWith("http")) return TorrOptionalFileBytes.Absent
+        val bytes = suspendRunCatching {
+            val resp = context.httpClient.get(cleanUrl.value)
+            if (resp.status.isSuccess()) resp.body<ByteArray>() else null
+        }.getOrElse { e ->
+            context.logger.warn("Не удалось скачать .torrent файл из Prowlarr/Jackett: ${e.message.orEmpty()}")
             null
-        } else {
-            suspendRunCatching {
-                val resp = context.httpClient.get(cleanUrl)
-                if (resp.status.isSuccess()) resp.body<ByteArray>() else null
-            }.getOrElse { e ->
-                context.logger.warn("Не удалось скачать .torrent файл из Prowlarr/Jackett: ${e.message}")
-                null
-            }
         }
+        return if (bytes != null) TorrOptionalFileBytes.Present(bytes) else TorrOptionalFileBytes.Absent
+    }
 
     private suspend fun handleMovieTorrent(
-        hash: String,
+        hash: TorrHash,
         files: List<TorrServerFile>,
-        mediaId: String?,
-        userId: Uuid?
+        mediaId: TorrOptionalMediaId,
+        user: TorrOptionalUserId
     ): SourceSelectionResult {
         context.logger.info("Обработка ТОРРЕНТА ДЛЯ ФИЛЬМА")
-        val largestVideoFile = files.filter { isVideoPath(it.path) }.maxByOrNull { it.length }
+        val largestVideoFile = files.filter { isVideoPath(TorrFilePath(it.path)) }.maxByOrNull { it.length }
         return if (largestVideoFile != null) {
             val mapping = context.torrentMappings.saveMapping(
-                torrentHash = hash,
+                torrentHash = hash.value,
                 filePath = largestVideoFile.path,
                 fileSize = largestVideoFile.length,
                 fileIndex = largestVideoFile.id,
@@ -84,49 +123,43 @@ class InspectAndMapTorrentUseCase(
                 episodes = null,
                 isAbsolute = false,
                 isManual = false,
-                mediaId = mediaId
+                mediaId = (mediaId as? TorrOptionalMediaId.Present)?.mediaId?.value
             )
             context.logger.info(
-                "Сохранили маппинг фильма в БД: hash=$hash, path=${largestVideoFile.path}, " +
-                    "mediaId=${mapping.mediaId}"
+                "Сохранили маппинг фильма в БД: hash=${hash.value}, path=${largestVideoFile.path}, " +
+                    "mediaId=${mapping.mediaId.orEmpty()}"
             )
-            bindTorrentToUser(userId, mediaId, hash)
+            bindTorrentToUser(user, mediaId, hash)
             SourceSelectionResult.Ready(null, null)
         } else {
             context.logger.error("В торренте фильма не найдено подходящих видеофайлов", null)
-            torrServerRepository.dropTorrent(hash, userId)
+            torrServerRepository.dropTorrent(hash, user)
             SourceSelectionResult.Error("В раздаче не найдено видеофайлов")
         }
     }
 
-    private suspend fun handleSeriesTorrent(
-        hash: String,
-        title: String,
-        files: List<TorrServerFile>,
-        mediaId: String?,
-        mediaType: EntityType?,
-        userId: Uuid?,
-        targetSeason: Int?,
-        targetEpisode: Int?
-    ): SourceSelectionResult {
-        val filePaths = files.map { it.path }.filter { it.isNotEmpty() && isVideoPath(it) }
+    private suspend fun handleSeriesTorrent(ctx: SeriesInspectionContext): SourceSelectionResult {
+        val filePaths = ctx.files.map { it.path }.filter { it.isNotEmpty() && isVideoPath(TorrFilePath(it)) }
         context.logger.info("Отправляем в парсер ${filePaths.size} видеофайлов сериала")
-        val parseResults = EpisodeMatcher().parseBatch(title, filePaths)
+        val parseResults = EpisodeMatcher().parseBatch(ctx.title.value, filePaths)
         logParseErrorsIfAny(parseResults)
 
         val successCount = parseResults.values.count { it is MappingResult.Success }
-        val alignedEpisodesMap = alignAndPersistSeries(hash, files, parseResults, mediaId, mediaType, userId)
+        val alignedEpisodesMap = alignAndPersistSeries(ctx, parseResults)
 
         return if (parseResults.values.any { it is MappingResult.Failed || it is MappingResult.Partial } ||
             successCount == 0
         ) {
             SourceSelectionResult.RequiresManualMapping(
-                torrentHash = hash,
-                torrentTitle = title,
-                files = buildTorrentFileItems(files, parseResults, alignedEpisodesMap, mediaId, hash)
+                torrentHash = ctx.hash.value,
+                torrentTitle = ctx.title.value,
+                files = buildTorrentFileItems(ctx.files, parseResults, alignedEpisodesMap, ctx.target.mediaId, ctx.hash)
             )
         } else {
-            SourceSelectionResult.Ready(targetSeason = targetSeason, targetEpisode = targetEpisode)
+            SourceSelectionResult.Ready(
+                targetSeason = (ctx.target.targetSeason as? TorrOptionalInt.Present)?.value,
+                targetEpisode = (ctx.target.targetEpisode as? TorrOptionalInt.Present)?.value
+            )
         }
     }
 
@@ -139,24 +172,20 @@ class InspectAndMapTorrentUseCase(
     }
 
     private suspend fun alignAndPersistSeries(
-        hash: String,
-        files: List<TorrServerFile>,
-        parseResults: Map<String, MappingResult>,
-        mediaId: String?,
-        mediaType: EntityType?,
-        userId: Uuid?
-    ): Map<String, List<Int>> {
+        ctx: SeriesInspectionContext,
+        parseResults: Map<String, MappingResult>
+    ): Map<TorrFilePath, List<Int>> {
         val successEntries = parseResults.entries.filter { it.value is MappingResult.Success }
         if (successEntries.isEmpty()) return emptyMap()
 
-        val alignedEpisodesMap = alignSeriesSeasons(mediaId, mediaType, successEntries)
+        val alignedEpisodesMap = alignSeriesSeasons(ctx.target.mediaId, ctx.target.mediaType, successEntries)
         context.logger.info("Парсинг завершен. Успешных файлов: ${successEntries.size}. Сохраняем в БД.")
         for ((path, result) in successEntries) {
             val sRes = result as MappingResult.Success
-            val fileObj = files.find { it.path == path }
-            val finalEpisodes = alignedEpisodesMap[path] ?: sRes.episodes
+            val fileObj = ctx.files.find { it.path == path }
+            val finalEpisodes = alignedEpisodesMap[TorrFilePath(path)] ?: sRes.episodes
             val mapping = context.torrentMappings.saveMapping(
-                torrentHash = hash,
+                torrentHash = ctx.hash.value,
                 filePath = path,
                 fileSize = fileObj?.length,
                 fileIndex = fileObj?.id,
@@ -164,25 +193,26 @@ class InspectAndMapTorrentUseCase(
                 episodes = finalEpisodes,
                 isAbsolute = sRes.isAbsolute,
                 isManual = false,
-                mediaId = mediaId
+                mediaId = (ctx.target.mediaId as? TorrOptionalMediaId.Present)?.mediaId?.value
             )
             context.logger.info(
-                "Сохранили маппинг в БД: hash=$hash, path=$path, " +
-                    "mediaId=${mapping.mediaId}, episodes=$finalEpisodes"
+                "Сохранили маппинг в БД: hash=${ctx.hash.value}, path=$path, " +
+                    "mediaId=${mapping.mediaId.orEmpty()}, episodes=$finalEpisodes"
             )
         }
-        bindTorrentToUser(userId, mediaId, hash)
+        bindTorrentToUser(ctx.target.user, ctx.target.mediaId, ctx.hash)
         return alignedEpisodesMap
     }
 
     private suspend fun alignSeriesSeasons(
-        mediaId: String?,
-        mediaType: EntityType?,
+        mediaId: TorrOptionalMediaId,
+        mediaType: TorrOptionalEntityType,
         successEntries: List<Map.Entry<String, MappingResult>>
-    ): Map<String, List<Int>> {
-        if (mediaId == null || mediaType == EntityType.MOVIE) return emptyMap()
-        val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, mediaId)
-        val alignedEpisodesMap = mutableMapOf<String, List<Int>>()
+    ): Map<TorrFilePath, List<Int>> {
+        val isMovie = (mediaType as? TorrOptionalEntityType.Present)?.type == EntityType.MOVIE
+        if (mediaId !is TorrOptionalMediaId.Present || isMovie) return emptyMap()
+        val mediaKey = MediaKey(MediaProvider.Tmdb, EntityType.TV, mediaId.mediaId.value)
+        val alignedEpisodesMap = mutableMapOf<TorrFilePath, List<Int>>()
         val successfulBySeason = successEntries.groupBy {
             (it.value as MappingResult.Success).seasons.firstOrNull() ?: 1
         }
@@ -193,7 +223,7 @@ class InspectAndMapTorrentUseCase(
                 .getOrNull().orEmpty()
             val fileInputs = entries.map { (path, res) ->
                 EpisodeAligner.FileInput(
-                    filePath = path,
+                    filePath = TorrFilePath(path),
                     parsedSeason = seasonNum,
                     parsedEpisodes = (res as MappingResult.Success).episodes,
                     isManual = false
@@ -206,36 +236,42 @@ class InspectAndMapTorrentUseCase(
         return alignedEpisodesMap
     }
 
-    private suspend fun bindTorrentToUser(userId: Uuid?, mediaId: String?, hash: String) {
-        if (userId != null && mediaId != null) {
-            context.logger.info("Привязываем пользователя $userId к торренту $hash для mediaId $mediaId")
+    private suspend fun bindTorrentToUser(
+        user: TorrOptionalUserId,
+        mediaId: TorrOptionalMediaId,
+        hash: TorrHash
+    ) {
+        if (user is TorrOptionalUserId.Identified && mediaId is TorrOptionalMediaId.Present) {
+            context.logger.info(
+                "Привязываем пользователя ${user.userId} к торренту ${hash.value} for mediaId ${mediaId.mediaId.value}"
+            )
             context.userMediaBindings.saveBinding(
-                userId = userId,
-                mediaId = mediaId,
+                userId = user.userId,
+                mediaId = mediaId.mediaId.value,
                 sourceType = "torrserver",
-                sourceId = hash
+                sourceId = hash.value
             )
         }
     }
 }
 
-private fun isVideoPath(path: String): Boolean =
-    path.substringAfterLast('.', "").lowercase() in INSPECTOR_VIDEO_EXTENSIONS
+private fun isVideoPath(path: TorrFilePath): Boolean =
+    path.value.substringAfterLast('.', "").lowercase() in INSPECTOR_VIDEO_EXTENSIONS
 
 private fun buildTorrentFileItems(
     files: List<TorrServerFile>,
     parseResults: Map<String, MappingResult>,
-    alignedEpisodesMap: Map<String, List<Int>>,
-    mediaId: String?,
-    hash: String
+    alignedEpisodesMap: Map<TorrFilePath, List<Int>>,
+    mediaId: TorrOptionalMediaId,
+    hash: TorrHash
 ): List<TorrentFileItem> = files.map { file ->
-    val isVideo = isVideoPath(file.path)
+    val isVideo = isVideoPath(TorrFilePath(file.path))
     val match = parseResults[file.path]
     val mappedSeasons = (match as? MappingResult.Success)?.seasons
-    val mappedEpisodes = alignedEpisodesMap[file.path] ?: when (match) {
+    val mappedEpisodes = alignedEpisodesMap[TorrFilePath(file.path)] ?: when (match) {
         is MappingResult.Success -> match.episodes
         is MappingResult.Partial -> match.episodes
-        else -> null
+        is MappingResult.Failed, null -> null
     }
     TorrentFileItem(
         path = file.path,
@@ -244,15 +280,14 @@ private fun buildTorrentFileItems(
         mappedSeasons = mappedSeasons,
         mappedEpisodes = mappedEpisodes,
         fileIndex = file.id,
-        remapAction = if (isVideo && mediaId != null) {
+        remapAction = if (isVideo && mediaId is TorrOptionalMediaId.Present) {
             RemapTorrentFileCommand(
-                mediaId = mediaId,
-                hash = hash,
+                mediaId = mediaId.mediaId.value,
+                hash = hash.value,
                 filePath = file.path,
                 season = mappedSeasons?.firstOrNull() ?: 1,
                 episode = mappedEpisodes?.firstOrNull() ?: 1,
-                fileIndex = file.id,
-                fileSize = file.length
+                fileMeta = RemapFileMeta(fileIndex = file.id, fileSize = file.length)
             )
         } else {
             null

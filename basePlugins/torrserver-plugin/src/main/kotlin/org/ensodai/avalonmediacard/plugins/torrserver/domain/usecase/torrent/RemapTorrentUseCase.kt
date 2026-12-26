@@ -1,13 +1,13 @@
 package org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent
 
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.RemapTorrentFileCommand
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.RemapTorrentFileCommand
 
 class RemapTorrentUseCase(
     private val context: PluginContext
 ) {
-    suspend fun execute(cmd: RemapTorrentFileCommand, userId: Uuid?) {
+    suspend fun execute(cmd: RemapTorrentFileCommand, user: TorrOptionalUserId) {
         if (cmd.mediaId.isNotEmpty()) {
             context.logger.info("Сохраняем ручной маппинг для ${cmd.filePath} -> S${cmd.season}E${cmd.episode}")
 
@@ -23,8 +23,8 @@ class RemapTorrentUseCase(
                 fileSize = cmd.fileSize
             )
 
-            if (userId != null && cmd.mediaId.isNotEmpty()) {
-                context.userMediaBindings.saveBinding(userId, cmd.mediaId, "torrserver", cmd.hash)
+            if (user is TorrOptionalUserId.Identified && cmd.mediaId.isNotEmpty()) {
+                context.userMediaBindings.saveBinding(user.userId, cmd.mediaId, "torrserver", cmd.hash)
             }
         }
     }

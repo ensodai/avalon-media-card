@@ -4,9 +4,22 @@ import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.slot.ActionResult
 import org.ensodai.avalonmediacard.contract.slot.ValidationStatus
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ConnectionResult
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrFieldKey
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrHost
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrServerRepository
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.ValidationStateStore
-import kotlin.uuid.Uuid
+
+private val TORRSERVER_HOST_FIELD = TorrFieldKey("torrserver_host")
+
+data class TorrServerConnectionRequest(
+    val host: TorrHost,
+    val login: TorrOptionalText,
+    val pass: TorrOptionalText,
+    val useGstStr: TorrOptionalText
+)
 
 class TestTorrServerConnectionUseCase(
     private val context: PluginContext,
@@ -14,75 +27,81 @@ class TestTorrServerConnectionUseCase(
     private val validationStore: ValidationStateStore
 ) {
     suspend fun execute(
-        userId: Uuid?,
-        host: String,
-        login: String?,
-        pass: String?,
-        useGstStr: String? = null
+        user: TorrOptionalUserId,
+        request: TorrServerConnectionRequest
     ): ActionResult {
         validationStore.setValidationStatus(
-            userId,
-            "torrserver_host",
+            user,
+            TORRSERVER_HOST_FIELD,
             ValidationStatus.Pending,
-            context.i18n.t("status.checking")
+            TorrOptionalText.Present(TorrText(context.i18n.t("status.checking")))
         )
-        return if (host.isBlank()) {
+        return if (request.host.value.isBlank()) {
             validationStore.setValidationStatus(
-                userId,
-                "torrserver_host",
+                user,
+                TORRSERVER_HOST_FIELD,
                 ValidationStatus.Error,
-                context.i18n.t("status.enter_url")
+                TorrOptionalText.Present(TorrText(context.i18n.t("status.enter_url")))
             )
             ActionResult.NoOp
         } else {
-            val connectionResult = checkServerAndGst(host, login, pass, useGstStr)
-            applyValidationResult(userId, connectionResult)
+            applyValidationResult(user, checkServerAndGst(request))
         }
     }
 
-    private suspend fun checkServerAndGst(
-        host: String,
-        login: String?,
-        pass: String?,
-        useGstStr: String?
-    ): ConnectionResult {
-        val base = when (repository.testConnection(host, login, pass)) {
+    private suspend fun checkServerAndGst(request: TorrServerConnectionRequest): ConnectionResult {
+        val base = when (repository.testConnection(request.host, request.login, request.pass).value) {
             "OK" -> ConnectionResult.Success
-            "AUTH_ERROR" -> ConnectionResult.AuthError(context.i18n.t("status.auth_error"))
-            else -> ConnectionResult.NetworkError(context.i18n.t("status.network_error"))
+            "AUTH_ERROR" -> ConnectionResult.AuthError(
+                TorrOptionalText.Present(TorrText(context.i18n.t("status.auth_error")))
+            )
+            else -> ConnectionResult.NetworkError(
+                TorrOptionalText.Present(TorrText(context.i18n.t("status.network_error")))
+            )
         }
-        return if (base is ConnectionResult.Success && useGstStr == "true") {
-            when (repository.testGstConnection(host, login, pass)) {
+        val gstRequested = (request.useGstStr as? TorrOptionalText.Present)?.text?.value == "true"
+        return if (base is ConnectionResult.Success && gstRequested) {
+            when (repository.testGstConnection(request.host, request.login, request.pass).value) {
                 "OK" -> ConnectionResult.Success
-                "NOT_FOUND" -> ConnectionResult.NetworkError("GST not found")
-                "AUTH_ERROR" -> ConnectionResult.AuthError(context.i18n.t("status.auth_error"))
-                else -> ConnectionResult.NetworkError(context.i18n.t("status.network_error"))
+                "NOT_FOUND" -> ConnectionResult.NetworkError(TorrOptionalText.Present(TorrText("GST not found")))
+                "AUTH_ERROR" -> ConnectionResult.AuthError(
+                    TorrOptionalText.Present(TorrText(context.i18n.t("status.auth_error")))
+                )
+                else -> ConnectionResult.NetworkError(
+                    TorrOptionalText.Present(TorrText(context.i18n.t("status.network_error")))
+                )
             }
         } else {
             base
         }
     }
 
-    private suspend fun applyValidationResult(userId: Uuid?, result: ConnectionResult): ActionResult = when (result) {
-        is ConnectionResult.Success -> {
-            validationStore.setValidationStatus(
-                userId,
-                "torrserver_host",
-                ValidationStatus.Success,
-                context.i18n.t("status.connected")
-            )
-            ActionResult.ShowNotification(context.i18n.t("notification.torrserver_success"), "success")
+    private suspend fun applyValidationResult(user: TorrOptionalUserId, result: ConnectionResult): ActionResult =
+        when (result) {
+            ConnectionResult.Success -> {
+                validationStore.setValidationStatus(
+                    user,
+                    TORRSERVER_HOST_FIELD,
+                    ValidationStatus.Success,
+                    TorrOptionalText.Present(TorrText(context.i18n.t("status.connected")))
+                )
+                ActionResult.ShowNotification(context.i18n.t("notification.torrserver_success"), "success")
+            }
+            is ConnectionResult.AuthError -> setErrorStatus(user, result.message, TorrText("status.auth_error"))
+            is ConnectionResult.NetworkError -> setErrorStatus(user, result.message, TorrText("status.network_error"))
+            is ConnectionResult.UnknownError -> setErrorStatus(user, result.message, TorrText("status.network_error"))
         }
-        is ConnectionResult.AuthError -> {
-            val msg = result.message ?: context.i18n.t("status.auth_error")
-            validationStore.setValidationStatus(userId, "torrserver_host", ValidationStatus.Error, msg)
-            ActionResult.NoOp
+
+    private suspend fun setErrorStatus(
+        user: TorrOptionalUserId,
+        message: TorrOptionalText,
+        fallbackKey: TorrText
+    ): ActionResult {
+        val resolved = when (message) {
+            is TorrOptionalText.Present -> message
+            TorrOptionalText.Absent -> TorrOptionalText.Present(TorrText(context.i18n.t(fallbackKey.value)))
         }
-        is ConnectionResult.NetworkError -> {
-            val msg = result.message ?: context.i18n.t("status.network_error")
-            validationStore.setValidationStatus(userId, "torrserver_host", ValidationStatus.Error, msg)
-            ActionResult.NoOp
-        }
-        else -> ActionResult.NoOp
+        validationStore.setValidationStatus(user, TORRSERVER_HOST_FIELD, ValidationStatus.Error, resolved)
+        return ActionResult.NoOp
     }
 }

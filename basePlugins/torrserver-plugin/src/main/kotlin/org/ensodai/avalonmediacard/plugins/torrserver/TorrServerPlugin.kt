@@ -15,16 +15,16 @@ import org.ensodai.avalonmediacard.plugins.torrserver.data.network.TorrServerApi
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.SearchRepositoryImpl
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.SettingsRepositoryImpl
 import org.ensodai.avalonmediacard.plugins.torrserver.data.repository.TorrServerRepositoryImpl
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.OpenTorrentInspectorCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.RemapTorrentFileCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ResetMappingCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveJackettSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveProwlarrSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SaveTorrServerSettingsCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.SelectEpisodeCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestJackettConnectionCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestProwlarrConnectionCommand
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TestTorrServerConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrMediaId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalEntityType
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalFileBytes
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalHash
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalInt
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalMediaId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrUrl
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.repository.TorrServerRepository
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleOpenTorrentInspectorCommandUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.playback.HandleRemapTorrentFileCommandUseCase
@@ -42,9 +42,25 @@ import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.Get
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.InspectAndMapTorrentUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.PrepareStreamUseCase
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.RemapTorrentUseCase
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.TorrentInspectionRequest
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent.TorrentInspectionTarget
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerActionHandlers
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerActionRegistry
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerScreenRegistry
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerSettingsHandlers
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerTestHandlers
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.TorrServerTorrentHandlers
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.ValidationStateStoreImpl
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.OpenTorrentInspectorCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.RemapTorrentFileCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.ResetMappingCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveJackettSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveProwlarrSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SaveTorrServerSettingsCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.SelectEpisodeCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestJackettConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestProwlarrConnectionCommand
+import org.ensodai.avalonmediacard.plugins.torrserver.presentation.command.TestTorrServerConnectionCommand
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.playback.PlaybackScreenPresenter
 import org.ensodai.avalonmediacard.plugins.torrserver.presentation.settings.IntegrationsScreenPresenter
 
@@ -115,24 +131,51 @@ class TorrServerPlugin : AvalonPlugin {
         val prepareStreamUseCase = PrepareStreamUseCase(context, torrServerRepository)
 
         context.streams.onMedia { key, season, episode, userId ->
-            flow { searchUseCase.execute(key, season, episode, userId).forEach { emit(it) } }
+            val user = userId?.let(TorrOptionalUserId::Identified) ?: TorrOptionalUserId.Anonymous
+            val seasonOpt = season?.let(TorrOptionalInt::Present) ?: TorrOptionalInt.Absent
+            val episodeOpt = episode?.let(TorrOptionalInt::Present) ?: TorrOptionalInt.Absent
+            flow { searchUseCase.execute(key, seasonOpt, episodeOpt, user).forEach { emit(it) } }
         }
         context.streams.onPrepare { stream, userId ->
-            prepareStreamUseCase.execute(stream, userId)
+            val user = userId?.let(TorrOptionalUserId::Identified) ?: TorrOptionalUserId.Anonymous
+            prepareStreamUseCase.execute(stream, user)
         }
         context.streams.onPlaylist { key, sourceId, userId ->
-            var hash = sourceId
-            if (sourceId.startsWith("magnet:") || sourceId.startsWith("http")) {
-                val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }.getOrElse { e ->
-                    logger.warn("TorrServerPlugin: Failed to load metadata for ${key.id}: ${e.message}")
-                    null
-                }
-                val _ = inspectUseCase.execute(sourceId, metadata?.title.orEmpty(), key.id, key.type, userId)
-                val binding = if (userId != null) context.userMediaBindings.getActiveBinding(userId, key.id) else null
-                hash = binding?.sourceId ?: sourceId
-            }
-            mappedStreamsUseCase.execute(key, boundHash = hash, userId = userId)
+            val user = userId?.let(TorrOptionalUserId::Identified) ?: TorrOptionalUserId.Anonymous
+            val hash = resolvePlaylistHash(context, key, sourceId, user, inspectUseCase)
+            mappedStreamsUseCase.execute(key, TorrOptionalHash.Present(TorrHash(hash)), user)
         }
+    }
+
+    private suspend fun resolvePlaylistHash(
+        context: PluginContext,
+        key: org.ensodai.avalonmediacard.contract.model.MediaKey,
+        sourceId: String,
+        user: TorrOptionalUserId,
+        inspectUseCase: InspectAndMapTorrentUseCase
+    ): String {
+        if (!sourceId.startsWith("magnet:") && !sourceId.startsWith("http")) return sourceId
+        val metadata = suspendRunCatching { context.catalog.getMediaDetails(key) }.getOrElse { e ->
+            logger.warn("TorrServerPlugin: Failed to load metadata for ${key.id}: ${e.message.orEmpty()}")
+            null
+        }
+        val _ = inspectUseCase.execute(
+            TorrentInspectionRequest(
+                magnetUrl = TorrUrl(sourceId),
+                title = TorrText(metadata?.title.orEmpty()),
+                torrentFileBytes = TorrOptionalFileBytes.Absent,
+                target = TorrentInspectionTarget(
+                    mediaId = TorrOptionalMediaId.Present(TorrMediaId(key.id)),
+                    mediaType = TorrOptionalEntityType.Present(key.type),
+                    user = user,
+                    targetSeason = TorrOptionalInt.Absent,
+                    targetEpisode = TorrOptionalInt.Absent
+                )
+            )
+        )
+        val rawUserId = (user as? TorrOptionalUserId.Identified)?.userId
+        val binding = rawUserId?.let { context.userMediaBindings.getActiveBinding(it, key.id) }
+        return binding?.sourceId ?: sourceId
     }
 
     private fun registerActions(
@@ -149,18 +192,29 @@ class TorrServerPlugin : AvalonPlugin {
 
         TorrServerActionRegistry.register(
             context = context,
-            testProwlarr = TestProwlarrConnectionUseCase(context, context.httpClient, validationStore),
-            testJackett = TestJackettConnectionUseCase(context, context.httpClient, validationStore),
-            testTorrServer = TestTorrServerConnectionUseCase(context, torrServerRepository, validationStore),
-            saveTorrServerSettings = SaveTorrServerSettingsUseCase(context, settingsRepository),
-            saveProwlarrSettings = SaveProwlarrSettingsUseCase(context, settingsRepository),
-            saveJackettSettings = SaveJackettSettingsUseCase(context, settingsRepository),
-            handleOpenTorrentInspector = HandleOpenTorrentInspectorCommandUseCase(
-                inspectUseCase,
-                resolveInspectorStream
-            ),
-            handleRemapTorrentFile = HandleRemapTorrentFileCommandUseCase(remapUseCase, resolveRemappedStream),
-            handleUploadCustomTorrent = HandleUploadCustomTorrentCommandUseCase(inspectUseCase, resolveInspectorStream)
+            handlers = TorrServerActionHandlers(
+                tests = TorrServerTestHandlers(
+                    testProwlarr = TestProwlarrConnectionUseCase(context, context.httpClient, validationStore),
+                    testJackett = TestJackettConnectionUseCase(context, context.httpClient, validationStore),
+                    testTorrServer = TestTorrServerConnectionUseCase(context, torrServerRepository, validationStore)
+                ),
+                settings = TorrServerSettingsHandlers(
+                    saveTorrServerSettings = SaveTorrServerSettingsUseCase(context, settingsRepository),
+                    saveProwlarrSettings = SaveProwlarrSettingsUseCase(context, settingsRepository),
+                    saveJackettSettings = SaveJackettSettingsUseCase(context, settingsRepository)
+                ),
+                torrents = TorrServerTorrentHandlers(
+                    handleOpenTorrentInspector = HandleOpenTorrentInspectorCommandUseCase(
+                        inspectUseCase,
+                        resolveInspectorStream
+                    ),
+                    handleRemapTorrentFile = HandleRemapTorrentFileCommandUseCase(remapUseCase, resolveRemappedStream),
+                    handleUploadCustomTorrent = HandleUploadCustomTorrentCommandUseCase(
+                        inspectUseCase,
+                        resolveInspectorStream
+                    )
+                )
+            )
         )
     }
 }

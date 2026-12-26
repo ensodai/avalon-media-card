@@ -2,10 +2,13 @@ package org.ensodai.avalonmediacard.plugins.torrserver.domain.usecase.torrent
 
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.plugins.StreamCursor
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalInt
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalStreamCursor
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalTargetStream
 
-fun calculateTargetCursor(streams: List<MediaStream>): StreamCursor? {
+fun calculateTargetCursor(streams: List<MediaStream>): TorrOptionalStreamCursor {
     val mapped = streams.filter { it.isMapped }
-    val first = mapped.firstOrNull()
+    val first = mapped.firstOrNull() ?: return TorrOptionalStreamCursor.Absent
     val recent = mapped
         .filter { it.isWatched || it.watchedProgressSeconds != null }
         .maxWithOrNull(
@@ -13,21 +16,29 @@ fun calculateTargetCursor(streams: List<MediaStream>): StreamCursor? {
                 .thenBy { it.seasonNumber ?: 0 }
                 .thenBy { it.episodeNumber ?: 0 }
         )
-    return when {
-        first == null -> null
-        recent != null -> resolveRecentCursor(mapped, recent) ?: defaultCursorFor(first)
-        else -> defaultCursorFor(first)
+    return if (recent != null) {
+        when (val resolved = resolveRecentCursor(mapped, recent)) {
+            is TorrOptionalStreamCursor.Present -> resolved
+            TorrOptionalStreamCursor.Absent -> TorrOptionalStreamCursor.Present(defaultCursorFor(first))
+        }
+    } else {
+        TorrOptionalStreamCursor.Present(defaultCursorFor(first))
     }
 }
 
-private fun resolveRecentCursor(mapped: List<MediaStream>, recent: MediaStream): StreamCursor? {
+private fun resolveRecentCursor(mapped: List<MediaStream>, recent: MediaStream): TorrOptionalStreamCursor {
     val season = recent.seasonNumber ?: 1
     val episode = recent.episodeNumber ?: 1
     return if (!recent.isWatched) {
-        StreamCursor(season, episode, recent.watchedProgressSeconds, recent.episodeName)
+        TorrOptionalStreamCursor.Present(
+            StreamCursor(season, episode, recent.watchedProgressSeconds, recent.episodeName)
+        )
     } else {
-        mapped.find { it.seasonNumber == season && it.episodeNumber == episode + 1 }?.let { nextEp ->
-            StreamCursor(season, episode + 1, null, nextEp.episodeName)
+        val nextEp = mapped.find { it.seasonNumber == season && it.episodeNumber == episode + 1 }
+        if (nextEp != null) {
+            TorrOptionalStreamCursor.Present(StreamCursor(season, episode + 1, null, nextEp.episodeName))
+        } else {
+            TorrOptionalStreamCursor.Absent
         }
     }
 }
@@ -41,13 +52,17 @@ private fun defaultCursorFor(stream: MediaStream): StreamCursor = StreamCursor(
 
 fun resolveTargetStream(
     mappedStreams: List<MediaStream>,
-    targetSeason: Int? = null,
-    targetEpisode: Int? = null
-): Pair<MediaStream, StreamCursor?>? {
+    targetSeason: TorrOptionalInt,
+    targetEpisode: TorrOptionalInt
+): TorrOptionalTargetStream {
     val mapped = mappedStreams.filter { it.isMapped }
     return when {
-        mapped.isEmpty() -> mappedStreams.firstOrNull()?.let { it to null }
-        targetSeason != null && targetEpisode != null -> findExplicitTarget(mapped, targetSeason, targetEpisode)
+        mapped.isEmpty() -> when (val first = mappedStreams.firstOrNull()) {
+            null -> TorrOptionalTargetStream.Missing
+            else -> TorrOptionalTargetStream.Found(first, TorrOptionalStreamCursor.Absent)
+        }
+        targetSeason is TorrOptionalInt.Present && targetEpisode is TorrOptionalInt.Present ->
+            findExplicitTarget(mapped, targetSeason.value, targetEpisode.value)
         else -> findSeasonOrResumeTarget(mapped, targetSeason)
     }
 }
@@ -56,35 +71,38 @@ private fun findExplicitTarget(
     mapped: List<MediaStream>,
     targetSeason: Int,
     targetEpisode: Int
-): Pair<MediaStream, StreamCursor?>? {
+): TorrOptionalTargetStream {
     val target = mapped.find { it.seasonNumber == targetSeason && it.episodeNumber == targetEpisode }
         ?: mapped.firstOrNull { it.seasonNumber == targetSeason }
         ?: mapped.firstOrNull()
-    return target?.let {
-        it to StreamCursor(
-            season = it.seasonNumber ?: targetSeason,
-            episode = it.episodeNumber ?: targetEpisode,
-            progressSeconds = it.watchedProgressSeconds,
-            episodeName = it.episodeName
+        ?: return TorrOptionalTargetStream.Missing
+    return TorrOptionalTargetStream.Found(
+        stream = target,
+        cursor = TorrOptionalStreamCursor.Present(
+            StreamCursor(
+                season = target.seasonNumber ?: targetSeason,
+                episode = target.episodeNumber ?: targetEpisode,
+                progressSeconds = target.watchedProgressSeconds,
+                episodeName = target.episodeName
+            )
         )
-    }
+    )
 }
 
 private fun findSeasonOrResumeTarget(
     mapped: List<MediaStream>,
-    targetSeason: Int?
-): Pair<MediaStream, StreamCursor?>? {
-    val candidates = if (targetSeason != null) {
-        mapped.filter { it.seasonNumber == targetSeason }.ifEmpty { mapped }
-    } else {
-        mapped
+    targetSeason: TorrOptionalInt
+): TorrOptionalTargetStream {
+    val candidates = when (targetSeason) {
+        is TorrOptionalInt.Present -> mapped.filter { it.seasonNumber == targetSeason.value }.ifEmpty { mapped }
+        TorrOptionalInt.Absent -> mapped
     }
     val cursor = calculateTargetCursor(candidates)
-    val stream = if (cursor != null) {
-        candidates.find { it.seasonNumber == cursor.season && it.episodeNumber == cursor.episode }
+    val stream = if (cursor is TorrOptionalStreamCursor.Present) {
+        candidates.find { it.seasonNumber == cursor.cursor.season && it.episodeNumber == cursor.cursor.episode }
             ?: candidates.firstOrNull()
     } else {
         candidates.firstOrNull()
     }
-    return stream?.let { it to cursor }
+    return if (stream != null) TorrOptionalTargetStream.Found(stream, cursor) else TorrOptionalTargetStream.Missing
 }

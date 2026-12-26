@@ -12,10 +12,11 @@ import io.ktor.http.HttpStatusCode
 import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.PluginLogger
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.JackettResult
+import org.ensodai.avalonmediacard.plugins.torrserver.data.network.dto.ProwlarrResult
 import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ConnectionResult
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettResult
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ProwlarrResult
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.toJackettResult
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrText
 
 private const val PROWLARR_TIMEOUT_MS = 120_000L
 
@@ -47,10 +48,10 @@ class ProwlarrClient(
         emptyList()
     }
 
-    private fun parseResults(responseBody: String): List<JackettResult> = try {
+    private suspend fun parseResults(responseBody: String): List<JackettResult> = suspendRunCatching {
         json.decodeFromString<List<ProwlarrResult>>(responseBody).map { it.toJackettResult() }
-    } catch (e: Exception) {
-        logger.error("Ошибка парсинга ответа Prowlarr: ${e.message}", e)
+    }.getOrElse { e ->
+        logger.error("Ошибка парсинга ответа Prowlarr: ${e.message.orEmpty()}", e)
         emptyList()
     }
 
@@ -65,11 +66,15 @@ class ProwlarrClient(
             }
             when (response.status) {
                 HttpStatusCode.OK -> ConnectionResult.Success
-                HttpStatusCode.Unauthorized -> ConnectionResult.AuthError("Неверный API ключ")
-                else -> ConnectionResult.NetworkError("HTTP ${response.status}")
+                HttpStatusCode.Unauthorized ->
+                    ConnectionResult.AuthError(TorrOptionalText.Present(TorrText("Неверный API ключ")))
+                else -> ConnectionResult.NetworkError(TorrOptionalText.Present(TorrText("HTTP ${response.status}")))
             }
         }.getOrElse { e ->
-            ConnectionResult.NetworkError(e.message)
+            val msg = e.message?.takeIf { it.isNotBlank() }
+                ?.let { TorrOptionalText.Present(TorrText(it)) }
+                ?: TorrOptionalText.Absent
+            ConnectionResult.NetworkError(msg)
         }
     }
 }

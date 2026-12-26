@@ -11,13 +11,12 @@ import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
-import kotlin.uuid.Uuid
 
 class PlaybackScreenPresenter(
     private val pluginId: String,
     private val context: PluginContext
 ) {
-    fun getPlaybackSlots(key: MediaKey, userId: Uuid?): ScreenSlots {
+    fun getPlaybackSlots(key: MediaKey): ScreenSlots {
         val mediaSourcesFlow = flow {
             emit(
                 SlotUpdate(

@@ -1,20 +1,25 @@
 package org.ensodai.avalonmediacard.plugins.torrserver.domain.repository
 
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.JackettSettingsUpdate
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.ProwlarrSettingsUpdate
-import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrServerSettingsUpdate
-import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalText
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrOptionalUserId
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrSettingKey
+import org.ensodai.avalonmediacard.plugins.torrserver.domain.model.TorrSettingValue
 
 interface SettingsRepository {
-    suspend fun saveGlobalSetting(key: String, value: String)
-    suspend fun saveUserSetting(userId: Uuid, key: String, value: String)
+    suspend fun saveGlobalSetting(key: TorrSettingKey, value: TorrSettingValue)
+    suspend fun saveUserSetting(user: TorrOptionalUserId.Identified, key: TorrSettingKey, value: TorrSettingValue)
 }
 
-suspend fun SettingsRepository.saveSetting(userId: Uuid?, key: String, value: String?) {
-    if (value != null) {
-        saveGlobalSetting(key, value)
-        if (userId != null) {
-            saveUserSetting(userId, key, value)
+suspend fun SettingsRepository.saveSetting(
+    user: TorrOptionalUserId,
+    key: TorrSettingKey,
+    value: TorrOptionalText
+) {
+    if (value is TorrOptionalText.Present) {
+        val settingValue = TorrSettingValue(value.text.value)
+        saveGlobalSetting(key, settingValue)
+        if (user is TorrOptionalUserId.Identified) {
+            saveUserSetting(user, key, settingValue)
         }
     }
 }

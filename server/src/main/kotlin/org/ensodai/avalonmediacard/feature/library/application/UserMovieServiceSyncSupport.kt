@@ -4,8 +4,8 @@ package org.ensodai.avalonmediacard.feature.library.application
 
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import org.ensodai.avalonmediacard.auth.OAuthProvider
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserEpisodeItem
@@ -67,7 +67,7 @@ internal suspend fun enqueueMovieSyncActionsSafe(
     item: UserMovieItem,
     logger: Logger
 ) {
-    try {
+    suspendRunCatching {
         val actions = buildList {
             when {
                 item.status == org.ensodai.avalonmediacard.contract.model.MediaStatus.COMPLETED -> add(SyncAction.WATCH)
@@ -91,9 +91,7 @@ internal suspend fun enqueueMovieSyncActionsSafe(
             ),
             logger = logger
         )
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.warn("Failed to enqueue movie sync actions for mediaId={}: {}", item.mediaId, e.message)
     }
 }
@@ -105,7 +103,7 @@ internal suspend fun enqueueEpisodeSyncActionsSafe(
     item: UserEpisodeItem,
     logger: Logger
 ) {
-    try {
+    suspendRunCatching {
         val actions = buildList {
             when {
                 item.isWatched -> add(SyncAction.WATCH)
@@ -129,9 +127,7 @@ internal suspend fun enqueueEpisodeSyncActionsSafe(
             ),
             logger = logger
         )
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.onFailure { e ->
         logger.warn("Failed to enqueue episode sync actions for mediaId={}: {}", item.mediaId, e.message)
     }
 }

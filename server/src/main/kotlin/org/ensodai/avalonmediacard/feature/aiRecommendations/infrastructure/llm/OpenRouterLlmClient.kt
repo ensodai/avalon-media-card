@@ -13,7 +13,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AiConnectionTestResultDto
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmStructuredRequest
@@ -81,7 +81,7 @@ class OpenRouterLlmClient(
         model: String,
         serializedBody: String
     ): LlmCallResult =
-        try {
+        suspendRunCatching {
             val response = postChatCompletion(apiKey, serializedBody)
             val body = response.bodyAsText()
             if (!response.status.isSuccess()) {
@@ -89,9 +89,7 @@ class OpenRouterLlmClient(
             } else {
                 parseOpenRouterSuccessResponse(model, body)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("OpenRouter network/parse error for model {}", model, e)
             LlmErrorCode.NETWORK_ERROR.toFailure(e.message ?: DEFAULT_NETWORK_ERROR_MESSAGE)
         }

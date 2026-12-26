@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.security
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
+import com.auth0.jwt.exceptions.JWTVerificationException
 import java.util.Date
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -47,8 +48,11 @@ object JwtProvider {
                 val role = enumValues<UserRole>().firstOrNull { it.name == roleStr } ?: UserRole.USER
                 DecodedJwtPayload(userId = Uuid.parse(userIdStr), username = username, role = role)
             }
-        } catch (e: Exception) {
+        } catch (e: JWTVerificationException) {
             logger.debug("JWT verification failed: {}", e.message)
+            null
+        } catch (e: IllegalArgumentException) {
+            logger.debug("JWT payload invalid: {}", e.message)
             null
         }
     }

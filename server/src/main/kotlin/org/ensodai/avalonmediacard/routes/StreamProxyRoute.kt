@@ -18,8 +18,9 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
 import java.net.URI
-import kotlinx.coroutines.CancellationException
+import java.net.URISyntaxException
 import kotlinx.coroutines.delay
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.slf4j.LoggerFactory
 
@@ -130,7 +131,7 @@ private suspend fun attemptUpstreamRequest(
     proxyHttpClient: HttpClient,
     attempt: Int,
     maxAttempts: Int
-): Boolean = try {
+): Boolean = suspendRunCatching {
     val statement = proxyHttpClient.prepareRequest(target.effectiveTargetUrl) {
         configureUpstreamRequest(spec.call, target.isHead, target.effectiveHeaders, spec.authHeader)
     }
@@ -155,16 +156,14 @@ private suspend fun attemptUpstreamRequest(
         )
         false
     }
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Exception) {
+}.getOrElse { e ->
     handleUpstreamException(spec.call, target.targetUrl, e, attempt, maxAttempts)
 }
 
 private suspend fun handleUpstreamException(
     call: ApplicationCall,
     targetUrl: String,
-    error: Exception,
+    error: Throwable,
     attempt: Int,
     maxAttempts: Int
 ): Boolean {
@@ -211,7 +210,9 @@ private suspend fun runCatchingResolveUri(spec: ProxyRequestSpec, base: String, 
                     .toString()
             else -> resolvedUri.toString()
         }
-    } catch (_: Exception) {
+    } catch (_: URISyntaxException) {
+        base
+    } catch (_: IllegalArgumentException) {
         base
     }
 }
@@ -226,7 +227,9 @@ private fun appendForwardedQueryParams(targetUrl: String, call: ApplicationCall)
             }
         }
         urlBuilder.buildString()
-    } catch (_: Exception) {
+    } catch (_: IllegalArgumentException) {
+        targetUrl
+    } catch (_: IllegalStateException) {
         targetUrl
     }
 }
@@ -235,7 +238,13 @@ private fun buildUpstreamHeaders(
     effectiveTargetUrl: String,
     customHeaders: Map<String, String>
 ): MutableMap<String, String> {
-    val targetUri = try { URI(effectiveTargetUrl) } catch (_: Exception) { null }
+    val targetUri = try {
+        URI(effectiveTargetUrl)
+    } catch (_: URISyntaxException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
     val headers = customHeaders.toMutableMap()
     if (!headers.containsKey(HttpHeaders.Referrer) && !headers.containsKey("Referer")) {
         if (targetUri != null && !targetUri.scheme.isNullOrBlank() && !targetUri.host.isNullOrBlank()) {
@@ -273,9 +282,7 @@ private fun HttpRequestBuilder.configureUpstreamRequest(
 }
 
 private suspend fun respondBadGatewaySafe(call: ApplicationCall) {
-    try {
+    val _ = suspendRunCatching {
         call.respond(HttpStatusCode.BadGateway, "Stream proxy upstream error")
-    } catch (_: Exception) {
-        // Ignore if response already committed or client disconnected
     }
 }

@@ -14,6 +14,7 @@ import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.utils.io.copyTo
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
 fun Route.imageProxyRoutes(httpClient: HttpClient) {
     get("/api/media/image/{size}/{path...}") {
@@ -26,7 +27,7 @@ fun Route.imageProxyRoutes(httpClient: HttpClient) {
         val imagePath = pathList.joinToString("/")
         val tmdbUrl = "https://image.tmdb.org/t/p/$size/$imagePath"
 
-        try {
+        suspendRunCatching {
             val response = httpClient.get(tmdbUrl)
             if (response.status.isSuccess()) {
                 val contentType = response.contentType() ?: ContentType.Image.JPEG
@@ -37,7 +38,7 @@ fun Route.imageProxyRoutes(httpClient: HttpClient) {
             } else {
                 call.respond(response.status)
             }
-        } catch (e: Exception) {
+        }.onFailure { e ->
             call.respond(HttpStatusCode.BadGateway, "Failed to fetch image from TMDB: ${e.message.orEmpty()}")
         }
     }

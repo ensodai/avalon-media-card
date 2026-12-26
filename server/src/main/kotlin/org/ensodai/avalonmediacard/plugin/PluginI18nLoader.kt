@@ -1,7 +1,9 @@
 package org.ensodai.avalonmediacard.plugin
 
 import java.io.File
+import java.io.IOException
 import java.util.jar.JarFile
+import kotlinx.serialization.SerializationException
 import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 import org.ensodai.avalonmediacard.contract.i18n.EmptyPluginI18n
 import org.ensodai.avalonmediacard.contract.i18n.MapPluginI18n
@@ -43,8 +45,10 @@ object PluginI18nLoader {
                         }
                     }
             }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             logger.warn("Failed to read i18n from jar: {} ({})", jarFile.name, e.message)
+        } catch (e: SecurityException) {
+            logger.warn("Access denied reading i18n from jar: {} ({})", jarFile.name, e.message)
         }
     }
 
@@ -57,7 +61,7 @@ object PluginI18nLoader {
                 classLoader.getResourceAsStream("i18n/$lang.json")?.use { stream ->
                     parseAndMerge(translations, lang, stream.bufferedReader().readText())
                 }
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 logger.debug("Optional i18n resource 'i18n/{}.json' not loaded: {}", lang, e.message)
             }
         }
@@ -71,8 +75,10 @@ object PluginI18nLoader {
         try {
             val map = json.decodeFromString<Map<String, String>>(jsonContent)
             target.getOrPut(locale) { mutableMapOf() }.putAll(map)
-        } catch (e: Exception) {
+        } catch (e: SerializationException) {
             logger.warn("Failed to parse i18n JSON for locale '{}': {}", locale, e.message)
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Invalid i18n JSON for locale '{}': {}", locale, e.message)
         }
     }
 }

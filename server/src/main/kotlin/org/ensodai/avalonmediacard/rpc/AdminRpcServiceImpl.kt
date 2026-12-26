@@ -16,6 +16,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsReques
 import org.ensodai.avalonmediacard.contract.admin.UserDto
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.common.UserId
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.contract.rpc.AdminRpcService
@@ -251,12 +252,13 @@ class AdminRpcServiceImpl(
     }
 }
 
-private inline fun executeUserMutation(block: () -> Boolean): AdminActionResponse = try {
-    if (block()) {
-        AdminActionResponse(success = true)
-    } else {
-        AdminActionResponse(success = false, error = "Пользователь не найден")
+private suspend inline fun executeUserMutation(crossinline block: suspend () -> Boolean): AdminActionResponse =
+    suspendRunCatching {
+        if (block()) {
+            AdminActionResponse(success = true)
+        } else {
+            AdminActionResponse(success = false, error = "Пользователь не найден")
+        }
+    }.getOrElse { e ->
+        AdminActionResponse(success = false, error = e.message)
     }
-} catch (e: Exception) {
-    AdminActionResponse(success = false, error = e.message)
-}

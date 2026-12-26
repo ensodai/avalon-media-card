@@ -9,11 +9,11 @@ import com.google.genai.types.GenerateContentResponse
 import com.google.genai.types.ThinkingConfig
 import com.google.genai.types.ThinkingLevel
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
-import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AiConnectionTestResultDto
+import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.AiModelName
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmCallResult
 import org.ensodai.avalonmediacard.feature.aiRecommendations.domain.LlmRawJson
@@ -62,14 +62,12 @@ class GeminiLlmClient(
 
     suspend fun testConnection(credentials: ResolvedAiCredentials): AiConnectionTestResultDto {
         val model = credentials.models.fastModel
-        return try {
+        return suspendRunCatching {
             val client = clientRegistry.getOrCreate(credentials)
             val contents = buildGeminiUserContents(LlmPingDefaults.PROMPT)
             val response = executeTestRequest(client, model, contents)
             mapTestResponse(model, response)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             val mapped = mapGeminiException(e)
             logger.warn(
                 "Gemini/Vertex connection test failed [{}]: {}",
@@ -99,16 +97,14 @@ class GeminiLlmClient(
         contents: List<Content>,
         config: GenerateContentConfig
     ): LlmCallResult =
-        try {
+        suspendRunCatching {
             val response = withContext(appDispatchers.pluginIo) {
                 runInterruptible {
                     client.models.generateContent(model, contents, config)
                 }
             }
             extractStructuredResult(model, response)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             mapGeminiException(e)
         }
 

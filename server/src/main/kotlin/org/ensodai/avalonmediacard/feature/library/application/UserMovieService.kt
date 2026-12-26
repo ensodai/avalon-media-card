@@ -3,11 +3,11 @@ package org.ensodai.avalonmediacard.feature.library.application
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.auth.ExternalShowProgressProvider
 import org.ensodai.avalonmediacard.auth.OAuthProvider
 import org.ensodai.avalonmediacard.auth.WatchedProgress
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
@@ -49,15 +49,13 @@ class UserMovieService(
         val needsUpdate = cached == null || (now - cached.updatedAt) >= WATCHED_PROGRESS_CACHE_MINUTES.minutes
         if (needsUpdate) {
             supervisor.scope.launch(appDispatchers.pluginIo) {
-                try {
+                suspendRunCatching {
                     val token = userExternalAuthRepository.getToken(userId, IntegrationService.TRAKT)?.accessToken
                     if (token != null) {
                         val progress = traktSyncProvider?.getShowWatchedProgress(token, showTmdbId)
                         userMovieRepository.saveCachedShowWatchedProgress(userId, showTmdbId, progress)
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.warn("Failed to refresh show watched progress for show={}: {}", showTmdbId, e.message)
                 }
             }
@@ -90,14 +88,12 @@ class UserMovieService(
 
     private fun enqueueBackgroundMetadataPrefetch(item: UserMovieItem) {
         supervisor.scope.launch(appDispatchers.pluginIo) {
-            try {
+            suspendRunCatching {
                 val entityType = if (item.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
                 val provider =
                     if (item.catalogId == "tmdb") MediaProvider.Tmdb else MediaProvider.Custom(item.catalogId)
                 val _ = mediaCatalog.getMediaDetails(MediaKey(provider, entityType, item.mediaId))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.debug("Background metadata prefetch failed for mediaId={}: {}", item.mediaId, e.message)
             }
         }

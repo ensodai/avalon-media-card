@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.security
 
 import java.nio.ByteBuffer
+import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
@@ -14,7 +15,9 @@ import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 import kotlin.uuid.toKotlinUuid
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.SerializationException
 import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.plugins.StreamType
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.koin.core.annotation.Single
@@ -60,23 +63,25 @@ class StreamTokenService(
     }
 
     private fun loadOrCreatePersistedKey(): ByteArray {
-        val stored = try {
-            runBlocking { systemSettingsRepository.getSetting("system:stream_proxy_secret") }
-        } catch (e: Exception) {
-            logger.debug("Failed to read stored stream secret: {}", e.message)
-            null
+        val stored = runBlocking {
+            suspendRunCatching {
+                systemSettingsRepository.getSetting("system:stream_proxy_secret")
+            }.getOrElse { e ->
+                logger.debug("Failed to read stored stream secret: {}", e.message)
+                null
+            }
         }
         if (!stored.isNullOrBlank()) {
             return Base64.getDecoder().decode(stored)
         }
         val generated = ByteArray(AES_KEY_SIZE_BYTES).apply { SecureRandom().nextBytes(this) }
-        try {
-            runBlocking {
+        runBlocking {
+            suspendRunCatching {
                 val encoded = Base64.getEncoder().encodeToString(generated)
                 systemSettingsRepository.saveSetting("system:stream_proxy_secret", encoded)
+            }.onFailure { e ->
+                logger.debug("Failed to persist generated stream secret: {}", e.message)
             }
-        } catch (e: Exception) {
-            logger.debug("Failed to persist generated stream secret: {}", e.message)
         }
         return generated
     }
@@ -154,8 +159,14 @@ class StreamTokenService(
                 cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
                 decodePayloadBuffer(ByteBuffer.wrap(cipher.doFinal(ciphertext)))
             }
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
             logger.debug("Playback ticket validation failed: {}", e.message)
+            null
+        } catch (e: IllegalArgumentException) {
+            logger.debug("Playback ticket payload invalid: {}", e.message)
+            null
+        } catch (e: java.nio.BufferUnderflowException) {
+            logger.debug("Playback ticket truncated: {}", e.message)
             null
         }
     }
@@ -196,8 +207,11 @@ class StreamTokenService(
         if (headersBytes.isEmpty()) return emptyMap()
         return try {
             json.decodeFromString<Map<String, String>>(String(headersBytes, Charsets.UTF_8))
-        } catch (e: Exception) {
+        } catch (e: SerializationException) {
             logger.debug("Failed to decode ticket headers: {}", e.message)
+            emptyMap()
+        } catch (e: IllegalArgumentException) {
+            logger.debug("Invalid ticket headers: {}", e.message)
             emptyMap()
         }
     }

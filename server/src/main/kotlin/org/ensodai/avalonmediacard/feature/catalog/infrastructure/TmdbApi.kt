@@ -8,7 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.i18n.PluginUserElement
 import org.ensodai.avalonmediacard.contract.model.KeywordMetadata
 import org.ensodai.avalonmediacard.contract.model.UserRole
@@ -64,7 +64,7 @@ class TmdbApi(
     }
 
     suspend fun validateToken(token: String): Boolean {
-        return try {
+        return suspendRunCatching {
             val response = client.get("$TMDB_BASE_URL/authentication") {
                 header("Authorization", "Bearer $token")
                 timeout {
@@ -74,8 +74,7 @@ class TmdbApi(
                 }
             }
             response.status.value == HTTP_OK_STATUS
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
+        }.getOrElse { e ->
             logger.error("TMDB Token validation failed", e)
             false
         }
@@ -86,7 +85,7 @@ class TmdbApi(
         params: Map<String, Any> = emptyMap()
     ): T? {
         val token = resolveToken() ?: throw TmdbAuthException("Токен TMDB отсутствует")
-        return try {
+        return suspendRunCatching {
             val response = client.get(url) {
                 header("Authorization", "Bearer $token")
                 timeout {
@@ -99,7 +98,7 @@ class TmdbApi(
             }
             verifyTmdbResponseStatus(url, response, logger)
             response.body<T>()
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             throw mapTmdbRequestException(e)
         }
     }
@@ -109,7 +108,7 @@ class TmdbApi(
         crossinline block: HttpRequestBuilder.() -> Unit
     ): T? {
         val token = resolveToken() ?: return null
-        return try {
+        return suspendRunCatching {
             val response = client.get(url) {
                 header("Authorization", "Bearer $token")
                 timeout {
@@ -120,8 +119,7 @@ class TmdbApi(
                 block()
             }
             if (response.status.value == HTTP_OK_STATUS) response.body<T>() else null
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
+        }.getOrElse { e ->
             logger.error("Error calling optional TMDB endpoint $url", e)
             null
         }

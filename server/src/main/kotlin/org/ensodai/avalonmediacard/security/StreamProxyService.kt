@@ -168,7 +168,10 @@ class StreamProxyService(
                     authHeader = authHeader
                 )
             )
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
+            logger.warn("Не удалось преобразовать старый URL стрим-прокси: {}", e.message)
+            rawUrl
+        } catch (e: IllegalStateException) {
             logger.warn("Не удалось преобразовать старый URL стрим-прокси: {}", e.message)
             rawUrl
         }
@@ -177,7 +180,7 @@ class StreamProxyService(
     private fun decodeBase64OrOriginal(value: String): String {
         return try {
             String(Base64.getUrlDecoder().decode(value), Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (_: IllegalArgumentException) {
             value
         }
     }

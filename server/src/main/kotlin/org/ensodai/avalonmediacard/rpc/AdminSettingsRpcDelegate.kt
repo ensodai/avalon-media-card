@@ -16,6 +16,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaDiscoverCacheRepository
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.plugin.PluginManager
@@ -104,7 +105,7 @@ internal class AdminSettingsRpcDelegate(
         return if (cleanToken.isBlank()) {
             AdminActionResponse(success = false, error = "Токен TMDB не указан")
         } else {
-            try {
+            suspendRunCatching {
                 if (tmdbApi.validateToken(cleanToken)) {
                     AdminActionResponse(success = true)
                 } else {
@@ -113,7 +114,7 @@ internal class AdminSettingsRpcDelegate(
                         error = "Не удалось авторизоваться в TMDB. Проверьте правильность токена."
                     )
                 }
-            } catch (e: Exception) {
+            }.getOrElse { e ->
                 AdminActionResponse(success = false, error = "Ошибка при проверке TMDB: ${e.message.orEmpty()}")
             }
         }

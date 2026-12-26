@@ -1,11 +1,11 @@
 package org.ensodai.avalonmediacard.feature.catalog.application
 
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
 import org.ensodai.avalonmediacard.contract.model.MediaKey
@@ -175,13 +175,13 @@ class TmdbMediaCatalog(
     ): Map<MediaKey, MediaMetadata> {
         if (keys.isEmpty()) return emptyMap()
         val result = mutableMapOf<MediaKey, MediaMetadata>()
-        val dbCachedBatch = try {
+        val dbCachedBatch = suspendRunCatching {
             cacheRepository.getMetadataBatchByTypedIds(
                 catalogId = "tmdb",
                 typedIds = keys.map { it.id to it.type.name }.distinct(),
                 language = language
             )
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Ошибка при пакетном чтении кэша БД", e)
             emptyMap()
         }
@@ -270,7 +270,7 @@ class TmdbMediaCatalog(
         if (key.type == EntityType.TV && !key.id.startsWith("tv:")) "tv:${key.id}" else key.id
 
     private suspend fun readCachedMediaMetadata(key: MediaKey, language: String): MediaMetadata? {
-        return try {
+        return suspendRunCatching {
             val dbCached = cacheRepository.getMetadata("tmdb", key.id, language, key.type.name)
             if (dbCached != null && dbCached.rating != null) {
                 logger.info("getMediaDetails БД-КЭШ-ХИТ для key=$key, lang=$language")
@@ -278,8 +278,7 @@ class TmdbMediaCatalog(
             } else {
                 null
             }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
+        }.getOrElse { e ->
             logger.error("Ошибка при чтении кэша БД для key=$key", e)
             null
         }
@@ -291,11 +290,9 @@ class TmdbMediaCatalog(
         requireVideos: Boolean,
         language: String
     ): MediaMetadata? {
-        return try {
+        return suspendRunCatching {
             getMediaDetails(key, requireSeasons, requireVideos, language)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Ошибка при получении отсутствующих медиа key=$key", e)
             null
         }
@@ -303,7 +300,7 @@ class TmdbMediaCatalog(
 
     private fun enqueueMetadataPersistence(key: MediaKey, metadata: MediaMetadata, language: String) {
         supervisor.scope.launch(appDispatchers.pluginIo) {
-            try {
+            suspendRunCatching {
                 cacheRepository.upsertMetadata(
                     catalogId = "tmdb",
                     externalId = key.id,
@@ -311,9 +308,7 @@ class TmdbMediaCatalog(
                     metadata = metadata,
                     language = language
                 )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.error("Ошибка сохранения кэша метаданных key={}", key, e)
             }
         }
@@ -325,11 +320,11 @@ class TmdbMediaCatalog(
 
         val job = supervisor.scope.launch(appDispatchers.pluginIo) {
             try {
-                val _ = fetchAndCacheSeasonDetails(key, seasonNumber, language)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.error("Ошибка фоновой ревалидации сезона key=$key, season=$seasonNumber", e)
+                suspendRunCatching {
+                    val _ = fetchAndCacheSeasonDetails(key, seasonNumber, language)
+                }.onFailure { e ->
+                    logger.error("Ошибка фоновой ревалидации сезона key=$key, season=$seasonNumber", e)
+                }
             } finally {
                 inFlightRevalidations.remove(requestKey)
             }
@@ -345,9 +340,9 @@ class TmdbMediaCatalog(
         val tmdbId = formatTmdbMediaId(key)
         val seasonDetail = repository.getSeasonDetails(tmdbId, seasonNumber, language) ?: return emptyList()
         val mapped = mapper.mapSeasonDetails(seasonDetail)
-        try {
+        suspendRunCatching {
             cacheRepository.upsertSeasonDetails("tmdb", key.id, language, seasonNumber, mapped)
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.error("Ошибка сохранения кэша сезона key=$key, season=$seasonNumber", e)
         }
         return mapped

@@ -61,7 +61,7 @@ internal fun isDashResponse(contentTypeStr: String, requestedSubPath: String?, t
         (targetUrl.substringBefore("?").endsWith(".mpd", ignoreCase = true) && notVideo)
 }
 
-internal fun isClientDisconnectException(e: Exception): Boolean {
+internal fun isClientDisconnectException(e: Throwable): Boolean {
     val cause = e.cause
     return e is ChannelWriteException ||
         e is CancellationException ||

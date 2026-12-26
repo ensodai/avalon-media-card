@@ -2,8 +2,8 @@ package org.ensodai.avalonmediacard.feature.watchparty.application
 
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.model.UserMovieItem
@@ -66,11 +66,9 @@ internal fun WatchRoomSessionManager.launchParticipantProgressSync(
     val session = sessions[roomId] ?: return
     val currentParticipants = session.getParticipantList()
     scope.launch {
-        try {
+        suspendRunCatching {
             persistParticipantProgress(currentParticipants, mediaId, mediaType, season, episode, posSec)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.warn("Failed to sync watch progress to participants for room {}: {}", roomId, e.message)
         }
     }

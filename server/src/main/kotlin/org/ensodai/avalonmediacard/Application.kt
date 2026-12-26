@@ -32,6 +32,7 @@ import io.ktor.server.websocket.WebSockets
 import io.ktor.util.AttributeKey
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import kotlinx.rpc.krpc.ktor.server.Krpc
 import kotlinx.rpc.krpc.ktor.server.KrpcRoute
 import kotlinx.rpc.krpc.ktor.server.rpc
@@ -133,9 +134,9 @@ private fun Application.registerShutdownHooks(
         countryBackfillWorker.stop()
         episodeNotificationSyncWorker.stop()
         runBlocking {
-            try {
+            suspendRunCatching {
                 watchRoomSessionManager.flushAllSessions()
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 log.error("Failed to flush watch rooms on shutdown: ${e.message.orEmpty()}", e)
             }
             backgroundWorkerSupervisor.shutdownAndDrain()
@@ -152,9 +153,9 @@ private fun Application.ensureDefaultAdmin(userRepository: UserRepository) {
     val adminPassword = EnvHelper.getEnv("ADMIN_PASSWORD") ?: "admin"
     if (adminUsername.isNotBlank() && adminPassword.isNotBlank()) {
         runBlocking {
-            try {
+            suspendRunCatching {
                 userRepository.createAdminIfNotExists(adminUsername, adminPassword)
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 log.error("Не удалось инициализировать администратора: ${e.message.orEmpty()}", e)
             }
         }

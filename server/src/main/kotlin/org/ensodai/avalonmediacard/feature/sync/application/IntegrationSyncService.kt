@@ -10,6 +10,7 @@ import org.ensodai.avalonmediacard.auth.ExternalDataSyncProvider
 import org.ensodai.avalonmediacard.auth.ExternalShowProgressProvider
 import org.ensodai.avalonmediacard.auth.OAuthProvider
 import org.ensodai.avalonmediacard.auth.TraktSettings
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
@@ -82,9 +83,9 @@ class IntegrationSyncService(
         oauthProvider: OAuthProvider,
         auth: org.ensodai.avalonmediacard.repository.UserExternalAuth,
         service: IntegrationService
-    ): String? = try {
+    ): String? = suspendRunCatching {
         getOrRefreshAccessToken(oauthProvider, auth, service)
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Failed to refresh token during sync", e)
         null
     }
@@ -103,7 +104,7 @@ class IntegrationSyncService(
         accessToken: String,
         syncProvider: ExternalDataSyncProvider,
         settings: TraktSettings
-    ): Boolean = try {
+    ): Boolean = suspendRunCatching {
         val isFirstSync = userMovieRepository.getSyncStatuses(userId, GLOBAL_SYNC_MEDIA_ID)
             .find { it.service == service.id }?.lastSyncedAt == null
         val externalData = syncProvider.fetchUserData(accessToken)
@@ -130,7 +131,7 @@ class IntegrationSyncService(
         markSyncOutcome(userId, service.id, SyncStatus.SUCCESS)
         logger.info("Sync completed successfully for user $userId on service ${service.id}")
         true
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Error during sync with service ${service.id}", e)
         markSyncOutcome(userId, service.id, SyncStatus.FAILED, errorMessage = e.message ?: "Sync error")
         false
@@ -186,8 +187,8 @@ class IntegrationSyncService(
         syncProvider: ExternalDataSyncProvider,
         localMovies: List<org.ensodai.avalonmediacard.contract.model.UserMovieItem>
     ) {
-        try {
-            val progressProvider = syncProvider as? ExternalShowProgressProvider ?: return
+        suspendRunCatching {
+            val progressProvider = syncProvider as? ExternalShowProgressProvider ?: return@suspendRunCatching
             val tvShows = localMovies.filter { it.mediaType == MediaType.TV }
             logger.info("Caching show watched progress for ${tvShows.size} shows")
             tvShows.forEach { show ->
@@ -197,7 +198,7 @@ class IntegrationSyncService(
                     userMovieRepository.saveCachedShowWatchedProgress(userId, showTmdbId, progress)
                 }
             }
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.error("Error during show watched progress caching", e)
         }
     }

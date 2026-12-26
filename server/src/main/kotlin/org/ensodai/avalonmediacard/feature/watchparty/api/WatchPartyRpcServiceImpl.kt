@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.common.WatchRoomId
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPing
 import org.ensodai.avalonmediacard.contract.model.ClockSyncPong
 import org.ensodai.avalonmediacard.contract.model.CreateRoomRequest
@@ -81,14 +82,14 @@ class WatchPartyRpcServiceImpl(
         val authUser = currentAuthorizedUser()
             ?: throw SecurityException("Пользователь не авторизован")
 
-        try {
+        suspendRunCatching {
             val entityType = if (request.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
             val _ = mediaCatalog.getMediaDetails(
                 key = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = request.mediaId),
                 requireSeasons = false,
                 requireVideos = false
             )
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.warn("Could not pre-fetch media metadata for room creation: {}", e.message)
         }
 
@@ -153,12 +154,12 @@ class WatchPartyRpcServiceImpl(
         val rooms = watchRoomSessionManager.getUserRooms(authUser.userId.value)
         rooms.filter { it.backdropUrl.isNullOrBlank() }.forEach { room ->
             supervisor.scope.launch(appDispatchers.pluginIo) {
-                try {
+                suspendRunCatching {
                     val entityType = if (room.mediaType == MediaType.MOVIE) EntityType.MOVIE else EntityType.TV
                     val key = MediaKey(provider = MediaProvider.Tmdb, type = entityType, id = room.mediaId)
                     val _ = mediaCatalog.getMediaDetails(key, requireSeasons = false, requireVideos = false)
                     watchRoomSessionManager.notifyRoomUpdated(room.id.value)
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.debug("Failed background media enrichment for room {}: {}", room.id, e.message)
                 }
             }

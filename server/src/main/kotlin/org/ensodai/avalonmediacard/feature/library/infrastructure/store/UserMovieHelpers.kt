@@ -1,7 +1,7 @@
 package org.ensodai.avalonmediacard.feature.library.infrastructure.store
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
@@ -64,11 +64,9 @@ internal suspend inline fun dbWriteBoolean(
     logger: Logger,
     operationName: String,
     crossinline block: suspend Transaction.() -> Boolean
-): Boolean = try {
+): Boolean = suspendRunCatching {
     dbWriteQuery { block() }
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Exception) {
+}.getOrElse { e ->
     logger.error("Failed during {}: {}", operationName, e.message, e)
     false
 }

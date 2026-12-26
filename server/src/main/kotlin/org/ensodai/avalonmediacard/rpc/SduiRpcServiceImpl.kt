@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.rpc
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -14,6 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.SidebarItemType
 import org.ensodai.avalonmediacard.contract.model.WidgetSettingsData
@@ -180,7 +180,7 @@ class SduiRpcServiceImpl(
         }
 
     override suspend fun saveWidgetLayout(settings: List<WidgetSettingsData>): Boolean {
-        return try {
+        return suspendRunCatching {
             val dbSettings = settings.map {
                 WidgetSettings(
                     id = Uuid.random(),
@@ -192,9 +192,7 @@ class SduiRpcServiceImpl(
             }
             widgetSettingsRepository.saveAllSettings(dbSettings)
             true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to save widget layout: {}", e.message, e)
             false
         }

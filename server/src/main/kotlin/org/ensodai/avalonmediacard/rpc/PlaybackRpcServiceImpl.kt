@@ -1,7 +1,6 @@
 package org.ensodai.avalonmediacard.rpc
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import org.ensodai.avalonmediacard.contract.auth.AuthState
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaCatalog
@@ -55,7 +54,7 @@ class PlaybackRpcServiceImpl(
     ): PlaybackMetadataResult {
         val userId = currentUserId()
             ?: return PlaybackMetadataResult.Error("Пользователь не авторизован")
-        return try {
+        return suspendRunCatching {
             loadPlaybackMetadata(
                 userId = userId,
                 key = key,
@@ -64,9 +63,7 @@ class PlaybackRpcServiceImpl(
                 sourceType = sourceType,
                 sourceId = sourceId
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Ошибка получения метаданных воспроизведения для key=${key.id}: ${e.message.orEmpty()}", e)
             PlaybackMetadataResult.Error("Ошибка получения метаданных: ${e.message.orEmpty()}")
         }
@@ -144,7 +141,7 @@ class PlaybackRpcServiceImpl(
     ): StreamPlaybackResult {
         val userId = currentUserId()
             ?: return StreamPlaybackResult.Error("Пользователь не авторизован")
-        return try {
+        return suspendRunCatching {
             loadStreamPlaybackResult(
                 userId = userId,
                 key = key,
@@ -153,9 +150,7 @@ class PlaybackRpcServiceImpl(
                 sourceType = sourceType,
                 sourceId = sourceId
             )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Ошибка подготовки потока для key=${key.id}: ${e.message.orEmpty()}", e)
             StreamPlaybackResult.Error("Ошибка подготовки потока: ${e.message.orEmpty()}")
         }

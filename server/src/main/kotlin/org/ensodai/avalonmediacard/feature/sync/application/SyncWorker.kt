@@ -5,7 +5,6 @@ package org.ensodai.avalonmediacard.feature.sync.application
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -13,6 +12,7 @@ import org.ensodai.avalonmediacard.auth.ExternalDataSyncProvider
 import org.ensodai.avalonmediacard.auth.SyncMediaTarget
 import org.ensodai.avalonmediacard.auth.SyncProgress
 import org.ensodai.avalonmediacard.auth.OAuthProvider
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.sync.SyncStatus
 import org.ensodai.avalonmediacard.contract.sync.UserMediaSyncQueueItem
@@ -46,11 +46,9 @@ class SyncWorker(
         logger.info("Starting SyncWorker background loop...")
         job = supervisor.launchWorker("SyncWorker", appDispatchers.pluginIo) {
             while (isActive) {
-                try {
+                suspendRunCatching {
                     processQueue()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.error("Error in sync queue processing loop", e)
                 }
                 delay(30_000.milliseconds) // Запуск каждые 30 секунд
@@ -75,7 +73,7 @@ class SyncWorker(
     }
 
     private suspend fun processQueueEntry(item: UserMediaSyncQueueItem) {
-        try {
+        suspendRunCatching {
             val success = processSyncItem(item)
             val now = Clock.System.now()
             if (success) {
@@ -89,7 +87,7 @@ class SyncWorker(
                 }
                 recordQueueFailure(item, nextAttempts, now, "Failed after $nextAttempts attempts.")
             }
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.error("Exception processing sync queue item ${item.id}", e)
             recordQueueFailure(item, item.attempts + 1, Clock.System.now(), e.message ?: "Unknown error")
         }
@@ -164,7 +162,7 @@ class SyncWorker(
             logger.info(
                 "Token is expiring soon for user ${auth.userId} on service ${provider.serviceName}. Refreshing..."
             )
-            return try {
+            return suspendRunCatching {
                 val tokenResponse = provider.refreshToken(auth.refreshToken)
                 val _ = userExternalAuthRepository.saveToken(
                     userId = auth.userId,
@@ -175,7 +173,7 @@ class SyncWorker(
                 )
                 logger.info("Successfully refreshed token for user ${auth.userId} on service ${provider.serviceName}")
                 tokenResponse.accessToken
-            } catch (e: Exception) {
+            }.getOrElse { e ->
                 logger.error("Failed to refresh token for user ${auth.userId} on service ${provider.serviceName}", e)
                 // Если не получилось обновить, пробуем использовать старый (вдруг еще работает)
                 auth.accessToken

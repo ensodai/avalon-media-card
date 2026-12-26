@@ -54,7 +54,7 @@ internal suspend fun verifyTmdbResponseStatus(url: String, response: HttpRespons
     throw failure
 }
 
-internal fun mapTmdbRequestException(e: Exception): Throwable = when (e) {
+internal fun mapTmdbRequestException(e: Throwable): Throwable = when (e) {
     is CancellationException, is TmdbException -> e
     is SocketTimeoutException, is HttpRequestTimeoutException ->
         TmdbTimeoutException("Превышено время ожидания ответа от TMDB", e)

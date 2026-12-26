@@ -28,7 +28,7 @@ private val NOT_FOUND_KEYWORDS = listOf(
     "is not found"
 )
 
-internal fun mapGeminiException(exception: Exception): LlmCallResult.Failure = when {
+internal fun mapGeminiException(exception: Throwable): LlmCallResult.Failure = when {
     isTransientTransportException(exception) -> LlmErrorCode.PROVIDER_UNAVAILABLE.toFailure(
         exception.message ?: DEFAULT_NETWORK_ERROR_MESSAGE
     )
@@ -38,7 +38,7 @@ internal fun mapGeminiException(exception: Exception): LlmCallResult.Failure = w
     )
 }
 
-private fun isTransientTransportException(exception: Exception): Boolean = when (exception) {
+private fun isTransientTransportException(exception: Throwable): Boolean = when (exception) {
     is SocketTimeoutException,
     is TimeoutException,
     is GenAiIOException,

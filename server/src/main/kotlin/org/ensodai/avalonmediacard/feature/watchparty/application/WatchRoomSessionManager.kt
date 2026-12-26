@@ -2,7 +2,6 @@ package org.ensodai.avalonmediacard.feature.watchparty.application
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -12,6 +11,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.WatchRoomControlMode
 import org.ensodai.avalonmediacard.contract.model.WatchRoomDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
@@ -124,11 +124,9 @@ class WatchRoomSessionManager(
         soloCleanupJobs.clear()
         sessions.values.forEach { session ->
             if (session.mode == RoomMode.PARTY) {
-                try {
+                suspendRunCatching {
                     session.flushProgress()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.warn("Failed to flush session {}: {}", session.roomId, e.message)
                 }
             }

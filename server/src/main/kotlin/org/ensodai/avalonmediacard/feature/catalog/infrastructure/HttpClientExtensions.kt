@@ -6,7 +6,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.feature.catalog.domain.TmdbNetworkException
 import org.slf4j.Logger
 
@@ -17,19 +17,16 @@ suspend inline fun <reified T> HttpClient.safeGet(
     url: String,
     logger: Logger,
     crossinline block: HttpRequestBuilder.() -> Unit = {}
-): T = try {
+): T = suspendRunCatching {
     val response = get(url) { block() }
     verifySafeGetResponse(url, response, logger)
     response.body<T>()
-} catch (e: CancellationException) {
-    throw e
-} catch (e: TmdbNetworkException) {
-    throw e
-} catch (e: Exception) {
+}.getOrElse { e ->
+    if (e is TmdbNetworkException) throw e
     throw wrapNetworkFailure(url, logger, e)
 }
 
-fun wrapNetworkFailure(url: String, logger: Logger, cause: Exception): TmdbNetworkException {
+fun wrapNetworkFailure(url: String, logger: Logger, cause: Throwable): TmdbNetworkException {
     val errorMsg = "Network request failed for URL: $url"
     logger.error(errorMsg, cause)
     return TmdbNetworkException(errorMsg, cause)
@@ -38,9 +35,9 @@ fun wrapNetworkFailure(url: String, logger: Logger, cause: Exception): TmdbNetwo
 suspend fun verifySafeGetResponse(url: String, response: HttpResponse, logger: Logger) {
     val statusCode = response.status.value
     if (statusCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) return
-    val errorBody = try {
+    val errorBody = suspendRunCatching {
         response.bodyAsText()
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.debug("Failed to read error body for URL {}: {}", url, e.message)
         ""
     }

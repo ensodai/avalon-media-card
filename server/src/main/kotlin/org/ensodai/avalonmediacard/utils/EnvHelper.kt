@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.utils
 
 import java.io.File
+import java.io.IOException
 import org.slf4j.LoggerFactory
 
 private const val MAX_PARENT_SEARCH_DEPTH = 4
@@ -26,8 +27,10 @@ object EnvHelper {
                 dir = dir.parentFile
                 step++
             }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             logger.debug("Optional .env lookup failed for {}: {}", key, e.message)
+        } catch (e: SecurityException) {
+            logger.debug("Optional .env lookup denied for {}: {}", key, e.message)
         }
         return resolved
     }

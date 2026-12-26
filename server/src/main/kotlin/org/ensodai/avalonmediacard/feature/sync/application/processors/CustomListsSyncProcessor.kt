@@ -3,7 +3,7 @@
 package org.ensodai.avalonmediacard.feature.sync.application.processors
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.feature.library.infrastructure.CustomList
 import org.ensodai.avalonmediacard.feature.library.infrastructure.UserCustomListRepository
 import org.ensodai.avalonmediacard.feature.library.infrastructure.markCustomListItemSynced
@@ -28,15 +28,13 @@ class CustomListsSyncProcessor(
         val unsyncedLists = userCustomListRepository.getListsForUser(userId, context.service).filter { !it.isSynced }
         logger.info("Found {} unsynced custom lists for user {}", unsyncedLists.size, userId)
         for (list in unsyncedLists) {
-            try {
+            suspendRunCatching {
                 val created = context.syncProvider.createCustomList(context.accessToken, list.name, list.privacy)
                 if (created != null) {
                     val _ = userCustomListRepository.markCustomListSynced(list.id, created.externalListId, created.slug)
                     logger.info("Pushed custom list '{}' -> {}", list.name, created.externalListId)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.error("Failed to push custom list '${list.name}' to Trakt", e)
             }
         }
@@ -53,7 +51,7 @@ class CustomListsSyncProcessor(
         if (unsyncedItems.isEmpty()) return
         logger.info("Found {} unsynced items in list '{}'", unsyncedItems.size, list.name)
         for (item in unsyncedItems) {
-            try {
+            suspendRunCatching {
                 val pushed = context.syncProvider.addMediaToList(
                     context.accessToken,
                     list.externalListId,
@@ -64,9 +62,7 @@ class CustomListsSyncProcessor(
                     val _ = userCustomListRepository.markCustomListItemSynced(list.id, item.mediaType, item.tmdbId)
                     logger.info("Pushed item {} to Trakt list '{}'", item.tmdbId, list.name)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 logger.error("Failed to push item ${item.tmdbId} to Trakt list '${list.name}'", e)
             }
         }

@@ -1,10 +1,10 @@
 package org.ensodai.avalonmediacard.plugin
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
@@ -41,12 +41,10 @@ private fun launchPluginSourceFetch(
         }
         context.updater.emitSlotUpdate(userId, key, SlotUpdate(SlotId.MediaSources, pluginId, SlotState.Loading()))
         val collectedStreams = mutableListOf<MediaStream>()
-        try {
+        suspendRunCatching {
             streamFlow.collect { stream -> collectedStreams.add(stream) }
             emitMediaSourcesContent(context, userId, key, pluginId, providerTitle, collectedStreams)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             context.logger.error("Error fetching streams for plugin $pluginId", e)
             emitMediaSourcesContent(context, userId, key, pluginId, providerTitle, emptyList())
         }

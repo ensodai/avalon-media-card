@@ -15,10 +15,13 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.PasswordAuthentication
 import java.net.Proxy
+import java.net.UnknownHostException
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import okhttp3.Authenticator as OkHttpAuthenticator
 import okhttp3.Credentials
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
@@ -70,7 +73,7 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
             if (!ip.isNullOrBlank() && ip != cleanHost) {
                 credentials["$ip:$port"] = auth
             }
-        } catch (_: Exception) {
+        } catch (_: UnknownHostException) {
             // Optional DNS pre-resolution for IP-keyed lookup
         }
     }
@@ -84,7 +87,7 @@ internal object PluginProxyAuthenticator : JavaAuthenticator() {
             if (!ip.isNullOrBlank()) {
                 credentials.remove("$ip:$port")
             }
-        } catch (_: Exception) {
+        } catch (_: UnknownHostException) {
             // Optional DNS cleanup
         }
     }
@@ -151,7 +154,9 @@ class PluginProxyService(
         val config = if (!storedJson.isNullOrBlank()) {
             try {
                 json.decodeFromString<StoredPluginProxyConfig>(storedJson)
-            } catch (_: Exception) {
+            } catch (_: SerializationException) {
+                StoredPluginProxyConfig()
+            } catch (_: IllegalArgumentException) {
                 StoredPluginProxyConfig()
             }
         } else {
@@ -209,7 +214,9 @@ class PluginProxyService(
         val config = storedJson?.let { raw ->
             try {
                 json.decodeFromString<StoredPluginProxyConfig>(raw)
-            } catch (_: Exception) {
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
                 null
             }
         }
@@ -225,7 +232,9 @@ class PluginProxyService(
         pluginClients.remove(pluginId)?.let { client ->
             try {
                 client.close()
-            } catch (_: Exception) {
+            } catch (_: IOException) {
+                // Ignore client close errors on teardown
+            } catch (_: IllegalStateException) {
                 // Ignore client close errors on teardown
             }
         }
@@ -306,18 +315,22 @@ class PluginProxyService(
 
         val testClient = createConfiguredHttpClient(tempConfig)
         return try {
-            val startMark = clock.now()
-            val response = probeExternalIpEndpoint(testClient)
-            val elapsed = (clock.now() - startMark).inWholeMilliseconds
-            formatProbeResponse(response, elapsed)
-        } catch (e: Exception) {
-            val rootMsg = e.cause?.message ?: e.message ?: "Неизвестная ошибка"
-            logger.warn("Proxy connection test failed for {}:{}: {}", cleanHost, request.port, rootMsg)
-            AdminActionResponse(success = false, error = "Ошибка подключения через прокси: $rootMsg")
+            suspendRunCatching {
+                val startMark = clock.now()
+                val response = probeExternalIpEndpoint(testClient)
+                val elapsed = (clock.now() - startMark).inWholeMilliseconds
+                formatProbeResponse(response, elapsed)
+            }.getOrElse { e ->
+                val rootMsg = e.cause?.message ?: e.message ?: "Неизвестная ошибка"
+                logger.warn("Proxy connection test failed for {}:{}: {}", cleanHost, request.port, rootMsg)
+                AdminActionResponse(success = false, error = "Ошибка подключения через прокси: $rootMsg")
+            }
         } finally {
             try {
                 testClient.close()
-            } catch (_: Exception) {
+            } catch (_: IOException) {
+                // Ignore temporary client close errors
+            } catch (_: IllegalStateException) {
                 // Ignore temporary client close errors
             }
         }

@@ -10,6 +10,7 @@ import app.moviebase.trakt.model.TraktSyncItems
 import app.moviebase.trakt.model.TraktSyncMovie
 import app.moviebase.trakt.model.TraktSyncShow
 import app.moviebase.trakt.model.TraktUserSlug
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.ensodai.avalonmediacard.contract.sync.SyncAction
 import org.ensodai.avalonmediacard.utils.EnvHelper
@@ -82,7 +83,7 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
         )
     }
 
-    override suspend fun fetchUserData(accessToken: String): ExternalUserData = try {
+    override suspend fun fetchUserData(accessToken: String): ExternalUserData = suspendRunCatching {
         val trakt = traktClient(accessToken)
         ExternalUserData(
             history = TraktFetchHelper.fetchHistory(trakt),
@@ -90,7 +91,7 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
             watchlist = TraktFetchHelper.fetchWatchlist(trakt),
             collection = TraktFetchHelper.fetchCollection(trakt)
         )
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Failed to fetch Trakt user data", e)
         ExternalUserData(emptyList(), emptyList(), emptyList(), emptyList())
     }
@@ -109,21 +110,22 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
             TraktPushHelper.pushCollection(trakt, collectionItems)
     }
 
-    override suspend fun getShowWatchedProgress(accessToken: String, showTmdbId: Int): WatchedProgress? = try {
-        val nextEp = traktClient(accessToken).shows.getProgress(showTmdbId.toString()).nextEpisode
-        val season = nextEp?.season
-        val number = nextEp?.number
-        if (season != null && number != null) {
-            WatchedProgress(season = season, number = number, title = nextEp.title, tmdbId = nextEp.ids?.tmdb)
-        } else {
+    override suspend fun getShowWatchedProgress(accessToken: String, showTmdbId: Int): WatchedProgress? =
+        suspendRunCatching {
+            val nextEp = traktClient(accessToken).shows.getProgress(showTmdbId.toString()).nextEpisode
+            val season = nextEp?.season
+            val number = nextEp?.number
+            if (season != null && number != null) {
+                WatchedProgress(season = season, number = number, title = nextEp.title, tmdbId = nextEp.ids?.tmdb)
+            } else {
+                null
+            }
+        }.getOrElse { e ->
+            logger.error("Failed to get watched progress for show TMDB ID: $showTmdbId from Trakt", e)
             null
         }
-    } catch (e: Exception) {
-        logger.error("Failed to get watched progress for show TMDB ID: $showTmdbId from Trakt", e)
-        null
-    }
 
-    override suspend fun fetchUserLists(accessToken: String): List<ExternalCustomList> = try {
+    override suspend fun fetchUserLists(accessToken: String): List<ExternalCustomList> = suspendRunCatching {
         val trakt = traktClient(accessToken)
         trakt.users.getLists(TraktUserSlug.ME).mapNotNull { traktList ->
             val listId = traktList.ids?.trakt?.toString()
@@ -141,7 +143,7 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
                 null
             }
         }
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Failed to fetch Trakt user lists", e)
         emptyList()
     }
@@ -180,7 +182,7 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
         externalListId: String,
         mediaType: MediaType,
         tmdbId: Int
-    ): Boolean = try {
+    ): Boolean = suspendRunCatching {
         val response = traktClient(accessToken).users.addListItems(
             TraktUserSlug.ME,
             externalListId,
@@ -193,7 +195,7 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
             response.notFound
         )
         true
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("addMediaToList FAILED: slug='$externalListId', tmdbId=$tmdbId, error=${e.message.orEmpty()}", e)
         false
     }
@@ -203,14 +205,14 @@ class TraktDataSyncProvider : ExternalDataSyncProvider, ExternalShowProgressProv
         externalListId: String,
         mediaType: MediaType,
         tmdbId: Int
-    ): Boolean = try {
+    ): Boolean = suspendRunCatching {
         traktClient(accessToken).users.removeListItems(
             TraktUserSlug.ME,
             externalListId,
             buildListSyncItems(mediaType, tmdbId)
         )
         true
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Failed to remove media from Trakt list: externalListId=$externalListId, tmdbId=$tmdbId", e)
         false
     }

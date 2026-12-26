@@ -67,52 +67,5 @@
     <ID>RedundantSuspendModifier:AiTasteProfileStage.kt:AiTasteProfileStage$suspend</ID>
     <ID>SpreadOperator:DatabaseSchemaSupport.kt:(*AllDatabaseTables)</ID>
     <ID>SuspendFunWithFlowReturnType:WatchRoomStreamingSupport.kt:suspend</ID>
-    <ID>TooGenericExceptionCaught:AdminRpcServiceImpl.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AdminSettingsRpcDelegate.kt:AdminSettingsRpcDelegate$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AdminSettingsRpcHelpers.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AdminSystemRpcDelegate.kt:AdminSystemRpcDelegate$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AiRecommendationOrchestrator.kt:AiRecommendationOrchestrator$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Application.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CoreSourceSearchSupport.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:CustomListsSyncProcessor.kt:CustomListsSyncProcessor$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EnvHelper.kt:EnvHelper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EpisodeNotificationSyncWorker.kt:EpisodeNotificationSyncWorker$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:GeminiLlmClient.kt:GeminiLlmClient$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:HttpClientExtensions.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ImageProxyRoute.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:IntegrationSyncService.kt:IntegrationSyncService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:JwtProvider.kt:JwtProvider$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaCountryBackfillWorker.kt:MediaCountryBackfillWorker$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaDiscoverCacheRepository.kt:MediaDiscoverCacheRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaKeywordsEnrichmentWorker.kt:MediaKeywordsEnrichmentWorker$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:OpenRouterLlmClient.kt:OpenRouterLlmClient$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PlaybackRpcServiceImpl.kt:PlaybackRpcServiceImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PluginI18nLoader.kt:PluginI18nLoader$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PluginManager.kt:PluginManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PluginProxyService.kt:PluginProxyService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PluginRuntimeSupport.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SduiRpcServiceImpl.kt:SduiRpcServiceImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StreamProxyResponseSupport.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StreamProxyRoute.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StreamProxyService.kt:StreamProxyService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StreamTokenService.kt:StreamTokenService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SyncWorker.kt:SyncWorker$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TmdbApi.kt:TmdbApi$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TmdbMediaCatalog.kt:TmdbMediaCatalog$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TorrServerKeepAlivePinger.kt:TorrServerKeepAlivePinger$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TraktDataSyncProvider.kt:TraktDataSyncProvider$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TraktDataSyncSupport.kt:TraktClientSupport$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TraktDataSyncSupport.kt:TraktFetchHelper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TraktOAuthProvider.kt:TraktOAuthProvider$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserClickstreamRepository.kt:UserClickstreamRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserExternalAuthRepository.kt:UserExternalAuthRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserFeedCacheRepository.kt:UserFeedCacheRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserMovieHelpers.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserMovieService.kt:UserMovieService$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:UserMovieServiceSyncSupport.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WatchRoomEventBus.kt:WatchRoomEventBus$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:WatchRoomProgressSupport.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WatchRoomSessionManager.kt:WatchRoomSessionManager$e: Exception</ID>
   </CurrentIssues>
 </SmellBaseline>

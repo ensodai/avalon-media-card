@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import java.util.Base64
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 
 private const val ADMIN_TEST_TIMEOUT_MS = 6_000L
@@ -52,11 +53,11 @@ internal suspend fun saveGlobalBooleanSettings(
     }
 }
 
-internal inline fun probeAdminEndpoint(
+internal suspend inline fun probeAdminEndpoint(
     serviceName: String,
     authErrorText: String,
-    requestBlock: () -> HttpResponse
-): AdminActionResponse = try {
+    crossinline requestBlock: suspend () -> HttpResponse
+): AdminActionResponse = suspendRunCatching {
     val response = requestBlock()
     when (response.status) {
         HttpStatusCode.OK -> AdminActionResponse(success = true)
@@ -67,18 +68,17 @@ internal inline fun probeAdminEndpoint(
             error = "$serviceName вернул код ошибки ${response.status.value}"
         )
     }
-} catch (e: Exception) {
+}.getOrElse { e ->
     AdminActionResponse(
         success = false,
         error = "Не удалось подключиться к $serviceName: ${e.message ?: "Сервер недоступен"}"
     )
 }
 
-internal inline fun runAdminAction(block: () -> AdminActionResponse): AdminActionResponse = try {
-    block()
-} catch (e: Exception) {
-    AdminActionResponse(success = false, error = e.message)
-}
+internal suspend inline fun runAdminAction(crossinline block: suspend () -> AdminActionResponse): AdminActionResponse =
+    suspendRunCatching { block() }.getOrElse { e ->
+        AdminActionResponse(success = false, error = e.message)
+    }
 
 internal fun ensureAdminHttpScheme(url: String): String =
     if (url.startsWith("http://") || url.startsWith("https://")) url else "http://$url"

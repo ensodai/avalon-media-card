@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.repository
 
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
+import kotlinx.serialization.SerializationException
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.model.DynamicSection
 import org.ensodai.avalonmediacard.contract.plugins.UserFeedCacheProvider
@@ -37,7 +38,10 @@ class UserFeedCacheRepository : UserFeedCacheProvider {
 
         try {
             json.decodeFromString<List<DynamicSection>>(row[UserFeedSectionCacheTable.sectionsJson])
-        } catch (e: Exception) {
+        } catch (e: SerializationException) {
+            logger.debug("Failed to decode cached feed sections: {}", e.message)
+            null
+        } catch (e: IllegalArgumentException) {
             logger.debug("Failed to decode cached feed sections: {}", e.message)
             null
         }

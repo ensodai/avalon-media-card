@@ -2,10 +2,10 @@ package org.ensodai.avalonmediacard.feature.catalog.application
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaKeywordRepository
@@ -29,10 +29,9 @@ class MediaKeywordsEnrichmentWorker(
         job = supervisor.launchWorker("MediaKeywordsEnrichmentWorker", appDispatchers.pluginIo) {
             logger.info("MediaKeywordsEnrichmentWorker started. Will enrich missing keywords in background.")
             while (isActive) {
-                try {
+                suspendRunCatching {
                     enrichBatch()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
+                }.onFailure { e ->
                     logger.error("Error in MediaKeywordsEnrichmentWorker", e)
                 }
                 delay(5.minutes)
@@ -51,12 +50,11 @@ class MediaKeywordsEnrichmentWorker(
             val prefix = if (type == "tv") "tv:" else "movie:"
             val fullId = "$prefix$tmdbId"
 
-            try {
+            suspendRunCatching {
                 val keywords = tmdbApi.getEnglishKeywords(fullId)
                 mediaKeywordRepository.saveKeywords(mediaId, keywords)
                 logger.debug("Saved ${keywords.size} keywords for $fullId")
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
+            }.onFailure { e ->
                 logger.error("Failed to enrich keywords for $fullId", e)
             }
 

@@ -2,11 +2,11 @@ package org.ensodai.avalonmediacard.feature.catalog.application
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.coroutines.AppDispatchers
 import org.ensodai.avalonmediacard.coroutines.BackgroundWorkerSupervisor
@@ -42,11 +42,11 @@ class MediaCountryBackfillWorker(
         if (job?.isActive == true) return
         job = supervisor.launchWorker("MediaCountryBackfillWorker", appDispatchers.pluginIo) {
             try {
-                runBackfillPass()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.error("MediaCountryBackfillWorker failed unexpectedly", e)
+                suspendRunCatching {
+                    runBackfillPass()
+                }.onFailure { e ->
+                    logger.error("MediaCountryBackfillWorker failed unexpectedly", e)
+                }
             } finally {
                 if (currentCoroutineContext()[Job] == job) {
                     job = null
@@ -92,7 +92,7 @@ class MediaCountryBackfillWorker(
 
     private suspend fun processTarget(target: CountryBackfillTarget): BackfillItemResult {
         val tmdbId = formatTmdbRequestId(target)
-        return try {
+        return suspendRunCatching {
             val details = tmdbRepository.getMovieDetails(
                 mediaId = tmdbId,
                 appendVideos = false,
@@ -106,15 +106,15 @@ class MediaCountryBackfillWorker(
                 mediaRepository.saveProductionCountries(target.mediaId, countries)
                 BackfillItemResult.UPDATED
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: TmdbNotFoundException) {
-            mediaRepository.markCountriesBackfilled(target.mediaId)
-            logger.debug("TMDB resource {} not found (404), marked as backfilled", tmdbId)
-            BackfillItemResult.EMPTY
-        } catch (e: Exception) {
-            logger.warn("Failed to backfill countries for tmdbId={}: {}", tmdbId, e.message)
-            BackfillItemResult.ERROR
+        }.getOrElse { e ->
+            if (e is TmdbNotFoundException) {
+                mediaRepository.markCountriesBackfilled(target.mediaId)
+                logger.debug("TMDB resource {} not found (404), marked as backfilled", tmdbId)
+                BackfillItemResult.EMPTY
+            } else {
+                logger.warn("Failed to backfill countries for tmdbId={}: {}", tmdbId, e.message)
+                BackfillItemResult.ERROR
+            }
         }
     }
 

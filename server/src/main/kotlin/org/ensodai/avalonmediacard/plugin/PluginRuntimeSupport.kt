@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.plugin
 
 import io.ktor.client.HttpClient
 import java.io.File
+import java.io.IOException
 import java.net.URLClassLoader
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,9 @@ internal fun resolvePluginsDirectory(): File {
 internal fun safelyDestroyPlugin(plugin: AvalonPlugin, logger: Logger) {
     try {
         plugin.onDestroy()
-    } catch (e: Exception) {
+    } catch (e: IllegalStateException) {
+        logger.error("Failed to destroy plugin {}", plugin.name, e)
+    } catch (e: IllegalArgumentException) {
         logger.error("Failed to destroy plugin {}", plugin.name, e)
     }
 }
@@ -43,7 +46,7 @@ internal fun safelyCloseClassLoader(classLoader: URLClassLoader?, logger: Logger
     if (classLoader == null) return
     try {
         classLoader.close()
-    } catch (e: Exception) {
+    } catch (e: IOException) {
         logger.debug("Failed to close plugin classLoader: {}", e.message)
     }
 }
@@ -123,7 +126,11 @@ internal fun registerSingleLoadedPlugin(
     try {
         plugin.onInitialize(context)
         plugin.onBind(maps.serviceRegistry)
-    } catch (e: Exception) {
+    } catch (e: IllegalStateException) {
+        logger.error("Failed to initialize plugin {}", plugin.name, e)
+    } catch (e: IllegalArgumentException) {
+        logger.error("Failed to initialize plugin {}", plugin.name, e)
+    } catch (e: IOException) {
         logger.error("Failed to initialize plugin {}", plugin.name, e)
     }
     if (maps.loadedPlugins.none { it.id == plugin.id }) {

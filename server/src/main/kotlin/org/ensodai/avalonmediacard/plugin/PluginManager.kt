@@ -215,7 +215,11 @@ class PluginManager(
         jarFiles.forEach { jarFile ->
             try {
                 val _ = loadPlugin(jarFile)
-            } catch (e: Exception) {
+            } catch (e: java.io.IOException) {
+                logger.error("Failed to reload plugin from {}", jarFile.name, e)
+            } catch (e: IllegalStateException) {
+                logger.error("Failed to reload plugin from {}", jarFile.name, e)
+            } catch (e: LinkageError) {
                 logger.error("Failed to reload plugin from {}", jarFile.name, e)
             }
         }

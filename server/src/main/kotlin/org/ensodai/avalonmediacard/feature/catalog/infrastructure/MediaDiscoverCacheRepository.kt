@@ -4,6 +4,7 @@ import java.security.MessageDigest
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlinx.serialization.SerializationException
 import org.ensodai.avalonmediacard.contract.common.ContractJson
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.TmdbMovieDto
@@ -55,7 +56,10 @@ class MediaDiscoverCacheRepository {
 
         try {
             json.decodeFromString<List<TmdbMovieDto>>(row[MediaDiscoverCacheTable.resultsJson])
-        } catch (e: Exception) {
+        } catch (e: SerializationException) {
+            logger.debug("Failed to decode cached discover results for key={}: {}", key, e.message)
+            null
+        } catch (e: IllegalArgumentException) {
             logger.debug("Failed to decode cached discover results for key={}: {}", key, e.message)
             null
         }

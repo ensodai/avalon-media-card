@@ -10,7 +10,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import kotlinx.coroutines.CancellationException
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.slf4j.LoggerFactory
@@ -72,11 +72,9 @@ class TraktOAuthProvider(
             clientId = this@TraktOAuthProvider.clientId
             clientSecret = this@TraktOAuthProvider.clientSecret
         }
-        return try {
+        return suspendRunCatching {
             request(trakt)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to $action", e)
             throw IllegalStateException("Failed to $action", e)
         }
@@ -89,18 +87,16 @@ class TraktOAuthProvider(
                 loadTokens { BearerTokens(accessToken, "") }
             }
         }
-        return try {
+        return suspendRunCatching {
             trakt.users.getProfile(TraktUserSlug.ME).userName
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to fetch user profile", e)
             null
         }
     }
 
     override suspend fun revokeToken(accessToken: String): Boolean {
-        return try {
+        return suspendRunCatching {
             val response = client.post("https://api.trakt.tv/oauth/revoke") {
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -112,9 +108,7 @@ class TraktOAuthProvider(
                 )
             }
             response.status.value in TRAKT_HTTP_OK_MIN..TRAKT_HTTP_OK_MAX
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to revoke Trakt token", e)
             false
         }

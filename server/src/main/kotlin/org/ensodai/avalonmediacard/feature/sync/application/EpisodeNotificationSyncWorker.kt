@@ -6,7 +6,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -55,11 +54,9 @@ class EpisodeNotificationSyncWorker(
         job = supervisor.launchWorker("EpisodeNotificationSyncWorker", appDispatchers.pluginIo) {
             delay(INITIAL_SYNC_DELAY_MS.milliseconds)
             while (isActive) {
-                try {
+                suspendRunCatching {
                     syncAllUsers()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     logger.error("Error in EpisodeNotificationSyncWorker loop", e)
                 }
                 delay(SYNC_INTERVAL_HOURS.hours)
@@ -73,7 +70,7 @@ class EpisodeNotificationSyncWorker(
     }
 
     suspend fun syncUser(userId: Uuid) {
-        try {
+        suspendRunCatching {
             val userMovies = userMovieRepository.getUserMovies(userId)
             val allShows = userMovies.filter {
                 (it.status == MediaStatus.WATCHING || it.status == MediaStatus.PLANNED) &&
@@ -82,7 +79,7 @@ class EpisodeNotificationSyncWorker(
             val plannedMovies = userMovies.filter {
                 it.status == MediaStatus.PLANNED && it.mediaType == MediaType.MOVIE
             }
-            if (allShows.isEmpty() && plannedMovies.isEmpty()) return
+            if (allShows.isEmpty() && plannedMovies.isEmpty()) return@suspendRunCatching
 
             val now = Clock.System.now()
             val todayStr = now.toString().substringBefore("T")
@@ -90,9 +87,7 @@ class EpisodeNotificationSyncWorker(
 
             syncShowsForUser(userId, allShows, now, todayStr, thirtyDaysAgoStr)
             syncPlannedMoviesForUser(userId, plannedMovies, now, todayStr)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.error("Failed to sync notifications for user $userId", e)
         }
     }

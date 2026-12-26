@@ -1,6 +1,7 @@
 package org.ensodai.avalonmediacard.repository
 
 import kotlin.uuid.Uuid
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
 import org.ensodai.avalonmediacard.contract.model.TelemetryEvent
@@ -43,7 +44,10 @@ class UserClickstreamRepository : TelemetryProvider {
                 val payloadObj = if (!payloadString.isNullOrEmpty()) {
                     try {
                         Json.decodeFromString<ClickstreamPayload>(payloadString)
-                    } catch (e: Exception) {
+                    } catch (e: SerializationException) {
+                        logger.debug("Failed to decode clickstream payload: {}", e.message)
+                        ClickstreamPayload.Empty
+                    } catch (e: IllegalArgumentException) {
                         logger.debug("Failed to decode clickstream payload: {}", e.message)
                         ClickstreamPayload.Empty
                     }

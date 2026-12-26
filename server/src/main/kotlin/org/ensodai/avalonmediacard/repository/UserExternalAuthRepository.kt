@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.repository
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.database.UserExternalAuthTable
 import org.ensodai.avalonmediacard.database.dbQuery
@@ -37,8 +38,8 @@ class UserExternalAuthRepository {
         accessToken: String,
         refreshToken: String?,
         expiresIn: Long?
-    ): Boolean = dbQuery {
-        try {
+    ): Boolean = suspendRunCatching {
+        dbQuery {
             val condition = (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
             if (UserExternalAuthTable.selectAll().where { condition }.any()) {
                 UserExternalAuthTable.update({ condition }) {
@@ -57,10 +58,10 @@ class UserExternalAuthRepository {
                 }
             }
             true
-        } catch (e: Exception) {
-            logger.error("Failed to save external auth token for service={}: {}", service, e.message, e)
-            false
         }
+    }.getOrElse { e ->
+        logger.error("Failed to save external auth token for service={}: {}", service, e.message, e)
+        false
     }
 
     suspend fun getToken(userId: Uuid, service: IntegrationService): UserExternalAuth? = dbQuery {
@@ -82,15 +83,15 @@ class UserExternalAuthRepository {
             .firstOrNull()
     }
 
-    suspend fun deleteToken(userId: Uuid, service: IntegrationService): Boolean = dbQuery {
-        try {
+    suspend fun deleteToken(userId: Uuid, service: IntegrationService): Boolean = suspendRunCatching {
+        dbQuery {
             UserExternalAuthTable.deleteWhere {
                 (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
             } > 0
-        } catch (e: Exception) {
-            logger.error("Failed to delete external auth token for service={}: {}", service, e.message, e)
-            false
         }
+    }.getOrElse { e ->
+        logger.error("Failed to delete external auth token for service={}: {}", service, e.message, e)
+        false
     }
 
     suspend fun getTokensForService(service: IntegrationService): List<UserExternalAuth> = dbQuery {
@@ -111,17 +112,18 @@ class UserExternalAuthRepository {
             }
     }
 
-    suspend fun updateSettings(userId: Uuid, service: IntegrationService, settingsJson: String): Boolean = dbQuery {
-        try {
-            UserExternalAuthTable.update({
-                (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
-            }) {
-                it[UserExternalAuthTable.settings] = settingsJson
+    suspend fun updateSettings(userId: Uuid, service: IntegrationService, settingsJson: String): Boolean =
+        suspendRunCatching {
+            dbQuery {
+                UserExternalAuthTable.update({
+                    (UserExternalAuthTable.userId eq userId) and (UserExternalAuthTable.service eq service)
+                }) {
+                    it[UserExternalAuthTable.settings] = settingsJson
+                }
+                true
             }
-            true
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to update external auth settings for service={}: {}", service, e.message, e)
             false
         }
-    }
 }

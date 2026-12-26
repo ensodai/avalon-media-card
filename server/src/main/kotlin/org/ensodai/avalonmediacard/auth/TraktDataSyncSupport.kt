@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.encodeToJsonElement
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.MediaType
 import org.slf4j.LoggerFactory
 
@@ -102,7 +103,7 @@ internal object TraktClientSupport {
         }
     }
 
-    suspend fun postTrakt(trakt: Trakt, path: String, body: JsonElement): Boolean = try {
+    suspend fun postTrakt(trakt: Trakt, path: String, body: JsonElement): Boolean = suspendRunCatching {
         val response = trakt.client.post(path) {
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -117,7 +118,7 @@ internal object TraktClientSupport {
             )
         }
         success
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         logger.error("Trakt API request exception on path $path", e)
         false
     }
@@ -169,10 +170,10 @@ internal object TraktClientSupport {
             )
             else -> return false
         }
-        return try {
+        return suspendRunCatching {
             trakt.scrobble.pauseWatching(request)
             true
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.error("Failed to sync progress via scrobble API", e)
             false
         }
@@ -285,12 +286,11 @@ internal object TraktFetchHelper {
             }
         }
 
-    private inline fun <T> catching(opName: String, block: () -> List<T>): List<T> = try {
-        block()
-    } catch (e: Exception) {
-        logger.error("Trakt API request error in {}", opName, e)
-        emptyList()
-    }
+    private suspend inline fun <T> catching(opName: String, crossinline block: suspend () -> List<T>): List<T> =
+        suspendRunCatching { block() }.getOrElse { e ->
+            logger.error("Trakt API request error in {}", opName, e)
+            emptyList()
+        }
 }
 
 internal object TraktPushHelper {

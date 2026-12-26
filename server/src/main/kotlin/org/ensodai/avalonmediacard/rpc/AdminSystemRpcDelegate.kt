@@ -1,12 +1,14 @@
 package org.ensodai.avalonmediacard.rpc
 
 import java.io.File
+import java.io.IOException
 import org.ensodai.avalonmediacard.ServerRuntimeInfo
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.ServerSystemInfoDto
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.version.CoreVersion
 import org.ensodai.avalonmediacard.database.DatabaseFactory
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaDiscoverCacheRepository
@@ -46,7 +48,16 @@ internal class AdminSystemRpcDelegate(
             file.writeBytes(fileContent)
             pluginManager.loadPlugin(file).isNotEmpty()
         }
-    } catch (e: Exception) {
+    } catch (e: IOException) {
+        logger.error("Failed to upload plugin: $fileName", e)
+        false
+    } catch (e: SecurityException) {
+        logger.error("Failed to upload plugin: $fileName", e)
+        false
+    } catch (e: IllegalStateException) {
+        logger.error("Failed to upload plugin: $fileName", e)
+        false
+    } catch (e: IllegalArgumentException) {
         logger.error("Failed to upload plugin: $fileName", e)
         false
     }
@@ -89,7 +100,13 @@ internal class AdminSystemRpcDelegate(
     fun reloadPlugins(): AdminActionResponse = try {
         val count = pluginManager.reloadAllPlugins()
         AdminActionResponse(success = true, error = "Плагины успешно перезагружены (активно модулей: $count)")
-    } catch (e: Exception) {
+    } catch (e: IOException) {
+        logger.error("Failed to reload plugins", e)
+        AdminActionResponse(success = false, error = "Ошибка перезагрузки плагинов: ${e.message.orEmpty()}")
+    } catch (e: IllegalStateException) {
+        logger.error("Failed to reload plugins", e)
+        AdminActionResponse(success = false, error = "Ошибка перезагрузки плагинов: ${e.message.orEmpty()}")
+    } catch (e: IllegalArgumentException) {
         logger.error("Failed to reload plugins", e)
         AdminActionResponse(success = false, error = "Ошибка перезагрузки плагинов: ${e.message.orEmpty()}")
     }
@@ -103,19 +120,20 @@ internal class AdminSystemRpcDelegate(
             )
         }
 
-    suspend fun updatePluginProxySetting(request: UpdatePluginProxyRequest): AdminActionResponse = try {
-        pluginProxyService.saveProxySetting(request)
-        val reloaded = pluginManager.reloadPlugin(request.pluginId.value)
-        val reloadMsg = if (reloaded) {
-            "Плагин успешно перезапущен с новыми настройками сети."
-        } else {
-            "Настройки сохранены. Перезапуск плагина не потребовался."
+    suspend fun updatePluginProxySetting(request: UpdatePluginProxyRequest): AdminActionResponse =
+        suspendRunCatching {
+            pluginProxyService.saveProxySetting(request)
+            val reloaded = pluginManager.reloadPlugin(request.pluginId.value)
+            val reloadMsg = if (reloaded) {
+                "Плагин успешно перезапущен с новыми настройками сети."
+            } else {
+                "Настройки сохранены. Перезапуск плагина не потребовался."
+            }
+            AdminActionResponse(success = true, error = reloadMsg)
+        }.getOrElse { e ->
+            logger.error("Failed to update proxy setting for plugin {}", request.pluginId.value, e)
+            AdminActionResponse(success = false, error = e.message ?: "Ошибка при сохранении настроек прокси")
         }
-        AdminActionResponse(success = true, error = reloadMsg)
-    } catch (e: Exception) {
-        logger.error("Failed to update proxy setting for plugin {}", request.pluginId.value, e)
-        AdminActionResponse(success = false, error = e.message ?: "Ошибка при сохранении настроек прокси")
-    }
 
     suspend fun testPluginProxy(request: TestPluginProxyRequest): AdminActionResponse =
         pluginProxyService.testProxy(request)

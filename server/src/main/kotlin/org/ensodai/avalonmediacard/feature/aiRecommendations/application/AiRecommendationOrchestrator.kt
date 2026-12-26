@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.common.ContractJson
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.AiCandidatePreviewDto
 import org.ensodai.avalonmediacard.contract.model.AiCandidateVerdictDto
 import org.ensodai.avalonmediacard.contract.model.AiRecommendationCardDto
@@ -84,20 +85,24 @@ class AiRecommendationOrchestrator(
         request: StartAiRecommendationRequest
     ) {
         try {
-            executeWaves(userId, sessionUuid, sessionId, credentials, request)
+            suspendRunCatching {
+                executeWaves(userId, sessionUuid, sessionId, credentials, request)
+            }.onFailure { e ->
+                if (e is AiPipelineException) {
+                    logger.warn("AI pipeline failed [sessionId={}, failure={}]: {}", sessionId, e.failure, e.message)
+                    sessionRepository.markFailed(sessionUuid, e.message.orEmpty())
+                    emit(failed(sessionId, e.failure))
+                } else {
+                    logger.error("AI pipeline crashed [sessionId={}]", sessionId, e)
+                    val detail = e.message ?: e::class.simpleName.orEmpty()
+                    sessionRepository.markFailed(sessionUuid, detail)
+                    emit(failed(sessionId, AiRecommendationFailure.RuntimeError.UnexpectedPipelineError(detail)))
+                }
+            }
         } catch (e: CancellationException) {
             logger.warn("AI pipeline cancelled [sessionId={}, reason={}]", sessionId, e.message)
             withContext(NonCancellable) { sessionRepository.markCancelled(sessionUuid) }
             throw e
-        } catch (e: AiPipelineException) {
-            logger.warn("AI pipeline failed [sessionId={}, failure={}]: {}", sessionId, e.failure, e.message)
-            sessionRepository.markFailed(sessionUuid, e.message.orEmpty())
-            emit(failed(sessionId, e.failure))
-        } catch (e: Exception) {
-            logger.error("AI pipeline crashed [sessionId={}]", sessionId, e)
-            val detail = e.message ?: e::class.simpleName.orEmpty()
-            sessionRepository.markFailed(sessionUuid, detail)
-            emit(failed(sessionId, AiRecommendationFailure.RuntimeError.UnexpectedPipelineError(detail)))
         }
     }
 

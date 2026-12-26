@@ -8,6 +8,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import java.util.Base64
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserIntegrationSettingsRepository
 import org.koin.core.annotation.Named
@@ -84,7 +85,7 @@ class TorrServerKeepAlivePinger(
     suspend fun ping(hash: String, userId: Uuid?, isGst: Boolean? = null): Boolean {
         if (hash.isBlank()) return false
         val cleanHash = extractInfoHash(hash)
-        return try {
+        return suspendRunCatching {
             val host = getTorrServerHost(userId)
             val auth = getAuthHeader(userId)
             val statResponse = httpClient.get("$host/stream/video.mp4?link=$cleanHash&stat") {
@@ -100,7 +101,7 @@ class TorrServerKeepAlivePinger(
                 pingGstHeartbeat(host, cleanHash, auth)
             }
             logPingResult(statResponse.status, cleanHash, host, shouldPingGst)
-        } catch (e: Exception) {
+        }.getOrElse { e ->
             logger.warn("[TorrServerKeepAlive] Ping failed for hash={}: {}", cleanHash, e.message)
             false
         }
@@ -121,7 +122,7 @@ class TorrServerKeepAlivePinger(
     }
 
     private suspend fun pingGstHeartbeat(host: String, cleanHash: String, auth: String?) {
-        try {
+        suspendRunCatching {
             httpClient.get("$host/gst/$cleanHash/heartbeat") {
                 if (auth != null) header(HttpHeaders.Authorization, auth)
                 timeout {
@@ -130,7 +131,7 @@ class TorrServerKeepAlivePinger(
                     socketTimeoutMillis = PING_TIMEOUT_MS
                 }
             }
-        } catch (e: Exception) {
+        }.onFailure { e ->
             logger.debug("[TorrServerKeepAlive] GST heartbeat ping failed for hash={}: {}", cleanHash, e.message)
         }
     }

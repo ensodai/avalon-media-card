@@ -20,7 +20,9 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.utils.io.copyTo
 import java.net.URI
+import java.net.URISyntaxException
 import kotlin.uuid.Uuid
+import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.slf4j.Logger
 
@@ -117,7 +119,13 @@ private suspend fun respondWithTokenizedRedirect(
     effectiveHeaders: Map<String, String>,
     tokenService: StreamTokenService
 ) {
-    val absoluteLocation = try { URI(targetUrl).resolve(location).toString() } catch (_: Exception) { location }
+    val absoluteLocation = try {
+        URI(targetUrl).resolve(location).toString()
+    } catch (_: URISyntaxException) {
+        location
+    } catch (_: IllegalArgumentException) {
+        location
+    }
     val ext = if (absoluteLocation.substringBefore("?").endsWith(".mpd", ignoreCase = true)) {
         "manifest.mpd"
     } else {
@@ -249,9 +257,9 @@ private suspend fun streamMediaBody(call: ApplicationCall, proxyResponse: HttpRe
         contentType = proxyResponse.contentType(),
         contentLength = length
     ) {
-        try {
+        suspendRunCatching {
             proxyResponse.bodyAsChannel().copyTo(this)
-        } catch (e: Exception) {
+        }.onFailure { e ->
             if (!isClientDisconnectException(e)) {
                 logger.debug("Stream proxy channel disconnected: {}", e.message)
             }

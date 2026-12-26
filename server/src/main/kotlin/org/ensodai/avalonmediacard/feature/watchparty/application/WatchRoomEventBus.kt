@@ -47,7 +47,7 @@ internal class WatchRoomEventBus(
         if (mode != RoomMode.PARTY) return
         try {
             onRoomStateChanged(roomId)
-        } catch (e: RuntimeException) {
+        } catch (e: IllegalStateException) {
             logger.warn("Error invoking onRoomStateChanged for room $roomId", e)
         }
     }

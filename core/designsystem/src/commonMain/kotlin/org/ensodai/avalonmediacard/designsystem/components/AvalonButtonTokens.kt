@@ -28,14 +28,19 @@ data class AvalonButtonMetrics(
 )
 
 @Immutable
+data class AvalonButtonFocusedColors(
+    val contentColor: Color,
+    val iconColor: Color
+)
+
+@Immutable
 data class AvalonButtonColors(
     val surface: AvalonSurfaceColors,
     val contentColor: Color,
     val iconColor: Color,
     val disabledContainerColor: Color,
     val disabledContentColor: Color,
-    val focusedContentColor: Color = contentColor,
-    val focusedIconColor: Color = iconColor
+    val focused: AvalonButtonFocusedColors = AvalonButtonFocusedColors(contentColor, iconColor)
 )
 
 object AvalonButtonDefaults {
@@ -74,8 +79,10 @@ object AvalonButtonDefaults {
                 iconColor = c.textPrimary,
                 disabledContainerColor = tvResting.copy(alpha = PRIMARY_DISABLED_BG_ALPHA),
                 disabledContentColor = c.textMuted,
-                focusedContentColor = c.onAccentPrimary,
-                focusedIconColor = c.onAccentPrimary
+                focused = AvalonButtonFocusedColors(
+                    contentColor = c.onAccentPrimary,
+                    iconColor = c.onAccentPrimary
+                )
             )
         } else {
             AvalonButtonColors(

@@ -7,10 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_rating_my
@@ -42,7 +39,6 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.Episode
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.statusAndRatingSlot.DefaultStatusOptionList
 import org.jetbrains.compose.resources.stringResource
 
-private const val MENU_OFFSET_DP = 46
 
 @Composable
 internal fun WebSettingsMenuButton(
@@ -81,11 +77,8 @@ private fun WebSettingsDropdownMenu(
     onRequestOtherSource: (() -> Unit)?,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.TopStart,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         onOpenWatchParty?.let { openParty ->
@@ -155,12 +148,9 @@ private fun StatusOptionsMenu(
     onAction: (Action) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     val colors = AvalonTheme.colors
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.TopStart,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         DefaultStatusOptionList.forEach { option ->
@@ -225,12 +215,9 @@ private fun WebRatingPopup(
     onAction: (Action) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     EpisodeRatingPopup(
         currentRating = userActions.currentRating?.takeIf { it > 0 },
         maxRating = userActions.maxRating,
-        alignment = Alignment.TopStart,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_DP.dp.roundToPx() }),
         onDismiss = onDismiss,
         onRate = { rating ->
             userActions.ratingOptions[rating]?.let(onAction)

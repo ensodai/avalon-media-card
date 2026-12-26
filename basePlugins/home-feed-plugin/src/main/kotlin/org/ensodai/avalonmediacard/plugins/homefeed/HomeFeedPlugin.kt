@@ -13,8 +13,11 @@ import org.ensodai.avalonmediacard.contract.slot.SearchQueryCommand
 import org.ensodai.avalonmediacard.contract.slot.ServerAction
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.ActiveSectionLookup
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.DynamicFeedStateManager
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.FeedSectionState
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.SectionId
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.SectionOwner
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.resolveDisplaySettings
 import org.ensodai.avalonmediacard.plugins.homefeed.presentation.HomeFeedSlotFactory
 import org.ensodai.avalonmediacard.plugins.homefeed.presentation.SEARCH_RESULTS_NODE_ID
@@ -115,9 +118,10 @@ class HomeFeedPlugin : AvalonPlugin {
         context.actions.bind<LoadMoreDynamicSection> { cmd, userId ->
             if (userId != null) {
                 val targetLang = context.resolveDisplaySettings(userId).targetLanguage
-                val section = stateManager.findActiveSection(cmd.sectionId, userId, targetLang)
-                if (section != null) {
-                    stateManager.loadDynamicSectionPage(section, cmd.page, userId, targetLang)
+                val owner = SectionOwner.Authenticated(userId)
+                val lookup = stateManager.findActiveSection(SectionId(cmd.sectionId), owner, targetLang)
+                if (lookup is ActiveSectionLookup.Found) {
+                    stateManager.loadDynamicSectionPage(lookup.section, cmd.page, owner, targetLang)
                 }
             }
             ActionResult.NoOp
@@ -126,11 +130,13 @@ class HomeFeedPlugin : AvalonPlugin {
         context.actions.bind<RetryLoadDynamicSection> { cmd, userId ->
             if (userId != null) {
                 val targetLang = context.resolveDisplaySettings(userId).targetLanguage
-                val section = stateManager.findActiveSection(cmd.sectionId, userId, targetLang)
-                if (section != null) {
-                    val stateFlow = stateManager.getDynamicSectionState(cmd.sectionId, userId, targetLang)
+                val owner = SectionOwner.Authenticated(userId)
+                val sectionId = SectionId(cmd.sectionId)
+                val lookup = stateManager.findActiveSection(sectionId, owner, targetLang)
+                if (lookup is ActiveSectionLookup.Found) {
+                    val stateFlow = stateManager.getDynamicSectionState(sectionId, owner, targetLang)
                     stateFlow.value = FeedSectionState.Loading
-                    stateManager.loadDynamicSectionInitial(section, userId, targetLang)
+                    stateManager.loadDynamicSectionInitial(lookup.section, owner, targetLang)
                 }
             }
             ActionResult.NoOp

@@ -2,12 +2,10 @@ package org.ensodai.avalonmediacard.presentation.screens.commonComponents
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenu as CoreAvalonDropdownMenu
@@ -33,8 +31,6 @@ fun AvalonDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    alignment: Alignment = Alignment.TopStart,
-    offset: IntOffset = IntOffset.Zero,
     popupPositionProvider: PopupPositionProvider? = null,
     width: Dp = 240.dp,
     content: @Composable ColumnScope.() -> Unit
@@ -43,8 +39,6 @@ fun AvalonDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        alignment = alignment,
-        offset = offset,
         popupPositionProvider = popupPositionProvider,
         width = width,
         content = content

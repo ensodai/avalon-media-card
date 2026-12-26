@@ -2,8 +2,11 @@ package org.ensodai.avalonmediacard.plugins.persondetails.domain
 
 import org.ensodai.avalonmediacard.contract.model.PersonMetadata
 
-data class PersonDetailsState(
-    val metadata: PersonMetadata? = null,
-    val isLoading: Boolean = false,
-    val error: String? = null
-)
+@JvmInline
+value class PersonDetailsErrorMessage(val value: String)
+
+sealed interface PersonDetailsState {
+    data object Loading : PersonDetailsState
+    data class Content(val metadata: PersonMetadata) : PersonDetailsState
+    data class Error(val message: PersonDetailsErrorMessage) : PersonDetailsState
+}

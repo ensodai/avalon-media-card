@@ -53,7 +53,6 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
-import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.participants.ParticipantPlayerItem
 import org.jetbrains.compose.resources.stringResource
 

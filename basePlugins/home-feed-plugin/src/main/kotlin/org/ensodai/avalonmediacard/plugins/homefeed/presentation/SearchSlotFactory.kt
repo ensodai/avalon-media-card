@@ -17,6 +17,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.plugins.homefeed.LoadMoreSearchPageCommand
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.SearchQuery
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.SearchRequest
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.resolveDisplaySettings
 import java.util.concurrent.ConcurrentHashMap
@@ -36,19 +37,23 @@ internal class SearchSlotFactory(
 
         val queryFlow = userSearchRequests.getOrPut(userId) {
             MutableStateFlow(
-                SearchRequest(query = screen.initialQuery, page = INITIAL_SEARCH_PAGE, isLoadMore = false)
+                SearchRequest(
+                    query = SearchQuery(screen.initialQuery),
+                    page = INITIAL_SEARCH_PAGE,
+                    isLoadMore = false
+                )
             )
         }
-        if (queryFlow.value.query != screen.initialQuery) {
+        if (queryFlow.value.query.value != screen.initialQuery) {
             queryFlow.value = SearchRequest(
-                query = screen.initialQuery,
+                query = SearchQuery(screen.initialQuery),
                 page = INITIAL_SEARCH_PAGE,
                 isLoadMore = false
             )
         }
 
         val flow = queryFlow.asStateFlow().transformLatest { request ->
-            if (request.query.isBlank()) {
+            if (request.query.value.isBlank()) {
                 userSearchItems[userId] = emptyList()
                 emit(blankSearchUpdate())
             } else {
@@ -69,7 +74,7 @@ internal class SearchSlotFactory(
     fun updateQuery(userId: Uuid?, query: String) {
         if (userId == null) return
         userSearchRequests[userId]?.value = SearchRequest(
-            query = query,
+            query = SearchQuery(query),
             page = INITIAL_SEARCH_PAGE,
             isLoadMore = false
         )
@@ -78,7 +83,7 @@ internal class SearchSlotFactory(
     fun loadNextPage(userId: Uuid?) {
         if (userId == null) return
         val currentState = userSearchRequests[userId]?.value ?: return
-        if (currentState.query.isNotBlank()) {
+        if (currentState.query.value.isNotBlank()) {
             userSearchRequests[userId]?.value = currentState.copy(
                 page = currentState.page + 1,
                 isLoadMore = true
@@ -89,7 +94,11 @@ internal class SearchSlotFactory(
     private suspend fun executeSearch(userId: Uuid, request: SearchRequest): ScreenStreamEvent.Update {
         return suspendRunCatching {
             val displaySettings = context.resolveDisplaySettings(userId)
-            val results = context.catalog.searchMedia(request.query, request.page, displaySettings.targetLanguage)
+            val results = context.catalog.searchMedia(
+                request.query.value,
+                request.page,
+                displaySettings.targetLanguage.value
+            )
             val tvText = context.i18n.t("media.tv")
             val movieText = context.i18n.t("media.movie")
             val mediaText = context.i18n.t("media.media")
@@ -104,7 +113,7 @@ internal class SearchSlotFactory(
             }
 
             val accumulatedItems = if (request.isLoadMore) {
-                (userSearchItems[userId] ?: emptyList()) + newItems
+                userSearchItems[userId].orEmpty() + newItems
             } else {
                 newItems
             }
@@ -113,7 +122,7 @@ internal class SearchSlotFactory(
             val loadMoreAction = if (newItems.isNotEmpty()) LoadMoreSearchPageCommand(request.page + 1) else null
             searchContentUpdate(accumulatedItems, loadMoreAction)
         }.getOrElse { error ->
-            context.logger.warn("Search failed for query='${request.query}': ${error.message}")
+            context.logger.warn("Search failed for query='${request.query.value}': ${error.message.orEmpty()}")
             searchErrorUpdate()
         }
     }

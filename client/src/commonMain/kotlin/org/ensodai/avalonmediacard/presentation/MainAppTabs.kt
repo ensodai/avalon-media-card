@@ -171,7 +171,20 @@ private fun Screen.isFullBleedScreen(): Boolean = when (this) {
     is Screen.Trends,
     is Screen.MovieDetails,
     is Screen.TvShowDetails -> true
-    else -> false
+    is Screen.Settings,
+    is Screen.Integrations,
+    is Screen.MyCollection,
+    is Screen.Stats,
+    is Screen.Admin,
+    is Screen.EpisodesNotifications,
+    is Screen.WatchRooms,
+    is Screen.AiRecommendations,
+    is Screen.Search,
+    is Screen.CustomList,
+    is Screen.Person,
+    is Screen.Dynamic,
+    is Screen.MediaList,
+    is Screen.UserMediaList -> false
 }
 
 private fun resolveInitialScreenForTab(

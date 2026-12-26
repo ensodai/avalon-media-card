@@ -98,6 +98,7 @@ internal class EpisodeFeedBuilder(
         val progressMap = loadEpisodeProgressMap(userId, key, isMovie)
         val seasonEpisodesMap = loadSeasonEpisodesMap(key, isMovie, userLang, showNotifications)
         val showTitle = mediaDetails?.title?.takeIf { it.isNotBlank() } ?: key.id
+        val showContext = ShowCardContext(key, isMovie, showTitle, mediaDetails)
         val showOlderEpisodes = mutableListOf<NewEpisodeCardItem>()
 
         for (item in showNotifications) {
@@ -109,17 +110,8 @@ internal class EpisodeFeedBuilder(
                 context,
                 epDetail
             )
-            val cardItem = buildCardItem(
-                key = key,
-                isMovie = isMovie,
-                showTitle = showTitle,
-                episodeTitle = episodeTitle,
-                mediaDetails = mediaDetails,
-                item = item,
-                epDetail = epDetail,
-                isWatched = epProgress?.isWatched ?: false,
-                userRating = epProgress?.userRating
-            )
+            val progress = EpisodeCardProgress(epProgress?.isWatched ?: false, epProgress?.userRating)
+            val cardItem = buildCardItem(EpisodeCardInput(showContext, episodeTitle, item, epDetail, progress))
             routeCardItem(cardItem, windows, buckets, showOlderEpisodes)
         }
 
@@ -176,41 +168,58 @@ private suspend fun resolveEpisodeTitle(
     epDetail?.name?.takeIf { it.isNotBlank() }
 }
 
-private fun buildCardItem(
-    key: MediaKey,
-    isMovie: Boolean,
-    showTitle: String,
-    episodeTitle: String?,
-    mediaDetails: MediaMetadata?,
-    item: EpisodeNotificationItemDto,
-    epDetail: EpisodeItem?,
-    isWatched: Boolean,
-    userRating: Int?
-): NewEpisodeCardItem {
-    val itemIsMovie = isMovie || item.notificationType == NotificationType.MOVIE_RELEASE
-    val seasonNum = item.seasonNumber ?: 1
-    val episodeNum = item.episodeNumber ?: 1
-    val openDetailsScreen = if (itemIsMovie) Screen.MovieDetails(key) else Screen.Details(key)
+private data class ShowCardContext(
+    val key: MediaKey,
+    val isMovie: Boolean,
+    val showTitle: String,
+    val mediaDetails: MediaMetadata?
+)
+
+private data class EpisodeCardProgress(
+    val isWatched: Boolean,
+    val userRating: Int?
+)
+
+private data class EpisodeCardInput(
+    val show: ShowCardContext,
+    val episodeTitle: String?,
+    val item: EpisodeNotificationItemDto,
+    val epDetail: EpisodeItem?,
+    val progress: EpisodeCardProgress
+)
+
+private fun buildCardItem(input: EpisodeCardInput): NewEpisodeCardItem {
+    val show = input.show
+    val itemIsMovie = show.isMovie || input.item.notificationType == NotificationType.MOVIE_RELEASE
+    val seasonNum = input.item.seasonNumber ?: 1
+    val episodeNum = input.item.episodeNumber ?: 1
+    val openDetailsScreen = if (itemIsMovie) Screen.MovieDetails(show.key) else Screen.Details(show.key)
     return NewEpisodeCardItem(
-        id = item.id.toString(),
-        mediaKey = key,
-        showTitle = showTitle,
-        showPosterUrl = mediaDetails?.posterUrl,
-        episodeTitle = episodeTitle,
-        seasonNumber = item.seasonNumber,
-        episodeNumber = item.episodeNumber,
-        airDate = item.airDate ?: epDetail?.airDate.orEmpty(),
-        durationMinutes = resolveEpisodeDuration(itemIsMovie, mediaDetails, epDetail),
-        stillUrl = resolveEpisodeStillUrl(itemIsMovie, mediaDetails, epDetail),
-        overview = resolveEpisodeOverview(itemIsMovie, mediaDetails, epDetail),
-        isNew = !item.isRead,
-        isWatched = isWatched,
-        voteAverage = epDetail?.voteAverage,
-        userRating = userRating,
-        playAction = buildPlayAction(key, showTitle, item, itemIsMovie, seasonNum, episodeNum),
-        markWatchedAction = buildMarkWatchedAction(key, itemIsMovie, seasonNum, episodeNum, isWatched),
+        id = input.item.id.toString(),
+        mediaKey = show.key,
+        showTitle = show.showTitle,
+        showPosterUrl = show.mediaDetails?.posterUrl,
+        episodeTitle = input.episodeTitle,
+        seasonNumber = input.item.seasonNumber,
+        episodeNumber = input.item.episodeNumber,
+        airDate = input.item.airDate ?: input.epDetail?.airDate.orEmpty(),
+        durationMinutes = resolveEpisodeDuration(itemIsMovie, show.mediaDetails, input.epDetail),
+        stillUrl = resolveEpisodeStillUrl(itemIsMovie, show.mediaDetails, input.epDetail),
+        overview = resolveEpisodeOverview(itemIsMovie, show.mediaDetails, input.epDetail),
+        isNew = !input.item.isRead,
+        isWatched = input.progress.isWatched,
+        voteAverage = input.epDetail?.voteAverage,
+        userRating = input.progress.userRating,
+        playAction = buildPlayAction(show.key, show.showTitle, input.item, itemIsMovie, seasonNum, episodeNum),
+        markWatchedAction = buildMarkWatchedAction(
+            show.key,
+            itemIsMovie,
+            seasonNum,
+            episodeNum,
+            input.progress.isWatched
+        ),
         openDetailsAction = ActionNavigate(openDetailsScreen),
-        notificationType = item.notificationType
+        notificationType = input.item.notificationType
     )
 }
 

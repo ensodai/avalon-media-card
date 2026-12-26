@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_dialog_mark_watched
@@ -55,7 +54,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val ACTION_PILL_BG_ALPHA = 0.88f
 private const val WATCH_HOVER_BG_ALPHA = 0.20f
 private const val RATING_HOVER_BG_ALPHA = 0.16f
-private const val RATING_POPUP_OFFSET_Y = -50
 
 internal class EpisodeActionCallbacks(
     val onRatingPopupChange: (Boolean) -> Unit,
@@ -199,8 +197,6 @@ private fun EpisodeRatingButton(
         if (isRatingPopupOpen) {
             EpisodeRatingPopup(
                 currentRating = userRating,
-                alignment = Alignment.TopEnd,
-                offset = IntOffset(0, RATING_POPUP_OFFSET_Y),
                 onDismiss = { onRatingPopupChange(false) },
                 onRate = onRate
             )

@@ -17,13 +17,11 @@ import org.ensodai.avalonmediacard.contract.model.UserSettingsDto
 import org.ensodai.avalonmediacard.contract.model.resolveTargetLanguage
 import org.ensodai.avalonmediacard.contract.plugins.UserGlobalSettingsProvider
 import org.ensodai.avalonmediacard.contract.slot.Action
-import org.ensodai.avalonmediacard.contract.slot.ActionNavigate
 import org.ensodai.avalonmediacard.contract.slot.MovieCarouselItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.slot.SlotId
 import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
-import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.contract.utils.toProxyImageUrl
 import org.ensodai.avalonmediacard.plugins.mediadetails.LoadMoreRecommendations
 import org.ensodai.avalonmediacard.plugins.mediadetails.LoadMoreSimilar

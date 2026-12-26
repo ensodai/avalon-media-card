@@ -257,7 +257,12 @@ private fun CarouselLazyRowContent(
             contentPadding = PaddingValues(horizontal = horizontalPadding),
             modifier = Modifier.fillMaxWidth()
         ) {
-            renderCarouselItems(component, isLoading, context, cardWidth, !isTv, onAction, onFocusItemChange)
+            renderCarouselItems(
+                component = component,
+                config = CarouselRenderConfig(isLoading, context, cardWidth, !isTv),
+                onAction = onAction,
+                onFocusItemChange = onFocusItemChange
+            )
         }
     }
 
@@ -268,17 +273,21 @@ private fun CarouselLazyRowContent(
     }
 }
 
+private data class CarouselRenderConfig(
+    val isLoading: Boolean,
+    val context: ClickstreamContext,
+    val cardWidth: Dp,
+    val showTitleOverlay: Boolean
+)
+
 private fun LazyListScope.renderCarouselItems(
     component: SlotData.Carousel,
-    isLoading: Boolean,
-    context: ClickstreamContext,
-    cardWidth: Dp,
-    showTitleOverlay: Boolean,
+    config: CarouselRenderConfig,
     onAction: (Action) -> Unit,
     onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
-    if (isLoading) {
-        items(SKELETON_COUNT) { MovieSkeletonCard(cardWidth = cardWidth) }
+    if (config.isLoading) {
+        items(SKELETON_COUNT) { MovieSkeletonCard(cardWidth = config.cardWidth) }
     } else {
         itemsIndexed(
             items = component.items,
@@ -288,11 +297,13 @@ private fun LazyListScope.renderCarouselItems(
         ) { index, item ->
             MovieCard(
                 item = item,
-                carouselContext = context,
-                positionIndex = index,
-                cardWidth = cardWidth,
+                config = MovieCardConfig(
+                    carouselContext = config.context,
+                    positionIndex = index,
+                    cardWidth = config.cardWidth,
+                    showTitleOverlay = config.showTitleOverlay
+                ),
                 onAction = onAction,
-                showTitleOverlay = showTitleOverlay,
                 onFocusActiveChange = { active -> onFocusItemChange(item, active) }
             )
         }

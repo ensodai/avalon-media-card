@@ -78,14 +78,18 @@ internal fun CarouselHeader(
     )
 }
 
+internal data class MovieCardConfig(
+    val carouselContext: ClickstreamContext,
+    val positionIndex: Int,
+    val cardWidth: Dp,
+    val showTitleOverlay: Boolean
+)
+
 @Composable
 internal fun MovieCard(
     item: MovieCarouselItem,
-    carouselContext: ClickstreamContext,
-    positionIndex: Int,
-    cardWidth: Dp,
+    config: MovieCardConfig,
     onAction: (Action) -> Unit,
-    showTitleOverlay: Boolean = true,
     onFocusActiveChange: (Boolean) -> Unit = {}
 ) {
     val telemetry = LocalTelemetryTracker.current
@@ -98,7 +102,7 @@ internal fun MovieCard(
 
     Box(
         modifier = Modifier
-            .width(cardWidth)
+            .width(config.cardWidth)
             .aspectRatio(POSTER_ASPECT_RATIO)
             .avalonInteractive(
                 role = AvalonInteractiveRole.MediaPoster,
@@ -107,7 +111,9 @@ internal fun MovieCard(
                     isHoveredOrFocused = active
                     onFocusActiveChange(active)
                 },
-                onClick = { handleMovieCardClick(telemetry, item, carouselContext, positionIndex, onAction) }
+                onClick = {
+                    handleMovieCardClick(telemetry, item, config.carouselContext, config.positionIndex, onAction)
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -118,7 +124,7 @@ internal fun MovieCard(
             modifier = Modifier.fillMaxSize(),
             shape = shapes.media
         )
-        MovieCardOverlays(item.title, veilAlpha, isHoveredOrFocused, showTitleOverlay)
+        MovieCardOverlays(item.title, veilAlpha, isHoveredOrFocused, config.showTitleOverlay)
     }
 }
 

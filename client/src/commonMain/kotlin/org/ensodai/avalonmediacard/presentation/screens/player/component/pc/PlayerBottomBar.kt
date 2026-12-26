@@ -178,7 +178,6 @@ private fun BottomBarTransportButtons(
             icon = Lucide.SkipBack,
             contentDescription = stringResource(Res.string.player_controls_prev_episode),
             tint = if (isPrevEnabled) colors.textPrimary else colors.textMuted,
-            scaleTarget = if (isPrevEnabled) 1.15f else 1.0f,
             iconSize = 20.dp,
             onClick = { actions.onPrevEpisodeClicked() }
         )
@@ -195,7 +194,6 @@ private fun BottomBarTransportButtons(
             icon = Lucide.SkipForward,
             contentDescription = stringResource(Res.string.player_controls_next_episode),
             tint = if (isNextEnabled) colors.textPrimary else colors.textMuted,
-            scaleTarget = if (isNextEnabled) 1.15f else 1.0f,
             iconSize = 20.dp,
             onClick = { actions.onNextEpisodeClicked() }
         )

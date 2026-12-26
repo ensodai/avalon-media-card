@@ -15,8 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.player_audio_loading
@@ -50,7 +48,6 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import org.jetbrains.compose.resources.stringResource
 
-private const val MENU_OFFSET_Y_DP = -48
 
 @Composable
 internal fun AudioTrackSelectorButton(
@@ -93,11 +90,8 @@ private fun AudioTrackDropdownMenu(
     onDismiss: () -> Unit,
     onSelect: (AudioTrack) -> Unit
 ) {
-    val density = LocalDensity.current
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.BottomEnd,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_Y_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         if (audioTracks.isEmpty()) {
@@ -164,15 +158,12 @@ private fun SubtitleTrackDropdownMenu(
     actions: PlayerActions,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     val subtitleTracks = controller.subtitleTracks.ifEmpty { state.subtitleTracks }
     val selectedSub = controller.selectedSubtitleTrack ?: state.selectedSubtitleTrack
     val subtitlesOff = stringResource(Res.string.player_subtitles_off)
 
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.BottomEnd,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_Y_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         AvalonDropdownMenuItem(
@@ -254,12 +245,9 @@ private fun QualityDropdownMenu(
     onSelect: (org.ensodai.avalonmediacard.contract.plugins.VideoQuality) -> Unit
 ) {
     val colors = AvalonTheme.colors
-    val density = LocalDensity.current
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.BottomEnd,
         width = 160.dp,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_Y_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         variants.forEach { variant ->
@@ -303,11 +291,8 @@ private fun SettingsDropdownMenu(
     actions: PlayerActions,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.BottomEnd,
-        offset = IntOffset(0, with(density) { MENU_OFFSET_Y_DP.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         if (isWatchParty) {
@@ -331,7 +316,6 @@ internal fun BottomBarCircleIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     tint: Color,
-    scaleTarget: Float = 1.15f,
     iconSize: androidx.compose.ui.unit.Dp = 22.dp,
     onClick: () -> Unit
 ) {

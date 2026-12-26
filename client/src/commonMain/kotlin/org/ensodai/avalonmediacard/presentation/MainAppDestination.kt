@@ -85,7 +85,19 @@ private fun MainAppSecondaryScreenContent(
         }
         is Screen.AiRecommendations -> AiRecommendationsScreen()
         is Screen.Stats -> StatsScreen()
-        else -> Unit
+        is Screen.Dashboard,
+        is Screen.PluginHome,
+        is Screen.Movies,
+        is Screen.TvShows,
+        is Screen.Trends,
+        is Screen.Search,
+        is Screen.MediaList,
+        is Screen.MovieDetails,
+        is Screen.TvShowDetails,
+        is Screen.MyCollection,
+        is Screen.EpisodesNotifications,
+        is Screen.Person,
+        is Screen.Dynamic -> Unit
     }
 }
 

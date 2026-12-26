@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<SmellBaseline>
-  <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>LongParameterList:EpisodeFeedBuilder.kt:private fun buildCardItem: NewEpisodeCardItem</ID>
-  </CurrentIssues>
-</SmellBaseline>

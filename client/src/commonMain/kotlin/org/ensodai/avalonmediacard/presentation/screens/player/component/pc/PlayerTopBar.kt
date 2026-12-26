@@ -15,9 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.player_btn_close
@@ -201,12 +199,9 @@ private fun EpisodeRatingButton(
         )
 
         if (showRatingPopup) {
-            val density = LocalDensity.current
             EpisodeRatingPopup(
                 currentRating = userRating ?: 0,
                 maxRating = MAX_EPISODE_RATING,
-                alignment = Alignment.TopEnd,
-                offset = IntOffset(0, with(density) { 44.dp.roundToPx() }),
                 onDismiss = { showRatingPopup = false },
                 onRate = { newRating ->
                     onRate(newRating)

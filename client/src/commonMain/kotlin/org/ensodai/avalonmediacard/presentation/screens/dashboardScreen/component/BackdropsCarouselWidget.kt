@@ -177,9 +177,7 @@ private fun BackdropsCarouselRow(
             itemsIndexed(items, key = { index, item -> "${item.key.id}_$index" }) { _, item ->
                 BackdropCard(
                     item = item,
-                    cardWidth = cardWidth,
-                    cardHeight = cardHeight,
-                    showTitleOverlay = !isTv,
+                    spec = BackdropCardSpec(cardWidth, cardHeight, !isTv),
                     onFocusActiveChange = { active -> onFocusItemChange(item, active) },
                     onAction = onAction
                 )
@@ -240,12 +238,16 @@ private suspend fun scrollBackdropsForward(scrollState: LazyListState, density: 
     scrollState.animateScrollToItem(targetIndex)
 }
 
+private data class BackdropCardSpec(
+    val cardWidth: Dp,
+    val cardHeight: Dp,
+    val showTitleOverlay: Boolean
+)
+
 @Composable
 private fun BackdropCard(
     item: MovieCarouselItem,
-    cardWidth: Dp,
-    cardHeight: Dp,
-    showTitleOverlay: Boolean,
+    spec: BackdropCardSpec,
     onFocusActiveChange: (Boolean) -> Unit,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
@@ -256,8 +258,8 @@ private fun BackdropCard(
 
     Box(
         modifier = modifier
-            .width(cardWidth)
-            .height(cardHeight)
+            .width(spec.cardWidth)
+            .height(spec.cardHeight)
             .avalonInteractive(
                 role = AvalonInteractiveRole.MediaWide,
                 shape = shapes.media,
@@ -278,7 +280,7 @@ private fun BackdropCard(
         val borderMod = Modifier.fillMaxSize()
             .border(AvalonTheme.elevation.borderWidth, colors.mediaHairline, shapes.media)
         Box(modifier = borderMod)
-        if (showTitleOverlay) {
+        if (spec.showTitleOverlay) {
             BackdropTitleOverlay(item.title, isActive, Modifier.align(Alignment.BottomStart))
         }
     }

@@ -109,10 +109,9 @@ private fun WebTvSeasonsSectionContent(
     EpisodesAutoScrollEffect(component.selectedSeasonNumber, episodes, isEpisodesLoading, episodesScrollState)
 
     val summary = remember(component.seasons) { computeSeasonsSummary(component.seasons) }
+    val shelfContent = WebEpisodesShelfContent(isEpisodesLoading, episodes, component.selectedSeasonNumber)
     val shelfState = WebEpisodesShelfState(
-        isLoading = isEpisodesLoading,
-        episodes = episodes,
-        seasonNumber = component.selectedSeasonNumber,
+        content = shelfContent,
         scrollState = episodesScrollState,
         activeTouchEpisodeId = activeTouchEpisodeId,
         onToggleTouchEpisode = { epId -> activeTouchEpisodeId = if (activeTouchEpisodeId == epId) null else epId },
@@ -121,10 +120,10 @@ private fun WebTvSeasonsSectionContent(
     Column(modifier = modifier.fillMaxWidth().padding(vertical = SECTION_PADDING_V_DP.dp)) {
         WebTvSeasonsHeader(isLoading, component.seasons.isNotEmpty(), summary, selectedSeason, onAction)
         Spacer(modifier = Modifier.height(HEADER_TABS_GAP_DP.dp))
-        WebSeasonsTabRow(
-            component.seasons, component.selectedSeasonNumber, episodes.isNotEmpty(),
-            isLoading, seasonsScrollState, onAction
+        val tabState = WebSeasonsTabState(
+            component.seasons, component.selectedSeasonNumber, episodes.isNotEmpty(), isLoading
         )
+        WebSeasonsTabRow(tabState = tabState, scrollState = seasonsScrollState, onAction = onAction)
         Spacer(modifier = Modifier.height(TABS_SHELF_GAP_DP.dp))
         WebEpisodesShelfPane(shelfState = shelfState)
     }
@@ -209,10 +208,14 @@ private fun WebTvSeasonsHeader(
     }
 }
 
-private data class WebEpisodesShelfState(
+private data class WebEpisodesShelfContent(
     val isLoading: Boolean,
     val episodes: List<EpisodeItem>,
-    val seasonNumber: Int,
+    val seasonNumber: Int
+)
+
+private data class WebEpisodesShelfState(
+    val content: WebEpisodesShelfContent,
     val scrollState: LazyListState,
     val activeTouchEpisodeId: String?,
     val onToggleTouchEpisode: (String) -> Unit,
@@ -230,18 +233,18 @@ private fun WebEpisodesShelfPane(shelfState: WebEpisodesShelfState) {
         val cardWidth = rawWidth.coerceIn(MIN_EPISODE_CARD_WIDTH_DP.dp, MAX_EPISODE_CARD_WIDTH_DP.dp)
 
         Crossfade(
-            targetState = shelfState.isLoading,
+            targetState = shelfState.content.isLoading,
             animationSpec = tween(durationMillis = CROSSFADE_DURATION_MS),
             label = "WebEpisodesShelfCrossfade",
             modifier = Modifier.fillMaxWidth()
         ) { loading ->
             when {
                 loading -> WebEpisodesShelfSkeleton(cardWidth = cardWidth)
-                shelfState.episodes.isEmpty() -> WebEpisodesEmptyState()
+                shelfState.content.episodes.isEmpty() -> WebEpisodesEmptyState()
                 else -> WebEpisodesShelfRow(shelfState = shelfState, cardWidth = cardWidth, isTouch = isTouch)
             }
         }
-        if (!shelfState.isLoading && shelfState.episodes.isNotEmpty()) {
+        if (!shelfState.content.isLoading && shelfState.content.episodes.isNotEmpty()) {
             WebEpisodesShelfNavOverlays(scrollState = shelfState.scrollState, isHovered = isHovered)
         }
     }
@@ -273,20 +276,20 @@ private fun WebEpisodesShelfRow(
         horizontalArrangement = Arrangement.spacedBy(EPISODE_CARD_SPACING_DP.dp)
     ) {
         items(
-            items = shelfState.episodes,
-            key = { ep -> ep.id.ifBlank { "${shelfState.seasonNumber}_${ep.episodeNumber}" } }
+            items = shelfState.content.episodes,
+            key = { ep -> ep.id.ifBlank { "${shelfState.content.seasonNumber}_${ep.episodeNumber}" } }
         ) { episode ->
-            val episodeId = episode.id.ifBlank { "${shelfState.seasonNumber}_${episode.episodeNumber}" }
+            val episodeId = episode.id.ifBlank { "${shelfState.content.seasonNumber}_${episode.episodeNumber}" }
             val callbacks = EpisodeShelfCardCallbacks(
                 onTouchSelect = { shelfState.onToggleTouchEpisode(episodeId) },
                 onToggleWatch = { episode.toggleWatchedAction?.let(shelfState.onAction) },
                 onRate = { rating ->
-                    dispatchEpisodeRating(episode, shelfState.seasonNumber, rating, shelfState.onAction)
+                    dispatchEpisodeRating(episode, shelfState.content.seasonNumber, rating, shelfState.onAction)
                 }
             )
             WebEpisodeShelfCard(
                 episode = episode,
-                seasonNumber = shelfState.seasonNumber,
+                seasonNumber = shelfState.content.seasonNumber,
                 cardWidth = cardWidth,
                 isSelectedOnTouch = isTouch && shelfState.activeTouchEpisodeId == episodeId,
                 callbacks = callbacks

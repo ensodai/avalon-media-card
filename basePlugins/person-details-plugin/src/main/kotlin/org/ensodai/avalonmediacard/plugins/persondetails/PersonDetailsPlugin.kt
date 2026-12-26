@@ -12,6 +12,8 @@ import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
 import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaProvider
+import org.ensodai.avalonmediacard.contract.model.FilmographyCredit
+import org.ensodai.avalonmediacard.contract.model.PersonMetadata
 import org.ensodai.avalonmediacard.contract.plugins.AvalonPlugin
 import org.ensodai.avalonmediacard.contract.plugins.PluginContext
 import org.ensodai.avalonmediacard.contract.plugins.ScreenSlots
@@ -24,6 +26,7 @@ import org.ensodai.avalonmediacard.contract.slot.SlotState
 import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.plugins.persondetails.domain.GetPersonDetailsUseCase
+import org.ensodai.avalonmediacard.plugins.persondetails.domain.PersonDetailsErrorMessage
 import org.ensodai.avalonmediacard.plugins.persondetails.domain.PersonDetailsRepositoryImpl
 import org.ensodai.avalonmediacard.plugins.persondetails.domain.PersonDetailsState
 
@@ -36,7 +39,7 @@ class PersonDetailsPlugin : AvalonPlugin {
     private val personDetailsStatesMap = ConcurrentHashMap<MediaKey, MutableStateFlow<PersonDetailsState>>()
 
     private fun getPersonDetailsState(key: MediaKey): MutableStateFlow<PersonDetailsState> =
-        personDetailsStatesMap.getOrPut(key) { MutableStateFlow(PersonDetailsState(isLoading = true)) }
+        personDetailsStatesMap.getOrPut(key) { MutableStateFlow(PersonDetailsState.Loading) }
 
     override fun onInitialize(context: PluginContext) {
         val repository = PersonDetailsRepositoryImpl(context)
@@ -72,43 +75,52 @@ class PersonDetailsPlugin : AvalonPlugin {
         context: PluginContext
     ): Flow<SlotUpdate> = stateFlow
         .map { state ->
-            val meta = state.metadata
-            if (state.isLoading || meta == null) {
-                SlotUpdate(
+            when (state) {
+                is PersonDetailsState.Content -> buildHeaderContentUpdate(state.metadata, context)
+                is PersonDetailsState.Loading,
+                is PersonDetailsState.Error -> SlotUpdate(
                     slotId = SlotId.PersonHeader,
                     nodeId = id,
                     state = SlotState.Loading()
-                )
-            } else {
-                val bornStr = meta.birthday?.let { context.i18n.t("person.born_fmt", it) }
-                val taglineText = buildString {
-                    if (bornStr != null) append("$bornStr ")
-                    meta.placeOfBirth?.let { place -> append("($place)") }
-                }.takeIf { it.isNotBlank() }
-
-                SlotUpdate(
-                    slotId = SlotId.PersonHeader,
-                    nodeId = id,
-                    state = SlotState.Content(
-                        SlotData.Header(
-                            title = meta.name,
-                            subtitle = meta.knownForDepartment,
-                            tagline = taglineText,
-                            posterUrl = meta.profileUrl
-                        )
-                    )
                 )
             }
         }
         .onStart { loadPersonDetails(key, useCase, context) }
 
+    private suspend fun buildHeaderContentUpdate(
+        meta: PersonMetadata,
+        context: PluginContext
+    ): SlotUpdate {
+        val bornStr = meta.birthday?.let { context.i18n.t("person.born_fmt", it) }
+        val taglineText = buildString {
+            if (bornStr != null) append("$bornStr ")
+            meta.placeOfBirth?.let { place -> append("($place)") }
+        }.takeIf { it.isNotBlank() }
+
+        return SlotUpdate(
+            slotId = SlotId.PersonHeader,
+            nodeId = id,
+            state = SlotState.Content(
+                SlotData.Header(
+                    title = meta.name,
+                    subtitle = meta.knownForDepartment,
+                    tagline = taglineText,
+                    posterUrl = meta.profileUrl
+                )
+            )
+        )
+    }
+
     private fun buildBioFlow(stateFlow: MutableStateFlow<PersonDetailsState>): Flow<SlotUpdate> =
         stateFlow.map { state ->
-            val text = state.metadata?.biography.orEmpty()
-            val slotState = when {
-                state.isLoading && text.isBlank() -> SlotState.Loading()
-                text.isNotBlank() -> SlotState.Content(SlotData.Text(text))
-                else -> SlotState.Empty
+            val slotState = when (state) {
+                is PersonDetailsState.Loading -> SlotState.Loading()
+                is PersonDetailsState.Error -> SlotState.Empty
+                is PersonDetailsState.Content -> state.metadata.biography
+                    .orEmpty()
+                    .takeIf { it.isNotBlank() }
+                    ?.let { SlotState.Content(SlotData.Text(it)) }
+                    ?: SlotState.Empty
             }
             SlotUpdate(
                 slotId = SlotId.PersonBio,
@@ -122,27 +134,10 @@ class PersonDetailsPlugin : AvalonPlugin {
         stateFlow: MutableStateFlow<PersonDetailsState>,
         context: PluginContext
     ): Flow<SlotUpdate> = stateFlow.map { state ->
-        val filmography = state.metadata?.filmography.orEmpty()
-        val slotState = if (filmography.isEmpty()) {
-            if (state.isLoading) SlotState.Loading() else SlotState.Empty
-        } else {
-            val items = filmography.map { credit ->
-                val type = if (credit.mediaType == "tv") EntityType.TV else EntityType.MOVIE
-                val itemKey = MediaKey(MediaProvider.Tmdb, type, credit.mediaId)
-                MovieCarouselItem(
-                    key = itemKey,
-                    title = credit.title,
-                    posterUrl = credit.posterUrl
-                )
-            }
-            SlotState.Content(
-                SlotData.Carousel(
-                    id = "credits_${key.id}",
-                    title = context.i18n.t("person.filmography"),
-                    items = items,
-                    telemetryContext = ClickstreamContext.CAROUSEL_PERSON
-                )
-            )
+        val slotState = when (state) {
+            is PersonDetailsState.Loading -> SlotState.Loading()
+            is PersonDetailsState.Error -> SlotState.Empty
+            is PersonDetailsState.Content -> buildCreditsSlotState(key, state.metadata.filmography, context)
         }
         SlotUpdate(
             slotId = SlotId.PersonCredits,
@@ -151,19 +146,45 @@ class PersonDetailsPlugin : AvalonPlugin {
         )
     }
 
-    private fun loadPersonDetails(key: MediaKey, useCase: GetPersonDetailsUseCase, context: PluginContext) {
-        val flow = personDetailsStatesMap.getOrPut(key) { MutableStateFlow(PersonDetailsState(isLoading = true)) }
-        if (flow.value.metadata != null) return
+    private suspend fun buildCreditsSlotState(
+        key: MediaKey,
+        filmography: List<FilmographyCredit>,
+        context: PluginContext
+    ): SlotState {
+        if (filmography.isEmpty()) return SlotState.Empty
+        val items = filmography.map { credit ->
+            val type = if (credit.mediaType == "tv") EntityType.TV else EntityType.MOVIE
+            val itemKey = MediaKey(MediaProvider.Tmdb, type, credit.mediaId)
+            MovieCarouselItem(
+                key = itemKey,
+                title = credit.title,
+                posterUrl = credit.posterUrl
+            )
+        }
+        return SlotState.Content(
+            SlotData.Carousel(
+                id = "credits_${key.id}",
+                title = context.i18n.t("person.filmography"),
+                items = items,
+                telemetryContext = ClickstreamContext.CAROUSEL_PERSON
+            )
+        )
+    }
 
-        flow.value = PersonDetailsState(isLoading = true)
+    private fun loadPersonDetails(key: MediaKey, useCase: GetPersonDetailsUseCase, context: PluginContext) {
+        val flow = personDetailsStatesMap.getOrPut(key) { MutableStateFlow(PersonDetailsState.Loading) }
+        if (flow.value is PersonDetailsState.Content) return
+
+        flow.value = PersonDetailsState.Loading
 
         context.scope.launch {
             suspendRunCatching { useCase(key) }
                 .onSuccess { metadata ->
-                    flow.value = PersonDetailsState(metadata = metadata)
+                    flow.value = PersonDetailsState.Content(metadata = metadata)
                 }
                 .onFailure { error ->
-                    flow.value = PersonDetailsState(error = error.message ?: "Ошибка получения деталей персоны")
+                    val message = error.message ?: "Ошибка получения деталей персоны"
+                    flow.value = PersonDetailsState.Error(PersonDetailsErrorMessage(message))
                 }
         }
     }

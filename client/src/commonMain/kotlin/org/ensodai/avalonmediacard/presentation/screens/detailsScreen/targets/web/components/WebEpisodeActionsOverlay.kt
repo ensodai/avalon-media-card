@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.episodes_dialog_mark_watched
@@ -49,7 +48,6 @@ import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
 import org.jetbrains.compose.resources.stringResource
 
-private const val RATING_POPUP_OFFSET_Y = -50
 
 @Composable
 internal fun BoxScope.WebEpisodeActionPillOverlay(
@@ -145,8 +143,6 @@ private fun RatingPillButton(
         if (isRatingPopupOpen) {
             EpisodeRatingPopup(
                 currentRating = userRating,
-                alignment = Alignment.TopEnd,
-                offset = IntOffset(0, RATING_POPUP_OFFSET_Y),
                 onDismiss = onDismissPopup,
                 onRate = onRate
             )

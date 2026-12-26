@@ -56,6 +56,8 @@ subprojects {
                 exclude { it.file.path.replace('\\', '/').contains("/build/generated/") }
             }
             tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+                exclude("**/build/generated/**")
+                exclude { it.file.path.replace('\\', '/').contains("/build/generated/") }
                 baseline.set(rootProject.file("config/detekt/baselines/${project.name}-baseline.xml"))
             }
         }

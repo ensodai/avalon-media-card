@@ -47,7 +47,7 @@ internal fun TmdbMultiSearchDto.toSearchGridItem(
     titleMode: TitleDisplayMode,
     typeBadge: String
 ): MovieCarouselItem {
-    val rawTitle = displayTitle(titleMode).ifBlank { title ?: name ?: "" }
+    val rawTitle = displayTitle(titleMode).ifBlank { (title ?: name).orEmpty() }
     val entityType = if (mediaType == "tv") EntityType.TV else EntityType.MOVIE
     return MovieCarouselItem(
         key = MediaKey(MediaProvider.Tmdb, entityType, id.toString()),
@@ -60,7 +60,9 @@ internal fun TmdbMultiSearchDto.toSearchGridItem(
 internal fun DynamicSection.toSlotId(): SlotId = when (type) {
     SectionType.CAROUSEL_BACKDROPS -> SlotId.CarouselBackdrops
     SectionType.EXPLORATION -> SlotId.Exploration
-    else -> SlotId.Carousels
+    SectionType.CAROUSEL_POSTERS,
+    SectionType.CAROUSEL_AVATARS,
+    SectionType.HERO -> SlotId.Carousels
 }
 
 internal fun buildSectionLayoutNodes(
@@ -101,7 +103,9 @@ internal fun buildSectionSlotData(
             telemetryContext = telemetry
         )
 
-        else -> SlotData.Carousel(
+        SectionType.CAROUSEL_POSTERS,
+        SectionType.CAROUSEL_AVATARS,
+        SectionType.HERO -> SlotData.Carousel(
             id = section.id,
             title = section.title,
             items = items,

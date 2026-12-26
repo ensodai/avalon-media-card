@@ -188,8 +188,6 @@ fun AvalonDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    alignment: Alignment = Alignment.TopStart,
-    offset: IntOffset = IntOffset.Zero,
     popupPositionProvider: PopupPositionProvider? = null,
     width: Dp = DEFAULT_MENU_WIDTH_DP.dp,
     content: @Composable ColumnScope.() -> Unit

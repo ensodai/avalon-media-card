@@ -99,8 +99,14 @@ private fun AvalonButtonCore(
     val startPad = resolveSidePadding(metrics, hasIcon = leadingIcon != null)
     val endPad = resolveSidePadding(metrics, hasIcon = trailingIcon != null)
     var isActive by remember { mutableStateOf(false) }
-    val contentCol = resolveButtonForeground(enabled, isActive, colors.contentColor, colors.focusedContentColor, colors)
-    val iconCol = resolveButtonForeground(enabled, isActive, colors.iconColor, colors.focusedIconColor, colors)
+    val contentCol = resolveButtonForeground(
+        enabled,
+        isActive,
+        colors.contentColor,
+        colors.focused.contentColor,
+        colors
+    )
+    val iconCol = resolveButtonForeground(enabled, isActive, colors.iconColor, colors.focused.iconColor, colors)
     val interactiveRole = if (variant == AvalonButtonVariant.Primary) {
         AvalonInteractiveRole.PrimaryCta
     } else {

@@ -35,21 +35,23 @@ internal fun isTmdbTvId(mediaId: String): Boolean =
     mediaId.startsWith("tv:") || mediaId.contains("tv")
 
 internal suspend fun verifyTmdbResponseStatus(url: String, response: HttpResponse, logger: Logger) {
-    when (response.status.value) {
-        HTTP_OK_STATUS -> Unit
+    val statusCode = response.status.value
+    if (statusCode == HTTP_OK_STATUS) return
+    val failure: TmdbException = when (statusCode) {
         HTTP_UNAUTHORIZED_STATUS, HTTP_FORBIDDEN_STATUS ->
-            throw TmdbAuthException("Ошибка авторизации TMDB (неверный токен)")
+            TmdbAuthException("Ошибка авторизации TMDB (неверный токен)")
         HTTP_NOT_FOUND_STATUS -> {
             val errorBody = response.bodyAsText()
             logger.debug("TMDB resource not found (404): $url. Body: $errorBody")
-            throw TmdbNotFoundException("Ресурс TMDB не найден (404)")
+            TmdbNotFoundException("Ресурс TMDB не найден (404)")
         }
         else -> {
             val errorBody = response.bodyAsText()
             logger.warn("TMDB request failed: $url with status ${response.status}. Body: $errorBody")
-            throw TmdbNetworkException("Ошибка TMDB: ${response.status.value}")
+            TmdbNetworkException("Ошибка TMDB: $statusCode")
         }
     }
+    throw failure
 }
 
 internal fun mapTmdbRequestException(e: Exception): Throwable = when (e) {

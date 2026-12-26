@@ -26,7 +26,11 @@ import org.ensodai.avalonmediacard.contract.slot.SlotUpdate
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.plugins.homefeed.RetryLoadDynamicSection
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.DynamicFeedStateManager
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.FeedScopeName
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.FeedSectionState
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.LanguageCode
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.SectionId
+import org.ensodai.avalonmediacard.plugins.homefeed.domain.SectionOwner
 import org.ensodai.avalonmediacard.plugins.homefeed.domain.resolveDisplaySettings
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.uuid.Uuid
@@ -46,7 +50,11 @@ internal class HomeFeedSlotFactory(
         return if (tmdbToken == null) {
             listOf(LayoutNode(ONBOARDING_BANNER_NODE_ID, SlotId.Banner))
         } else {
-            val dynamicSections = stateManager.getOrGenerateSections(userId, scopeName, displaySettings.targetLanguage)
+            val dynamicSections = stateManager.getOrGenerateSections(
+                userId,
+                FeedScopeName(scopeName),
+                displaySettings.targetLanguage
+            )
             val heroSections = dynamicSections.filter { it.type == SectionType.HERO }
             val otherSections = dynamicSections.filter { it.type != SectionType.HERO }
             buildSectionLayoutNodes(heroSections.isNotEmpty(), otherSections)
@@ -64,7 +72,11 @@ internal class HomeFeedSlotFactory(
             }.getOrNull() == null
             buildOnboardingSlots(isFreshServer)
         } else {
-            val sections = stateManager.getOrGenerateSections(userId, scopeName, displaySettings.targetLanguage)
+            val sections = stateManager.getOrGenerateSections(
+                userId,
+                FeedScopeName(scopeName),
+                displaySettings.targetLanguage
+            )
             val heroSections = sections.filter { it.type == SectionType.HERO }
             val otherSections = sections.filter { it.type != SectionType.HERO }
             val initialLayout = buildSectionLayoutNodes(heroSections.isNotEmpty(), otherSections)
@@ -109,7 +121,7 @@ internal class HomeFeedSlotFactory(
 
     private fun buildTabStream(
         userId: Uuid,
-        targetLang: String,
+        targetLang: LanguageCode,
         titleMode: TitleDisplayMode,
         heroSection: DynamicSection?,
         otherSections: List<DynamicSection>
@@ -144,7 +156,7 @@ internal class HomeFeedSlotFactory(
 
     private fun ProducerScope<ScreenStreamEvent>.launchHeroSection(
         heroSection: DynamicSection?,
-        targetLang: String,
+        targetLang: LanguageCode,
         titleMode: TitleDisplayMode
     ) {
         if (heroSection == null) {
@@ -157,7 +169,7 @@ internal class HomeFeedSlotFactory(
                     .distinctBy { it.id }
                     .take(MAX_HERO_ITEMS)
             }.onFailure { error ->
-                context.logger.warn("Failed to load hero section ${heroSection.id}: ${error.message}")
+                context.logger.warn("Failed to load hero section ${heroSection.id}: ${error.message.orEmpty()}")
             }.getOrDefault(emptyList())
 
             val event = if (movies.isNotEmpty()) {
@@ -172,20 +184,22 @@ internal class HomeFeedSlotFactory(
     private fun ProducerScope<ScreenStreamEvent>.observeCandidateSection(
         section: DynamicSection,
         userId: Uuid,
-        targetLang: String,
+        targetLang: LanguageCode,
         titleMode: TitleDisplayMode,
         onEmpty: () -> Unit
     ) {
         launch {
-            stateManager.registerActiveSection(section, userId, targetLang)
-            val stateFlow = stateManager.getDynamicSectionState(section.id, userId, targetLang)
-            val pageFlow = stateManager.getDynamicSectionPage(section.id, userId, targetLang)
+            val owner = SectionOwner.Authenticated(userId)
+            val sectionId = SectionId(section.id)
+            stateManager.registerActiveSection(section, owner, targetLang)
+            val stateFlow = stateManager.getDynamicSectionState(sectionId, owner, targetLang)
+            val pageFlow = stateManager.getDynamicSectionPage(sectionId, owner, targetLang)
 
             combine(stateFlow, pageFlow) { state, page ->
                 mapSectionStateToUpdate(section, state, page, titleMode, onEmpty)
             }
                 .filterNotNull()
-                .onStart { stateManager.loadDynamicSectionInitial(section, userId, targetLang) }
+                .onStart { stateManager.loadDynamicSectionInitial(section, owner, targetLang) }
                 .collect { update -> send(ScreenStreamEvent.Update(update)) }
         }
     }
@@ -203,7 +217,7 @@ internal class HomeFeedSlotFactory(
             is FeedSectionState.Error -> SlotUpdate(
                 slotId = slotId,
                 nodeId = section.id,
-                state = SlotState.Error(state.message, retryAction = RetryLoadDynamicSection(section.id))
+                state = SlotState.Error(state.message.value, retryAction = RetryLoadDynamicSection(section.id))
             )
             is FeedSectionState.Success -> {
                 val items = state.movies.map { it.toCarouselItem(titleMode) }

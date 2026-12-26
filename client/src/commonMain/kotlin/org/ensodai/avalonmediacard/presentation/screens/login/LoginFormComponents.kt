@@ -208,65 +208,56 @@ private fun LoginFormFields(
     val serverUrlRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { usernameRequester.safeRequestFocus().let { } }
 
-    LoginInputField(
-        value = fields.username,
-        onValueChange = callbacks.onUsernameChange,
-        placeholder = stringResource(Res.string.login_field_username),
-        icon = Lucide.User,
-        focusRequester = usernameRequester,
-        imeAction = ImeAction.Next,
-        keyboardActions = KeyboardActions(onNext = { passwordRequester.safeRequestFocus().let { } })
+    val usernameConfig = LoginInputConfig(
+        stringResource(Res.string.login_field_username), Lucide.User, usernameRequester,
+        ImeAction.Next, KeyboardActions(onNext = { passwordRequester.safeRequestFocus().let { } }), false
     )
+    val passwordConfig = LoginInputConfig(
+        stringResource(Res.string.login_field_password), Lucide.Lock, passwordRequester,
+        ImeAction.Next, KeyboardActions(onNext = { serverUrlRequester.safeRequestFocus().let { } }), true
+    )
+    val serverConfig = LoginInputConfig(
+        stringResource(Res.string.login_field_server_url), Lucide.Globe, serverUrlRequester,
+        ImeAction.Done, KeyboardActions(onDone = { callbacks.onSubmit() }), false
+    )
+    LoginInputField(fields.username, callbacks.onUsernameChange, usernameConfig)
     Spacer(modifier = Modifier.height(16.dp))
-    LoginInputField(
-        value = fields.password,
-        onValueChange = callbacks.onPasswordChange,
-        placeholder = stringResource(Res.string.login_field_password),
-        icon = Lucide.Lock,
-        isPassword = true,
-        focusRequester = passwordRequester,
-        imeAction = ImeAction.Next,
-        keyboardActions = KeyboardActions(onNext = { serverUrlRequester.safeRequestFocus().let { } })
-    )
+    LoginInputField(fields.password, callbacks.onPasswordChange, passwordConfig)
     Spacer(modifier = Modifier.height(16.dp))
-    LoginInputField(
-        value = fields.serverUrl,
-        onValueChange = callbacks.onServerUrlChange,
-        placeholder = stringResource(Res.string.login_field_server_url),
-        icon = Lucide.Globe,
-        focusRequester = serverUrlRequester,
-        imeAction = ImeAction.Done,
-        keyboardActions = KeyboardActions(onDone = { callbacks.onSubmit() })
-    )
+    LoginInputField(fields.serverUrl, callbacks.onServerUrlChange, serverConfig)
 }
+
+private data class LoginInputConfig(
+    val placeholder: String,
+    val icon: ImageVector,
+    val focusRequester: FocusRequester,
+    val imeAction: ImeAction,
+    val keyboardActions: KeyboardActions,
+    val isPassword: Boolean
+)
 
 @Composable
 private fun LoginInputField(
     value: String,
     onValueChange: (String) -> Unit,
-    placeholder: String,
-    icon: ImageVector,
-    focusRequester: FocusRequester,
-    imeAction: ImeAction,
-    keyboardActions: KeyboardActions,
-    isPassword: Boolean = false
+    config: LoginInputConfig
 ) {
-    val keyboardOptions = if (isPassword) {
-        KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction)
+    val keyboardOptions = if (config.isPassword) {
+        KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = config.imeAction)
     } else {
-        KeyboardOptions(imeAction = imeAction)
+        KeyboardOptions(imeAction = config.imeAction)
     }
     AvalonTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = placeholder,
-        isPassword = isPassword,
-        focusRequester = focusRequester,
+        placeholder = config.placeholder,
+        isPassword = config.isPassword,
+        focusRequester = config.focusRequester,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
+        keyboardActions = config.keyboardActions,
         leadingIcon = {
             AvalonIcon(
-                imageVector = icon,
+                imageVector = config.icon,
                 contentDescription = null,
                 tint = AvalonTheme.colors.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)

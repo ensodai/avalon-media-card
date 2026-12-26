@@ -15,9 +15,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_status_my
@@ -152,11 +150,8 @@ private fun StatusWebDropdown(
     onAction: (Action) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val density = LocalDensity.current
     AvalonDropdownMenu(
         expanded = true,
-        alignment = Alignment.TopStart,
-        offset = IntOffset(0, with(density) { 40.dp.roundToPx() }),
         onDismissRequest = onDismiss
     ) {
         DefaultStatusOptionList.forEach { option ->
@@ -201,12 +196,9 @@ internal fun RatingSelectionMenuOverlay(
             onRate = onRate
         )
     } else {
-        val density = LocalDensity.current
         EpisodeRatingPopup(
             currentRating = component.currentRating,
             maxRating = component.maxRating,
-            alignment = Alignment.TopStart,
-            offset = IntOffset(0, with(density) { 40.dp.roundToPx() }),
             onDismiss = onDismiss,
             onRate = onRate
         )

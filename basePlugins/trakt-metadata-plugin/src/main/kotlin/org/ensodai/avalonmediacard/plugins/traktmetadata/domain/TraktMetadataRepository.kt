@@ -17,7 +17,7 @@ private const val DATE_PREFIX_LENGTH = 10
 private value class TraktClientId(val value: String)
 
 interface TraktMetadataRepository {
-    suspend fun getComments(key: MediaKey, page: Int = 1, limit: Int = 10): List<CommentItem>
+    suspend fun getComments(key: MediaKey, page: Int, limit: Int): List<CommentItem>
 }
 
 class TraktMetadataRepositoryImpl(

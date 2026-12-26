@@ -25,6 +25,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Scale
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -118,7 +119,8 @@ private fun AmbientPaletteLoaderEffect(
     isFocusDriven: Boolean,
     serverUrl: String?,
     paletteCache: LinkedHashMap<String, AmbientPalette>,
-    onPaletteResolved: (AmbientPalette?) -> Unit
+    onPaletteResolved: (AmbientPalette?) -> Unit,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
     val platformContext = LocalPlatformContext.current
     LaunchedEffect(source, serverUrl) {
@@ -132,7 +134,8 @@ private fun AmbientPaletteLoaderEffect(
             isFocusDriven = isFocusDriven,
             serverUrl = serverUrl,
             platformContext = platformContext,
-            paletteCache = paletteCache
+            paletteCache = paletteCache,
+            dispatcher = dispatcher
         )
         if (palette != null) {
             onPaletteResolved(palette)
@@ -145,7 +148,8 @@ private suspend fun resolveOrExtractPalette(
     isFocusDriven: Boolean,
     serverUrl: String?,
     platformContext: PlatformContext,
-    paletteCache: LinkedHashMap<String, AmbientPalette>
+    paletteCache: LinkedHashMap<String, AmbientPalette>,
+    dispatcher: CoroutineDispatcher
 ): AmbientPalette? {
     if (isFocusDriven) {
         delay(FOCUS_DEBOUNCE_MS)
@@ -154,7 +158,7 @@ private suspend fun resolveOrExtractPalette(
     val cached = paletteCache[resolvedUrl]
     if (cached != null) return cached
 
-    val extracted = extractPaletteFromUrl(platformContext, resolvedUrl)
+    val extracted = extractPaletteFromUrl(platformContext, resolvedUrl, dispatcher)
     if (extracted != null) {
         cachePalette(paletteCache, resolvedUrl, extracted)
     }
@@ -171,8 +175,9 @@ private fun resolveAmbientUrl(url: String, serverUrl: String?): String =
 
 private suspend fun extractPaletteFromUrl(
     context: PlatformContext,
-    url: String
-): AmbientPalette? = withContext(Dispatchers.Default) {
+    url: String,
+    dispatcher: CoroutineDispatcher
+): AmbientPalette? = withContext(dispatcher) {
     val request = ImageRequest.Builder(context)
         .data(url)
         .size(SAMPLE_SIZE_PX, SAMPLE_SIZE_PX)

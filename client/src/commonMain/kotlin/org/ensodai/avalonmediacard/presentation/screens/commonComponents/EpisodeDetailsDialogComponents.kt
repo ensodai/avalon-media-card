@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_episodes_rate
@@ -55,7 +54,6 @@ private const val RATING_STAR_SIZE_DP = 13
 private const val ACTIONS_TOP_PADDING_DP = 8
 private const val ACTIONS_SPACING_DP = 12
 private const val ACTION_ICON_SIZE_DP = 18
-private const val RATING_POPUP_OFFSET_Y = -60
 
 @Composable
 internal fun EpisodeDialogHeader(headerText: String?, onDismiss: () -> Unit) {
@@ -291,8 +289,6 @@ private fun RowScope.EpisodeRateButtonWithPopup(
         if (isRatingPopupOpen) {
             EpisodeRatingPopup(
                 currentRating = userRating,
-                alignment = Alignment.TopCenter,
-                offset = IntOffset(0, RATING_POPUP_OFFSET_Y),
                 onDismiss = onDismissPopup,
                 onRate = { onDismissPopup(); onRate(it) }
             )

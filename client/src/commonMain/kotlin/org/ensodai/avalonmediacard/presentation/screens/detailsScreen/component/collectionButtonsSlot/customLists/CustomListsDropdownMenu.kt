@@ -37,10 +37,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.common_cancel
@@ -79,7 +77,6 @@ fun CustomListsDropdownMenu(
 ) {
     var isCreatingList by remember { mutableStateOf(false) }
     var listName by remember { mutableStateOf("") }
-    val density = LocalDensity.current
 
     val submitNewList = {
         val trimmed = listName.trim()
@@ -92,8 +89,6 @@ fun CustomListsDropdownMenu(
 
     AvalonDropdownMenu(
         expanded = expanded,
-        alignment = Alignment.TopEnd,
-        offset = IntOffset(0, with(density) { 56.dp.roundToPx() }),
         onDismissRequest = {
             isCreatingList = false
             listName = ""

@@ -136,17 +136,21 @@ internal fun WebMarkSeasonButton(
     )
 }
 
+internal data class WebSeasonsTabState(
+    val seasons: List<SeasonItem>,
+    val selectedSeasonNumber: Int,
+    val hasActiveEpisodes: Boolean,
+    val isLoading: Boolean
+)
+
 @Composable
 internal fun WebSeasonsTabRow(
-    seasons: List<SeasonItem>,
-    selectedSeasonNumber: Int,
-    hasActiveEpisodes: Boolean,
-    isLoading: Boolean,
+    tabState: WebSeasonsTabState,
     scrollState: LazyListState,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (isLoading && seasons.isEmpty()) {
+    if (tabState.isLoading && tabState.seasons.isEmpty()) {
         Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp)
@@ -169,12 +173,16 @@ internal fun WebSeasonsTabRow(
         horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items(items = seasons, key = { it.id.ifBlank { "season_${it.seasonNumber}" } }) { season ->
-            val isSelected = season.seasonNumber == selectedSeasonNumber
+        items(items = tabState.seasons, key = { it.id.ifBlank { "season_${it.seasonNumber}" } }) { season ->
+            val isSelected = season.seasonNumber == tabState.selectedSeasonNumber
             WebSeasonTabChip(
                 season = season,
                 isSelected = isSelected,
-                onClick = { if (!isSelected || !hasActiveEpisodes) season.selectAction?.let(onAction) }
+                onClick = {
+                    if (!isSelected || !tabState.hasActiveEpisodes) {
+                        season.selectAction?.let(onAction)
+                    }
+                }
             )
         }
     }

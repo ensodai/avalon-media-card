@@ -181,7 +181,6 @@ private fun EpisodeMetaRatingBadge(voteAverage: Double) {
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 internal fun EpisodeDialogActionsRow(
     isWatched: Boolean,

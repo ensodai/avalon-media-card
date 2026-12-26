@@ -62,7 +62,6 @@ fun TvPlayerLayout(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvPlayerInputContainer(
     state: PlayerViewState,
@@ -147,7 +146,6 @@ private fun TvPlayerAutoHideEffect(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvPlayerStageContent(
     state: PlayerViewState,

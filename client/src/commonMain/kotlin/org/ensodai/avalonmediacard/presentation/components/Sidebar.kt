@@ -163,7 +163,6 @@ private fun SidebarExpansionEffects(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun ColumnScope.SidebarBodyContent(
     partitioned: PartitionedSidebarItems,

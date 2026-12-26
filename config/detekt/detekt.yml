@@ -42,6 +42,9 @@ complexity:
     allowedFunctionParameters: 6
     ignoreDefaultParameters: false
     ignoreDataClasses: false
+    ignoreAnnotated:
+      - 'Composable'
+      - 'Serializable'
   NestedBlockDepth:
     active: true
     allowedDepth: 4

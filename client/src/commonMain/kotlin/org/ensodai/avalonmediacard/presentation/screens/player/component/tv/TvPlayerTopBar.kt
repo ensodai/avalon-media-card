@@ -87,7 +87,6 @@ fun TvPlayerTopBar(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvTopBarRightActions(
     hasCustomAudioOrSubtitle: Boolean,

@@ -68,7 +68,6 @@ fun TvShowsContent(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvShowsFeedItemRow(
     item: FeedItem,

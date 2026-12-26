@@ -25,7 +25,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val DIALOG_SPACING_DP = 16
 
-@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     modifier: Modifier = Modifier,
@@ -64,7 +63,6 @@ fun EpisodeDetailsDialog(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun EpisodeDetailsDialogContent(
     headerText: String?,
@@ -119,7 +117,6 @@ private fun resolveEpisodeHeaderText(seasonNumber: Int?, episodeNumber: Int?): S
     else -> null
 }
 
-@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     episode: EpisodeItem,
@@ -149,7 +146,6 @@ fun EpisodeDetailsDialog(
     modifier = modifier
 )
 
-@Suppress("LongParameterList")
 @Composable
 fun EpisodeDetailsDialog(
     item: NewEpisodeCardItem,

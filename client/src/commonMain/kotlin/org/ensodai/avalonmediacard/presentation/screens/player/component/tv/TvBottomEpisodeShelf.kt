@@ -107,7 +107,6 @@ private fun rememberActiveShelfSeason(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvShelfBodyContent(
     grouped: Map<Int, List<MediaStream>>,

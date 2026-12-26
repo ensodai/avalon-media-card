@@ -68,7 +68,6 @@ fun TrendsContent(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TrendsFeedItemRow(
     item: FeedItem,

@@ -110,7 +110,6 @@ private fun TvEpisodeRatingHeader(focusedRating: Int, maxRating: Int) {
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvEpisodeRatingStarsRow(
     maxRating: Int,

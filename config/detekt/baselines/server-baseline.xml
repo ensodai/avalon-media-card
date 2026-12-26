@@ -22,11 +22,6 @@
     <ID>ForbiddenSuppress:WatchPartyRpcServiceImpl.kt:WatchPartyRpcServiceImpl$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:WatchlistSyncProcessor.kt:@file:Suppress("DEPRECATION")</ID>
     <ID>LongParameterList:AdminRpcServiceImpl.kt:AdminRpcServiceImpl</ID>
-    <ID>LongParameterList:AiPipelineModels.kt:AuditItem</ID>
-    <ID>LongParameterList:AiPipelineModels.kt:CriticItem</ID>
-    <ID>LongParameterList:AiPipelineModels.kt:LatentVector</ID>
-    <ID>LongParameterList:AiPipelineModels.kt:LlmCandidate</ID>
-    <ID>LongParameterList:AiPipelineModels.kt:NarrativeDna</ID>
     <ID>LongParameterList:AiProviderModels.kt:LlmStructuredRequest</ID>
     <ID>LongParameterList:AiRecommendationRunManager.kt:ActiveRunSnapshot</ID>
     <ID>LongParameterList:AiSettingsSupport.kt:PersonalRecord</ID>
@@ -37,23 +32,10 @@
     <ID>LongParameterList:PluginContextDependencies.kt:PluginContextDependencies</ID>
     <ID>LongParameterList:PluginManager.kt:PluginManager</ID>
     <ID>LongParameterList:StreamProxyResponseSupport.kt:ProxyRequestSpec</ID>
-    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiMovieGroundingDetail</ID>
-    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiPersonCreditItem</ID>
-    <ID>LongParameterList:TmdbAiEndpoints.kt:TmdbAiTvGroundingDetail</ID>
-    <ID>LongParameterList:TmdbApiRawModels.kt:TmdbDiscoverItemRaw</ID>
-    <ID>LongParameterList:TmdbApiRawModels.kt:TmdbMultiSearchItemRaw</ID>
-    <ID>LongParameterList:TmdbEpisodeResponse.kt:TmdbEpisodeResponse</ID>
     <ID>LongParameterList:TmdbGroundingModels.kt:HydratedInputMedia</ID>
     <ID>LongParameterList:TmdbGroundingModels.kt:RawLlmCandidate</ID>
     <ID>LongParameterList:TmdbGroundingModels.kt:VerifiedTmdbCandidate</ID>
     <ID>LongParameterList:TmdbMediaCatalog.kt:TmdbMediaCatalog</ID>
-    <ID>LongParameterList:TmdbMovieDetailResponse.kt:TmdbMovieDetailResponse</ID>
-    <ID>LongParameterList:TmdbMovieResponse.kt:TmdbMovieResponse</ID>
-    <ID>LongParameterList:TmdbPersonCreditsResponse.kt:TmdbPersonCreditItem</ID>
-    <ID>LongParameterList:TmdbPersonDetailResponse.kt:TmdbPersonDetailResponse</ID>
-    <ID>LongParameterList:TmdbShowDetailResponse.kt:TmdbSeasonResponse</ID>
-    <ID>LongParameterList:TmdbShowDetailResponse.kt:TmdbShowDetailResponse</ID>
-    <ID>LongParameterList:TmdbShowResponse.kt:TmdbShowResponse</ID>
     <ID>LongParameterList:UserCustomListRepository.kt:CustomList</ID>
     <ID>LongParameterList:UserCustomListRepository.kt:CustomListItem</ID>
     <ID>LongParameterList:UserExternalAuthRepository.kt:UserExternalAuth</ID>

@@ -102,7 +102,6 @@ internal class TvBottomDockCallbacks(
     val onShelfStateChange: (TvShelfState) -> Unit
 )
 
-@Suppress("LongParameterList")
 @Composable
 internal fun BoxScope.TvPlayerBottomDock(
     state: PlayerViewState,
@@ -138,7 +137,6 @@ internal fun BoxScope.TvPlayerBottomDock(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvBottomDockColumn(
     state: PlayerViewState,
@@ -179,7 +177,6 @@ private fun TvBottomDockColumn(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvBottomControlsSection(
     state: PlayerViewState,
@@ -213,7 +210,6 @@ private fun TvBottomControlsSection(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvSeekAndTimeBlock(
     state: PlayerViewState,
@@ -259,7 +255,6 @@ private fun TvSeekAndTimeBlock(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvTimeAndReactionsRow(
     currentTime: Double,

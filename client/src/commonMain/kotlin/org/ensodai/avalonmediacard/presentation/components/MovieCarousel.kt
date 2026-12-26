@@ -165,7 +165,6 @@ private fun CarouselLoadMoreEffect(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun CarouselRowContainer(
     component: SlotData.Carousel,
@@ -203,7 +202,6 @@ private fun CarouselRowContainer(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun BoxScope.CarouselScrollButtons(
     canScrollBackward: Boolean,
@@ -237,7 +235,6 @@ private fun BoxWithConstraintsScope.calculateCardWidth(horizontalPadding: Dp): D
     return calculatedWidth.coerceAtLeast(MIN_CARD_WIDTH_DP.dp)
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun CarouselLazyRowContent(
     component: SlotData.Carousel,

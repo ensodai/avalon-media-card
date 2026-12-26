@@ -86,7 +86,6 @@ fun AvalonTvRightDrawerHost(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun DrawerSyncEffects(
     state: TvDrawerNavigator,

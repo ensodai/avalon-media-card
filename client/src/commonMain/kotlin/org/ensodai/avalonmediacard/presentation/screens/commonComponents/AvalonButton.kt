@@ -32,7 +32,6 @@ private const val STANDARD_LOADER_SIZE_DP = 24
 private const val DISABLED_ALPHA = 0.5f
 private const val BORDER_WIDTH_DP = 2
 
-@Suppress("LongParameterList")
 @Composable
 fun AvalonButton(
     text: String,

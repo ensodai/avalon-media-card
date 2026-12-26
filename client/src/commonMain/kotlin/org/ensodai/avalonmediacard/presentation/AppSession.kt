@@ -187,7 +187,6 @@ private fun AppAuthenticatedHost(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun AppAuthenticatedSyncEffect(
     tokenState: String?,
@@ -216,7 +215,6 @@ private fun AppAuthenticatedSyncEffect(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun AppAuthenticatedShell(
     sidebarItems: List<SidebarItem>,

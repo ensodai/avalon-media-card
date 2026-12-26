@@ -100,7 +100,6 @@ private fun MediaListPaginationEffect(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MediaListGrid(
     title: String,

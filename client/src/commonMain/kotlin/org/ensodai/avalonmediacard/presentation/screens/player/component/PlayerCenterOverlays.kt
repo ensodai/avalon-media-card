@@ -76,7 +76,6 @@ fun PlayerCenterOverlays(
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun PlayerCenterOverlaysContent(
     modifier: Modifier,

@@ -69,7 +69,6 @@ fun MediaGridSlot(
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MediaGridSlotInternal(
     component: SlotData.Grid,
@@ -99,7 +98,6 @@ private fun MediaGridSlotInternal(
     )
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MediaGridSlotGrid(
     component: SlotData.Grid,

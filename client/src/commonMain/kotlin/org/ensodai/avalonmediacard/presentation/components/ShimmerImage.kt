@@ -39,7 +39,6 @@ import org.koin.compose.koinInject
 private const val IMAGE_TRANSITION_MS = 400
 private const val ERROR_ICON_SIZE_DP = 32
 
-@Suppress("LongParameterList")
 @Composable
 fun ShimmerImage(
     model: Any?,
@@ -94,7 +93,6 @@ private fun resolveImageModel(model: Any?, serverUrlState: String?): Any? =
         model
     }
 
-@Suppress("LongParameterList")
 @Composable
 private fun ShimmerAsyncImageBody(
     resolvedModel: Any?,
@@ -128,7 +126,6 @@ private fun ShimmerAsyncImageBody(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
     targetState: AsyncImagePainter.State,

@@ -38,7 +38,6 @@ private const val ADMIN_TAB_ID = "admin"
 private const val SETTINGS_TAB_ID = "settings"
 private const val INTEGRATIONS_TAB_ID = "integrations"
 
-@Suppress("LongParameterList")
 @Composable
 internal fun MainAppTabsContainer(
     activeTabState: MutableState<RootTab?>,
@@ -84,7 +83,6 @@ private fun resolveActiveTabId(tab: RootTab?): String = when (tab) {
     null -> ""
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun SingleTabHost(
     tabId: String,
@@ -199,7 +197,6 @@ private fun resolveInitialScreenForTab(
     else -> currentSidebarItems.find { it.itemId == tabId }?.screen ?: Screen.Dashboard
 }
 
-@Suppress("LongParameterList")
 @Composable
 internal fun MainAppSidebar(
     activeTabState: MutableState<RootTab?>,

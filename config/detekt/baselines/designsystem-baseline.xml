@@ -2,29 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonButton</ID>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonIconButton</ID>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonSplitButton</ID>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun AvalonButtonCore</ID>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun ButtonRowContent</ID>
-    <ID>LongParameterList:AvalonButtons.kt:@Composable private fun SplitChevronButton</ID>
-    <ID>LongParameterList:AvalonCarousel.kt:@Composable fun AvalonCarousel</ID>
-    <ID>LongParameterList:AvalonFoundationControls.kt:@Composable fun AvalonButton</ID>
-    <ID>LongParameterList:AvalonInputs.kt:@Composable fun AvalonTextField</ID>
-    <ID>LongParameterList:AvalonInputs.kt:@Composable private fun RowScope.AvalonTextFieldInput</ID>
     <ID>LongParameterList:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
-    <ID>LongParameterList:AvalonMediaCards.kt:@Composable fun AvalonEpisodeCard</ID>
-    <ID>LongParameterList:AvalonMenus.kt:@Composable fun AvalonDropdownMenu</ID>
-    <ID>LongParameterList:AvalonMenus.kt:@Composable fun AvalonDropdownMenuItem</ID>
-    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable fun AvalonDialog</ID>
-    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable fun AvalonRightDrawer</ID>
-    <ID>LongParameterList:AvalonModalOverlays.kt:@Composable private fun ModalOverlayScaffold</ID>
-    <ID>LongParameterList:AvalonSurfaceAndCard.kt:@Composable fun AvalonCard</ID>
-    <ID>LongParameterList:AvalonSurfaceAndCard.kt:@Composable fun AvalonSurface</ID>
-    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonScrollableTabRow</ID>
-    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
-    <ID>LongParameterList:AvalonTabsAndBadges.kt:@Composable private fun &lt;T> AvalonTabItem</ID>
-    <ID>LongParameterList:AvalonTextAndIcon.kt:@Composable fun AvalonText</ID>
     <ID>LongParameterList:AvalonTheme.kt:AvalonColors</ID>
     <ID>LongParameterList:AvalonTheme.kt:AvalonSpacing</ID>
     <ID>LongParameterList:AvalonTypography.kt:AvalonTypography</ID>

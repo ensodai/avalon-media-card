@@ -102,7 +102,6 @@ private fun ProxyCredentialsRow(state: AdminViewState, actions: AdminActions) {
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun ProxyLabeledInputColumn(
     label: String,

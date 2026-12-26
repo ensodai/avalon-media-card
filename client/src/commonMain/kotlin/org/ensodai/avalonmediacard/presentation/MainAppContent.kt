@@ -66,7 +66,6 @@ private const val EMPTY_DESC_SIZE_SP = 14
 private const val EMPTY_SPACER_HEIGHT_DP = 8
 private val logger = AppLogging.logger("MainAppContent")
 
-@Suppress("LongParameterList")
 @Composable
 fun MainAppContent(
     sidebarItems: List<SidebarItem>,
@@ -214,7 +213,6 @@ private fun insertFallbackWatchRoomsItem(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MainAppShellLayout(
     activeTabState: MutableState<RootTab?>,
@@ -253,7 +251,6 @@ private fun MainAppShellLayout(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MainAppContentArea(
     activeTabState: MutableState<RootTab?>,

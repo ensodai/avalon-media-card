@@ -68,7 +68,6 @@ fun MoviesContent(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun MoviesFeedItemRow(
     item: FeedItem,

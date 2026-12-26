@@ -61,7 +61,6 @@ val LocalModalDismiss = compositionLocalOf<() -> Unit> { { } }
 /**
  * Единый архитектурный хост модальных поверхностей и диалогов на TV и Web.
  */
-@Suppress("LongParameterList")
 @Composable
 fun TvModalSurface(
     modifier: Modifier = Modifier,
@@ -111,7 +110,6 @@ fun TvModalSurface(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TvModalPopupBody(
     modifier: Modifier,

@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ExplicitCollectionElementAccessMethod:Drawable0.commonMain.kt:map.put("compose_multiplatform", Res.drawable.compose_multiplatform)</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEvent$@JvmField</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEventEndFile$@JvmField</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEventLogMessage$@JvmField</ID>
@@ -11,129 +10,59 @@
     <ID>ForbiddenSuppress:AiRecommendationsRepository.kt:AiRecommendationsRepository$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:AiRecommendationsRepositoryImpl.kt:AiRecommendationsRepositoryImpl$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:AiSessionsSidebar.kt:@Suppress("MagicNumber")</ID>
-    <ID>ForbiddenSuppress:AiVertexJsonField.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:AppSession.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:AppSessionEffects.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:AssSubtitleParser.kt:AssSubtitleParser$@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:AvalonButton.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:AvalonTextField.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:AvalonTvRightDrawerHost.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:DashboardViewModel.kt:@Suppress("UNCHECKED_CAST")</ID>
     <ID>ForbiddenSuppress:DashboardViewModel.kt:DashboardViewModel$@Suppress("TooGenericExceptionCaught")</ID>
     <ID>ForbiddenSuppress:DayActivityDrawerScreen.kt:DayActivityDrawerScreen$@Suppress("TooGenericExceptionCaught")</ID>
     <ID>ForbiddenSuppress:DesktopMpvEventDispatcher.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:DesktopMpvRenderer.kt:DesktopMpvRenderer$@Suppress("UNCHECKED_CAST")</ID>
-    <ID>ForbiddenSuppress:EpisodeDetailsDialog.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:EpisodeDetailsDialogComponents.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:MainAppContent.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:MainAppTabs.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:MainAppTabs.kt:@Suppress("UNCHECKED_CAST")</ID>
-    <ID>ForbiddenSuppress:MediaGridSlot.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:MediaListContent.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:MovieCarousel.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:MoviesContent.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:MpvNative.kt:MpvNative$@Suppress("FunctionNaming", "FunctionParameterNaming", "TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:NavigationAvalon.kt:NavigationAvalon$@Suppress("TooManyFunctions")</ID>
-    <ID>ForbiddenSuppress:PlayerCenterOverlays.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:PlayerInputShortcuts.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:PlayerPreviewMocks.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:PluginProxyFormFields.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:ReconnectingAdminRpcService.kt:ReconnectingAdminRpcService$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:ReconnectingAiRecommendationsRpcService.kt:ReconnectingAiRecommendationsRpcService$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:ReconnectingWatchPartyRpcService.kt:ReconnectingWatchPartyRpcService$@Suppress("TooManyFunctions")</ID>
     <ID>ForbiddenSuppress:RpcCallExecutor.kt:RpcCallExecutor$@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:SduiCoordinator.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:SettingsSectionCards.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:ShimmerImage.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:Sidebar.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:Sidebar.kt:@Suppress("LongParameterList", "UnusedParameter")</ID>
     <ID>ForbiddenSuppress:SyncDriftProcessor.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TrendsContent.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvBottomEpisodeShelf.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvEpisodeRatingPopup.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvModalSurface.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvPlayerLayout.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvPlayerLayoutParts.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvPlayerTopBar.kt:@Suppress("LongParameterList")</ID>
-    <ID>ForbiddenSuppress:TvShowsContent.kt:@Suppress("LongParameterList")</ID>
     <ID>ForbiddenSuppress:UnknownServerAction.kt:@Suppress("UNCHECKED_CAST")</ID>
     <ID>ForbiddenSuppress:UnknownServerAction.kt:ClientServerActionSerializer$@Suppress("UNCHECKED_CAST")</ID>
-    <ID>FunctionNaming:Drawable0.commonMain.kt:@InternalResourceApi internal fun _collectCommonMainDrawable0Resources</ID>
-    <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable internal fun ActivityHeatmapMatrix</ID>
-    <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable private fun HeatmapDayCell</ID>
-    <ID>LongParameterList:ActivityHeatmapGrid.kt:@Composable private fun HeatmapWeekColumn</ID>
     <ID>LongParameterList:ActivityHeatmapGrid.kt:private fun Modifier.heatmapCellInteraction: Modifier</ID>
     <ID>LongParameterList:AdminActions.kt:AdminActions</ID>
     <ID>LongParameterList:AdminAiSettingsViewModel.kt:AdminAiFormState</ID>
     <ID>LongParameterList:AdminIntegrationActions.kt:internal fun AdminViewModel.testIntegrationConnection</ID>
-    <ID>LongParameterList:AdminIntegrationCardComponents.kt:@Composable internal fun AdminIntegrationProviderCard</ID>
     <ID>LongParameterList:AdminViewModel.kt:AdminViewModel</ID>
     <ID>LongParameterList:AdminViewState.kt:AdminViewState</ID>
-    <ID>LongParameterList:AiArchiveDrawer.kt:@Composable fun AiArchiveDrawerOverlay</ID>
-    <ID>LongParameterList:AiArchiveDrawer.kt:@Composable private fun ArchiveContentList</ID>
-    <ID>LongParameterList:AiArchiveDrawer.kt:@Composable private fun ArchiveDrawerPanel</ID>
-    <ID>LongParameterList:AiArchiveDrawer.kt:@Composable private fun ArchiveSessionRows</ID>
-    <ID>LongParameterList:AiCardDetailDrawer.kt:@Composable private fun DetailDrawerPanel</ID>
-    <ID>LongParameterList:AiComposerToolbar.kt:@Composable internal fun ComposerFooterRow</ID>
-    <ID>LongParameterList:AiComposerToolbar.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun ComposerToolbarControls</ID>
     <ID>LongParameterList:AiRecommendationsActions.kt:AiRecommendationsActions</ID>
-    <ID>LongParameterList:AiRecommendationsPickerBlocks.kt:@Composable internal fun ManualPickerBlock</ID>
-    <ID>LongParameterList:AiRecommendationsScreen.kt:@Composable private fun AiRightStage</ID>
-    <ID>LongParameterList:AiRecommendationsScreen.kt:@Composable private fun AiWorkspaceLayout</ID>
     <ID>LongParameterList:AiRecommendationsUiState.kt:AiRecommendationsUiState</ID>
     <ID>LongParameterList:AiRecommendationsUiState.kt:AiRunProgressUiState</ID>
     <ID>LongParameterList:AiRecommendationsUiState.kt:AiSettingsEditorUiState</ID>
-    <ID>LongParameterList:AiSessionsSidebar.kt:@Composable internal fun AiSessionsSidebarColumn</ID>
-    <ID>LongParameterList:AvalonDropdownMenu.kt:@Composable fun AvalonDropdownMenu</ID>
-    <ID>LongParameterList:AvalonDropdownMenu.kt:@Composable fun AvalonDropdownMenuItem</ID>
-    <ID>LongParameterList:CountryGeographyCard.kt:@Composable private fun CountryGeographyBody</ID>
     <ID>LongParameterList:CountryGeographyCard.kt:CountryRowVisualState</ID>
-    <ID>LongParameterList:CustomListsDropdownMenu.kt:@Composable private fun CreateListTextField</ID>
-    <ID>LongParameterList:CustomListsDropdownMenu.kt:@Composable private fun CustomListsCreateSection</ID>
     <ID>LongParameterList:DesktopMpvEventDispatcher.kt:DesktopMpvEventDispatcher</ID>
-    <ID>LongParameterList:DetailsScreenContent.kt:@Composable fun DetailsContent</ID>
     <ID>LongParameterList:DetailsScreenContent.kt:DetailsScreenCallbacks</ID>
     <ID>LongParameterList:DetailsViewModel.kt:DetailsViewModel</ID>
     <ID>LongParameterList:DetailsViewState.kt:DetailsViewState</ID>
     <ID>LongParameterList:DetailsViewState.kt:DetailsViewState.PlayerState.Playing</ID>
     <ID>LongParameterList:DetailsViewState.kt:DetailsViewState.PlayerState.Preparing</ID>
-    <ID>LongParameterList:EpisodeListPanel.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun EpisodeListPanel</ID>
-    <ID>LongParameterList:EpisodesNotificationsHeader.kt:@Composable fun EpisodesNotificationsHeader</ID>
-    <ID>LongParameterList:EpisodesNotificationsLayoutTv.kt:@Composable private fun TvFeedBody</ID>
     <ID>LongParameterList:GenreDnaCard.kt:GenreRowVisualState</ID>
     <ID>LongParameterList:HeroTimeCard.kt:HeroTimeDisplayData</ID>
-    <ID>LongParameterList:HeroTimeCardParts.kt:@Composable private fun RowScope.HeroSplitSegment</ID>
-    <ID>LongParameterList:MediaDescriptionSlotContent.kt:@Composable private fun DescriptionCardContent</ID>
-    <ID>LongParameterList:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayout</ID>
-    <ID>LongParameterList:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayoutTv</ID>
-    <ID>LongParameterList:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayoutWeb</ID>
     <ID>LongParameterList:MediaDetailsLayoutComponents.kt:MediaDetailsSlotContent</ID>
-    <ID>LongParameterList:MediaDetailsLayoutMobile.kt:@Composable fun MediaDetailsLayoutMobile</ID>
-    <ID>LongParameterList:MediaDetailsLayoutTv.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class) @Composable fun MediaDetailsLayoutTv</ID>
-    <ID>LongParameterList:MediaDetailsLayoutTvSections.kt:@Composable internal fun TvDetailsScrollContent</ID>
     <ID>LongParameterList:MediaDetailsLayoutTvSections.kt:TvLayoutCallbacks</ID>
-    <ID>LongParameterList:MediaDetailsLayoutWeb.kt:@Composable fun MediaDetailsLayoutWeb</ID>
     <ID>LongParameterList:MediaDetailsLayoutWeb.kt:WebLayoutCallbacks</ID>
-    <ID>LongParameterList:MediaSourceCards.kt:@Composable private fun SourceCardShell</ID>
-    <ID>LongParameterList:MediaSourceFilterBar.kt:@Composable internal fun SourceTab</ID>
     <ID>LongParameterList:MediaSourceUiItem.kt:SeasonGroupSourceUiItem</ID>
     <ID>LongParameterList:MediaSourceUiItem.kt:SingleEpisodeSourceUiItem</ID>
     <ID>LongParameterList:MediaSourceUiItem.kt:TorrentSourceUiItem</ID>
     <ID>LongParameterList:MediaSourcesActions.kt:MediaSourcesActions</ID>
-    <ID>LongParameterList:MediaSourcesScreen.kt:@Composable fun MediaSourcesScreen</ID>
-    <ID>LongParameterList:MediaSourcesSlot.kt:@Composable fun MediaSourcesSlot</ID>
     <ID>LongParameterList:MediaSourcesViewState.kt:MediaSourcesViewState</ID>
     <ID>LongParameterList:MpvTrackMapper.kt:MpvRawAudioTrack</ID>
     <ID>LongParameterList:PlaybackController.kt:PlaybackState</ID>
     <ID>LongParameterList:PlayerActions.kt:PlayerActions</ID>
     <ID>LongParameterList:PlayerInitParams.kt:PlayerInitParams</ID>
-    <ID>LongParameterList:PlayerInputHandler.kt:@Composable fun PlayerInputHandler</ID>
-    <ID>LongParameterList:PlayerIsland.kt:@Composable fun PlayerIslandActionButton</ID>
-    <ID>LongParameterList:PlayerIsland.kt:@Composable fun PlayerIslandDynamicButton</ID>
-    <ID>LongParameterList:PlayerIsland.kt:@Composable fun PlayerIslandIconButton</ID>
-    <ID>LongParameterList:PlayerRightPanels.kt:@Composable fun BoxScope.PlayerRightPanelOverlay</ID>
-    <ID>LongParameterList:PlayerScreen.kt:@Composable fun PlayerScreen</ID>
-    <ID>LongParameterList:PlayerSectionSlot.kt:@Composable fun PlayerSectionSlot</ID>
     <ID>LongParameterList:PlayerViewModel.kt:PlayerViewModel</ID>
     <ID>LongParameterList:PlayerViewState.kt:PlayerViewState</ID>
     <ID>LongParameterList:PremiumSeekBarParts.kt:SeekBarDrawConfig</ID>
@@ -142,59 +71,25 @@
     <ID>LongParameterList:SettingsDrawerScreens.kt:SettingsLanguageDrawerScreen</ID>
     <ID>LongParameterList:SettingsRowComponents.kt:LanguageSelectorConfig</ID>
     <ID>LongParameterList:SettingsViewState.kt:SettingsViewState</ID>
-    <ID>LongParameterList:SidebarItems.kt:@Composable private fun SidebarInteractiveRow</ID>
-    <ID>LongParameterList:SidebarProfileMenu.kt:@Composable internal fun SidebarProfileSection</ID>
-    <ID>LongParameterList:SidebarProfileMenu.kt:@Composable private fun buildProfileMenuEntries: List&lt;ProfileMenuEntry></ID>
     <ID>LongParameterList:SyncDriftProcessor.kt:SyncDriftProcessor</ID>
     <ID>LongParameterList:SyncDriftProcessor.kt:private fun applyDriftAdjustment</ID>
     <ID>LongParameterList:SyncRoomTelemetry.kt:SyncRoomTelemetry</ID>
-    <ID>LongParameterList:TvBottomEpisodeShelf.kt:@Composable fun TvBottomEpisodeShelf</ID>
     <ID>LongParameterList:TvDrawerLegacyBridge.kt:LegacyTvDrawerScreen</ID>
     <ID>LongParameterList:TvDrawerNavigator.kt:TvDrawerNavigator$internal fun addOrUpdateLegacy</ID>
     <ID>LongParameterList:TvDrawerScreen.kt:SimpleTvDrawerScreen</ID>
-    <ID>LongParameterList:TvNotificationsHeader.kt:@Composable fun TvNotificationsHeader</ID>
-    <ID>LongParameterList:TvPlayerCenterControls.kt:@Composable fun TvPlayerCenterControls</ID>
-    <ID>LongParameterList:TvPlayerInputHandler.kt:@Composable fun TvPlayerInputHandler</ID>
     <ID>LongParameterList:TvPlayerInputHandler.kt:TvInputNavigationConfig</ID>
-    <ID>LongParameterList:TvPlayerTopBar.kt:@Composable fun TvPlayerTopBar</ID>
-    <ID>LongParameterList:TvSeasonsSelector.kt:@Composable fun EpisodeListItem</ID>
-    <ID>LongParameterList:TvTvSeasonsSection.kt:@Composable private fun TvSeasonsContent</ID>
     <ID>LongParameterList:TvTvSeasonsSection.kt:TvSeasonsBodyCallbacks</ID>
-    <ID>LongParameterList:UnifiedVideoPlayerLayout.kt:@Composable fun UnifiedVideoPlayerLayout</ID>
     <ID>LongParameterList:WatchPartyActions.kt:WatchPartyActions</ID>
     <ID>LongParameterList:WatchPartyChatViewState.kt:PlayerChatUiMessage</ID>
-    <ID>LongParameterList:WatchPartyHeader.kt:@Composable fun WatchPartyHeader</ID>
-    <ID>LongParameterList:WatchPartyLobbyBottomBar.kt:@Composable fun WatchPartyLobbyBottomBar</ID>
     <ID>LongParameterList:WatchPartyLobbyTv.kt:LobbyTvMediaInfo</ID>
-    <ID>LongParameterList:WatchPartyMediaHeroCard.kt:@Composable fun WatchPartyMediaHeroCard</ID>
     <ID>LongParameterList:WatchPartyParticipantItem.kt:ParticipantVisualState</ID>
-    <ID>LongParameterList:WatchPartyParticipantsPanel.kt:@Composable fun WatchPartyParticipantsPanel</ID>
     <ID>LongParameterList:WatchPartyReactionOverlay.kt:ReactionParticle</ID>
     <ID>LongParameterList:WatchPartyRoomLifecycleActions.kt:private fun applySelectedSourceToState: WatchPartyViewState</ID>
-    <ID>LongParameterList:WatchPartyScreen.kt:@Composable fun WatchPartyScreen</ID>
     <ID>LongParameterList:WatchPartyViewModel.kt:WatchPartyViewModel</ID>
     <ID>LongParameterList:WatchPartyViewState.kt:WatchPartyViewState</ID>
-    <ID>LongParameterList:WatchRoomsLayoutTv.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable private fun WatchRoomsTvGrid</ID>
-    <ID>LongParameterList:WebActionToolbar.kt:@Composable fun WebActionToolbar</ID>
-    <ID>LongParameterList:WebCustomListButton.kt:@Composable private fun CustomListDropdownContent</ID>
-    <ID>LongParameterList:WebEpisodeActionsOverlay.kt:@Composable internal fun BoxScope.WebEpisodeActionPillOverlay</ID>
-    <ID>LongParameterList:WebEpisodeGridCard.kt:@Composable private fun WebEpisodeGridCard</ID>
-    <ID>LongParameterList:WebEpisodeGridCard.kt:@Composable private fun WebEpisodeThumbnail</ID>
-    <ID>LongParameterList:WebHeroSection.kt:@Composable fun WebHeroSection</ID>
     <ID>LongParameterList:WebHeroSection.kt:WebHeroContentState</ID>
-    <ID>LongParameterList:WebSeasonSidebar.kt:@Composable internal fun WebSeasonSidebarColumn</ID>
-    <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun EpisodesGridPager</ID>
-    <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun SeasonsSectionScrollEffects</ID>
-    <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebEpisodesPagerPane</ID>
-    <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebTvSeasonsHeader</ID>
-    <ID>LongParameterList:WebTvSeasonsSection.kt:@Composable private fun WebTvSeasonsTwoColumnBody</ID>
-    <ID>MagicNumber:Drawable0.commonMain.kt:1_689_756_144</ID>
-    <ID>MaxLineLength:Res.kt:Res$public</ID>
-    <ID>MaxLineLength:Res.kt:Res$public suspend</ID>
-    <ID>NewLineAtEndOfFile:AppVersion.kt:org.ensodai.avalonmediacard.core.AppVersion.kt</ID>
     <ID>TooGenericExceptionCaught:RpcCallExecutor.kt:RpcCallExecutor$e: Exception</ID>
     <ID>UnusedParameter:MetadataPill.kt:modifier: Modifier = Modifier</ID>
     <ID>UnusedParameter:MetadataPill.kt:text: String</ID>
-    <ID>UseEmptyCounterpart:Drawable0.commonMain.kt:setOf()</ID>
   </CurrentIssues>
 </SmellBaseline>

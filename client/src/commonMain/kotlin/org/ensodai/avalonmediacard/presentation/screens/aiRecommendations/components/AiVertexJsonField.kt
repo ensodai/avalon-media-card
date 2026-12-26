@@ -91,7 +91,6 @@ internal fun VertexServiceAccountBlock(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun VertexStatusContent(
     status: VertexJsonStatus,

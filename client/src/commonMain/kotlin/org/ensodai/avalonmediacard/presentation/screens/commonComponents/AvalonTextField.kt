@@ -77,7 +77,6 @@ private const val STANDARD_CLEAR_BTN_DP = 36
 private const val COMPACT_CLEAR_ICON_DP = 16
 private const val STANDARD_CLEAR_ICON_DP = 20
 
-@Suppress("LongParameterList")
 @Composable
 fun AvalonTextField(
     value: String,
@@ -131,7 +130,6 @@ fun AvalonTextField(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun RowScope.AvalonTextFieldContent(
     value: String,
@@ -162,7 +160,6 @@ private fun RowScope.AvalonTextFieldContent(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun RowScope.TextFieldBasicInput(
     value: String,

@@ -171,7 +171,6 @@ internal fun SettingsMediaCard(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun SettingsMediaRow(
     key: String,

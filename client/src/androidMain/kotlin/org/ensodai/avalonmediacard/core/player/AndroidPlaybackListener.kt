@@ -69,6 +69,14 @@ internal class AndroidPlaybackListener(
         onSetBuffering(false)
         state.isPlaying = false
         val isNetworkError = error.errorCode in NETWORK_ERROR_CODE_MIN..NETWORK_ERROR_CODE_MAX
+        if (isNetworkError && isAtGstEndOfStreamTail()) {
+            logger.d {
+                "Network error at VOD tail (buffered=${exoPlayer.bufferedPosition}ms / " +
+                    "duration=${exoPlayer.duration}ms). Ending cleanly."
+            }
+            state.playbackError = null
+            return
+        }
         logger.e {
             "onPlayerError caught: errorCode=${error.errorCode}, " +
                 "name=${error.errorCodeName}, isNetworkError=$isNetworkError, msg=${error.message}"
@@ -116,11 +124,21 @@ internal class AndroidPlaybackListener(
         }
     }
 
+    private fun isAtGstEndOfStreamTail(): Boolean {
+        val durationMs = exoPlayer.duration
+        val bufferedMs = exoPlayer.bufferedPosition
+        if (durationMs <= 0L || bufferedMs <= 0L) return false
+        val tailWindowMs = minOf(GST_EOS_TAIL_WINDOW_MS, (durationMs * GST_EOS_TAIL_MAX_RATIO).toLong())
+        return (durationMs - bufferedMs) <= tailWindowMs
+    }
+
     private companion object {
         const val MILLIS_PER_SECOND = 1000.0
         const val NETWORK_ERROR_CODE_MIN = 2000
         const val NETWORK_ERROR_CODE_MAX = 2008
         const val MAX_NETWORK_RETRIES = 3
         const val PROGRESS_POLL_INTERVAL_MS = 500L
+        const val GST_EOS_TAIL_WINDOW_MS = 45_000L
+        const val GST_EOS_TAIL_MAX_RATIO = 0.25
     }
 }

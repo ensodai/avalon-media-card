@@ -123,7 +123,7 @@ private fun logDesktopMpvMessage(dataPtr: Pointer?) {
     }
 }
 
-private const val EOS_ERROR_TOLERANCE_SEC = 15.0
+private const val EOS_ERROR_TOLERANCE_SEC = 45.0
 
 private fun handleEndFileEvent(dataPtr: Pointer?, state: PlaybackState) {
     val endFile = if (dataPtr != null) MpvNative.MpvEventEndFile(dataPtr) else null

@@ -23,6 +23,27 @@ internal external fun getHlsErrorDetailsWasm(data: JsAny): String
 internal external fun getHlsHttpResponseCodeWasm(data: JsAny): Int
 
 @JsFun(
+    """(data) => {
+    if (!data || !data.frag || typeof data.frag.sn !== 'number') return -1.0;
+    const start = data.frag.start;
+    return (typeof start === 'number' && isFinite(start)) ? start : -1.0;
+}"""
+)
+internal external fun getHlsErrorFragStartWasm(data: JsAny): Double
+
+@JsFun(
+    """(hls) => {
+    if (!hls || !hls.levels || hls.currentLevel < 0) return -1.0;
+    const level = hls.levels[hls.currentLevel];
+    const details = level && level.details;
+    if (!details || details.live) return -1.0;
+    const total = details.totalduration;
+    return (typeof total === 'number' && isFinite(total) && total > 0) ? total : -1.0;
+}"""
+)
+internal external fun getHlsVodTotalDurationWasm(hls: JsAny): Double
+
+@JsFun(
     "(data) => (data && data.url) ? String(data.url) : " +
         "((data && data.context && data.context.url) ? String(data.context.url) : '')"
 )

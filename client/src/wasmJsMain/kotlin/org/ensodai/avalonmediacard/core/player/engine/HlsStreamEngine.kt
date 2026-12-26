@@ -9,6 +9,7 @@ import org.ensodai.avalonmediacard.core.VideoElementPlaybackController
 import org.ensodai.avalonmediacard.core.createHlsConfig
 import org.ensodai.avalonmediacard.core.safePlayWasm
 import org.w3c.dom.HTMLVideoElement
+import org.w3c.dom.events.Event
 import kotlin.js.JsAny
 import kotlin.math.abs
 
@@ -24,8 +25,11 @@ class HlsStreamEngine(
     private var fragmentErrorSkips = 0
     private var isInitialLoad = true
     private var lastFragRecoveryPosSec: Double? = null
+    private var stoppedAtTailEos = false
+    private var seekingListener: ((Event) -> Unit)? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
+        seekingListener?.let { videoElement.removeEventListener("seeking", it) }
         val hls = Hls(createHlsConfig())
         hlsInstance = hls
         pendingRestoreTime = if (startPosition > 0) startPosition else null
@@ -33,6 +37,16 @@ class HlsStreamEngine(
         fragmentErrorSkips = 0
         isInitialLoad = true
         lastFragRecoveryPosSec = null
+        stoppedAtTailEos = false
+
+        val onSeeking: (Event) -> Unit = {
+            if (stoppedAtTailEos) {
+                stoppedAtTailEos = false
+                hlsStartLoadAtWasm(hls, videoElement.currentTime)
+            }
+        }
+        seekingListener = onSeeking
+        videoElement.addEventListener("seeking", onSeeking)
 
         hls.attachMedia(videoElement)
         attachCoreHandlers(hls, url)
@@ -90,6 +104,18 @@ class HlsStreamEngine(
             "[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, " +
                 "details=$details, httpCode=$httpCode, url=$errorUrl"
         )
+        val isTailEosError = details.startsWith("frag", ignoreCase = true) &&
+            httpCode in SESSION_RECOVERY_HTTP_CODES &&
+            isGstTailEndOfStreamFragment(hls, data, videoElement)
+        if (isTailEosError) {
+            stoppedAtTailEos = true
+            consoleWarnWasm(
+                "[HlsStreamEngine] Reached VOD tail EOS ($httpCode). " +
+                    "Keeping buffer and stopping further fragment loads."
+            )
+            hlsStopLoadWasm(hls)
+            return
+        }
         if (!fatal) return
 
         when (errorType) {
@@ -141,6 +167,7 @@ class HlsStreamEngine(
                 "[HlsStreamEngine] Repeated fatal frag error ($httpCode) near $currentPos s. " +
                     "Stopping further fragment loads to play remaining buffer."
             )
+            stoppedAtTailEos = true
             hlsStopLoadWasm(hls)
             return
         }
@@ -211,6 +238,9 @@ class HlsStreamEngine(
     }
 
     override fun destroy() {
+        seekingListener?.let { videoElement.removeEventListener("seeking", it) }
+        seekingListener = null
+        stoppedAtTailEos = false
         hlsInstance?.destroy()
         hlsInstance = null
     }
@@ -226,6 +256,26 @@ class HlsStreamEngine(
         val SESSION_RECOVERY_HTTP_CODES = setOf(404, 502, 503, 504)
         val TRANSIENT_UPSTREAM_HTTP_CODES = setOf(502, 503, 504)
     }
+}
+
+private const val GST_EOS_TAIL_WINDOW_SEC = 45.0
+private const val GST_EOS_TAIL_MAX_RATIO = 0.25
+
+private fun isGstTailEndOfStreamFragment(
+    hls: Hls,
+    data: JsAny,
+    videoElement: HTMLVideoElement
+): Boolean {
+    val fragStart = getHlsErrorFragStartWasm(data)
+    if (fragStart <= 0.0) return false
+    val playlistDuration = getHlsVodTotalDurationWasm(hls)
+    val duration = if (playlistDuration > 0.0) {
+        playlistDuration
+    } else {
+        videoElement.duration.takeIf { it > 0.0 && it.isFinite() } ?: return false
+    }
+    val tailWindowSec = minOf(GST_EOS_TAIL_WINDOW_SEC, duration * GST_EOS_TAIL_MAX_RATIO)
+    return (duration - fragStart) <= tailWindowSec
 }
 
 private fun failHlsPlayback(

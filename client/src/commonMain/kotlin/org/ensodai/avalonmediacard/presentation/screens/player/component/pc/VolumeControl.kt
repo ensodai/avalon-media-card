@@ -30,8 +30,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
@@ -92,12 +94,21 @@ fun VolumeControl(
                 currentVolume = currentVolume,
                 onDragStateChanged = { isDragging = it },
                 onVolumeSelected = { nextVol ->
-                    if (currentIsMuted && nextVol > 0.0) currentOnToggleMute()
-                    currentOnVolumeChange(nextVol)
+                    applyVolumeSelection(nextVol, currentIsMuted, currentOnToggleMute, currentOnVolumeChange)
                 }
             )
         }
     }
+}
+
+private fun applyVolumeSelection(
+    nextVol: Double,
+    isMuted: Boolean,
+    onToggleMute: () -> Unit,
+    onVolumeChange: (Double) -> Unit
+) {
+    if (isMuted && nextVol > 0.0) onToggleMute()
+    onVolumeChange(nextVol)
 }
 
 @Composable
@@ -182,25 +193,29 @@ private fun Modifier.volumeDragInput(
         while (true) {
             val down = awaitFirstDown(requireUnconsumed = false)
             onDragStateChanged(true)
-            val canvasWidth = size.width.toFloat()
-            if (canvasWidth > 0f) {
-                onVolumeSelected((down.position.x / canvasWidth).toDouble().coerceIn(0.0, 1.0))
-            }
-            val pointerId = down.id
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == pointerId }
-                if (change == null || !change.pressed) {
-                    onDragStateChanged(false)
-                    break
-                }
-                val currentWidth = size.width.toFloat()
-                if (currentWidth > 0f) {
-                    onVolumeSelected((change.position.x / currentWidth).toDouble().coerceIn(0.0, 1.0))
-                }
-                change.consume()
-            }
+            emitVolumeAtX(down.position.x, size.width.toFloat(), onVolumeSelected)
+            trackVolumeDragPointer(down.id, onVolumeSelected)
+            onDragStateChanged(false)
         }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.trackVolumeDragPointer(
+    pointerId: PointerId,
+    onVolumeSelected: (Double) -> Unit
+) {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == pointerId } ?: return
+        if (!change.pressed) return
+        emitVolumeAtX(change.position.x, size.width.toFloat(), onVolumeSelected)
+        change.consume()
+    }
+}
+
+private fun emitVolumeAtX(x: Float, width: Float, onVolumeSelected: (Double) -> Unit) {
+    if (width > 0f) {
+        onVolumeSelected((x / width).toDouble().coerceIn(0.0, 1.0))
     }
 }
 

@@ -89,23 +89,23 @@ private fun TopPeopleHeader(
                 selectedItem = selectedTab,
                 isCompact = true,
                 onItemSelected = onSelectTab,
-                itemLabel = { tab ->
-                    val label = if (tab == 0) {
-                        stringResource(Res.string.stats_people_directors)
-                    } else {
-                        stringResource(Res.string.stats_people_actors)
-                    }
-                    BasicText(
-                        text = label,
-                        style = AvalonTheme.typography.labelSmall.copy(
-                            color = if (tab == selectedTab) colors.textPrimary else colors.textSecondary,
-                            fontWeight = if (tab == selectedTab) FontWeight.SemiBold else FontWeight.Medium
-                        )
-                    )
-                }
+                itemLabel = { tab -> PeopleTabSegmentLabel(tab = tab, isSelected = tab == selectedTab) }
             )
         }
     }
+}
+
+@Composable
+private fun PeopleTabSegmentLabel(tab: Int, isSelected: Boolean) {
+    val colors = AvalonTheme.colors
+    val labelRes = if (tab == 0) Res.string.stats_people_directors else Res.string.stats_people_actors
+    BasicText(
+        text = stringResource(labelRes),
+        style = AvalonTheme.typography.labelSmall.copy(
+            color = if (isSelected) colors.textPrimary else colors.textSecondary,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+        )
+    )
 }
 
 @Composable

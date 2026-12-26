@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.launch
@@ -33,26 +34,25 @@ fun Modifier.horizontalScrollWithMouseAndTouch(
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
-                    if (event.type == PointerEventType.Scroll) {
-                        val change = event.changes.firstOrNull()
-                        if (change != null) {
-                            val deltaY = change.scrollDelta.y
-                            val deltaX = change.scrollDelta.x
-                            val delta = if (deltaX != 0f) deltaX else deltaY
-                            if (delta != 0f) {
-                                val normalizedDelta = delta.coerceIn(
-                                    -MAX_WHEEL_DELTA_PER_TICK,
-                                    MAX_WHEEL_DELTA_PER_TICK
-                                )
-                                val pixels = normalizedDelta * WHEEL_BASE_STEP_PX * wheelSpeedMultiplier
-                                coroutineScope.launch {
-                                    state.dispatchRawDelta(pixels)
-                                }
-                                change.consume()
-                            }
-                        }
+                    handleHorizontalWheelEvent(event, wheelSpeedMultiplier) { pixels ->
+                        coroutineScope.launch { state.dispatchRawDelta(pixels) }
                     }
                 }
             }
         }
+}
+
+private fun handleHorizontalWheelEvent(
+    event: PointerEvent,
+    wheelSpeedMultiplier: Float,
+    onScroll: (Float) -> Unit
+) {
+    if (event.type != PointerEventType.Scroll) return
+    val change = event.changes.firstOrNull() ?: return
+    val deltaX = change.scrollDelta.x
+    val delta = if (deltaX != 0f) deltaX else change.scrollDelta.y
+    if (delta == 0f) return
+    val normalizedDelta = delta.coerceIn(-MAX_WHEEL_DELTA_PER_TICK, MAX_WHEEL_DELTA_PER_TICK)
+    onScroll(normalizedDelta * WHEEL_BASE_STEP_PX * wheelSpeedMultiplier)
+    change.consume()
 }

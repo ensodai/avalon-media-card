@@ -216,29 +216,37 @@ private fun EpisodeRatingChip(
         targetValue = if (isRatingHovered) colors.accentGold.copy(alpha = RATING_HOVER_BG_ALPHA) else Color.Transparent,
         label = "RatingHoverBg"
     )
+    val sizeModifier = if (hasRating) Modifier.padding(horizontal = 7.dp) else Modifier.size(28.dp)
     Row(
         modifier = Modifier
             .height(28.dp)
-            .then(if (hasRating) Modifier.padding(horizontal = 7.dp) else Modifier.size(28.dp))
+            .then(sizeModifier)
             .pillCircleAction(ratingHoverBg, { isRatingHovered = it }, onOpen),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        AvalonIcon(
-            imageVector = Lucide.Star,
-            contentDescription = if (hasRating) "$userRating" else null,
-            tint = if (hasRating || isRatingHovered) colors.accentGold else colors.textSecondary,
-            modifier = Modifier.size(15.dp)
+        EpisodeRatingChipContent(userRating = userRating, isHighlighted = hasRating || isRatingHovered)
+    }
+}
+
+@Composable
+private fun EpisodeRatingChipContent(userRating: Int?, isHighlighted: Boolean) {
+    val colors = AvalonTheme.colors
+    val hasRating = userRating != null && userRating > 0
+    AvalonIcon(
+        imageVector = Lucide.Star,
+        contentDescription = userRating?.takeIf { it > 0 }?.toString(),
+        tint = if (isHighlighted) colors.accentGold else colors.textSecondary,
+        modifier = Modifier.size(15.dp)
+    )
+    if (hasRating) {
+        Spacer(modifier = Modifier.width(3.dp))
+        AvalonText(
+            text = "$userRating",
+            style = AvalonTheme.typography.microCaption,
+            fontWeight = FontWeight.Bold,
+            color = colors.accentGold
         )
-        if (hasRating) {
-            Spacer(modifier = Modifier.width(3.dp))
-            AvalonText(
-                text = "$userRating",
-                style = AvalonTheme.typography.microCaption,
-                fontWeight = FontWeight.Bold,
-                color = colors.accentGold
-            )
-        }
     }
 }
 

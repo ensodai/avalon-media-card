@@ -74,6 +74,15 @@ fun <T> AvalonSegmentedControl(
     val horizontalPad = if (isCompact) 12.dp else 16.dp
     val dividerHeight = if (isCompact) COMPACT_DIVIDER_DP.dp else STANDARD_DIVIDER_DP.dp
 
+    val layout = SegmentedLayoutConfig(
+        totalCount = items.size,
+        enabled = enabled,
+        isCompact = isCompact,
+        horizontalPad = horizontalPad,
+        dividerHeight = dividerHeight
+    )
+    val slots = SegmentedSlotRenderers(leadingIcon, itemLabel, trailingBadge)
+
     Row(
         modifier = modifier
             .height(pillHeight)
@@ -83,31 +92,67 @@ fun <T> AvalonSegmentedControl(
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEachIndexed { index, item ->
-            if (index > 0) {
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(dividerHeight)
-                        .background(colors.borderSubtle.copy(alpha = DIVIDER_ALPHA))
-                )
-            }
-            val shape = remember(index, items.size) { resolveSegmentShape(index, items.size) }
-            val isSelected = item == selectedItem
-            AvalonTabItem(
+            SegmentedItemSlot(
+                index = index,
                 item = item,
-                isSelected = isSelected,
-                enabled = enabled,
-                shape = shape,
-                restingHover = colors.bgElevated,
-                contentPadding = PaddingValues(horizontal = horizontalPad),
-                modifier = (if (isCompact) Modifier else Modifier.weight(1f)).fillMaxHeight(),
-                onSelect = { onItemSelected(item) },
-                leadingIcon = leadingIcon,
-                itemLabel = itemLabel,
-                trailingBadge = trailingBadge
+                isSelected = item == selectedItem,
+                layout = layout,
+                slots = slots,
+                onSelect = { onItemSelected(item) }
             )
         }
     }
+}
+
+private data class SegmentedLayoutConfig(
+    val totalCount: Int,
+    val enabled: Boolean,
+    val isCompact: Boolean,
+    val horizontalPad: androidx.compose.ui.unit.Dp,
+    val dividerHeight: androidx.compose.ui.unit.Dp
+)
+
+private data class SegmentedSlotRenderers<T>(
+    val leadingIcon: (@Composable (T) -> Unit)?,
+    val itemLabel: @Composable (T) -> Unit,
+    val trailingBadge: (@Composable (T) -> Unit)?
+)
+
+@Composable
+private fun <T> androidx.compose.foundation.layout.RowScope.SegmentedItemSlot(
+    index: Int,
+    item: T,
+    isSelected: Boolean,
+    layout: SegmentedLayoutConfig,
+    slots: SegmentedSlotRenderers<T>,
+    onSelect: () -> Unit
+) {
+    if (index > 0) SegmentDivider(layout.dividerHeight)
+    val shape = remember(index, layout.totalCount) { resolveSegmentShape(index, layout.totalCount) }
+    val itemModifier = if (layout.isCompact) Modifier.fillMaxHeight() else Modifier.weight(1f).fillMaxHeight()
+    AvalonTabItem(
+        item = item,
+        isSelected = isSelected,
+        enabled = layout.enabled,
+        shape = shape,
+        restingHover = AvalonTheme.colors.bgElevated,
+        contentPadding = PaddingValues(horizontal = layout.horizontalPad),
+        modifier = itemModifier,
+        onSelect = onSelect,
+        leadingIcon = slots.leadingIcon,
+        itemLabel = slots.itemLabel,
+        trailingBadge = slots.trailingBadge
+    )
+}
+
+@Composable
+private fun SegmentDivider(dividerHeight: androidx.compose.ui.unit.Dp) {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(dividerHeight)
+            .background(AvalonTheme.colors.borderSubtle.copy(alpha = DIVIDER_ALPHA))
+    )
 }
 
 /**
@@ -175,11 +220,7 @@ private fun <T> AvalonTabItem(
 ) {
     val colors = AvalonTheme.colors
     val surface = remember(isSelected, colors, restingHover) {
-        AvalonSurfaceColors(
-            default = if (isSelected) colors.bgElevated else Color.Transparent,
-            hover = if (isSelected) colors.bgElevatedHover else restingHover,
-            pressed = if (isSelected) colors.bgElevatedPressed else colors.bgElevatedHover
-        )
+        resolveTabSurfaceColors(isSelected, colors, restingHover)
     }
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
@@ -205,6 +246,16 @@ private fun <T> AvalonTabItem(
         TabItemContent(item, contentColor, leadingIcon, itemLabel, trailingBadge)
     }
 }
+
+private fun resolveTabSurfaceColors(
+    isSelected: Boolean,
+    colors: org.ensodai.avalonmediacard.designsystem.theme.AvalonColors,
+    restingHover: Color
+): AvalonSurfaceColors = AvalonSurfaceColors(
+    default = if (isSelected) colors.bgElevated else Color.Transparent,
+    hover = if (isSelected) colors.bgElevatedHover else restingHover,
+    pressed = if (isSelected) colors.bgElevatedPressed else colors.bgElevatedHover
+)
 
 @Composable
 private fun <T> TabItemContent(

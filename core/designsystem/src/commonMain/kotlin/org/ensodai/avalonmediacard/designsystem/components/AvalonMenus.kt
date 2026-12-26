@@ -70,37 +70,51 @@ class AvalonSideAnchorPopupPositionProvider(
         val fitsRight = anchorBounds.right + horizontalMarginPx + popupContentSize.width <=
             windowSize.width - screenPaddingPx
         val fitsLeft = anchorBounds.left - horizontalMarginPx - popupContentSize.width >= screenPaddingPx
-
         val useSidePlacement = preferredSide != AvalonPopupAnchorSide.BOTTOM && (fitsRight || fitsLeft)
         return if (useSidePlacement) {
-            val placeRight = (preferredSide == AvalonPopupAnchorSide.RIGHT && fitsRight) ||
-                (preferredSide == AvalonPopupAnchorSide.LEFT && !fitsLeft)
-            val x = if (placeRight) {
-                anchorBounds.right + horizontalMarginPx
-            } else {
-                anchorBounds.left - horizontalMarginPx - popupContentSize.width
-            }
-            val maxY = (windowSize.height - popupContentSize.height - screenPaddingPx)
-                .coerceAtLeast(screenPaddingPx)
-            IntOffset(x, anchorBounds.top.coerceIn(screenPaddingPx, maxY))
+            calculateSidePosition(anchorBounds, windowSize, popupContentSize, fitsRight, fitsLeft)
         } else {
-            val rawX = if (preferredSide == AvalonPopupAnchorSide.LEFT) {
-                anchorBounds.left
-            } else {
-                anchorBounds.right - popupContentSize.width
-            }
-            val maxX = (windowSize.width - popupContentSize.width - screenPaddingPx)
-                .coerceAtLeast(screenPaddingPx)
-            val x = rawX.coerceIn(screenPaddingPx, maxX)
-            val fitsBelow = anchorBounds.bottom + popupContentSize.height + verticalMarginPx <=
-                windowSize.height - screenPaddingPx
-            val y = if (fitsBelow) {
-                anchorBounds.bottom + verticalMarginPx
-            } else {
-                (anchorBounds.top - popupContentSize.height - verticalMarginPx).coerceAtLeast(screenPaddingPx)
-            }
-            IntOffset(x, y)
+            calculateVerticalFallbackPosition(anchorBounds, windowSize, popupContentSize)
         }
+    }
+
+    private fun calculateSidePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        popupContentSize: IntSize,
+        fitsRight: Boolean,
+        fitsLeft: Boolean
+    ): IntOffset {
+        val placeRight = (preferredSide == AvalonPopupAnchorSide.RIGHT && fitsRight) ||
+            (preferredSide == AvalonPopupAnchorSide.LEFT && !fitsLeft)
+        val x = if (placeRight) {
+            anchorBounds.right + horizontalMarginPx
+        } else {
+            anchorBounds.left - horizontalMarginPx - popupContentSize.width
+        }
+        val maxY = (windowSize.height - popupContentSize.height - screenPaddingPx).coerceAtLeast(screenPaddingPx)
+        return IntOffset(x, anchorBounds.top.coerceIn(screenPaddingPx, maxY))
+    }
+
+    private fun calculateVerticalFallbackPosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val rawX = if (preferredSide == AvalonPopupAnchorSide.LEFT) {
+            anchorBounds.left
+        } else {
+            anchorBounds.right - popupContentSize.width
+        }
+        val maxX = (windowSize.width - popupContentSize.width - screenPaddingPx).coerceAtLeast(screenPaddingPx)
+        val fitsBelow = anchorBounds.bottom + popupContentSize.height + verticalMarginPx <=
+            windowSize.height - screenPaddingPx
+        val y = if (fitsBelow) {
+            anchorBounds.bottom + verticalMarginPx
+        } else {
+            (anchorBounds.top - popupContentSize.height - verticalMarginPx).coerceAtLeast(screenPaddingPx)
+        }
+        return IntOffset(rawX.coerceIn(screenPaddingPx, maxX), y)
     }
 }
 

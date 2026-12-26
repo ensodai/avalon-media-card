@@ -57,12 +57,19 @@ fun ContinueWatchingSlotContent(
             )
             val prog = data.progressPercent
             if (prog != null || isLoading) {
-                AvalonText(
-                    text = " - ${(prog ?: (DEFAULT_PROGRESS_RATIO * PERCENT_SCALE)).toInt()}%",
-                    color = if (isLoading) Color.Transparent else Color.Gray,
-                    modifier = Modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
-                )
+                ContinueWatchingProgressText(progressPercent = prog, isLoading = isLoading)
             }
         }
     }
+}
+
+@Composable
+private fun ContinueWatchingProgressText(progressPercent: Float?, isLoading: Boolean) {
+    val displayPercent = (progressPercent ?: (DEFAULT_PROGRESS_RATIO * PERCENT_SCALE)).toInt()
+    val textColor = if (isLoading) Color.Transparent else Color.Gray
+    AvalonText(
+        text = " - $displayPercent%",
+        color = textColor,
+        modifier = Modifier.shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
+    )
 }

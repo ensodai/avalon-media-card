@@ -270,15 +270,10 @@ private fun SetupSelectedSourceMeta(state: WatchPartyViewState, modifier: Modifi
 private fun SetupVerifySourcePill(isVerified: Boolean, onClick: () -> Unit) {
     val pillColor = if (isVerified) AvalonTheme.colors.statusLive else AvalonTheme.colors.statusWarn
     val pillShape = AvalonTheme.shapes.segmentThumb
-    val labelRes = if (isVerified) Res.string.watch_party_source_verified else Res.string.watch_party_source_test
     Row(
         modifier = Modifier
             .height(34.dp)
-            .avalonInteractive(
-                role = AvalonInteractiveRole.Control,
-                shape = pillShape,
-                onClick = onClick
-            )
+            .avalonInteractive(role = AvalonInteractiveRole.Control, shape = pillShape, onClick = onClick)
             .clip(pillShape)
             .background(pillColor.copy(alpha = PILL_BG_ALPHA))
             .border(1.dp, pillColor.copy(alpha = PILL_BORDER_ALPHA), pillShape)
@@ -286,18 +281,22 @@ private fun SetupVerifySourcePill(isVerified: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        AvalonIcon(
-            imageVector = if (isVerified) Lucide.Check else Lucide.Play,
-            contentDescription = null,
-            tint = pillColor,
-            modifier = Modifier.size(if (isVerified) 14.dp else 13.dp)
-        )
-        AvalonText(
-            text = stringResource(labelRes),
-            style = AvalonTheme.typography.microCaption,
-            fontWeight = if (isVerified) FontWeight.SemiBold else FontWeight.Medium,
-            color = pillColor
-        )
+        VerifySourcePillContent(isVerified = isVerified, pillColor = pillColor)
     }
+}
+
+@Composable
+private fun VerifySourcePillContent(isVerified: Boolean, pillColor: Color) {
+    val labelRes = if (isVerified) Res.string.watch_party_source_verified else Res.string.watch_party_source_test
+    val icon = if (isVerified) Lucide.Check else Lucide.Play
+    val iconSize = if (isVerified) 14.dp else 13.dp
+    val weight = if (isVerified) FontWeight.SemiBold else FontWeight.Medium
+    AvalonIcon(imageVector = icon, contentDescription = null, tint = pillColor, modifier = Modifier.size(iconSize))
+    AvalonText(
+        text = stringResource(labelRes),
+        style = AvalonTheme.typography.microCaption,
+        fontWeight = weight,
+        color = pillColor
+    )
 }
 

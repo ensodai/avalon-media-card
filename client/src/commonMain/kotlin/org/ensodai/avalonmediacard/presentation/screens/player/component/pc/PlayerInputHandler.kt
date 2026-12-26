@@ -7,7 +7,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -62,28 +64,42 @@ private fun Modifier.playerPointerTracker(
     onMouseMoved: (x: Float, y: Float) -> Unit
 ): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
-        var lastX = Float.NaN
-        var lastY = Float.NaN
+        var lastPosition = Offset.Unspecified
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.type == PointerEventType.Move) {
-                val position = event.changes.first().position
-                val isFirstMove = lastX.isNaN() || lastY.isNaN()
-                val hasMoved = isFirstMove ||
-                    abs(position.x - lastX) >= MIN_POINTER_MOVE_DELTA_PX ||
-                    abs(position.y - lastY) >= MIN_POINTER_MOVE_DELTA_PX
-                if (hasMoved) {
-                    lastX = position.x
-                    lastY = position.y
-                    onMouseMoved(position.x, position.y)
-                }
-            } else if (event.type == PointerEventType.Press) {
-                val position = event.changes.first().position
-                lastX = position.x
-                lastY = position.y
-                onMouseMoved(position.x, position.y)
-                focusRequester.safeRequestFocus().let { }
-            }
+            lastPosition = processPointerEvent(event, lastPosition, focusRequester, onMouseMoved)
         }
     }
+}
+
+private fun processPointerEvent(
+    event: PointerEvent,
+    lastPosition: Offset,
+    focusRequester: FocusRequester,
+    onMouseMoved: (x: Float, y: Float) -> Unit
+): Offset {
+    val position = event.changes.firstOrNull()?.position ?: return lastPosition
+    return when (event.type) {
+        PointerEventType.Move -> handlePointerMove(position, lastPosition, onMouseMoved)
+        PointerEventType.Press -> {
+            onMouseMoved(position.x, position.y)
+            focusRequester.safeRequestFocus().let { }
+            position
+        }
+        else -> lastPosition
+    }
+}
+
+private fun handlePointerMove(
+    position: Offset,
+    lastPosition: Offset,
+    onMouseMoved: (x: Float, y: Float) -> Unit
+): Offset {
+    val isFirstMove = lastPosition == Offset.Unspecified
+    val hasMoved = isFirstMove ||
+        abs(position.x - lastPosition.x) >= MIN_POINTER_MOVE_DELTA_PX ||
+        abs(position.y - lastPosition.y) >= MIN_POINTER_MOVE_DELTA_PX
+    if (!hasMoved) return lastPosition
+    onMouseMoved(position.x, position.y)
+    return position
 }

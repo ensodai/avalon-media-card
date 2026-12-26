@@ -47,6 +47,8 @@ fun AvalonButton(
     shape: Shape = RoundedCornerShape(DEFAULT_CORNER_DP.dp)
 ) {
     val isCompact = height < COMPACT_HEIGHT_THRESHOLD_DP.dp
+    val horizontalPadding = if (isCompact) COMPACT_PADDING_H_DP.dp else STANDARD_PADDING_H_DP.dp
+    val resolvedContainer = resolveEnabledColor(containerColor, enabled)
     Box(
         modifier = modifier
             .height(height)
@@ -57,24 +59,46 @@ fun AvalonButton(
                 onClick = onClick
             )
             .clip(shape)
-            .background(if (enabled) containerColor else containerColor.copy(alpha = DISABLED_ALPHA))
-            .padding(horizontal = if (isCompact) COMPACT_PADDING_H_DP.dp else STANDARD_PADDING_H_DP.dp),
+            .background(resolvedContainer)
+            .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center
     ) {
-        if (isLoading) {
-            AvalonCircularProgressIndicator(
-                color = contentColor,
-                modifier = Modifier.size(if (isCompact) COMPACT_LOADER_SIZE_DP.dp else STANDARD_LOADER_SIZE_DP.dp),
-                strokeWidth = BORDER_WIDTH_DP.dp
-            )
-        } else {
-            val baseStyle = AvalonTheme.typography.sectionTitle
-            AvalonText(
-                text = text,
-                color = if (enabled) contentColor else contentColor.copy(alpha = DISABLED_ALPHA),
-                style = if (fontSize != TextUnit.Unspecified) baseStyle.copy(fontSize = fontSize) else baseStyle,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        AvalonButtonContent(
+            isLoading = isLoading,
+            isCompact = isCompact,
+            text = text,
+            contentColor = resolveEnabledColor(contentColor, enabled),
+            fontSize = fontSize
+        )
     }
+}
+
+private fun resolveEnabledColor(color: Color, enabled: Boolean): Color =
+    if (enabled) color else color.copy(alpha = DISABLED_ALPHA)
+
+@Composable
+private fun AvalonButtonContent(
+    isLoading: Boolean,
+    isCompact: Boolean,
+    text: String,
+    contentColor: Color,
+    fontSize: TextUnit
+) {
+    if (isLoading) {
+        val loaderSize = if (isCompact) COMPACT_LOADER_SIZE_DP.dp else STANDARD_LOADER_SIZE_DP.dp
+        AvalonCircularProgressIndicator(
+            color = contentColor,
+            modifier = Modifier.size(loaderSize),
+            strokeWidth = BORDER_WIDTH_DP.dp
+        )
+        return
+    }
+    val baseStyle = AvalonTheme.typography.sectionTitle
+    val style = if (fontSize != TextUnit.Unspecified) baseStyle.copy(fontSize = fontSize) else baseStyle
+    AvalonText(
+        text = text,
+        color = contentColor,
+        style = style,
+        fontWeight = FontWeight.Bold
+    )
 }

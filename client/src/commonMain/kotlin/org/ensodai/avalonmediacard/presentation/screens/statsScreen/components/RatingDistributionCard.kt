@@ -24,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_critic_balanced
@@ -215,24 +217,27 @@ private fun RowScope.RatingBarItem(
 private fun RatingBarColumn(
     state: RatingBarVisualState,
     barColors: RatingBarColors,
-    animatedBarHeight: androidx.compose.ui.unit.Dp
+    animatedBarHeight: Dp
 ) {
-    val labelWeight = if (state.isHovered || state.isPeak) FontWeight.SemiBold else FontWeight.Medium
+    val isEmphasized = state.isHovered || state.isPeak
+    val labelWeight = if (isEmphasized) FontWeight.SemiBold else FontWeight.Medium
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     ) {
+        val countText = state.count.takeIf { it > 0 }?.toString().orEmpty()
         AvalonText(
-            text = if (state.count > 0) state.count.toString() else "",
+            text = countText,
             style = AvalonTheme.typography.microCaption,
-            fontWeight = if (state.isHovered || state.isPeak) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (isEmphasized) FontWeight.SemiBold else FontWeight.Normal,
             color = barColors.topCount
         )
         Spacer(modifier = Modifier.height(4.dp))
+        val widthFraction = if (state.isHovered) HOVERED_BAR_WIDTH_FRACTION else DEFAULT_BAR_WIDTH_FRACTION
         Box(
             modifier = Modifier
-                .fillMaxWidth(if (state.isHovered) HOVERED_BAR_WIDTH_FRACTION else DEFAULT_BAR_WIDTH_FRACTION)
+                .fillMaxWidth(widthFraction)
                 .height(animatedBarHeight)
                 .clip(AvalonTheme.shapes.micro)
                 .background(barColors.bar)
@@ -256,12 +261,20 @@ private fun Modifier.ratingHoverTracker(
     if (!hasItems) return@pointerInput
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent()
-            when (event.type) {
-                PointerEventType.Enter, PointerEventType.Move -> onHoverChange(rating)
-                PointerEventType.Exit -> if (hoveredRating == rating) onHoverChange(null)
-            }
+            handleRatingHoverEvent(awaitPointerEvent(), rating, hoveredRating, onHoverChange)
         }
+    }
+}
+
+private fun handleRatingHoverEvent(
+    event: PointerEvent,
+    rating: Int,
+    hoveredRating: Int?,
+    onHoverChange: (Int?) -> Unit
+) {
+    when (event.type) {
+        PointerEventType.Enter, PointerEventType.Move -> onHoverChange(rating)
+        PointerEventType.Exit -> if (hoveredRating == rating) onHoverChange(null)
     }
 }
 

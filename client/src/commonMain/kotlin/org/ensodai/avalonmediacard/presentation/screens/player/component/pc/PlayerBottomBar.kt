@@ -171,15 +171,11 @@ private fun BottomBarTransportButtons(
     isPlaying: Boolean
 ) {
     val colors = AvalonTheme.colors
-    val isPrevEnabled = state.prevEpisode != null
-    val isNextEnabled = state.nextEpisode != null
     if (state.hasEpisodesContext) {
-        BottomBarCircleIcon(
-            icon = Lucide.SkipBack,
-            contentDescription = stringResource(Res.string.player_controls_prev_episode),
-            tint = if (isPrevEnabled) colors.textPrimary else colors.textMuted,
-            iconSize = 20.dp,
-            onClick = { actions.onPrevEpisodeClicked() }
+        EpisodeTransportButton(
+            isNext = false,
+            isEnabled = state.prevEpisode != null,
+            onClick = actions.onPrevEpisodeClicked
         )
     }
     BottomBarCircleIcon(
@@ -190,14 +186,26 @@ private fun BottomBarTransportButtons(
         onClick = { actions.onPlayPauseClicked() }
     )
     if (state.hasEpisodesContext) {
-        BottomBarCircleIcon(
-            icon = Lucide.SkipForward,
-            contentDescription = stringResource(Res.string.player_controls_next_episode),
-            tint = if (isNextEnabled) colors.textPrimary else colors.textMuted,
-            iconSize = 20.dp,
-            onClick = { actions.onNextEpisodeClicked() }
+        EpisodeTransportButton(
+            isNext = true,
+            isEnabled = state.nextEpisode != null,
+            onClick = actions.onNextEpisodeClicked
         )
     }
+}
+
+@Composable
+private fun EpisodeTransportButton(isNext: Boolean, isEnabled: Boolean, onClick: () -> Unit) {
+    val colors = AvalonTheme.colors
+    val icon = if (isNext) Lucide.SkipForward else Lucide.SkipBack
+    val descRes = if (isNext) Res.string.player_controls_next_episode else Res.string.player_controls_prev_episode
+    BottomBarCircleIcon(
+        icon = icon,
+        contentDescription = stringResource(descRes),
+        tint = if (isEnabled) colors.textPrimary else colors.textMuted,
+        iconSize = 20.dp,
+        onClick = onClick
+    )
 }
 
 @Composable

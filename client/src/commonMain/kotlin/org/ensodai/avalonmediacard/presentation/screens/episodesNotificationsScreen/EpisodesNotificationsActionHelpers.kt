@@ -73,18 +73,30 @@ private fun SlotData.EpisodesFeed.applySetStatus(
     val updatedSections = sections.map { section ->
         section.copy(
             episodes = section.episodes.map { ep ->
-                if (ep.mediaKey == action.key) {
-                    if (isCompleted && ep.isNew) unreadDelta--
-                    ep.copy(isWatched = isCompleted, isNew = if (isCompleted) false else ep.isNew)
-                } else {
-                    ep
-                }
+                val updated = applyStatusToEpisode(ep, action.key, isCompleted)
+                if (updated.wasUnreadCleared) unreadDelta--
+                updated.episode
             }
         )
     }
     return copy(
         sections = updatedSections,
         totalUnreadCount = (totalUnreadCount + unreadDelta).coerceAtLeast(0)
+    )
+}
+
+private data class EpisodeStatusUpdate(val episode: NewEpisodeCardItem, val wasUnreadCleared: Boolean)
+
+private fun applyStatusToEpisode(
+    ep: NewEpisodeCardItem,
+    targetKey: MediaKey,
+    isCompleted: Boolean
+): EpisodeStatusUpdate {
+    if (ep.mediaKey != targetKey) return EpisodeStatusUpdate(ep, wasUnreadCleared = false)
+    val cleared = isCompleted && ep.isNew
+    return EpisodeStatusUpdate(
+        episode = ep.copy(isWatched = isCompleted, isNew = if (isCompleted) false else ep.isNew),
+        wasUnreadCleared = cleared
     )
 }
 

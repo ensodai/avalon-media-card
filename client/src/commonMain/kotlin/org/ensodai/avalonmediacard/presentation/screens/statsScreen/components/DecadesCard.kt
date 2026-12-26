@@ -22,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_decade_00s
@@ -191,29 +193,24 @@ private fun DecadeBarColumn(
     state: DecadeItemVisualState,
     label: String,
     decadeColors: DecadeColors,
-    animatedBarHeight: androidx.compose.ui.unit.Dp
+    animatedBarHeight: Dp
 ) {
-    val textWeight = if (state.isHovered || state.isPeak) FontWeight.SemiBold else FontWeight.Medium
+    val isEmphasized = state.isHovered || state.isPeak
+    val textWeight = if (isEmphasized) FontWeight.SemiBold else FontWeight.Medium
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     ) {
-        val countText = if (state.decade.watchedCount > 0) state.decade.watchedCount.toString() else ""
+        val countText = state.decade.watchedCount.takeIf { it > 0 }?.toString().orEmpty()
         AvalonText(
             text = countText,
             style = AvalonTheme.typography.microCaption,
-            fontWeight = if (state.isHovered || state.isPeak) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (isEmphasized) FontWeight.SemiBold else FontWeight.Normal,
             color = decadeColors.topCount
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(if (state.isHovered) HOVERED_BAR_WIDTH_FRACTION else DEFAULT_BAR_WIDTH_FRACTION)
-                .height(animatedBarHeight)
-                .clip(AvalonTheme.shapes.micro)
-                .background(decadeColors.bar)
-        )
+        DecadeBarRect(state.isHovered, animatedBarHeight, decadeColors.bar)
         Spacer(modifier = Modifier.height(8.dp))
         AvalonText(
             text = label,
@@ -222,6 +219,18 @@ private fun DecadeBarColumn(
             color = decadeColors.bottomText
         )
     }
+}
+
+@Composable
+private fun DecadeBarRect(isHovered: Boolean, height: Dp, color: Color) {
+    val widthFraction = if (isHovered) HOVERED_BAR_WIDTH_FRACTION else DEFAULT_BAR_WIDTH_FRACTION
+    Box(
+        modifier = Modifier
+            .fillMaxWidth(widthFraction)
+            .height(height)
+            .clip(AvalonTheme.shapes.micro)
+            .background(color)
+    )
 }
 
 private fun Modifier.decadeHoverTracker(
@@ -233,12 +242,20 @@ private fun Modifier.decadeHoverTracker(
     if (!hasItems) return@pointerInput
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent()
-            when (event.type) {
-                PointerEventType.Enter, PointerEventType.Move -> onHoverChange(startYear)
-                PointerEventType.Exit -> if (hoveredDecadeYear == startYear) onHoverChange(null)
-            }
+            handleDecadeHoverEvent(awaitPointerEvent(), startYear, hoveredDecadeYear, onHoverChange)
         }
+    }
+}
+
+private fun handleDecadeHoverEvent(
+    event: PointerEvent,
+    startYear: Int,
+    hoveredDecadeYear: Int?,
+    onHoverChange: (Int?) -> Unit
+) {
+    when (event.type) {
+        PointerEventType.Enter, PointerEventType.Move -> onHoverChange(startYear)
+        PointerEventType.Exit -> if (hoveredDecadeYear == startYear) onHoverChange(null)
     }
 }
 

@@ -2,59 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:AdminUserRowComponents.kt:@Composable private fun AdminUserRoleAndFreezeButtons</ID>
-    <ID>CognitiveComplexMethod:AiCardDetailDrawer.kt:@Composable fun AiCardDetailDrawerOverlay</ID>
-    <ID>CognitiveComplexMethod:AiSettingsFields.kt:@Composable internal fun TestStatusBanner</ID>
-    <ID>CognitiveComplexMethod:AvalonButton.kt:@Suppress("LongParameterList") @Composable fun AvalonButton</ID>
-    <ID>CognitiveComplexMethod:CollectionButtonsSlotContent.kt:@Composable fun CollectionButtonsSlotContent</ID>
-    <ID>CognitiveComplexMethod:ContinueWatchingSlotContent.kt:@Composable fun ContinueWatchingSlotContent</ID>
-    <ID>CognitiveComplexMethod:CountryGeographyCard.kt:@Composable private fun CountryRow</ID>
-    <ID>CognitiveComplexMethod:CustomListViewModel.kt:CustomListViewModel$private fun loadSlots</ID>
-    <ID>CognitiveComplexMethod:DecadesCard.kt:@Composable private fun DecadeBarColumn</ID>
-    <ID>CognitiveComplexMethod:DecadesCard.kt:private fun Modifier.decadeHoverTracker: Modifier</ID>
-    <ID>CognitiveComplexMethod:EpisodeCardControls.kt:@Composable private fun EpisodeRatingChip</ID>
-    <ID>CognitiveComplexMethod:EpisodeDetailsDialogComponents.kt:@Composable internal fun EpisodeDialogMetaRow</ID>
-    <ID>CognitiveComplexMethod:EpisodesNotificationsActionHelpers.kt:private fun SlotData.EpisodesFeed.applySetStatus: SlotData.EpisodesFeed</ID>
-    <ID>CognitiveComplexMethod:GenreDnaCard.kt:@Composable private fun GenreRow</ID>
-    <ID>CognitiveComplexMethod:HorizontalScrollModifiers.kt:fun Modifier.horizontalScrollWithMouseAndTouch: Modifier</ID>
-    <ID>CognitiveComplexMethod:LibraryBacklogComponents.kt:@Composable private fun StatusTagRowContent</ID>
-    <ID>CognitiveComplexMethod:LibraryCountersCard.kt:@Composable private fun LibraryBacklogSectionHeader</ID>
-    <ID>CognitiveComplexMethod:MediaListViewModel.kt:MediaListViewModel$private fun loadSlots</ID>
-    <ID>CognitiveComplexMethod:MyCollectionViewModel.kt:MyCollectionViewModel$private fun loadSlots</ID>
-    <ID>CognitiveComplexMethod:PlayerBottomBar.kt:@Composable private fun BottomBarTransportButtons</ID>
-    <ID>CognitiveComplexMethod:PlayerBottomBarMenus.kt:@Composable private fun AudioTrackDropdownMenu</ID>
-    <ID>CognitiveComplexMethod:PlayerInputHandler.kt:private fun Modifier.playerPointerTracker: Modifier</ID>
-    <ID>CognitiveComplexMethod:PlayerIsland.kt:@Composable fun PlayerIslandTitle</ID>
-    <ID>CognitiveComplexMethod:PlayerWatchPartyExtensions.kt:internal fun PlayerViewModel.startSoloPresence</ID>
-    <ID>CognitiveComplexMethod:PremiumSeekBarParts.kt:internal fun Modifier.seekBarDragTracking: Modifier</ID>
-    <ID>CognitiveComplexMethod:PremiumSeekBarParts.kt:internal fun Modifier.seekBarHoverTracking: Modifier</ID>
-    <ID>CognitiveComplexMethod:RatingDistributionCard.kt:@Composable private fun RatingBarColumn</ID>
-    <ID>CognitiveComplexMethod:RatingDistributionCard.kt:private fun Modifier.ratingHoverTracker: Modifier</ID>
-    <ID>CognitiveComplexMethod:StatusAndRatingPopups.kt:@Composable private fun StatusWebDropdown</ID>
-    <ID>CognitiveComplexMethod:TelemetryExtensions.kt:@Composable fun TrackCarouselImpressions</ID>
-    <ID>CognitiveComplexMethod:TopPeopleCard.kt:@Composable private fun TopPeopleHeader</ID>
-    <ID>CognitiveComplexMethod:TorrentSourceCard.kt:@Composable private fun TorrentBadgesColumn</ID>
-    <ID>CognitiveComplexMethod:TvEpisodeInfoBanner.kt:@Composable private fun BannerEpisodeMetadataRow</ID>
-    <ID>CognitiveComplexMethod:TvHoverModifierHelpers.kt:internal fun Modifier.applyHoverPointerTilt: Modifier</ID>
-    <ID>CognitiveComplexMethod:TvPlayerTopBar.kt:@Composable private fun TvTopBarEpisodeActions</ID>
-    <ID>CognitiveComplexMethod:TvSeasonsEpisodeComponents.kt:@Composable private fun EpisodeMetadataRow</ID>
-    <ID>CognitiveComplexMethod:UnknownServerAction.kt:ClientServerActionSerializer$override fun serialize</ID>
-    <ID>CognitiveComplexMethod:UserMediaListViewModel.kt:UserMediaListViewModel$private fun loadSlots</ID>
-    <ID>CognitiveComplexMethod:VolumeControl.kt:@OptIn(ExperimentalComposeUiApi::class) @Composable fun VolumeControl</ID>
-    <ID>CognitiveComplexMethod:VolumeControl.kt:private fun Modifier.volumeDragInput: Modifier</ID>
-    <ID>CognitiveComplexMethod:WatchPartyActionsHandler.kt:private fun WatchPartyViewModel.initializeSetupOrDefault</ID>
-    <ID>CognitiveComplexMethod:WatchPartyLobbyStreamActions.kt:private fun WatchPartyViewModel.applyInitialSnapshot</ID>
-    <ID>CognitiveComplexMethod:WatchPartyLobbyStreamActions.kt:private fun WatchPartyViewModel.applyParticipantUpdated</ID>
-    <ID>CognitiveComplexMethod:WatchPartyParticipantItem.kt:@Composable private fun rememberParticipantVisualState: ParticipantVisualState</ID>
-    <ID>CognitiveComplexMethod:WatchPartyParticipantsPanel.kt:@Composable private fun ParticipantsPanelHeader</ID>
-    <ID>CognitiveComplexMethod:WatchPartyPinEntryTv.kt:@Composable private fun PinNumpadButton</ID>
-    <ID>CognitiveComplexMethod:WatchPartySetupStep.kt:@Composable private fun SetupVerifySourcePill</ID>
-    <ID>CognitiveComplexMethod:WatchPartySetupTv.kt:@Composable private fun CreateRoomSubmitButton</ID>
-    <ID>CognitiveComplexMethod:WatchRoomsLayoutTv.kt:private fun LazyGridScope.watchRoomsTvItems</ID>
-    <ID>CognitiveComplexMethod:WebSeasonSidebar.kt:@Composable internal fun WebSeasonSidebarColumn</ID>
-    <ID>CognitiveComplexMethod:WebToolbarMenus.kt:@Composable private fun StatusOptionsMenu</ID>
-    <ID>CognitiveComplexMethod:WebTvSeasonsSection.kt:@Composable private fun SeasonsSectionScrollEffects</ID>
-    <ID>CognitiveComplexMethod:onEpisodeInteractions.kt:fun PlayerViewModel.onToggleEpisodeWatched</ID>
     <ID>ExplicitCollectionElementAccessMethod:Drawable0.commonMain.kt:map.put("compose_multiplatform", Res.drawable.compose_multiplatform)</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEvent$@JvmField</ID>
     <ID>ForbiddenAnnotation:MpvNative.kt:MpvNative.MpvEventEndFile$@JvmField</ID>
@@ -165,7 +112,6 @@
     <ID>LongParameterList:GenreDnaCard.kt:GenreRowVisualState</ID>
     <ID>LongParameterList:HeroTimeCard.kt:HeroTimeDisplayData</ID>
     <ID>LongParameterList:HeroTimeCardParts.kt:@Composable private fun RowScope.HeroSplitSegment</ID>
-    <ID>LongParameterList:LibraryBacklogComponents.kt:@Composable private fun StatusTag</ID>
     <ID>LongParameterList:MediaDescriptionSlotContent.kt:@Composable private fun DescriptionCardContent</ID>
     <ID>LongParameterList:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayout</ID>
     <ID>LongParameterList:MediaDetailsLayout.kt:@Composable fun MediaDetailsLayoutTv</ID>

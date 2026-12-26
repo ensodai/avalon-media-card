@@ -5,8 +5,10 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.LobbyEvent
 import org.ensodai.avalonmediacard.contract.model.SetLobbyStatusRequest
+import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.contract.model.WatchParticipantIntent
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyViewModel
+import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyViewState
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 
@@ -94,43 +96,60 @@ private fun WatchPartyViewModel.applyInitialSnapshot(event: LobbyEvent.InitialSn
     val map = event.participants.associateBy { it.userId.value }
     val me = viewState.value.myUserId?.let { map[it] }
     val isMovie = isCurrentMediaMovie()
-    updateViewState {
-        it.copy(
-            participantsMap = map,
-            selectedSourceType = event.sourceType,
-            selectedSourceId = event.sourceId,
-            selectedSourceName = event.sourceName,
-            selectedSeason = if (isMovie) null else event.season,
-            selectedEpisode = if (isMovie) null else event.episode,
-            activeRoom = it.activeRoom?.copy(
-                sourceType = event.sourceType,
-                sourceId = event.sourceId,
-                currentSeason = if (isMovie) null else event.season,
-                currentEpisode = if (isMovie) null else event.episode
-            ),
-            myIsReady = me?.isReady ?: it.myIsReady,
-            myIntent = if (me?.isReady == true) me.intent else null,
-            isActionPending = false,
-            isStartingPlayback = false
-        )
+    updateViewState { current ->
+        mergeInitialSnapshot(current, event, map, me, isMovie)
     }
+}
+
+private fun mergeInitialSnapshot(
+    current: WatchPartyViewState,
+    event: LobbyEvent.InitialSnapshot,
+    participantsMap: Map<Uuid, WatchRoomParticipantDto>,
+    me: WatchRoomParticipantDto?,
+    isMovie: Boolean
+): WatchPartyViewState {
+    val season = if (isMovie) null else event.season
+    val episode = if (isMovie) null else event.episode
+    return current.copy(
+        participantsMap = participantsMap,
+        selectedSourceType = event.sourceType,
+        selectedSourceId = event.sourceId,
+        selectedSourceName = event.sourceName,
+        selectedSeason = season,
+        selectedEpisode = episode,
+        activeRoom = current.activeRoom?.copy(
+            sourceType = event.sourceType,
+            sourceId = event.sourceId,
+            currentSeason = season,
+            currentEpisode = episode
+        ),
+        myIsReady = me?.isReady ?: current.myIsReady,
+        myIntent = me?.takeIf { it.isReady }?.intent,
+        isActionPending = false,
+        isStartingPlayback = false
+    )
 }
 
 private fun WatchPartyViewModel.applyParticipantUpdated(event: LobbyEvent.ParticipantUpdated) {
     val isMe = event.participant.userId.value == viewState.value.myUserId
-    updateViewState {
-        val nextIntent = if (isMe) {
-            if (event.participant.isReady) event.participant.intent else null
-        } else {
-            it.myIntent
-        }
-        it.copy(
-            participantsMap = it.participantsMap + (event.participant.userId.value to event.participant),
-            myIsReady = if (isMe) event.participant.isReady else it.myIsReady,
-            myIntent = nextIntent,
-            isActionPending = if (isMe) false else it.isActionPending
-        )
+    updateViewState { current ->
+        mergeParticipantUpdated(current, event.participant, isMe)
     }
+}
+
+private fun mergeParticipantUpdated(
+    current: WatchPartyViewState,
+    participant: WatchRoomParticipantDto,
+    isMe: Boolean
+): WatchPartyViewState {
+    val updatedMap = current.participantsMap + (participant.userId.value to participant)
+    if (!isMe) return current.copy(participantsMap = updatedMap)
+    return current.copy(
+        participantsMap = updatedMap,
+        myIsReady = participant.isReady,
+        myIntent = participant.takeIf { it.isReady }?.intent,
+        isActionPending = false
+    )
 }
 
 private fun WatchPartyViewModel.applySourceUpdated(event: LobbyEvent.SourceUpdated) {

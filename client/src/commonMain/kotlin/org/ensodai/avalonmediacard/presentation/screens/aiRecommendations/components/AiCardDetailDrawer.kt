@@ -71,11 +71,32 @@ fun AiCardDetailDrawerOverlay(
     onDismiss: () -> Unit,
     onOpenCard: (AiRecommendationCardDto) -> Unit
 ) {
-    val activeCard = selectedIndex?.let { idx -> cards.getOrNull(idx) }
+    val activeCard = selectedIndex?.let(cards::getOrNull)
     val isOpen = activeCard != null
-    val scrimColor = AvalonTheme.colors.bgPureCinema.copy(alpha = SCRIM_ALPHA)
 
-    AnimatedVisibility(visible = isOpen, enter = fadeIn(), exit = fadeOut()) {
+    DrawerScrim(visible = isOpen, onDismiss = onDismiss)
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        AnimatedVisibility(visible = isOpen, enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
+            if (activeCard != null) {
+                DetailDrawerPanel(
+                    card = activeCard,
+                    selectedIndex = selectedIndex,
+                    totalCount = cards.size,
+                    onPrev = { onSelectIndex((selectedIndex - 1).coerceAtLeast(0)) },
+                    onNext = { onSelectIndex((selectedIndex + 1).coerceAtMost(cards.lastIndex)) },
+                    onDismiss = onDismiss,
+                    onOpen = { onOpenCard(activeCard) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerScrim(visible: Boolean, onDismiss: () -> Unit) {
+    val scrimColor = AvalonTheme.colors.bgPureCinema.copy(alpha = SCRIM_ALPHA)
+    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         AvalonSurface(
             modifier = Modifier.fillMaxSize(),
             shape = RectangleShape,
@@ -86,22 +107,6 @@ fun AiCardDetailDrawerOverlay(
             role = AvalonInteractiveRole.Row
         ) {
             Box(modifier = Modifier.fillMaxSize())
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-        AnimatedVisibility(visible = isOpen, enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
-            if (activeCard != null) {
-                DetailDrawerPanel(
-                    card = activeCard,
-                    selectedIndex = selectedIndex,
-                    totalCount = cards.size,
-                    onPrev = { if (selectedIndex > 0) onSelectIndex(selectedIndex - 1) },
-                    onNext = { if (selectedIndex < cards.lastIndex) onSelectIndex(selectedIndex + 1) },
-                    onDismiss = onDismiss,
-                    onOpen = { onOpenCard(activeCard) }
-                )
-            }
         }
     }
 }

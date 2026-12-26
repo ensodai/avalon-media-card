@@ -78,35 +78,39 @@ object ClientServerActionSerializer : KSerializer<ServerAction> {
             ?: throw SerializationException("JSON only supported")
         val discriminator = jsonEncoder.json.configuration.classDiscriminator
 
-        if (value is UnknownServerAction) {
-            val jsonObject = buildJsonObject {
-                put(discriminator, JsonPrimitive(value.originalType))
-                value.payload.forEach { (k, v) ->
-                    if (k != discriminator) put(k, v)
-                }
-            }
-            jsonEncoder.encodeJsonElement(jsonObject)
+        val jsonObject = if (value is UnknownServerAction) {
+            buildWithDiscriminator(discriminator, value.originalType, value.payload)
         } else {
-            val serializer = encoder.serializersModule.getPolymorphic(ServerAction::class, value)
-                ?: throw SerializationException("Serializer not found for ${value::class}")
-
-            @Suppress("UNCHECKED_CAST")
-            val jsonElement = jsonEncoder.json.encodeToJsonElement(
-                serializer as KSerializer<Any>,
-                value as Any
-            )
-
-            val className = serializer.descriptor.serialName
-
-            val jsonObject = buildJsonObject {
-                put(discriminator, JsonPrimitive(className))
-                if (jsonElement is JsonObject) {
-                    jsonElement.forEach { (k, v) -> if (k != discriminator) put(k, v) }
-                }
-            }
-
-            jsonEncoder.encodeJsonElement(jsonObject)
+            serializePolymorphicAction(jsonEncoder, encoder, discriminator, value)
         }
+        jsonEncoder.encodeJsonElement(jsonObject)
+    }
+
+    private fun serializePolymorphicAction(
+        jsonEncoder: JsonEncoder,
+        encoder: Encoder,
+        discriminator: String,
+        value: ServerAction
+    ): JsonObject {
+        val serializer = encoder.serializersModule.getPolymorphic(ServerAction::class, value)
+            ?: throw SerializationException("Serializer not found for ${value::class}")
+
+        @Suppress("UNCHECKED_CAST")
+        val jsonElement = jsonEncoder.json.encodeToJsonElement(
+            serializer as KSerializer<Any>,
+            value as Any
+        )
+        val payload = jsonElement as? JsonObject
+        return buildWithDiscriminator(discriminator, serializer.descriptor.serialName, payload)
+    }
+
+    private fun buildWithDiscriminator(
+        discriminator: String,
+        className: String,
+        payload: JsonObject?
+    ): JsonObject = buildJsonObject {
+        put(discriminator, JsonPrimitive(className))
+        payload?.forEach { (k, v) -> if (k != discriminator) put(k, v) }
     }
 
     override fun deserialize(decoder: Decoder): ServerAction {

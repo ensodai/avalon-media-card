@@ -114,31 +114,36 @@ fun PlayerIslandTitle(
         modifier = modifier.defaultMinSize(minHeight = 44.dp),
         shape = resolvedShape
     ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = if (isSingleLine) 20.dp else 18.dp,
-                vertical = if (isSingleLine) 6.dp else 8.dp
-            ),
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (!isSingleLine) {
-                AvalonText(
-                    text = topText,
-                    color = AvalonTheme.colors.textSecondary,
-                    style = AvalonTheme.typography.metadata,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-            }
+        PlayerIslandTitleContent(topText = topText, bottomText = bottomText, isSingleLine = isSingleLine)
+    }
+}
+
+@Composable
+private fun PlayerIslandTitleContent(topText: String, bottomText: String, isSingleLine: Boolean) {
+    val horizontalPad = if (isSingleLine) 20.dp else 18.dp
+    val verticalPad = if (isSingleLine) 6.dp else 8.dp
+    val titleStyle = if (isSingleLine) AvalonTheme.typography.sectionTitle else AvalonTheme.typography.cardTitle
+    Column(
+        modifier = Modifier.padding(horizontal = horizontalPad, vertical = verticalPad),
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (!isSingleLine) {
             AvalonText(
-                text = bottomText,
-                color = AvalonTheme.colors.textPrimary,
-                style = if (isSingleLine) AvalonTheme.typography.sectionTitle else AvalonTheme.typography.cardTitle,
+                text = topText,
+                color = AvalonTheme.colors.textSecondary,
+                style = AvalonTheme.typography.metadata,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(2.dp))
         }
+        AvalonText(
+            text = bottomText,
+            color = AvalonTheme.colors.textPrimary,
+            style = titleStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

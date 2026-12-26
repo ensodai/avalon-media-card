@@ -301,24 +301,30 @@ internal fun TestStatusBanner(message: String, success: Boolean) {
             AvalonText(text = message, style = AvalonTheme.typography.bodyMedium, color = colors.textPrimary)
         }
         if (!success) {
-            val clipboard = LocalClipboard.current
-            val scope = rememberCoroutineScope()
-            var copied by remember(message) { mutableStateOf(false) }
-            AvalonIconButton(
-                onClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(plainTextClipEntry(message))
-                        copied = true
-                    }
-                },
-                contentDescription = stringResource(Res.string.ai_recommendations_copy_error),
-                variant = AvalonButtonVariant.Ghost,
-                size = AvalonButtonSize.Compact
-            ) {
-                val icon = if (copied) Lucide.Check else Lucide.Copy
-                val tint = if (copied) colors.statusLive else colors.textSecondary
-                AvalonIcon(imageVector = icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
-            }
+            CopyErrorButton(message = message)
         }
+    }
+}
+
+@Composable
+private fun CopyErrorButton(message: String) {
+    val colors = AvalonTheme.colors
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var copied by remember(message) { mutableStateOf(false) }
+    AvalonIconButton(
+        onClick = {
+            scope.launch {
+                clipboard.setClipEntry(plainTextClipEntry(message))
+                copied = true
+            }
+        },
+        contentDescription = stringResource(Res.string.ai_recommendations_copy_error),
+        variant = AvalonButtonVariant.Ghost,
+        size = AvalonButtonSize.Compact
+    ) {
+        val icon = if (copied) Lucide.Check else Lucide.Copy
+        val tint = if (copied) colors.statusLive else colors.textSecondary
+        AvalonIcon(imageVector = icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
     }
 }

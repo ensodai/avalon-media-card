@@ -107,27 +107,14 @@ private fun ParticipantsPanelHeader(
     headerFocusRequester: FocusRequester?,
     onToggleExpanded: () -> Unit
 ) {
-    val headerShape = if (isExpanded) {
-        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-    } else {
-        RoundedCornerShape(22.dp)
-    }
-    val widthMod = if (isExpanded) Modifier.width(280.dp) else Modifier.wrapContentWidth()
-    val focusMod = if (headerFocusRequester != null) Modifier.focusRequester(headerFocusRequester) else Modifier
-
+    val arrangement = if (isExpanded) Arrangement.SpaceBetween else Arrangement.spacedBy(6.dp)
+    val verticalPadding = if (isExpanded) 10.dp else 9.dp
     Row(
         modifier = Modifier
-            .then(widthMod)
-            .then(focusMod)
-            .avalonInteractive(
-                role = if (isExpanded) AvalonInteractiveRole.Row else AvalonInteractiveRole.Control,
-                shape = headerShape,
-                onClick = onToggleExpanded
-            )
-            .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
-            .padding(horizontal = 14.dp, vertical = if (isExpanded) 10.dp else 9.dp),
+            .participantsHeaderModifier(isExpanded, headerFocusRequester, onToggleExpanded)
+            .padding(horizontal = 14.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (isExpanded) Arrangement.SpaceBetween else Arrangement.spacedBy(6.dp)
+        horizontalArrangement = arrangement
     ) {
         if (isExpanded) {
             ExpandedParticipantsHeaderContent(onlineCount = onlineCount)
@@ -135,6 +122,26 @@ private fun ParticipantsPanelHeader(
             CollapsedParticipantsPillContent(onlineCount = onlineCount)
         }
     }
+}
+
+private fun Modifier.participantsHeaderModifier(
+    isExpanded: Boolean,
+    headerFocusRequester: FocusRequester?,
+    onToggleExpanded: () -> Unit
+): Modifier {
+    val headerShape = if (isExpanded) {
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    } else {
+        RoundedCornerShape(22.dp)
+    }
+    val widthMod = if (isExpanded) Modifier.width(280.dp) else Modifier.wrapContentWidth()
+    val focusMod = headerFocusRequester?.let(Modifier::focusRequester) ?: Modifier
+    val role = if (isExpanded) AvalonInteractiveRole.Row else AvalonInteractiveRole.Control
+    return this
+        .then(widthMod)
+        .then(focusMod)
+        .avalonInteractive(role = role, shape = headerShape, onClick = onToggleExpanded)
+        .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true)
 }
 
 @Composable

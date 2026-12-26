@@ -163,36 +163,61 @@ private fun TvTopBarEpisodeActions(
     watchedFocusRequester: FocusRequester?,
     ratingFocusRequester: FocusRequester?
 ) {
-    val colors = AvalonTheme.colors
-    val isWatched = currentEpisode.isWatched
-    val userRating = currentEpisode.userRating
-
     if (onToggleEpisodeWatched != null) {
-        val watchedLabel = stringResource(Res.string.player_watched)
-        val markWatchedLabel = stringResource(Res.string.player_mark_watched)
-        PlayerIslandDynamicButton(
-            icon = if (isWatched) Lucide.Check else Lucide.Eye,
-            text = if (isWatched) watchedLabel else null,
-            contentDescription = if (isWatched) watchedLabel else markWatchedLabel,
-            iconTint = if (isWatched) colors.statusLive else colors.textPrimary,
-            textColor = if (isWatched) colors.statusLive else colors.textPrimary,
+        TvTopBarWatchedButton(
+            isWatched = currentEpisode.isWatched,
             focusRequester = watchedFocusRequester,
             onClick = onToggleEpisodeWatched
         )
     }
+    TvTopBarRatingButton(
+        userRating = currentEpisode.userRating,
+        focusRequester = ratingFocusRequester,
+        onClick = { onRateEpisode?.invoke() }
+    )
+}
 
+@Composable
+private fun TvTopBarWatchedButton(
+    isWatched: Boolean,
+    focusRequester: FocusRequester?,
+    onClick: () -> Unit
+) {
+    val colors = AvalonTheme.colors
+    val watchedLabel = stringResource(Res.string.player_watched)
+    val markWatchedLabel = stringResource(Res.string.player_mark_watched)
+    val tint = if (isWatched) colors.statusLive else colors.textPrimary
+    PlayerIslandDynamicButton(
+        icon = if (isWatched) Lucide.Check else Lucide.Eye,
+        text = if (isWatched) watchedLabel else null,
+        contentDescription = if (isWatched) watchedLabel else markWatchedLabel,
+        iconTint = tint,
+        textColor = tint,
+        focusRequester = focusRequester,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun TvTopBarRatingButton(
+    userRating: Int?,
+    focusRequester: FocusRequester?,
+    onClick: () -> Unit
+) {
+    val colors = AvalonTheme.colors
     val ratingDescription = if (userRating != null) {
         stringResource(Res.string.player_rating_val, userRating.toString())
     } else {
         stringResource(Res.string.player_rate)
     }
+    val tint = if (userRating != null) colors.accentGold else colors.textPrimary
     PlayerIslandDynamicButton(
         icon = Lucide.Star,
         text = userRating?.toString(),
         contentDescription = ratingDescription,
-        iconTint = if (userRating != null) colors.accentGold else colors.textPrimary,
-        textColor = if (userRating != null) colors.accentGold else colors.textPrimary,
-        focusRequester = ratingFocusRequester,
-        onClick = { onRateEpisode?.invoke() }
+        iconTint = tint,
+        textColor = tint,
+        focusRequester = focusRequester,
+        onClick = onClick
     )
 }

@@ -81,22 +81,7 @@ internal fun WebSeasonsMetadataBadge(
     totalEpisodes: Int,
     showSpecialsTag: Boolean
 ) {
-    val seasonRes = resolveRussianPluralRes(
-        count = seasonsCount,
-        single = Res.string.details_seasons_count_single_fmt,
-        few = Res.string.details_seasons_count_few_fmt,
-        many = Res.string.details_seasons_count_many_fmt
-    )
-    val episodeRes = resolveRussianPluralRes(
-        count = totalEpisodes,
-        single = Res.string.details_episodes_count_single_fmt,
-        few = Res.string.details_episodes_count_few_fmt,
-        many = Res.string.details_episodes_count_many_fmt
-    )
-    val seasonCountText = stringResource(seasonRes, seasonsCount)
-    val episodesText = if (totalEpisodes > 0) " · " + stringResource(episodeRes, totalEpisodes) else ""
-    val specialsText = if (showSpecialsTag) " · " + stringResource(Res.string.details_seasons_specials) else ""
-
+    val badgeText = buildSeasonsMetadataText(seasonsCount, totalEpisodes, showSpecialsTag)
     Box(
         modifier = Modifier
             .clip(AvalonTheme.shapes.micro)
@@ -105,11 +90,39 @@ internal fun WebSeasonsMetadataBadge(
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         AvalonText(
-            text = "$seasonCountText$episodesText$specialsText",
+            text = badgeText,
             style = AvalonTheme.typography.metadata,
             color = AvalonTheme.colors.textSecondary
         )
     }
+}
+
+@Composable
+private fun buildSeasonsMetadataText(
+    seasonsCount: Int,
+    totalEpisodes: Int,
+    showSpecialsTag: Boolean
+): String {
+    val seasonRes = resolveRussianPluralRes(
+        count = seasonsCount,
+        single = Res.string.details_seasons_count_single_fmt,
+        few = Res.string.details_seasons_count_few_fmt,
+        many = Res.string.details_seasons_count_many_fmt
+    )
+    val parts = buildList {
+        add(stringResource(seasonRes, seasonsCount))
+        if (totalEpisodes > 0) {
+            val episodeRes = resolveRussianPluralRes(
+                count = totalEpisodes,
+                single = Res.string.details_episodes_count_single_fmt,
+                few = Res.string.details_episodes_count_few_fmt,
+                many = Res.string.details_episodes_count_many_fmt
+            )
+            add(stringResource(episodeRes, totalEpisodes))
+        }
+        if (showSpecialsTag) add(stringResource(Res.string.details_seasons_specials))
+    }
+    return parts.joinToString(" · ")
 }
 
 @Composable

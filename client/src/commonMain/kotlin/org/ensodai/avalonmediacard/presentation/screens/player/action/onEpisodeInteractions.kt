@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.model.EntityType
+import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.MediaStatus
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.contract.slot.RateEpisodeCommand
@@ -39,33 +40,43 @@ fun PlayerViewModel.onToggleEpisodeWatched(episode: MediaStream) {
     }
 
     updateViewState { state ->
-        val updatedList = if (state.playlist.isEmpty()) {
-            listOf(episode.copy(isWatched = newWatched))
-        } else {
-            state.playlist.map {
-                if (isStreamMatching(it, episode)) it.copy(isWatched = newWatched) else it
-            }
-        }
-        state.copy(playlist = updatedList)
+        state.copy(playlist = updatePlaylistWatched(state.playlist, episode, newWatched))
     }
 
     viewModelScope.launch {
-        if (isMovie) {
-            val status = if (newWatched) MediaStatus.COMPLETED else MediaStatus.NONE
-            executeServerAction(SetStatusCommand(key = mediaKey, status = status)).let { }
-        } else {
-            val season = episode.seasonNumber ?: 1
-            val epNum = episode.episodeNumber ?: 1
-            executeServerAction(
-                ToggleEpisodeWatchedCommand(
-                    key = mediaKey,
-                    seasonNumber = season,
-                    episodeNumber = epNum,
-                    isWatched = newWatched
-                )
-            ).let { }
-        }
+        dispatchWatchedCommand(mediaKey, episode, isMovie, newWatched)
     }
+}
+
+private fun updatePlaylistWatched(
+    playlist: List<MediaStream>,
+    episode: MediaStream,
+    newWatched: Boolean
+): List<MediaStream> {
+    if (playlist.isEmpty()) return listOf(episode.copy(isWatched = newWatched))
+    return playlist.map { item ->
+        if (isStreamMatching(item, episode)) item.copy(isWatched = newWatched) else item
+    }
+}
+
+private suspend fun PlayerViewModel.dispatchWatchedCommand(
+    mediaKey: MediaKey,
+    episode: MediaStream,
+    isMovie: Boolean,
+    newWatched: Boolean
+) {
+    val action = if (isMovie) {
+        val status = if (newWatched) MediaStatus.COMPLETED else MediaStatus.NONE
+        SetStatusCommand(key = mediaKey, status = status)
+    } else {
+        ToggleEpisodeWatchedCommand(
+            key = mediaKey,
+            seasonNumber = episode.seasonNumber ?: 1,
+            episodeNumber = episode.episodeNumber ?: 1,
+            isWatched = newWatched
+        )
+    }
+    executeServerAction(action).let { }
 }
 
 fun PlayerViewModel.onRateEpisode(episode: MediaStream, rating: Int) {

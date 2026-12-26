@@ -121,18 +121,18 @@ internal fun PlayerViewModel.startSoloPresence(sessionId: Uuid) {
     soloSessionJob?.cancel()
     soloSessionJob = viewModelScope.launch {
         while (isActive) {
-            suspendRunCatching {
-                rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {}
-                if (isActive) {
-                    logger.w { "Solo presence stream completed unexpectedly, reconnecting..." }
-                }
-            }.onFailure { e ->
-                logger.w(e) { "Solo presence stream ended, reconnecting..." }
-            }
-            if (isActive) {
-                delay(SOLO_PRESENCE_RECONNECT_DELAY_MS.milliseconds)
-            }
+            runSoloPresenceIteration(sessionId)
+            if (isActive) delay(SOLO_PRESENCE_RECONNECT_DELAY_MS.milliseconds)
         }
+    }
+}
+
+private suspend fun PlayerViewModel.runSoloPresenceIteration(sessionId: Uuid) {
+    suspendRunCatching {
+        rpcService.streamRoomEvents(WatchRoomId(sessionId)).collect {}
+        logger.w { "Solo presence stream completed unexpectedly, reconnecting..." }
+    }.onFailure { e ->
+        logger.w(e) { "Solo presence stream ended, reconnecting..." }
     }
 }
 

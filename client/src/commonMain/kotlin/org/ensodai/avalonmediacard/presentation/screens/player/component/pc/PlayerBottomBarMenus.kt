@@ -103,14 +103,22 @@ private fun AudioTrackDropdownMenu(
         } else {
             audioTracks.forEach { track ->
                 val isSelected = isAudioTrackSelected(track, selectedTrack, selectedTrackIndex)
-                AvalonDropdownMenuItem(
-                    text = track.name + if (isSelected) "  ✓" else "",
-                    icon = Lucide.Volume2,
-                    onClick = { if (!isSelected) onSelect(track) else onDismiss() }
-                )
+                AudioTrackMenuItem(track = track, isSelected = isSelected, onDismiss = onDismiss, onSelect = onSelect)
             }
         }
     }
+}
+
+@Composable
+private fun AudioTrackMenuItem(
+    track: AudioTrack,
+    isSelected: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (AudioTrack) -> Unit
+) {
+    val suffix = if (isSelected) "  ✓" else ""
+    val action = if (isSelected) onDismiss else ({ onSelect(track) })
+    AvalonDropdownMenuItem(text = track.name + suffix, icon = Lucide.Volume2, onClick = action)
 }
 
 private fun isAudioTrackSelected(

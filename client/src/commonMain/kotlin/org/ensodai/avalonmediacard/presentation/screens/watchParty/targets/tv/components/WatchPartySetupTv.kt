@@ -321,8 +321,7 @@ private fun CreateRoomSubmitButton(
     initialFocusRequester: FocusRequester,
     onClick: () -> Unit
 ) {
-    val focusModifier =
-        if (canCreate) Modifier.focusRequester(initialFocusRequester) else Modifier
+    val focusModifier = if (canCreate) Modifier.focusRequester(initialFocusRequester) else Modifier
     val submitShape = AvalonTheme.shapes.container
     val bgColor = if (canCreate) AvalonTheme.colors.accentWatchParty else Color.White.copy(alpha = 0.12f)
     Row(
@@ -340,20 +339,25 @@ private fun CreateRoomSubmitButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        if (isCreatingRoom) {
-            AvalonCircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Color.White,
-                strokeWidth = 2.5.dp
-            )
-        } else {
-            AvalonText(
-                text = stringResource(Res.string.watch_party_btn_submit_create),
-                style = AvalonTheme.typography.uiLabel,
-                fontWeight = FontWeight.Bold,
-                color = if (canCreate) Color.White else Color.White.copy(alpha = 0.4f)
-            )
-        }
+        CreateRoomSubmitContent(isCreatingRoom = isCreatingRoom, canCreate = canCreate)
     }
+}
+
+@Composable
+private fun CreateRoomSubmitContent(isCreatingRoom: Boolean, canCreate: Boolean) {
+    if (isCreatingRoom) {
+        AvalonCircularProgressIndicator(
+            modifier = Modifier.size(22.dp),
+            color = Color.White,
+            strokeWidth = 2.5.dp
+        )
+        return
+    }
+    AvalonText(
+        text = stringResource(Res.string.watch_party_btn_submit_create),
+        style = AvalonTheme.typography.uiLabel,
+        fontWeight = FontWeight.Bold,
+        color = if (canCreate) Color.White else Color.White.copy(alpha = 0.4f)
+    )
 }
 

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,7 +30,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.stats_library_episodes
@@ -60,10 +57,10 @@ import kotlin.math.roundToInt
 
 private const val PERCENT_SCALE = 100f
 private const val KPI_ANIM_MS = 120
-private const val MUTED_TEXT_ALPHA = 0.5f
-private const val MUTED_DOT_ALPHA = 0.4f
+internal const val MUTED_TEXT_ALPHA = 0.5f
+internal const val MUTED_DOT_ALPHA = 0.4f
 private const val DIMMED_SEGMENT_ALPHA = 0.35f
-private const val COMPLETED_SEGMENT_ALPHA = 0.85f
+internal const val COMPLETED_SEGMENT_ALPHA = 0.85f
 
 @Composable
 internal fun LibraryKpiRow(
@@ -225,6 +222,14 @@ private fun BacklogSegment(
     }
 }
 
+internal data class StatusTagData(
+    val category: ShowStatusCategory,
+    val dotColor: Color,
+    val count: Int,
+    val label: String,
+    val percent: String?
+)
+
 private data class StatusSpec(
     val category: ShowStatusCategory,
     val status: MediaStatus,
@@ -312,11 +317,13 @@ private fun StatusTagRow(
             val label = stringResource(spec.labelRes)
             val listTitle = stringResource(Res.string.stats_library_list_title_fmt, currentTypeName, label)
             StatusTag(
-                category = spec.category,
-                dotColor = spec.dotColor,
-                count = spec.count,
-                label = label,
-                percent = formatStatusPercent(spec.count, totalCategorized),
+                data = StatusTagData(
+                    category = spec.category,
+                    dotColor = spec.dotColor,
+                    count = spec.count,
+                    label = label,
+                    percent = formatStatusPercent(spec.count, totalCategorized)
+                ),
                 hoveredCategory = hoveredCategory,
                 onHoverChange = onHoverChange,
                 onClick = { onNavigateStatus(spec.status, listTitle) },
@@ -332,90 +339,7 @@ private fun formatStatusPercent(count: Int, total: Int): String? {
     return "$pct%"
 }
 
-@Composable
-private fun StatusTag(
-    category: ShowStatusCategory,
-    dotColor: Color,
-    count: Int,
-    label: String,
-    percent: String?,
-    hoveredCategory: ShowStatusCategory?,
-    onHoverChange: (ShowStatusCategory?) -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = AvalonTheme.colors
-    val currentHovered by rememberUpdatedState(hoveredCategory)
-    val isHovered = hoveredCategory == category
-    val restingColor = remember(colors.bgElevated) { colors.bgElevated.copy(alpha = 0f) }
-
-    AvalonSurface(
-        onClick = onClick,
-        role = AvalonInteractiveRole.Row,
-        modifier = modifier
-            .pointerHoverIcon(PointerIcon.Hand)
-            .trackPointerHover(category, currentHovered, onHoverChange),
-        shape = AvalonTheme.shapes.control,
-        color = if (isHovered) colors.bgElevated else restingColor,
-        hoverColor = colors.bgElevated,
-        pressedColor = colors.bgElevatedHover,
-        border = null
-    ) {
-        StatusTagRowContent(dotColor, count, label, percent, isHovered, isAnyHovered = hoveredCategory != null)
-    }
-}
-
-@Composable
-private fun StatusTagRowContent(
-    dotColor: Color,
-    count: Int,
-    label: String,
-    percent: String?,
-    isHovered: Boolean,
-    isAnyHovered: Boolean
-) {
-    val colors = AvalonTheme.colors
-    val dotSize by animateDpAsState(if (isHovered) 8.dp else 6.dp)
-    val dimOthers = !isHovered && isAnyHovered
-    val textColor by animateColorAsState(
-        if (dimOthers) colors.textPrimary.copy(alpha = MUTED_TEXT_ALPHA) else colors.textPrimary
-    )
-    val dotAlpha by animateFloatAsState(if (dimOthers) MUTED_DOT_ALPHA else 1f)
-
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(dotSize).clip(CircleShape).background(dotColor.copy(alpha = dotAlpha)))
-            Spacer(modifier = Modifier.width(8.dp))
-            AvalonText(
-                text = label,
-                style = AvalonTheme.typography.uiLabel,
-                fontWeight = if (isHovered) FontWeight.SemiBold else FontWeight.Medium,
-                color = textColor
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AvalonText(
-                text = count.toString(),
-                style = AvalonTheme.typography.uiLabel.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
-            )
-            percent?.let { pct ->
-                Spacer(modifier = Modifier.width(6.dp))
-                val pctColor = colors.textSecondary.copy(
-                    alpha = if (isHovered) COMPLETED_SEGMENT_ALPHA else MUTED_TEXT_ALPHA
-                )
-                AvalonText(pct, style = AvalonTheme.typography.microCaption, color = pctColor)
-            }
-        }
-    }
-}
-
-private fun Modifier.trackPointerHover(
+internal fun Modifier.trackPointerHover(
     category: ShowStatusCategory,
     currentHovered: ShowStatusCategory?,
     onHoverChange: (ShowStatusCategory?) -> Unit

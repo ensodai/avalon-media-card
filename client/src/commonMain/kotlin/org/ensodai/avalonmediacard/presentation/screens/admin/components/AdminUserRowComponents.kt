@@ -34,6 +34,7 @@ import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.User
 import org.ensodai.avalonmediacard.contract.admin.UserDto
+import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.designsystem.components.AvalonButton
@@ -214,19 +215,39 @@ private fun AdminUserRoleAndFreezeButtons(
     isFrozen: Boolean,
     actions: AdminActions
 ) {
-    val colors = AvalonTheme.colors
+    RoleToggleButton(user = user, isAdmin = isAdmin, onRoleChange = actions.onUserRoleChange)
+    FreezeToggleButton(user = user, isFrozen = isFrozen, onStatusChange = actions.onUserStatusChange)
+}
+
+@Composable
+private fun RoleToggleButton(
+    user: UserDto,
+    isAdmin: Boolean,
+    onRoleChange: (UserId, UserRole) -> Unit
+) {
     val roleLabelRes = if (isAdmin) Res.string.admin_users_make_user else Res.string.admin_users_make_admin
+    val targetRole = if (isAdmin) UserRole.USER else UserRole.ADMIN
     AdminActionButton(
         text = stringResource(roleLabelRes),
         icon = if (isAdmin) Lucide.ShieldAlert else Lucide.ShieldCheck,
-        onClick = { actions.onUserRoleChange(user.id, if (isAdmin) UserRole.USER else UserRole.ADMIN) }
+        onClick = { onRoleChange(user.id, targetRole) }
     )
+}
+
+@Composable
+private fun FreezeToggleButton(
+    user: UserDto,
+    isFrozen: Boolean,
+    onStatusChange: (UserId, UserStatus) -> Unit
+) {
+    val colors = AvalonTheme.colors
     val statusLabelRes = if (isFrozen) Res.string.admin_users_unfreeze else Res.string.admin_users_freeze
+    val targetStatus = if (isFrozen) UserStatus.ACTIVE else UserStatus.FROZEN
     AdminActionButton(
         text = stringResource(statusLabelRes),
         icon = if (isFrozen) Lucide.Check else Lucide.Lock,
         tint = if (isFrozen) colors.statusLive else colors.statusWarn,
-        onClick = { actions.onUserStatusChange(user.id, if (isFrozen) UserStatus.ACTIVE else UserStatus.FROZEN) }
+        onClick = { onStatusChange(user.id, targetStatus) }
     )
 }
 

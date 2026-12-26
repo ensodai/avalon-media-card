@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lucide
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.ButtonItem
 import org.ensodai.avalonmediacard.contract.slot.IconType
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
@@ -30,23 +31,28 @@ fun CollectionButtonsSlotContent(
         } else {
             data.buttons.forEachIndexed { index, btn ->
                 key("collection_btn_$index") {
-                    if (!btn.customLists.isNullOrEmpty() || btn.createListActionTemplate != null) {
-                        CustomListDropdownButton(button = btn, onAction = onAction)
-                    } else {
-                        val tint = if (btn.icon == IconType.HEART_FILLED) {
-                            AvalonTheme.colors.statusDanger
-                        } else {
-                            AvalonTheme.colors.textPrimary
-                        }
-                        SecondaryActionButton(
-                            icon = IconManager.getIcon(btn.icon),
-                            tint = tint,
-                            isLoading = false,
-                            onClick = { btn.action?.let { onAction(it) } }
-                        )
-                    }
+                    CollectionButtonSlotItem(button = btn, onAction = onAction)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CollectionButtonSlotItem(button: ButtonItem, onAction: (Action) -> Unit) {
+    if (!button.customLists.isNullOrEmpty() || button.createListActionTemplate != null) {
+        CustomListDropdownButton(button = button, onAction = onAction)
+        return
+    }
+    val tint = if (button.icon == IconType.HEART_FILLED) {
+        AvalonTheme.colors.statusDanger
+    } else {
+        AvalonTheme.colors.textPrimary
+    }
+    SecondaryActionButton(
+        icon = IconManager.getIcon(button.icon),
+        tint = tint,
+        isLoading = false,
+        onClick = { button.action?.let(onAction) }
+    )
 }

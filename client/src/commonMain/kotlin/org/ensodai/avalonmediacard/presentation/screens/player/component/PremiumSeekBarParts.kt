@@ -18,7 +18,10 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -113,18 +116,22 @@ private fun applyDirectionalSeek(deltaSign: Int, config: SeekBarKeyConfig): Bool
 internal fun Modifier.seekBarHoverTracking(onHoverProgress: (Float) -> Unit): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent()
-            when (event.type) {
-                PointerEventType.Move, PointerEventType.Enter -> {
-                    val change = event.changes.firstOrNull()
-                    val width = size.width.toFloat()
-                    if (change != null && width > 0f) {
-                        onHoverProgress((change.position.x / width).coerceIn(0f, 1f))
-                    }
-                }
-                PointerEventType.Exit -> onHoverProgress(-1f)
-            }
+            handleSeekBarHoverEvent(awaitPointerEvent(), size.width.toFloat(), onHoverProgress)
         }
+    }
+}
+
+private fun handleSeekBarHoverEvent(
+    event: PointerEvent,
+    width: Float,
+    onHoverProgress: (Float) -> Unit
+) {
+    when (event.type) {
+        PointerEventType.Move, PointerEventType.Enter -> {
+            val change = event.changes.firstOrNull() ?: return
+            if (width > 0f) onHoverProgress((change.position.x / width).coerceIn(0f, 1f))
+        }
+        PointerEventType.Exit -> onHoverProgress(-1f)
     }
 }
 
@@ -140,19 +147,23 @@ internal fun Modifier.seekBarDragTracking(
             val down = awaitFirstDown()
             val width = size.width.toFloat()
             onDragStart((down.position.x / width).coerceIn(0f, 1f))
-            val pointerId = down.id
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == pointerId }
-                if (change == null || !change.pressed) {
-                    onDragEnd()
-                    break
-                } else {
-                    onDragMove((change.position.x / width).coerceIn(0f, 1f))
-                    change.consume()
-                }
-            }
+            trackSeekBarDragPointer(down.id, width, onDragMove)
+            onDragEnd()
         }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.trackSeekBarDragPointer(
+    pointerId: PointerId,
+    width: Float,
+    onDragMove: (Float) -> Unit
+) {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == pointerId } ?: return
+        if (!change.pressed) return
+        onDragMove((change.position.x / width).coerceIn(0f, 1f))
+        change.consume()
     }
 }
 

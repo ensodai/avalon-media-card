@@ -165,37 +165,48 @@ private fun WatchedEpisodeBadge() {
 private fun BannerEpisodeMetadataRow(episode: EpisodeItem) {
     val colors = AvalonTheme.colors
     val typography = AvalonTheme.typography
-    val hasDate = !episode.airDate.isNullOrEmpty()
-    val runtime = episode.runtime?.takeIf { it > 0 }
-    val voteAvg = episode.voteAverage?.takeIf { it > 0.0 }
+    val segments = buildList<@Composable () -> Unit> {
+        if (!episode.airDate.isNullOrEmpty()) {
+            add {
+                AvalonText(text = episode.airDate.orEmpty(), style = typography.metadata, color = colors.accentPrimary)
+            }
+        }
+        val runtime = episode.runtime?.takeIf { it > 0 }
+        if (runtime != null) {
+            add {
+                AvalonText(
+                    text = stringResource(Res.string.player_duration_mins_single_fmt, runtime),
+                    style = typography.metadata,
+                    color = colors.textSecondary
+                )
+            }
+        }
+        val voteAvg = episode.voteAverage?.takeIf { it > 0.0 }
+        if (voteAvg != null) {
+            add { BannerRatingBadge(voteAvg = voteAvg) }
+        }
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (hasDate) {
-            AvalonText(text = episode.airDate.orEmpty(), style = typography.metadata, color = colors.accentPrimary)
+        segments.forEachIndexed { index, segment ->
+            if (index > 0) AvalonText(text = "•", style = typography.metadata, color = colors.textMuted)
+            segment()
         }
-        if (runtime != null) {
-            if (hasDate) AvalonText(text = "•", style = typography.metadata, color = colors.textMuted)
-            AvalonText(
-                text = stringResource(Res.string.player_duration_mins_single_fmt, runtime),
-                style = typography.metadata,
-                color = colors.textSecondary
-            )
-        }
-        if (voteAvg != null) {
-            if (hasDate || runtime != null) {
-                AvalonText(text = "•", style = typography.metadata, color = colors.textMuted)
-            }
-            val formattedRating = ((voteAvg * RATING_ROUND_FACTOR).toInt() / RATING_ROUND_FACTOR.toDouble()).toString()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                AvalonIcon(
-                    Lucide.Star,
-                    contentDescription = null,
-                    tint = colors.accentGold,
-                    modifier = Modifier.size(12.dp)
-                )
-                AvalonText(text = formattedRating, style = typography.metadata, color = colors.accentGold)
-            }
-        }
+    }
+}
+
+@Composable
+private fun BannerRatingBadge(voteAvg: Double) {
+    val colors = AvalonTheme.colors
+    val formattedRating = ((voteAvg * RATING_ROUND_FACTOR).toInt() / RATING_ROUND_FACTOR.toDouble()).toString()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        AvalonIcon(
+            Lucide.Star,
+            contentDescription = null,
+            tint = colors.accentGold,
+            modifier = Modifier.size(12.dp)
+        )
+        AvalonText(text = formattedRating, style = AvalonTheme.typography.metadata, color = colors.accentGold)
     }
 }
 

@@ -63,32 +63,28 @@ class UserMediaListViewModel(
         streamJob = viewModelScope.launch {
             suspendRunCatching {
                 val currentSlotsMap = mutableMapOf<SlotId, MutableMap<String, SlotUpdate>>()
-
                 streamScreenSlots(screen).collect { event ->
-                    when (event) {
-                        is ScreenStreamEvent.Layout -> Unit
-                        is ScreenStreamEvent.Update -> {
-                            val update = event.update
-                            val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
-                            slotMap[update.nodeId] = update
-
-                            updateViewState {
-                                val nextGrids = if (currentSlotsMap[SlotId.MediaGrid] == null) {
-                                    it.grids
-                                } else {
-                                    currentSlotsMap.extractSlots<SlotData.Grid>(
-                                        SlotId.MediaGrid,
-                                        oldSlots = it.grids
-                                    )
-                                }
-                                it.copy(grids = nextGrids)
-                            }
-                        }
-                    }
+                    if (event is ScreenStreamEvent.Update) applySlotUpdate(currentSlotsMap, event.update)
                 }
             }.onFailure { e ->
                 logger.w(e) { "Failed to stream user media list slots" }
             }
+        }
+    }
+
+    private fun applySlotUpdate(
+        currentSlotsMap: MutableMap<SlotId, MutableMap<String, SlotUpdate>>,
+        update: SlotUpdate
+    ) {
+        val slotMap = currentSlotsMap.getOrPut(update.slotId) { mutableMapOf() }
+        slotMap[update.nodeId] = update
+        updateViewState {
+            val nextGrids = if (currentSlotsMap[SlotId.MediaGrid] == null) {
+                it.grids
+            } else {
+                currentSlotsMap.extractSlots<SlotData.Grid>(SlotId.MediaGrid, oldSlots = it.grids)
+            }
+            it.copy(grids = nextGrids)
         }
     }
 

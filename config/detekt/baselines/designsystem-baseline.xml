@@ -2,11 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:AvalonInputModality.kt:@Composable fun AvalonInputModalityProvider</ID>
-    <ID>CognitiveComplexMethod:AvalonInteractive.kt:fun Modifier.avalonInteractive: Modifier</ID>
-    <ID>CognitiveComplexMethod:AvalonMenus.kt:AvalonSideAnchorPopupPositionProvider$override fun calculatePosition: IntOffset</ID>
-    <ID>CognitiveComplexMethod:AvalonTabsAndBadges.kt:@Composable fun &lt;T> AvalonSegmentedControl</ID>
-    <ID>CognitiveComplexMethod:AvalonTabsAndBadges.kt:@Composable private fun &lt;T> AvalonTabItem</ID>
     <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonButton</ID>
     <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonIconButton</ID>
     <ID>LongParameterList:AvalonButtons.kt:@Composable fun AvalonSplitButton</ID>

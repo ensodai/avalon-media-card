@@ -195,33 +195,37 @@ private fun LazyGridScope.watchRoomsTvItems(
             val skeletonCount = (expectedItemsCount ?: DEFAULT_SKELETON_COUNT).coerceAtLeast(1)
             items(skeletonCount) { WatchRoomSummaryCardSkeleton() }
         }
-        state.rooms.isEmpty() -> {
-            item(span = { GridItemSpan(maxLineSpan) }) { WatchRoomsTvEmptyState() }
-        }
-        else -> {
-            itemsIndexed(state.rooms, key = { _, room -> room.id.toString() }) { index, room ->
-                val isTargetForFocus = if (lastFocusedRoomId != null) {
-                    room.id.value == lastFocusedRoomId
-                } else {
-                    index == 0
-                }
-                val focusModifier = if (isTargetForFocus) {
-                    Modifier.focusRequester(restoreFocusRequester)
-                } else {
-                    Modifier
-                }
-                WatchRoomSummaryCard(
-                    room = room,
-                    onClick = {
-                        onRoomFocused(index, room.id.value)
-                        onRoomClick(room)
-                    },
-                    modifier = focusModifier.onFocusChanged {
-                        if (it.hasFocus) onRoomFocused(index, room.id.value)
-                    }
-                )
+        state.rooms.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) { WatchRoomsTvEmptyState() }
+        else -> watchRoomsCardItems(
+            rooms = state.rooms,
+            lastFocusedRoomId = lastFocusedRoomId,
+            restoreFocusRequester = restoreFocusRequester,
+            onRoomFocused = onRoomFocused,
+            onRoomClick = onRoomClick
+        )
+    }
+}
+
+private fun LazyGridScope.watchRoomsCardItems(
+    rooms: List<WatchRoomSummaryDto>,
+    lastFocusedRoomId: Uuid?,
+    restoreFocusRequester: FocusRequester,
+    onRoomFocused: (Int, Uuid) -> Unit,
+    onRoomClick: (WatchRoomSummaryDto) -> Unit
+) {
+    itemsIndexed(rooms, key = { _, room -> room.id.toString() }) { index, room ->
+        val isTargetForFocus = lastFocusedRoomId?.let { room.id.value == it } ?: (index == 0)
+        val focusModifier = if (isTargetForFocus) Modifier.focusRequester(restoreFocusRequester) else Modifier
+        WatchRoomSummaryCard(
+            room = room,
+            onClick = {
+                onRoomFocused(index, room.id.value)
+                onRoomClick(room)
+            },
+            modifier = focusModifier.onFocusChanged {
+                if (it.hasFocus) onRoomFocused(index, room.id.value)
             }
-        }
+        )
     }
 }
 

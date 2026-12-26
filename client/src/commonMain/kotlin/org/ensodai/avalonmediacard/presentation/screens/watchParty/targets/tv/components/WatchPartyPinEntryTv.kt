@@ -320,22 +320,25 @@ private fun PinNumpadButton(
             .background(Color.White.copy(alpha = bgAlpha), numpadShape),
         contentAlignment = Alignment.Center
     ) {
-        if (keySymbol == "DEL") {
-            AvalonIcon(
-                imageVector = Lucide.Delete,
-                contentDescription = stringResource(Res.string.common_delete),
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(20.dp)
-            )
-        } else {
-            AvalonText(
-                text = keySymbol,
-                style = if (isActionKey) AvalonTheme.typography.uiLabel else AvalonTheme.typography.cardTitle,
-                fontWeight = if (isActionKey) FontWeight.SemiBold else FontWeight.Bold,
-                color = if (isActionKey) Color.White.copy(alpha = 0.7f) else Color.White
-            )
-        }
+        PinNumpadKeyContent(keySymbol = keySymbol, isActionKey = isActionKey)
     }
+}
+
+@Composable
+private fun PinNumpadKeyContent(keySymbol: String, isActionKey: Boolean) {
+    if (keySymbol == "DEL") {
+        AvalonIcon(
+            imageVector = Lucide.Delete,
+            contentDescription = stringResource(Res.string.common_delete),
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(20.dp)
+        )
+        return
+    }
+    val style = if (isActionKey) AvalonTheme.typography.uiLabel else AvalonTheme.typography.cardTitle
+    val weight = if (isActionKey) FontWeight.SemiBold else FontWeight.Bold
+    val color = if (isActionKey) Color.White.copy(alpha = 0.7f) else Color.White
+    AvalonText(text = keySymbol, style = style, fontWeight = weight, color = color)
 }
 
 @Composable

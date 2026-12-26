@@ -198,19 +198,23 @@ private fun LibraryBacklogSectionHeader(
             selectedItem = selectedMode,
             isCompact = true,
             onItemSelected = onModeChange,
-            itemLabel = { mode ->
-                val labelRes = when (mode) {
-                    LibraryStatsMode.MOVIES -> Res.string.stats_library_tab_movies
-                    LibraryStatsMode.SHOWS -> Res.string.stats_library_tab_shows
-                }
-                BasicText(
-                    text = stringResource(labelRes),
-                    style = AvalonTheme.typography.labelSmall.copy(
-                        color = if (mode == selectedMode) colors.textPrimary else colors.textSecondary,
-                        fontWeight = if (mode == selectedMode) FontWeight.SemiBold else FontWeight.Medium
-                    )
-                )
-            }
+            itemLabel = { mode -> LibraryModeSegmentLabel(mode = mode, isSelected = mode == selectedMode) }
         )
     }
+}
+
+@Composable
+private fun LibraryModeSegmentLabel(mode: LibraryStatsMode, isSelected: Boolean) {
+    val colors = AvalonTheme.colors
+    val labelRes = when (mode) {
+        LibraryStatsMode.MOVIES -> Res.string.stats_library_tab_movies
+        LibraryStatsMode.SHOWS -> Res.string.stats_library_tab_shows
+    }
+    BasicText(
+        text = stringResource(labelRes),
+        style = AvalonTheme.typography.labelSmall.copy(
+            color = if (isSelected) colors.textPrimary else colors.textSecondary,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+        )
+    )
 }

@@ -37,6 +37,7 @@ import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonD
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.AvalonDropdownMenuItem
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.EpisodeRatingPopup
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.statusAndRatingSlot.DefaultStatusOptionList
+import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.statusAndRatingSlot.StatusOptionRes
 import org.jetbrains.compose.resources.stringResource
 
 
@@ -148,27 +149,40 @@ private fun StatusOptionsMenu(
     onAction: (Action) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = AvalonTheme.colors
     AvalonDropdownMenu(
         expanded = true,
         onDismissRequest = onDismiss
     ) {
         DefaultStatusOptionList.forEach { option ->
-            val isSelected = userActions.currentStatus == option.status
-            val tint = if (isSelected) colors.accentPrimary else colors.textPrimary
-            AvalonDropdownMenuItem(
-                text = stringResource(option.labelRes),
-                icon = if (isSelected) Lucide.Check else null,
-                textColor = tint,
-                iconColor = tint,
-                onClick = {
-                    val newStatus = if (isSelected) MediaStatus.NONE else option.status
-                    userActions.statusOptions[newStatus]?.let(onAction)
+            StatusOptionMenuItem(
+                option = option,
+                currentStatus = userActions.currentStatus,
+                onSelect = { nextStatus ->
+                    userActions.statusOptions[nextStatus]?.let(onAction)
                     onDismiss()
                 }
             )
         }
     }
+}
+
+@Composable
+private fun StatusOptionMenuItem(
+    option: StatusOptionRes,
+    currentStatus: MediaStatus,
+    onSelect: (MediaStatus) -> Unit
+) {
+    val colors = AvalonTheme.colors
+    val isSelected = currentStatus == option.status
+    val tint = if (isSelected) colors.accentPrimary else colors.textPrimary
+    val nextStatus = if (isSelected) MediaStatus.NONE else option.status
+    AvalonDropdownMenuItem(
+        text = stringResource(option.labelRes),
+        icon = if (isSelected) Lucide.Check else null,
+        textColor = tint,
+        iconColor = tint,
+        onClick = { onSelect(nextStatus) }
+    )
 }
 
 @Composable

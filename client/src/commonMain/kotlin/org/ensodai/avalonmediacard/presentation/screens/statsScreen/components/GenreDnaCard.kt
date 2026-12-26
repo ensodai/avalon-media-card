@@ -235,17 +235,7 @@ private fun GenreRow(
         modifier = Modifier
             .fillMaxWidth()
             .pointerHoverIcon(PointerIcon.Hand)
-            .pointerInput(genreId) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        when (event.type) {
-                            PointerEventType.Enter, PointerEventType.Move -> onHoverChange(genreId)
-                            PointerEventType.Exit -> if (currentHovered == genreId) onHoverChange(null)
-                        }
-                    }
-                }
-            }
+            .genreHoverTracker(genreId, currentHovered, onHoverChange)
     ) {
         Column(
             modifier = Modifier
@@ -255,6 +245,21 @@ private fun GenreRow(
             GenreRowHeader(state = state, rowColors = rowColors)
             Spacer(modifier = Modifier.height(6.dp))
             GenreProgressBar(fraction = state.fraction, rowColors = rowColors)
+        }
+    }
+}
+
+private fun Modifier.genreHoverTracker(
+    genreId: GenreId,
+    currentHovered: GenreId?,
+    onHoverChange: (GenreId?) -> Unit
+): Modifier = pointerInput(genreId) {
+    awaitPointerEventScope {
+        while (true) {
+            when (awaitPointerEvent().type) {
+                PointerEventType.Enter, PointerEventType.Move -> onHoverChange(genreId)
+                PointerEventType.Exit -> if (currentHovered == genreId) onHoverChange(null)
+            }
         }
     }
 }

@@ -38,15 +38,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.collectLatest
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonElevation
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonElevation
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val TV_PRESS_SCALE = 0.96f
 private const val POINTER_PRESS_SCALE = 0.98f
@@ -108,7 +105,7 @@ fun Modifier.avalonInteractive(
 ): Modifier = composed {
     val density = LocalDensity.current
     val isTv = AvalonTheme.isTv
-    val modality = if (isTv) AvalonInputModality.TvDpad else LocalAvalonInputModalityState.current.modality
+    val modality = resolveEffectiveModality(isTv, LocalAvalonInputModalityState.current.modality)
     val colors = LocalAvalonColors.current
     val elevation = LocalAvalonElevation.current
 
@@ -121,13 +118,7 @@ fun Modifier.avalonInteractive(
 
     val flags = buildInteractiveFlags(modality, isFocused, isItemHovered, isItemPressed, tvPressed)
     val tvPressEvents = remember { MutableSharedFlow<Boolean>(extraBufferCapacity = TV_PRESS_BUFFER_CAPACITY) }
-
-    LaunchedEffect(Unit) {
-        tvPressEvents.collectLatest { pressed ->
-            if (!pressed) delay(TV_PRESS_RELEASE_DELAY_MS.milliseconds)
-            tvPressed = pressed
-        }
-    }
+    ObserveTvPressEvents(tvPressEvents, TV_PRESS_RELEASE_DELAY_MS) { tvPressed = it }
     LaunchedEffect(flags.isActive) { onStateChange?.invoke(flags.isActive) }
 
     val styleInput = InteractiveStyleInput(role, baseBorder, surfaceColors, colors, elevation, showFocusRing)

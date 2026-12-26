@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +25,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Duration.Companion.milliseconds
 
 enum class AvalonInputModality {
     Pointer,
@@ -77,27 +81,38 @@ fun AvalonInputModalityProvider(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onPreviewKeyEvent { event ->
-                    val switchToKeyboard = !isTv &&
-                        event.type == KeyEventType.KeyDown &&
-                        event.key.isAvalonNavigationKey()
-                    if (switchToKeyboard && state.modality != AvalonInputModality.Keyboard) {
-                        state.modality = AvalonInputModality.Keyboard
-                    }
-                    false
-                }
-                .pointerInput(isTv) {
-                    if (!isTv) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                updateModalityFromPointer(event, state)
-                            }
-                        }
-                    }
-                }
+                .trackKeyboardModality(isTv, state)
+                .trackPointerModality(isTv, state)
         ) {
             content()
+        }
+    }
+}
+
+private fun Modifier.trackKeyboardModality(
+    isTv: Boolean,
+    state: AvalonInputModalityState
+): Modifier = onPreviewKeyEvent { event ->
+    val switchToKeyboard = !isTv &&
+        event.type == KeyEventType.KeyDown &&
+        event.key.isAvalonNavigationKey()
+    if (switchToKeyboard && state.modality != AvalonInputModality.Keyboard) {
+        state.modality = AvalonInputModality.Keyboard
+    }
+    false
+}
+
+private fun Modifier.trackPointerModality(
+    isTv: Boolean,
+    state: AvalonInputModalityState
+): Modifier = if (isTv) {
+    this
+} else {
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                updateModalityFromPointer(awaitPointerEvent(PointerEventPass.Initial), state)
+            }
         }
     }
 }
@@ -145,3 +160,20 @@ internal fun handleActivationKeyEvent(
         else -> false
     }
 }
+
+@Composable
+internal fun ObserveTvPressEvents(
+    tvPressEvents: MutableSharedFlow<Boolean>,
+    releaseDelayMs: Int,
+    onPressedChange: (Boolean) -> Unit
+) {
+    LaunchedEffect(tvPressEvents) {
+        tvPressEvents.collectLatest { pressed ->
+            if (!pressed) delay(releaseDelayMs.milliseconds)
+            onPressedChange(pressed)
+        }
+    }
+}
+
+internal fun resolveEffectiveModality(isTv: Boolean, currentModality: AvalonInputModality): AvalonInputModality =
+    if (isTv) AvalonInputModality.TvDpad else currentModality

@@ -258,17 +258,7 @@ private fun CountryRow(
         modifier = Modifier
             .fillMaxWidth()
             .pointerHoverIcon(PointerIcon.Hand)
-            .pointerInput(countryCode) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        when (event.type) {
-                            PointerEventType.Enter, PointerEventType.Move -> onHoverChange(countryCode)
-                            PointerEventType.Exit -> if (currentHovered == countryCode) onHoverChange(null)
-                        }
-                    }
-                }
-            }
+            .countryHoverTracker(countryCode, currentHovered, onHoverChange)
     ) {
         Column(
             modifier = Modifier
@@ -278,6 +268,21 @@ private fun CountryRow(
             CountryRowHeader(visualState = visualState, rowColors = rowColors)
             Spacer(modifier = Modifier.height(6.dp))
             CountryProgressBar(fraction = visualState.fraction, rowColors = rowColors)
+        }
+    }
+}
+
+private fun Modifier.countryHoverTracker(
+    countryCode: Iso3166CountryCode,
+    currentHovered: Iso3166CountryCode?,
+    onHoverChange: (Iso3166CountryCode?) -> Unit
+): Modifier = pointerInput(countryCode) {
+    awaitPointerEventScope {
+        while (true) {
+            when (awaitPointerEvent().type) {
+                PointerEventType.Enter, PointerEventType.Move -> onHoverChange(countryCode)
+                PointerEventType.Exit -> if (currentHovered == countryCode) onHoverChange(null)
+            }
         }
     }
 }

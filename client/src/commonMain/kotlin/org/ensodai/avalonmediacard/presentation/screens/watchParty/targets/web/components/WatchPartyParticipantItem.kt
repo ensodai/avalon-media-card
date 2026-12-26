@@ -36,6 +36,7 @@ import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantDto
 import org.ensodai.avalonmediacard.contract.model.WatchRoomParticipantRole
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
+import org.ensodai.avalonmediacard.designsystem.theme.AvalonColors
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,17 +82,29 @@ private fun rememberParticipantVisualState(
 ): ParticipantVisualState {
     val colors = AvalonTheme.colors
     return remember(isOnline, isHost, isReady, colors) {
-        val rowAlpha = if (isOnline) 1f else OFFLINE_ALPHA
-        ParticipantVisualState(
-            rowAlpha = rowAlpha,
-            rowBackground = colors.bgElevated.copy(alpha = if (isOnline) ROW_ONLINE_ALPHA else ROW_OFFLINE_ALPHA),
-            avatarBackground = if (isOnline) colors.bgElevated else colors.bgSurface,
-            avatarTextColor = colors.textPrimary.copy(alpha = rowAlpha),
-            isOnlineIndicatorVisible = isOnline,
-            readyBadgeBackground = if (isReady) colors.statusLive.copy(alpha = READY_BG_ALPHA) else colors.bgElevated,
-            readyBadgeTextColor = if (isReady) colors.statusLive else colors.textSecondary
-        )
+        buildParticipantVisualState(isOnline = isOnline, isReady = isReady, colors = colors)
     }
+}
+
+private fun buildParticipantVisualState(
+    isOnline: Boolean,
+    isReady: Boolean,
+    colors: AvalonColors
+): ParticipantVisualState {
+    val rowAlpha = if (isOnline) 1f else OFFLINE_ALPHA
+    val rowBgAlpha = if (isOnline) ROW_ONLINE_ALPHA else ROW_OFFLINE_ALPHA
+    val avatarBg = if (isOnline) colors.bgElevated else colors.bgSurface
+    val badgeBg = if (isReady) colors.statusLive.copy(alpha = READY_BG_ALPHA) else colors.bgElevated
+    val badgeText = if (isReady) colors.statusLive else colors.textSecondary
+    return ParticipantVisualState(
+        rowAlpha = rowAlpha,
+        rowBackground = colors.bgElevated.copy(alpha = rowBgAlpha),
+        avatarBackground = avatarBg,
+        avatarTextColor = colors.textPrimary.copy(alpha = rowAlpha),
+        isOnlineIndicatorVisible = isOnline,
+        readyBadgeBackground = badgeBg,
+        readyBadgeTextColor = badgeText
+    )
 }
 
 @Composable

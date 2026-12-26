@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.contract.model.ClickstreamContext
+import org.ensodai.avalonmediacard.contract.model.ClickstreamPayload
 import org.ensodai.avalonmediacard.contract.model.ClickstreamTargetType
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -57,32 +58,7 @@ fun TrackCarouselImpressions(
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.layoutInfo.visibleItemsInfo }
             .collect { visibleItems ->
-                // Extract IDs and types from keys (assuming format "type:id_index" or "id_index")
-                val visibleItemsParsed = visibleItems.mapNotNull { itemInfo ->
-                    val keyString = itemInfo.key.toString()
-                    if (keyString.contains("_")) {
-                        val prefix = keyString.substringBefore("_")
-                        if (prefix.contains(":")) {
-                            val typeStr = prefix.substringBefore(":")
-                            val id = prefix.substringAfter(":")
-                            val targetType = when (typeStr) {
-                                "tv" -> ClickstreamTargetType.MEDIA_TV
-                                "person" -> ClickstreamTargetType.PERSON
-                                "genre" -> ClickstreamTargetType.GENRE
-                                else -> ClickstreamTargetType.MEDIA_MOVIE
-                            }
-                            org.ensodai.avalonmediacard.contract.model.ClickstreamPayload.ImpressionItem(id, targetType)
-                        } else {
-                            org.ensodai.avalonmediacard.contract.model.ClickstreamPayload.ImpressionItem(
-                                prefix,
-                                ClickstreamTargetType.MEDIA_MOVIE
-                            )
-                        }
-                    } else {
-                        // skeleton cards have no string keys (they use index), so ignore them
-                        null
-                    }
-                }
+                val visibleItemsParsed = visibleItems.mapNotNull { parseImpressionItem(it.key) }
 
                 if (visibleItemsParsed.isNotEmpty()) {
                     delay(debounceMs.milliseconds)
@@ -90,6 +66,25 @@ fun TrackCarouselImpressions(
                 }
             }
     }
+}
+
+private fun parseImpressionItem(key: Any): ClickstreamPayload.ImpressionItem? {
+    val keyString = key.toString()
+    if (!keyString.contains("_")) return null
+    val prefix = keyString.substringBefore("_")
+    if (!prefix.contains(":")) {
+        return ClickstreamPayload.ImpressionItem(prefix, ClickstreamTargetType.MEDIA_MOVIE)
+    }
+    val typeStr = prefix.substringBefore(":")
+    val id = prefix.substringAfter(":")
+    return ClickstreamPayload.ImpressionItem(id, resolveImpressionTargetType(typeStr))
+}
+
+private fun resolveImpressionTargetType(typeStr: String): ClickstreamTargetType = when (typeStr) {
+    "tv" -> ClickstreamTargetType.MEDIA_TV
+    "person" -> ClickstreamTargetType.PERSON
+    "genre" -> ClickstreamTargetType.GENRE
+    else -> ClickstreamTargetType.MEDIA_MOVIE
 }
 
 /**

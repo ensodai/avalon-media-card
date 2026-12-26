@@ -155,25 +155,34 @@ private fun StatusWebDropdown(
         onDismissRequest = onDismiss
     ) {
         DefaultStatusOptionList.forEach { option ->
-            val isSelected = component.currentStatus == option.status
-            val itemColor = if (isSelected) {
-                AvalonTheme.colors.accentPrimary
-            } else {
-                AvalonTheme.colors.textPrimary
-            }
-            AvalonDropdownMenuItem(
-                text = stringResource(option.labelRes),
-                icon = if (isSelected) Lucide.Check else null,
-                textColor = itemColor,
-                iconColor = itemColor,
-                onClick = {
-                    val newStatus = if (isSelected) MediaStatus.NONE else option.status
-                    component.statusOptions[newStatus]?.let(onAction)
+            StatusDropdownOptionItem(
+                option = option,
+                currentStatus = component.currentStatus,
+                onSelect = { nextStatus ->
+                    component.statusOptions[nextStatus]?.let(onAction)
                     onDismiss()
                 }
             )
         }
     }
+}
+
+@Composable
+private fun StatusDropdownOptionItem(
+    option: StatusOptionRes,
+    currentStatus: MediaStatus,
+    onSelect: (MediaStatus) -> Unit
+) {
+    val isSelected = currentStatus == option.status
+    val itemColor = if (isSelected) AvalonTheme.colors.accentPrimary else AvalonTheme.colors.textPrimary
+    val nextStatus = if (isSelected) MediaStatus.NONE else option.status
+    AvalonDropdownMenuItem(
+        text = stringResource(option.labelRes),
+        icon = if (isSelected) Lucide.Check else null,
+        textColor = itemColor,
+        iconColor = itemColor,
+        onClick = { onSelect(nextStatus) }
+    )
 }
 
 @Composable

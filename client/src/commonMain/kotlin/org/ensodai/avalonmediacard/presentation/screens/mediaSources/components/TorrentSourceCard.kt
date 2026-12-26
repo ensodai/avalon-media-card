@@ -162,19 +162,24 @@ private fun TorrentStatItem(
 
 @Composable
 private fun TorrentBadgesColumn(item: TorrentSourceUiItem, isTv: Boolean) {
-    val colors = AvalonTheme.colors
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val quality = item.quality
         if (!quality.isNullOrEmpty()) QualityPill(quality = quality, isTv = isTv)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (item.sourceName.isNotBlank()) MetadataBadge(item.sourceName, colors.textSecondary, isTv = isTv)
-            if (item.isHdr) MetadataBadge("HDR", colors.statusWarn, isTv = isTv)
-            item.videoCodec?.let { MetadataBadge(it, colors.textSecondary, isTv = isTv) }
-            item.audioCodec?.let { MetadataBadge(it, colors.textSecondary, isTv = isTv) }
-            item.format?.let { format ->
-                val tint = if (format == "AVI") colors.statusDanger else colors.textSecondary
-                MetadataBadge(format, tint, isTv = isTv)
-            }
+        TorrentInlineBadgesRow(item = item, isTv = isTv)
+    }
+}
+
+@Composable
+private fun TorrentInlineBadgesRow(item: TorrentSourceUiItem, isTv: Boolean) {
+    val colors = AvalonTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (item.sourceName.isNotBlank()) MetadataBadge(item.sourceName, colors.textSecondary, isTv = isTv)
+        if (item.isHdr) MetadataBadge("HDR", colors.statusWarn, isTv = isTv)
+        item.videoCodec?.let { MetadataBadge(it, colors.textSecondary, isTv = isTv) }
+        item.audioCodec?.let { MetadataBadge(it, colors.textSecondary, isTv = isTv) }
+        item.format?.let { format ->
+            val tint = if (format == "AVI") colors.statusDanger else colors.textSecondary
+            MetadataBadge(format, tint, isTv = isTv)
         }
     }
 }

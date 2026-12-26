@@ -115,34 +115,38 @@ internal fun EpisodeDialogMetaRow(
     durationMinutes: Int?,
     voteAverage: Double?
 ) {
-    val colors = AvalonTheme.colors
-    val hasDate = !airDate.isNullOrEmpty()
-    val hasDuration = durationMinutes != null && durationMinutes > 0
+    val segments = buildList<@Composable () -> Unit> {
+        if (!airDate.isNullOrEmpty()) {
+            add { EpisodeMetaText(text = formatHumanDate(airDate)) }
+        }
+        val validDuration = durationMinutes?.takeIf { it > 0 }
+        if (validDuration != null) {
+            add { EpisodeMetaText(text = stringResource(Res.string.player_duration_mins_single_fmt, validDuration)) }
+        }
+        val validRating = voteAverage?.takeIf { it > 0.0 }
+        if (validRating != null) {
+            add { EpisodeMetaRatingBadge(voteAverage = validRating) }
+        }
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(META_SPACING_DP.dp)
     ) {
-        if (hasDate) {
-            AvalonText(
-                text = formatHumanDate(airDate),
-                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                color = colors.textSecondary
-            )
-        }
-        if (hasDuration) {
-            if (hasDate) EpisodeMetaSeparator()
-            AvalonText(
-                text = stringResource(Res.string.player_duration_mins_single_fmt, durationMinutes),
-                style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
-                color = colors.textSecondary
-            )
-        }
-        if (voteAverage != null && voteAverage > 0.0) {
-            if (hasDate || hasDuration) EpisodeMetaSeparator()
-            EpisodeMetaRatingBadge(voteAverage = voteAverage)
+        segments.forEachIndexed { index, segment ->
+            if (index > 0) EpisodeMetaSeparator()
+            segment()
         }
     }
+}
+
+@Composable
+private fun EpisodeMetaText(text: String) {
+    AvalonText(
+        text = text,
+        style = AvalonTheme.typography.metadata.copy(fontFeatureSettings = "tnum"),
+        color = AvalonTheme.colors.textSecondary
+    )
 }
 
 @Composable

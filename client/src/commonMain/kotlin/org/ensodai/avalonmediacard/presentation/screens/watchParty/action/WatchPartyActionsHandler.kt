@@ -96,21 +96,18 @@ private fun WatchPartyViewModel.initializeSetupOrDefault(
     isDifferentMedia: Boolean,
     currentUid: Uuid?
 ) {
+    val shouldResetRoom = isDifferentMedia || initialStep == WatchPartyStep.SETUP
     val clearEpisodeSelection = isDifferentMedia || mediaKey?.type == EntityType.MOVIE
-    val resolvedStep = initialStep ?: if (mediaKey != null) WatchPartyStep.SETUP else WatchPartyStep.ENTRY
+    val resolvedStep = initialStep ?: resolveDefaultStep(mediaKey)
     updateViewState { current ->
-        var next = current
-        if (isDifferentMedia || initialStep == WatchPartyStep.SETUP) {
-            next = next.copy(activeRoom = null, participantsMap = emptyMap(), isHost = false)
-        }
-        if (isDifferentMedia) next = clearMediaSelectionFields(next)
-        next.copy(
+        val base = prepareBaseState(current, shouldResetRoom, isDifferentMedia)
+        base.copy(
             step = resolvedStep,
             mediaKey = mediaKey,
             mediaTitle = resolveSetupMediaTitle(mediaKey, title, current.mediaTitle),
             myUserId = currentUid,
-            selectedSeason = if (clearEpisodeSelection) null else current.selectedSeason,
-            selectedEpisode = if (clearEpisodeSelection) null else current.selectedEpisode,
+            selectedSeason = keepUnlessCleared(clearEpisodeSelection, current.selectedSeason),
+            selectedEpisode = keepUnlessCleared(clearEpisodeSelection, current.selectedEpisode),
             isTestingSource = false,
             isSelectingSource = false,
             createError = null,
@@ -120,6 +117,25 @@ private fun WatchPartyViewModel.initializeSetupOrDefault(
         )
     }
 }
+
+private fun resolveDefaultStep(mediaKey: MediaKey?): WatchPartyStep =
+    if (mediaKey != null) WatchPartyStep.SETUP else WatchPartyStep.ENTRY
+
+private fun prepareBaseState(
+    current: WatchPartyViewState,
+    shouldResetRoom: Boolean,
+    isDifferentMedia: Boolean
+): WatchPartyViewState {
+    val withRoom = if (shouldResetRoom) {
+        current.copy(activeRoom = null, participantsMap = emptyMap(), isHost = false)
+    } else {
+        current
+    }
+    return if (isDifferentMedia) clearMediaSelectionFields(withRoom) else withRoom
+}
+
+private fun <T> keepUnlessCleared(clear: Boolean, value: T?): T? =
+    if (clear) null else value
 
 private fun resolveSetupMediaTitle(mediaKey: MediaKey?, title: String?, existing: String): String =
     title ?: if (mediaKey == null) "" else existing

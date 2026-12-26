@@ -260,40 +260,51 @@ private fun EpisodeStillThumbnail(stillUrl: String?, isActive: Boolean) {
 
 @Composable
 private fun EpisodeMetadataRow(episode: EpisodeItem) {
-    val runtimeMins = episode.runtime?.takeIf { it > 0 }
-    val rating = episode.voteAverage?.takeIf { it > 0.0 }
-    val hasDate = !episode.airDate.isNullOrEmpty()
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (hasDate) {
-            AvalonText(
-                text = episode.airDate.orEmpty(),
-                style = AvalonTheme.typography.microCaption,
-                color = AvalonTheme.colors.primary
-            )
+    val segments = buildList<@Composable () -> Unit> {
+        if (!episode.airDate.isNullOrEmpty()) {
+            add {
+                AvalonText(
+                    text = episode.airDate.orEmpty(),
+                    style = AvalonTheme.typography.microCaption,
+                    color = AvalonTheme.colors.primary
+                )
+            }
         }
+        val runtimeMins = episode.runtime?.takeIf { it > 0 }
         if (runtimeMins != null) {
-            if (hasDate) MetadataBulletDivider()
-            AvalonText(
-                text = stringResource(Res.string.player_duration_mins_single_fmt, runtimeMins),
-                style = AvalonTheme.typography.microCaption,
-                color = Color.White.copy(alpha = 0.5f)
-            )
+            add {
+                AvalonText(
+                    text = stringResource(Res.string.player_duration_mins_single_fmt, runtimeMins),
+                    style = AvalonTheme.typography.microCaption,
+                    color = Color.White.copy(alpha = 0.5f)
+                )
+            }
         }
+        val rating = episode.voteAverage?.takeIf { it > 0.0 }
         if (rating != null) {
-            if (hasDate || runtimeMins != null) MetadataBulletDivider()
-            val formattedRating =
-                ((rating * RATING_ROUND_FACTOR).toInt() / RATING_ROUND_FACTOR.toDouble()).toString()
-            AvalonIcon(Lucide.Star, null, tint = Color(RATING_STAR_HEX), modifier = Modifier.size(12.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-            AvalonText(
-                text = formattedRating,
-                color = Color.White.copy(alpha = 0.7f),
-                style = AvalonTheme.typography.microCaption,
-                fontWeight = FontWeight.Bold
-            )
+            add { EpisodeInlineRatingBadge(rating = rating) }
         }
     }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        segments.forEachIndexed { index, segment ->
+            if (index > 0) MetadataBulletDivider()
+            segment()
+        }
+    }
+}
+
+@Composable
+private fun EpisodeInlineRatingBadge(rating: Double) {
+    val formattedRating = ((rating * RATING_ROUND_FACTOR).toInt() / RATING_ROUND_FACTOR.toDouble()).toString()
+    AvalonIcon(Lucide.Star, null, tint = Color(RATING_STAR_HEX), modifier = Modifier.size(12.dp))
+    Spacer(modifier = Modifier.width(4.dp))
+    AvalonText(
+        text = formattedRating,
+        color = Color.White.copy(alpha = 0.7f),
+        style = AvalonTheme.typography.microCaption,
+        fontWeight = FontWeight.Bold
+    )
 }
 
 @Composable

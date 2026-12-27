@@ -44,20 +44,18 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val WHEEL_SCROLL_MULTIPLIER = 0.35f
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EpisodeListPanel(
     seasonEpisodes: Map<Int, List<MediaStream>>,
     currentStreamId: String = "",
     currentUrl: String? = null,
-    currentEpisode: MediaStream? = null,
     listState: LazyListState = rememberLazyListState(),
     tabState: LazyListState = rememberLazyListState(),
     onEpisodeClick: ((MediaStream) -> Unit)?
 ) {
     val grouped = remember(seasonEpisodes) { seasonEpisodes.toList().sortedBy { it.first }.toMap() }
     val seasonIndices = remember(grouped) { computeSeasonIndices(grouped) }
-    val firstVisibleItemIndex by derivedStateOf { listState.firstVisibleItemIndex }
+    val firstVisibleItemIndex by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex } }
     val activeSeason by remember(firstVisibleItemIndex, seasonIndices) {
         derivedStateOf {
             seasonIndices.entries
@@ -69,7 +67,6 @@ fun EpisodeListPanel(
         val tabIndex = grouped.keys.toList().indexOf(activeSeason)
         if (tabIndex >= 0) tabState.animateScrollToItem(tabIndex)
     }
-    EpisodeAutoScrollEffect(grouped, currentStreamId, currentUrl, currentEpisode, listState)
     val isMapped = remember(seasonEpisodes) { seasonEpisodes.values.flatten().any { it.isMapped } }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -118,30 +115,42 @@ private fun EpisodeListColumn(
 }
 
 @Composable
-private fun EpisodeAutoScrollEffect(
-    grouped: Map<Int, List<MediaStream>>,
+internal fun EpisodeAutoScrollEffect(
+    seasonEpisodes: Map<Int, List<MediaStream>>,
     currentStreamId: String,
     currentUrl: String?,
     currentEpisode: MediaStream?,
-    listState: LazyListState
+    listState: LazyListState,
+    isVisible: Boolean
 ) {
     var lastScrolledEpisodeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val grouped = remember(seasonEpisodes) { seasonEpisodes.toList().sortedBy { it.first }.toMap() }
 
-    LaunchedEffect(currentStreamId, currentUrl, currentEpisode?.canonicalId, grouped.keys) {
+    LaunchedEffect(isVisible, currentStreamId, currentUrl, currentEpisode?.canonicalId, grouped.keys) {
+        if (!isVisible || grouped.isEmpty()) return@LaunchedEffect
         val targetEp = resolveAutoScrollEpisode(grouped, currentStreamId, currentUrl, currentEpisode)
-        val epId = targetEp?.let {
-            it.canonicalId.ifBlank { "${it.seasonNumber ?: "none"}_${it.episodeNumber ?: "none"}" }
+            ?: return@LaunchedEffect
+        val epId = targetEp.canonicalId.ifBlank {
+            "${targetEp.seasonNumber ?: "none"}_${targetEp.episodeNumber ?: "none"}"
         }
-        val isValidTarget = grouped.isNotEmpty() && epId != null
-        if (isValidTarget && lastScrolledEpisodeId != epId) {
-            val targetIndex = findEpisodeTargetIndex(grouped, targetEp, currentUrl)
-            if (targetIndex != -1) {
-                val isAlreadyVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }
-                if (lastScrolledEpisodeId == null) listState.scrollToItem(targetIndex)
-                else if (!isAlreadyVisible) listState.animateScrollToItem(targetIndex)
-            }
-            lastScrolledEpisodeId = epId
-        }
+        if (lastScrolledEpisodeId == epId) return@LaunchedEffect
+
+        val targetIndex = findEpisodeTargetIndex(grouped, targetEp, currentUrl)
+        scrollToEpisodeIfNeeded(listState, targetIndex, isInitialScroll = lastScrolledEpisodeId == null)
+        lastScrolledEpisodeId = epId
+    }
+}
+
+private suspend fun scrollToEpisodeIfNeeded(
+    listState: LazyListState,
+    targetIndex: Int,
+    isInitialScroll: Boolean
+) {
+    if (targetIndex == -1) return
+    if (isInitialScroll) {
+        listState.scrollToItem(targetIndex)
+    } else if (listState.layoutInfo.visibleItemsInfo.none { it.index == targetIndex }) {
+        listState.animateScrollToItem(targetIndex)
     }
 }
 

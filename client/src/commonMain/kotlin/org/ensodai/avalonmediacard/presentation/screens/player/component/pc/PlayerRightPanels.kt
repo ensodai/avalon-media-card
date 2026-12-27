@@ -28,7 +28,6 @@ fun BoxScope.PlayerRightPanelOverlay(
     seasonEpisodes: Map<Int, List<MediaStream>> = emptyMap(),
     currentStreamId: String = "",
     url: String? = null,
-    currentEpisode: MediaStream? = null,
     isLoadingEpisodes: Boolean = false,
     listState: LazyListState,
     tabState: LazyListState,
@@ -62,7 +61,6 @@ fun BoxScope.PlayerRightPanelOverlay(
                         seasonEpisodes = seasonEpisodes,
                         currentStreamId = currentStreamId,
                         currentUrl = url,
-                        currentEpisode = currentEpisode,
                         listState = listState,
                         tabState = tabState,
                         onEpisodeClick = onEpisodeClick

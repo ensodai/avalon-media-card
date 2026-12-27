@@ -28,6 +28,7 @@ import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.core.SystemFullscreenHandler
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
+import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.EpisodeAutoScrollEffect
 import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.PlayerBottomBar
 import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.PlayerInputHandler
 import org.ensodai.avalonmediacard.presentation.screens.player.component.pc.PlayerRightPanelOverlay
@@ -161,12 +162,19 @@ private fun BoxScope.DesktopRightEpisodesOverlay(
     episodesTabState: androidx.compose.foundation.lazy.LazyListState,
     actions: PlayerActions
 ) {
+    EpisodeAutoScrollEffect(
+        seasonEpisodes = state.seasonEpisodes,
+        currentStreamId = state.currentStreamId,
+        currentUrl = state.currentStreamUrl,
+        currentEpisode = state.currentEpisode,
+        listState = episodesListState,
+        isVisible = showEpisodesPanel
+    )
     PlayerRightPanelOverlay(
         showEpisodes = showEpisodesPanel,
         seasonEpisodes = state.seasonEpisodes,
         currentStreamId = state.currentStreamId,
         url = state.currentStreamUrl,
-        currentEpisode = state.currentEpisode,
         isLoadingEpisodes = false,
         listState = episodesListState,
         tabState = episodesTabState,

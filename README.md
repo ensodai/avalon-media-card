@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.ru.md">Русский</a>
+  <strong>English</strong> · <a href="docs/README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -120,7 +120,7 @@ If Accsdb is disabled in Lampac, omit `LAMPAC_UID`, `LAMPAC_TOKEN`, and `LAMPAC_
 - **UI delivery**: Server-Driven UI (SDUI) slots and screen layouts streamed from the backend and plugins.
 - **Plugins**: isolated `URLClassLoader` runtime built on [`avalon-media-card-core-contract`](https://github.com/ensodai/avalon-media-card-core-contract).
 
-Details on system topology and module structure are in [ARCHITECTURE.md](ARCHITECTURE.md).
+Details on system topology and module structure are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Building from Source
 

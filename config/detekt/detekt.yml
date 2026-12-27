@@ -152,9 +152,9 @@ style:
     active: true
     forbiddenImports:
       - value: 'kotlinx.datetime.*'
-        reason: 'Use kotlin.time.Clock and kotlin.time.Instant from Kotlin 2.4+ stdlib (see CODESTYLE.md).'
+        reason: 'Use kotlin.time.Clock and kotlin.time.Instant from Kotlin 2.4+ stdlib (see docs/CODESTYLE.md).'
       - value: 'org.jetbrains.exposed.sql.*'
-        reason: 'Use Exposed 1.x packages org.jetbrains.exposed.v1.* (see CODESTYLE.md).'
+        reason: 'Use Exposed 1.x packages org.jetbrains.exposed.v1.* (see docs/CODESTYLE.md).'
   ForbiddenMethodCall:
     active: true
     methods:
@@ -167,11 +167,11 @@ style:
       - value: 'kotlin.error'
         reason: 'Не бросай IllegalStateException через error(); верни типизированный результат или конкретное исключение.'
       - value: 'kotlin.runCatching'
-        reason: 'In suspend/coroutines use suspendRunCatching so CancellationException is never swallowed (see CODESTYLE.md).'
+        reason: 'In suspend/coroutines use suspendRunCatching so CancellationException is never swallowed (see docs/CODESTYLE.md).'
       - value: 'java.lang.System.currentTimeMillis'
-        reason: 'Inject kotlin.time.Clock instead of System.currentTimeMillis() (see CODESTYLE.md).'
+        reason: 'Inject kotlin.time.Clock instead of System.currentTimeMillis() (see docs/CODESTYLE.md).'
       - value: 'org.jetbrains.exposed.v1.jdbc.transactions.TransactionsKt.newSuspendedTransaction'
-        reason: 'Use withContext(dispatchers.dbRead/dbWrite) { suspendTransaction { ... } } (see CODESTYLE.md).'
+        reason: 'Use withContext(dispatchers.dbRead/dbWrite) { suspendTransaction { ... } } (see docs/CODESTYLE.md).'
   ForbiddenAnnotation:
     active: true
     annotations:

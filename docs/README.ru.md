@@ -5,18 +5,18 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>Русский</strong>
+  <a href="../README.md">English</a> · <strong>Русский</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/ensodai/avalon-media-card/pkgs/container/avalon-media-card"><img src="https://img.shields.io/badge/Docker-ghcr.io-009688?style=flat-square&logo=docker&logoColor=white" alt="Docker ghcr.io" /></a>
   <a href="https://github.com/ensodai/avalon-media-card/releases"><img src="https://img.shields.io/github/v/release/ensodai/avalon-media-card?style=flat-square&color=4285F4" alt="Последний релиз" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm%20Shield-blue?style=flat-square" alt="Лицензия ядра: PolyForm Shield 1.0.0" /></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-PolyForm%20Shield-blue?style=flat-square" alt="Лицензия ядра: PolyForm Shield 1.0.0" /></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/Plugin%20SDK-MIT-green?style=flat-square" alt="Лицензия SDK плагинов: MIT" /></a>
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/avalon_media_card_hero.png" alt="Интерфейс Avalon MediaCard на разных устройствах" width="900" />
+  <img src="../assets/screenshots/avalon_media_card_hero.png" alt="Интерфейс Avalon MediaCard на разных устройствах" width="900" />
 </p>
 
 Avalon MediaCard — self-hosted медиатека и клиент для стриминга. Сервер написан на Kotlin/Ktor и отвечает за каталог, профили, комнаты Watch Party и запуск плагинов. Тяжёлого транскодирования видео на сервере нет, поэтому бэкенд спокойно живёт на дешёвом VPS, домашнем сервере или Raspberry Pi. Декодирование происходит на стороне клиента: в браузере, на ПК или на Android / Android TV.
@@ -146,7 +146,7 @@ cp .env.example .env
 
 ## Лицензия
 
-- **Сервер и клиенты**: [PolyForm Shield License 1.0.0](LICENSE) (бесплатно для личного использования, self-hosting и модификации; с ограничением на прямое коммерческое конкурирование).
+- **Сервер и клиенты**: [PolyForm Shield License 1.0.0](../LICENSE) (бесплатно для личного использования, self-hosting и модификации; с ограничением на прямое коммерческое конкурирование).
 - **Plugin SDK и базовые плагины**: [`avalon-media-card-core-contract`](https://github.com/ensodai/avalon-media-card-core-contract) и каталог `basePlugins/` распространяются под [MIT](https://opensource.org/licenses/MIT).
 
 ## Отказ от ответственности

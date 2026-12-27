@@ -129,5 +129,5 @@ cp .env.example .env
 
 ## 📚 Related Documentation
 
-* [Main README](README.md) — Quick start and user features overview.
+* [Main README](../README.md) — Quick start and user features overview.
 * [Core Contract SDK](https://github.com/ensodai/avalon-media-card-core-contract) — Detailed developer specifications for developing plugins, SDUI slots, and RPC clients.

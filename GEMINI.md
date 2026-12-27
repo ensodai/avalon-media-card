@@ -1,6 +1,6 @@
 # Avalon Media Card — Antigravity Workspace Rules
 
-Always follow `AGENTS.md` and `CODESTYLE.md` in the repository root.
+Always follow `AGENTS.md` and `docs/CODESTYLE.md`.
 
 ## 1. Strict Quality & Type Safety
 - Enforce `config/detekt/detekt.yml` (`warningsAsErrors: true`, `failOnSeverity = Warning`) and custom rules from `:build-logic:detekt-rules`:

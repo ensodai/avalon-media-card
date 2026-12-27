@@ -1,7 +1,7 @@
 # Project Contract: Avalon Media Card
 
 ## Authoritative Standards
-- Follow `CODESTYLE.md` in the repository root for architecture, typing, coroutines, Exposed 1.x, Ktor, and Compose Multiplatform rules.
+- Follow `docs/CODESTYLE.md` for architecture, typing, coroutines, Exposed 1.x, Ktor, and Compose Multiplatform rules.
 - Decomposition limits enforced by `config/detekt/detekt.yml`:
   - `LargeClass <= 300` lines
   - `LongMethod <= 40` lines

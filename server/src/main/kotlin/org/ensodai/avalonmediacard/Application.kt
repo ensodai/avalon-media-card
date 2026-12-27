@@ -55,6 +55,7 @@ import org.ensodai.avalonmediacard.routes.streamProxyRoutes
 import org.ensodai.avalonmediacard.security.RequestOriginResolver
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.security.StreamTokenService
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.koin.core.qualifier.named
 import org.koin.ktor.ext.getKoin
@@ -94,6 +95,7 @@ fun Application.module(isolatedKoin: Boolean) {
     val episodeNotificationSyncWorker by inject<EpisodeNotificationSyncWorker>()
     val streamTokenService by inject<StreamTokenService>()
     val safeProxyHttpClient by inject<HttpClient>(named("safeProxyHttpClient"))
+    val tmdbProxyService by inject<TmdbProxyService>()
     val watchRoomSessionManager by inject<WatchRoomSessionManager>()
     val backgroundWorkerSupervisor by inject<BackgroundWorkerSupervisor>()
 
@@ -109,7 +111,7 @@ fun Application.module(isolatedKoin: Boolean) {
     installHttpAndRpcPlugins()
 
     routing {
-        imageProxyRoutes(safeProxyHttpClient)
+        imageProxyRoutes(tmdbProxyService)
         streamProxyRoutes(streamTokenService, safeProxyHttpClient)
         configureStaticWebRoutes()
         configureRpcEndpoint()

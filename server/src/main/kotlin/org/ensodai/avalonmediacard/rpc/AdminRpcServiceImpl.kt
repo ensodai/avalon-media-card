@@ -7,10 +7,13 @@ import org.ensodai.avalonmediacard.contract.admin.GlobalIntegrationSettingsDto
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.ServerSystemInfoDto
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.TestTmdbProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.TmdbProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
+import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UserDto
@@ -30,6 +33,8 @@ import org.ensodai.avalonmediacard.repository.UserRepository
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.ensodai.avalonmediacard.security.RpcSessionContext
 import org.ensodai.avalonmediacard.service.PluginProxyService
+import org.ensodai.avalonmediacard.service.ProxyHttpClientFactory
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
@@ -43,6 +48,7 @@ class AdminRpcServiceImpl(
     @InjectedParam private val session: RpcSessionContext,
     pluginManager: PluginManager,
     pluginProxyService: PluginProxyService,
+    private val tmdbProxyService: TmdbProxyService,
     private val userRepository: UserRepository,
     systemSettingsRepository: SystemSettingsRepository,
     tmdbApi: TmdbApi,
@@ -249,6 +255,43 @@ class AdminRpcServiceImpl(
     override suspend fun testPluginProxy(request: TestPluginProxyRequest): AdminActionResponse {
         requireAdmin()
         return systemDelegate.testPluginProxy(request)
+    }
+
+    override suspend fun getTmdbProxySetting(): TmdbProxySettingDto {
+        requireAdmin()
+        return tmdbProxyService.getProxySetting()
+    }
+
+    override suspend fun updateTmdbProxySetting(request: UpdateTmdbProxyRequest): AdminActionResponse {
+        requireAdmin()
+        return saveTmdbProxySetting(tmdbProxyService, request)
+    }
+
+    override suspend fun testTmdbProxy(request: TestTmdbProxyRequest): AdminActionResponse {
+        requireAdmin()
+        return tmdbProxyService.testProxy(request)
+    }
+}
+
+private suspend fun saveTmdbProxySetting(
+    tmdbProxyService: TmdbProxyService,
+    request: UpdateTmdbProxyRequest
+): AdminActionResponse {
+    if (request.isEnabled) {
+        val validationError = when {
+            !request.proxyApi && !request.proxyImages ->
+                "Выберите хотя бы одну область проксирования (TMDB API или картинки)"
+            else -> ProxyHttpClientFactory.validateEndpoint(request.host, request.port)
+        }
+        if (validationError != null) {
+            return AdminActionResponse(success = false, error = validationError)
+        }
+    }
+    return suspendRunCatching {
+        tmdbProxyService.saveProxySetting(request)
+        AdminActionResponse(success = true, error = "Настройки прокси TMDB сохранены и применены.")
+    }.getOrElse { e ->
+        AdminActionResponse(success = false, error = e.message ?: "Ошибка при сохранении настроек прокси TMDB")
     }
 }
 

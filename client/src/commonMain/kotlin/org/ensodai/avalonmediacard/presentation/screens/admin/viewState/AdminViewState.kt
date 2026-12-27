@@ -77,5 +77,8 @@ data class AdminViewState(
     val pluginProxyTestResult: String? = null,
     val pluginProxyTestSuccess: Boolean? = null,
     val isPluginProxySaving: Boolean = false,
-    val pluginProxySaveResult: String? = null
+    val pluginProxySaveResult: String? = null,
+
+    // TMDB Proxy Settings
+    val tmdbProxy: TmdbProxyEditorState = TmdbProxyEditorState()
 ) : BaseViewState

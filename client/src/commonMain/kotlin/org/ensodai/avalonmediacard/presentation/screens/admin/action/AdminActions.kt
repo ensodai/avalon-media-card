@@ -62,5 +62,8 @@ data class AdminActions(
     val onEditProxyUsernameChanged: (String) -> Unit,
     val onEditProxyPasswordChanged: (String) -> Unit,
     val onTestPluginProxy: () -> Unit,
-    val onSavePluginProxy: () -> Unit
+    val onSavePluginProxy: () -> Unit,
+
+    // TMDB Proxy Actions
+    val tmdbProxy: TmdbProxyActions
 ) : BaseActions

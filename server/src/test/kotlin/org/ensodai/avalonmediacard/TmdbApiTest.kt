@@ -15,6 +15,7 @@ import org.ensodai.avalonmediacard.feature.catalog.infrastructure.getRecommendat
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.getSimilarMovies
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.getTrendingMovies
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.searchMulti
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 
 
 @Ignore
@@ -42,7 +43,7 @@ class TmdbApiTest {
                 // Intentionally no-op in test fake
             }
         }
-        val api = TmdbApi(httpClient, fakeSettings)
+        val api = TmdbApi(TmdbProxyService(fakeSettings, httpClient, httpClient), fakeSettings)
         val trending = api.getTrendingMovies(1)
         println("TRENDING MOVIES COUNT: ${trending.size}")
         trending.forEach { movie ->
@@ -75,7 +76,7 @@ class TmdbApiTest {
                 // Intentionally no-op in test fake
             }
         }
-        val api = TmdbApi(httpClient, fakeSettings)
+        val api = TmdbApi(TmdbProxyService(fakeSettings, httpClient, httpClient), fakeSettings)
         val movieId = "550" // Fight Club
 
         val recs = api.getRecommendations(movieId, 1)

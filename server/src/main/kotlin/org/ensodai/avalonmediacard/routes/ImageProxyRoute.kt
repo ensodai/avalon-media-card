@@ -1,6 +1,5 @@
 package org.ensodai.avalonmediacard.routes
 
-import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
@@ -15,8 +14,9 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.utils.io.copyTo
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 
-fun Route.imageProxyRoutes(httpClient: HttpClient) {
+fun Route.imageProxyRoutes(tmdbProxyService: TmdbProxyService) {
     get("/api/media/image/{size}/{path...}") {
         val size = call.parameters["size"] ?: "w500"
         val pathList = call.parameters.getAll("path")
@@ -28,6 +28,7 @@ fun Route.imageProxyRoutes(httpClient: HttpClient) {
         val tmdbUrl = "https://image.tmdb.org/t/p/$size/$imagePath"
 
         suspendRunCatching {
+            val httpClient = tmdbProxyService.getImageHttpClient()
             val response = httpClient.get(tmdbUrl)
             if (response.status.isSuccess()) {
                 val contentType = response.contentType() ?: ContentType.Image.JPEG

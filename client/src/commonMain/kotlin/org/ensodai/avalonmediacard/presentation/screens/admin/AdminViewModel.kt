@@ -13,6 +13,7 @@ import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.DeleteUser
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetGlobalIntegrationSettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetPluginProxySettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetSystemInfoUseCase
+import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetTmdbProxySettingUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.GetUsersUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.ReloadPluginsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.ResetUserPasswordUseCase
@@ -20,11 +21,13 @@ import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestJacket
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestPluginProxyUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestProwlarrConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestTmdbConnectionUseCase
+import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestTmdbProxyUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.TestTorrServerConnectionUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateGlobalIntegrationSettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateJackettSettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdatePluginProxySettingUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateProwlarrSettingsUseCase
+import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateTmdbProxySettingUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateTmdbSettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateTorrServerSettingsUseCase
 import org.ensodai.avalonmediacard.domain.useCases.adminScreenUseCase.UpdateUserRoleUseCase
@@ -79,7 +82,23 @@ import org.ensodai.avalonmediacard.presentation.screens.admin.action.onEditProxy
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.onEditProxyUsernameChanged
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.onEditProxyPasswordChanged
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.testPluginProxy
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.TmdbProxyActions
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.TmdbProxyFieldActions
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.TmdbProxyScopeActions
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.closeTmdbProxyDialog
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.loadTmdbProxySummary
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyApiChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyEnabledChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyHostChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyImagesChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyPasswordChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyPortChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyTypeChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.onTmdbProxyUsernameChanged
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.openTmdbProxyDialog
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.savePluginProxy
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.saveTmdbProxy
+import org.ensodai.avalonmediacard.presentation.screens.admin.action.testTmdbProxy
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
 import org.koin.core.annotation.Factory
 
@@ -109,6 +128,9 @@ class AdminViewModel(
     getPluginProxySettingsUseCase: GetPluginProxySettingsUseCase,
     updatePluginProxySettingUseCase: UpdatePluginProxySettingUseCase,
     testPluginProxyUseCase: TestPluginProxyUseCase,
+    getTmdbProxySettingUseCase: GetTmdbProxySettingUseCase,
+    updateTmdbProxySettingUseCase: UpdateTmdbProxySettingUseCase,
+    testTmdbProxyUseCase: TestTmdbProxyUseCase,
     appSettingsStorage: AppSettingsStorage,
     manifestRepository: GlobalManifestRepository,
     private val tokenStorage: TokenStorage
@@ -132,6 +154,7 @@ class AdminViewModel(
         }
         loadUsers(getUsersUseCase)
         loadGlobalIntegrations(getGlobalIntegrationSettingsUseCase)
+        loadTmdbProxySummary(getTmdbProxySettingUseCase)
         loadSystemInfo(getSystemInfoUseCase)
     }
 
@@ -190,6 +213,24 @@ class AdminViewModel(
         onEditProxyUsernameChanged = ::onEditProxyUsernameChanged,
         onEditProxyPasswordChanged = ::onEditProxyPasswordChanged,
         onTestPluginProxy = { testPluginProxy(testPluginProxyUseCase) },
-        onSavePluginProxy = { savePluginProxy(updatePluginProxySettingUseCase, getPluginProxySettingsUseCase) }
+        onSavePluginProxy = { savePluginProxy(updatePluginProxySettingUseCase, getPluginProxySettingsUseCase) },
+        tmdbProxy = TmdbProxyActions(
+            onOpenDialog = { openTmdbProxyDialog(getTmdbProxySettingUseCase) },
+            onCloseDialog = ::closeTmdbProxyDialog,
+            onTest = { testTmdbProxy(testTmdbProxyUseCase) },
+            onSave = { saveTmdbProxy(updateTmdbProxySettingUseCase, getTmdbProxySettingUseCase) },
+            fields = TmdbProxyFieldActions(
+                onEnabledChanged = ::onTmdbProxyEnabledChanged,
+                onTypeChanged = ::onTmdbProxyTypeChanged,
+                onHostChanged = ::onTmdbProxyHostChanged,
+                onPortChanged = ::onTmdbProxyPortChanged,
+                onUsernameChanged = ::onTmdbProxyUsernameChanged,
+                onPasswordChanged = ::onTmdbProxyPasswordChanged
+            ),
+            scope = TmdbProxyScopeActions(
+                onProxyApiChanged = ::onTmdbProxyApiChanged,
+                onProxyImagesChanged = ::onTmdbProxyImagesChanged
+            )
+        )
     )
 }

@@ -22,6 +22,7 @@ import org.ensodai.avalonmediacard.feature.catalog.infrastructure.responses.Tmdb
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.koin.core.annotation.Single
 import org.slf4j.LoggerFactory
@@ -31,15 +32,18 @@ private const val VALIDATE_CONNECT_TIMEOUT_MS = 3_000L
 
 @Single
 class TmdbApi(
-    internal val client: HttpClient,
+    private val tmdbProxyService: TmdbProxyService,
     private val systemSettingsRepository: SystemSettingsRepository,
     private val userSettingsRepository: UserSettingsRepository = UserSettingsRepository(),
     private val userRepository: UserRepository = UserRepository()
 ) {
     internal val logger = LoggerFactory.getLogger(TmdbApi::class.java)
 
+    internal suspend fun resolveHttpClient(): HttpClient = tmdbProxyService.getApiHttpClient()
+
     fun resetClient() {
-        logger.info("TMDB client reset. (No cache in V2)")
+        tmdbProxyService.invalidateClients()
+        logger.info("TMDB client reset.")
     }
 
     suspend fun isTmdbConfiguredForCurrentUser(): Boolean = resolveToken() != null
@@ -65,7 +69,7 @@ class TmdbApi(
 
     suspend fun validateToken(token: String): Boolean {
         return suspendRunCatching {
-            val response = client.get("$TMDB_BASE_URL/authentication") {
+            val response = resolveHttpClient().get("$TMDB_BASE_URL/authentication") {
                 header("Authorization", "Bearer $token")
                 timeout {
                     requestTimeoutMillis = VALIDATE_REQUEST_TIMEOUT_MS
@@ -86,7 +90,7 @@ class TmdbApi(
     ): T? {
         val token = resolveToken() ?: throw TmdbAuthException("Токен TMDB отсутствует")
         return suspendRunCatching {
-            val response = client.get(url) {
+            val response = resolveHttpClient().get(url) {
                 header("Authorization", "Bearer $token")
                 timeout {
                     requestTimeoutMillis = TMDB_REQUEST_TIMEOUT_MS
@@ -109,7 +113,7 @@ class TmdbApi(
     ): T? {
         val token = resolveToken() ?: return null
         return suspendRunCatching {
-            val response = client.get(url) {
+            val response = resolveHttpClient().get(url) {
                 header("Authorization", "Bearer $token")
                 timeout {
                     requestTimeoutMillis = TMDB_REQUEST_TIMEOUT_MS

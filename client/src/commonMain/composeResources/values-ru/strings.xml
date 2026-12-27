@@ -283,6 +283,24 @@
 
     <string name="admin_integrations_tmdb_desc">Master Read Access Token (v4) используется для загрузки метаданных фильмов и сериалов, постеров и актерского состава.</string>
     <string name="admin_integrations_tmdb_fallback_hint">Использовать этот токен для пользователей, у которых не задан собственный ключ TMDB</string>
+    <string name="admin_tmdb_proxy_row_title">Прокси для TMDB (API и картинки)</string>
+    <string name="admin_tmdb_proxy_row_direct">Прямое подключение (без прокси)</string>
+    <string name="admin_tmdb_proxy_row_active">Активен: %1$s (%2$s) • %3$s</string>
+    <string name="admin_tmdb_proxy_scope_api">API</string>
+    <string name="admin_tmdb_proxy_scope_images">Картинки</string>
+    <string name="admin_tmdb_proxy_btn_configure">Настроить прокси</string>
+    <string name="admin_tmdb_proxy_dialog_title">Настройки прокси для TMDB</string>
+    <string name="admin_tmdb_proxy_dialog_subtitle">Маршрутизация серверных запросов к TMDB API и картинкам через отдельный HTTP или SOCKS5 прокси</string>
+    <string name="admin_tmdb_proxy_enable_switch">Использовать прокси для TMDB</string>
+    <string name="admin_tmdb_proxy_scope_api_title">Проксировать TMDB API</string>
+    <string name="admin_tmdb_proxy_scope_api_desc">Направлять запросы метаданных, поиска и каталога (api.themoviedb.org) через прокси</string>
+    <string name="admin_tmdb_proxy_scope_images_title">Проксировать картинки TMDB</string>
+    <string name="admin_tmdb_proxy_scope_images_desc">Направлять серверное проксирование постеров и фонов (image.tmdb.org) через прокси</string>
+    <string name="admin_tmdb_proxy_scope_required">Выберите хотя бы одну область (TMDB API или картинки)</string>
+    <string name="admin_tmdb_proxy_test_required_hint">Сначала нажмите «Проверить», чтобы убедиться в работоспособности прокси перед сохранением.</string>
+    <string name="admin_tmdb_proxy_disabled_desc">Все запросы к TMDB API и картинкам выполняются напрямую без прокси.</string>
+    <string name="admin_tmdb_proxy_pending_disable_desc">Прокси для TMDB будет отключен. Нажмите кнопку ниже, чтобы применить изменения.</string>
+    <string name="admin_tmdb_proxy_load_error">Ошибка загрузки настроек прокси TMDB: %1$s</string>
     <string name="admin_integrations_torrserver_desc">Глобальный сервер TorrServer для фонового стриминга и предпросмотра торрент-потоков.</string>
     <string name="admin_integrations_torrserver_url_hint">URL хоста (например, http://192.168.1.100:8090)</string>
     <string name="admin_integrations_login_optional">Логин (опционально)</string>

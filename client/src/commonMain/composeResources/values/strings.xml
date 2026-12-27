@@ -283,6 +283,24 @@
 
     <string name="admin_integrations_tmdb_desc">Master Read Access Token (v4) is used to fetch movie and series metadata, posters, and cast.</string>
     <string name="admin_integrations_tmdb_fallback_hint">Use this token for users who have not configured their own TMDB key</string>
+    <string name="admin_tmdb_proxy_row_title">TMDB Proxy (API &amp; Images)</string>
+    <string name="admin_tmdb_proxy_row_direct">Direct connection (no proxy)</string>
+    <string name="admin_tmdb_proxy_row_active">Active: %1$s (%2$s) • %3$s</string>
+    <string name="admin_tmdb_proxy_scope_api">API</string>
+    <string name="admin_tmdb_proxy_scope_images">Images</string>
+    <string name="admin_tmdb_proxy_btn_configure">Configure Proxy</string>
+    <string name="admin_tmdb_proxy_dialog_title">TMDB Proxy Settings</string>
+    <string name="admin_tmdb_proxy_dialog_subtitle">Route server requests to TMDB API and image CDN through a dedicated HTTP or SOCKS5 proxy</string>
+    <string name="admin_tmdb_proxy_enable_switch">Enable proxy for TMDB</string>
+    <string name="admin_tmdb_proxy_scope_api_title">Proxy TMDB API</string>
+    <string name="admin_tmdb_proxy_scope_api_desc">Route metadata, search, and catalog requests (api.themoviedb.org) through proxy</string>
+    <string name="admin_tmdb_proxy_scope_images_title">Proxy TMDB Images</string>
+    <string name="admin_tmdb_proxy_scope_images_desc">Route server image proxy fetches (image.tmdb.org) through proxy</string>
+    <string name="admin_tmdb_proxy_scope_required">Select at least one target (TMDB API or Images)</string>
+    <string name="admin_tmdb_proxy_test_required_hint">Run a successful proxy test before saving changes.</string>
+    <string name="admin_tmdb_proxy_disabled_desc">All TMDB API and image requests go directly without a proxy.</string>
+    <string name="admin_tmdb_proxy_pending_disable_desc">TMDB proxy will be disabled. Click below to apply changes.</string>
+    <string name="admin_tmdb_proxy_load_error">Failed to load TMDB proxy settings: %1$s</string>
     <string name="admin_integrations_torrserver_desc">Global TorrServer instance for background streaming and torrent stream previews.</string>
     <string name="admin_integrations_torrserver_url_hint">Host URL (e.g., http://192.168.1.100:8090)</string>
     <string name="admin_integrations_login_optional">Username (optional)</string>

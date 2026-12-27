@@ -7,10 +7,13 @@ import org.ensodai.avalonmediacard.contract.admin.GlobalIntegrationSettingsDto
 import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.ServerSystemInfoDto
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.TestTmdbProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.TmdbProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdatePluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
+import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTmdbSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UserDto
@@ -130,4 +133,15 @@ class ReconnectingAdminRpcService(
 
     override suspend fun testPluginProxy(request: TestPluginProxyRequest): AdminActionResponse =
         executor.execute("testPluginProxy", getService = ::getService) { testPluginProxy(request) }
+
+    override suspend fun getTmdbProxySetting(): TmdbProxySettingDto =
+        executor.execute("getTmdbProxySetting", getService = ::getService) { getTmdbProxySetting() }
+
+    override suspend fun updateTmdbProxySetting(request: UpdateTmdbProxyRequest): AdminActionResponse =
+        executor.execute("updateTmdbProxySetting", getService = ::getService) {
+            updateTmdbProxySetting(request)
+        }
+
+    override suspend fun testTmdbProxy(request: TestTmdbProxyRequest): AdminActionResponse =
+        executor.execute("testTmdbProxy", getService = ::getService) { testTmdbProxy(request) }
 }

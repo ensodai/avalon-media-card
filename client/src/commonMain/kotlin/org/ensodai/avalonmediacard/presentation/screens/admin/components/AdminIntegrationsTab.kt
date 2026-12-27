@@ -58,6 +58,8 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.AvalonTextField
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.screens.admin.action.AdminActions
+import org.ensodai.avalonmediacard.presentation.screens.admin.components.proxy.TmdbProxyDialog
+import org.ensodai.avalonmediacard.presentation.screens.admin.components.proxy.TmdbProxyStatusRow
 import org.ensodai.avalonmediacard.presentation.screens.admin.viewState.AdminViewState
 import org.jetbrains.compose.resources.stringResource
 
@@ -101,6 +103,8 @@ fun AdminIntegrationsTab(
         AdminAiProviderSection()
         Spacer(modifier = Modifier.height(32.dp))
     }
+
+    TmdbProxyDialog(state = state.tmdbProxy, actions = actions.tmdbProxy)
 }
 
 @Composable
@@ -163,6 +167,10 @@ private fun TmdbIntegrationSection(
             description = stringResource(Res.string.admin_integrations_tmdb_fallback_hint),
             checked = state.tmdbShareWithUsers,
             onCheckedChange = actions.onTmdbShareChanged
+        )
+        TmdbProxyStatusRow(
+            savedSetting = state.tmdbProxy.savedSetting,
+            onConfigureClick = actions.tmdbProxy.onOpenDialog
         )
     }
 }

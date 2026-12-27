@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
+import org.ensodai.avalonmediacard.service.TmdbProxyService
 
 @Ignore
 class TmdbSeasonMappingTest {
@@ -39,7 +40,7 @@ class TmdbSeasonMappingTest {
                 // Intentionally no-op in test fake
             }
         }
-        return TmdbApi(httpClient, fakeSettings) to httpClient
+        return TmdbApi(TmdbProxyService(fakeSettings, httpClient, httpClient), fakeSettings) to httpClient
     }
 
     @Test

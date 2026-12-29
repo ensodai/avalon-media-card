@@ -2,10 +2,10 @@ package org.ensodai.avalonmediacard.presentation.screens.player.action
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 
 fun PlayerViewModel.onEpisodeSelected(stream: MediaStream, isRemoteSync: Boolean = false) {
     // 1. Сохраняем прогресс предыдущей серии (если не тестовый режим)
@@ -32,6 +32,7 @@ fun PlayerViewModel.onEpisodeSelected(stream: MediaStream, isRemoteSync: Boolean
         state.copy(
             title = stream.episodeName ?: stream.title,
             currentStreamId = stream.canonicalId,
+            currentStreamUrl = null,
             currentTime = startPos,
             bufferedTime = 0.0,
 

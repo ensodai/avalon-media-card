@@ -8,8 +8,6 @@ import org.ensodai.avalonmediacard.core.PlaysVideoEngine
 import org.ensodai.avalonmediacard.core.VideoElementPlaybackController
 import org.ensodai.avalonmediacard.core.safePlayWasm
 import org.w3c.dom.HTMLVideoElement
-import kotlin.js.JsAny
-import kotlin.js.toJsNumber
 
 class PlaysVideoStreamEngine(
     private val videoElement: HTMLVideoElement,
@@ -22,6 +20,7 @@ class PlaysVideoStreamEngine(
     private var pendingRestoreTime: Double? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
+        destroy()
         currentUrl = url
         currentAudioTrackIndex = audioTrackIndex
         pendingRestoreTime = if (startPosition > 0.0) startPosition else null
@@ -121,13 +120,13 @@ class PlaysVideoStreamEngine(
     private companion object {
         const val UNSUPPORTED_FORMAT_ERROR =
             "This video format is not supported in the browser. " +
-                "Please open in external player or Android app."
+                    "Please open in external player or Android app."
     }
 }
 
 @JsFun(
     "(event) => (event && event.detail && event.detail.audioTracks) " +
-        "? event.detail.audioTracks : []"
+            "? event.detail.audioTracks : []"
 )
 private external fun extractAudioTracksFromEventWasm(event: JsAny): JsAny
 
@@ -139,7 +138,7 @@ private external fun getAudioUnsupportedWasm(event: JsAny): Boolean
 
 @JsFun(
     "(event) => { const d = event?.detail?.durationSec; " +
-        "return (typeof d === 'number' && !isNaN(d) && isFinite(d)) ? d : 0.0; }"
+            "return (typeof d === 'number' && !isNaN(d) && isFinite(d)) ? d : 0.0; }"
 )
 private external fun extractDurationFromEventWasm(event: JsAny): Double
 

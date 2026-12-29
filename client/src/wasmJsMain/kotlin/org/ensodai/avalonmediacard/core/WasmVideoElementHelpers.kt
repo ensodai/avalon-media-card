@@ -17,7 +17,7 @@ import org.w3c.dom.events.Event
 
 private const val CONTAINER_STYLE =
     "position: absolute; top: 0; left: 0; width: 100%; height: 100%; " +
-        "z-index: -1; pointer-events: none;"
+            "z-index: -1; pointer-events: none;"
 
 @Composable
 internal fun rememberWasmVideoElement(url: String?): HTMLVideoElement = remember(url) {
@@ -83,10 +83,15 @@ internal fun startWasmStreamEngine(
     audioTrackIndex: Int?,
     videoElement: HTMLVideoElement,
     controller: VideoElementPlaybackController,
-    lastKnownTime: MutableState<Double>
+    lastKnownTime: MutableState<Double>,
+    loadedResolvedUrl: MutableState<String?>
 ): WasmStreamEngine? {
-    if (url == null) return null
+    if (url == null) {
+        loadedResolvedUrl.value = null
+        return null
+    }
     val finalUrl = StreamUrlResolver.resolve(url, null, "", audioTrackIndex) ?: url
+    loadedResolvedUrl.value = finalUrl
     val engine = WasmStreamEngineFactory.create(
         finalUrl,
         videoElement,
@@ -104,7 +109,7 @@ internal fun startWasmStreamEngine(
 
 internal fun cleanupWasmVideoElement(container: HTMLElement, videoElement: HTMLVideoElement) {
     videoElement.pause()
-    videoElement.src = ""
+    videoElement.removeAttribute("src")
     videoElement.load()
     if (container.contains(videoElement)) container.removeChild(videoElement)
 }

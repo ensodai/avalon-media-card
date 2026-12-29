@@ -10,7 +10,6 @@ import org.ensodai.avalonmediacard.core.createHlsConfig
 import org.ensodai.avalonmediacard.core.safePlayWasm
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
-import kotlin.js.JsAny
 import kotlin.math.abs
 
 class HlsStreamEngine(
@@ -29,7 +28,7 @@ class HlsStreamEngine(
     private var seekingListener: ((Event) -> Unit)? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
-        seekingListener?.let { videoElement.removeEventListener("seeking", it) }
+        destroy()
         val hls = Hls(createHlsConfig())
         hlsInstance = hls
         pendingRestoreTime = if (startPosition > 0) startPosition else null
@@ -102,16 +101,16 @@ class HlsStreamEngine(
 
         consoleWarnWasm(
             "[HlsStreamEngine] hlsError: fatal=$fatal, type=$errorType, " +
-                "details=$details, httpCode=$httpCode, url=$errorUrl"
+                    "details=$details, httpCode=$httpCode, url=$errorUrl"
         )
         val isTailEosError = details.startsWith("frag", ignoreCase = true) &&
-            httpCode in SESSION_RECOVERY_HTTP_CODES &&
-            isGstTailEndOfStreamFragment(hls, data, videoElement)
+                httpCode in SESSION_RECOVERY_HTTP_CODES &&
+                isGstTailEndOfStreamFragment(hls, data, videoElement)
         if (isTailEosError) {
             stoppedAtTailEos = true
             consoleWarnWasm(
                 "[HlsStreamEngine] Reached VOD tail EOS ($httpCode). " +
-                    "Keeping buffer and stopping further fragment loads."
+                        "Keeping buffer and stopping further fragment loads."
             )
             hlsStopLoadWasm(hls)
             return
@@ -125,7 +124,7 @@ class HlsStreamEngine(
                 controller = controller,
                 hls = hls,
                 message = "Failed to load video stream ($details). " +
-                    "Please choose another source or open in external player."
+                        "Please choose another source or open in external player."
             )
         }
     }
@@ -134,25 +133,28 @@ class HlsStreamEngine(
         val isFragError = details.startsWith("frag", ignoreCase = true)
         val isManifestError =
             details.startsWith("manifest", ignoreCase = true) ||
-                details.startsWith("level", ignoreCase = true)
+                    details.startsWith("level", ignoreCase = true)
 
         when {
             isFragError && httpCode in SESSION_RECOVERY_HTTP_CODES ->
                 recoverOrStopFragSession(hls, url, details, httpCode)
+
             isFragError -> handleFragmentError(hls, details, httpCode)
             isManifestError && httpCode in TRANSIENT_UPSTREAM_HTTP_CODES -> {
                 consoleWarnWasm(
                     "[HlsStreamEngine] Fatal manifest/level error with transient code $httpCode ($details). " +
-                        "Retrying manifest load."
+                            "Retrying manifest load."
                 )
                 retryNetworkLoad(hls, url, details)
             }
+
             isManifestError && httpCode in HTTP_ERROR_MIN..HTTP_ERROR_MAX -> failHlsPlayback(
                 controller = controller,
                 hls = hls,
                 message = "Источник недоступен (ошибка $httpCode). " +
-                    "Пожалуйста, выберите другой источник."
+                        "Пожалуйста, выберите другой источник."
             )
+
             else -> retryNetworkLoad(hls, url, details)
         }
     }
@@ -161,11 +163,11 @@ class HlsStreamEngine(
         val currentPos = videoElement.currentTime
         val prevRecoveryPos = lastFragRecoveryPosSec
         val isRepeatedAtSamePos = prevRecoveryPos != null &&
-            abs(currentPos - prevRecoveryPos) < SAME_POS_RECOVERY_EPSILON_SEC
+                abs(currentPos - prevRecoveryPos) < SAME_POS_RECOVERY_EPSILON_SEC
         if (isRepeatedAtSamePos) {
             consoleWarnWasm(
                 "[HlsStreamEngine] Repeated fatal frag error ($httpCode) near $currentPos s. " +
-                    "Stopping further fragment loads to play remaining buffer."
+                        "Stopping further fragment loads to play remaining buffer."
             )
             stoppedAtTailEos = true
             hlsStopLoadWasm(hls)
@@ -174,7 +176,7 @@ class HlsStreamEngine(
         lastFragRecoveryPosSec = currentPos
         consoleWarnWasm(
             "[HlsStreamEngine] Fatal frag error with upstream/session code $httpCode ($details). " +
-                "Reloading manifest to recover session."
+                    "Reloading manifest to recover session."
         )
         retryNetworkLoad(hls, url, details)
     }
@@ -183,7 +185,7 @@ class HlsStreamEngine(
         fragmentErrorSkips++
         consoleWarnWasm(
             "[HlsStreamEngine] Fatal fragLoadError ($details, code $httpCode). " +
-                "Skip attempt $fragmentErrorSkips/$MAX_FRAG_SKIP_ATTEMPTS"
+                    "Skip attempt $fragmentErrorSkips/$MAX_FRAG_SKIP_ATTEMPTS"
         )
         if (fragmentErrorSkips <= MAX_FRAG_SKIP_ATTEMPTS) {
             val current = videoElement.currentTime
@@ -197,7 +199,7 @@ class HlsStreamEngine(
                 controller = controller,
                 hls = hls,
                 message = "Не удалось загрузить видеопоток (ошибка фрагментов $httpCode). " +
-                    "Пожалуйста, выберите другой источник."
+                        "Пожалуйста, выберите другой источник."
             )
         }
     }
@@ -209,7 +211,7 @@ class HlsStreamEngine(
                 controller = controller,
                 hls = hls,
                 message = "Failed to load video stream from server ($details). " +
-                    "Format or torrent stream is not supported in web version."
+                        "Format or torrent stream is not supported in web version."
             )
             return
         }
@@ -300,7 +302,7 @@ private fun parseAudioTracks(jsTracks: JsAny, preferredTrackIndex: Int?): List<A
             language = getTrackLanguageWasm(trackObj),
             channels = if (channels > 0) channels else null,
             isDefault = getHlsTrackDefaultWasm(trackObj) ||
-                (preferredTrackIndex != null && id == preferredTrackIndex)
+                    (preferredTrackIndex != null && id == preferredTrackIndex)
         )
     }
 }

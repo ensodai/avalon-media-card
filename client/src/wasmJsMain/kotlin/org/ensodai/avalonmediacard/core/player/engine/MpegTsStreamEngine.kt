@@ -2,12 +2,7 @@
 
 package org.ensodai.avalonmediacard.core.player.engine
 
-import org.ensodai.avalonmediacard.core.Mpegts
-import org.ensodai.avalonmediacard.core.MpegtsPlayer
-import org.ensodai.avalonmediacard.core.VideoElementPlaybackController
-import org.ensodai.avalonmediacard.core.createMpegtsConfig
-import org.ensodai.avalonmediacard.core.createMpegtsDataSource
-import org.ensodai.avalonmediacard.core.safePlayWasm
+import org.ensodai.avalonmediacard.core.*
 import org.w3c.dom.HTMLVideoElement
 
 class MpegTsStreamEngine(
@@ -18,6 +13,7 @@ class MpegTsStreamEngine(
     private var mpegtsPlayer: MpegtsPlayer? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
+        destroy()
         val dataSource = createMpegtsDataSource("mse", false, url)
         val player = Mpegts.createPlayer(dataSource, createMpegtsConfig())
         mpegtsPlayer = player

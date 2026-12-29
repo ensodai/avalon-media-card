@@ -7,7 +7,6 @@ import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.core.VideoElementPlaybackController
 import org.ensodai.avalonmediacard.core.safePlayWasm
 import org.w3c.dom.HTMLVideoElement
-import kotlin.js.JsAny
 
 class DashStreamEngine(
     private val videoElement: HTMLVideoElement,
@@ -17,6 +16,7 @@ class DashStreamEngine(
     private var dashPlayer: JsAny? = null
 
     override fun load(url: String, startPosition: Double, audioTrackIndex: Int?) {
+        destroy()
         val player = createDashPlayerWasm(videoElement, url, true)
         dashPlayer = player
         if (player == null) return
@@ -49,11 +49,14 @@ class DashStreamEngine(
     private fun resolveDashErrorMessage(code: Int, message: String): String? = when (code) {
         MANIFEST_LOAD_ERROR_LOW, MANIFEST_LOAD_ERROR_HIGH ->
             "Manifest loading failure: $message (404 or CORS issue)"
+
         FRAGMENT_RETRY_LOW, FRAGMENT_RETRY_HIGH -> null
         MEDIA_SOURCE_UNSUPPORTED_CODE ->
             "MediaSource unsupported: audio/video codec is not supported by browser."
+
         in DRM_ERROR_MIN..DRM_ERROR_MAX ->
             "DRM / EME Error: Media key access was rejected."
+
         else -> if (code > 0) "DASH playback error ($code): $message" else null
     }
 

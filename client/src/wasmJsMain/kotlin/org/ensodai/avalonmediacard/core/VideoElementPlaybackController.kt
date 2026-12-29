@@ -2,11 +2,7 @@
 
 package org.ensodai.avalonmediacard.core
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 import org.ensodai.avalonmediacard.core.player.CommonPlaybackController
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
@@ -48,15 +44,24 @@ class VideoElementPlaybackController(
             setBuffering(true)
         }
 
+    private val videoEventListener: (Event) -> Unit = { event -> delegate.dispatchVideoEvent(event.type) }
+
     init {
-        val listener: (Event) -> Unit = { event -> delegate.dispatchVideoEvent(event.type) }
-        VIDEO_EVENT_NAMES.forEach { videoElement.addEventListener(it, listener) }
+        VIDEO_EVENT_NAMES.forEach { videoElement.addEventListener(it, videoEventListener) }
         bufferCheckJob = playbackScope.launch {
             while (isActive) {
                 delay(BUFFERING_CHECK_INTERVAL.milliseconds)
                 evaluateBufferState()
             }
         }
+    }
+
+    override fun release() {
+        intentToPlay = false
+        bufferCheckJob?.cancel()
+        bufferCheckJob = null
+        VIDEO_EVENT_NAMES.forEach { videoElement.removeEventListener(it, videoEventListener) }
+        super.release()
     }
 
     fun evaluateBufferState() = delegate.evaluateBufferState()

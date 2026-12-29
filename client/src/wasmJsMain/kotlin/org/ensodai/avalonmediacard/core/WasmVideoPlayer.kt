@@ -4,14 +4,7 @@ package org.ensodai.avalonmediacard.core
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
@@ -61,8 +54,8 @@ private fun computeUnderlayCssStyle(coordinates: LayoutCoordinates): String {
     val cssWidth = "${size.width.toFloat() * scaleX}px"
     val cssHeight = "${size.height.toFloat() * scaleY}px"
     return "position: absolute; left: $cssLeft; top: $cssTop; " +
-        "width: $cssWidth; height: $cssHeight; z-index: -1; " +
-        "pointer-events: none; background: black;"
+            "width: $cssWidth; height: $cssHeight; z-index: -1; " +
+            "pointer-events: none; background: black;"
 }
 
 private fun resolveAxisScale(
@@ -91,32 +84,36 @@ internal fun WasmVideoPlayerContent(
 
     DisposableEffect(controller) {
         actions.onAttachController(controller)
-        onDispose { actions.onDetachController() }
+        onDispose {
+            controller.release()
+            actions.onDetachController()
+        }
     }
 
     val lastKnownTime = remember { mutableStateOf(0.0) }
-    val currentUrl = remember { mutableStateOf<String?>(null) }
+    val lastBaseUrl = remember { mutableStateOf<String?>(null) }
+    val loadedResolvedUrl = remember { mutableStateOf<String?>(null) }
     var activeEngine by remember { mutableStateOf<WasmStreamEngine?>(null) }
-    syncWasmInitialSeekUrl(url, state.currentTime.toInt(), currentUrl, lastKnownTime)
+    syncWasmInitialSeekUrl(url, state.currentTime.toInt(), lastBaseUrl, lastKnownTime)
 
-    WasmTrackSyncEffects(url, state, controller, videoElement, activeEngine, currentUrl, lastKnownTime)
     val subtitleSessionCache = remember(url?.substringBefore("?") ?: "") { SubtitleSessionCache() }
     var activeTrackCache by remember { mutableStateOf<TrackCache?>(null) }
-    WasmSubtitleSetupEffect(url, state, controller, subtitleSessionCache) { activeTrackCache = it }
-    WasmSubtitlePrefetchEffect(activeTrackCache, videoElement, lastKnownTime.value)
     WasmEngineLifecycleEffect(
         config = WasmEngineConfig(
             url = url,
             audioTrackIndex = state.selectedAudioTrackIndex,
-            startPositionSeconds = state.currentTime.toInt(),
             videoElement = videoElement,
             container = container,
             controller = controller,
             actions = actions,
-            lastKnownTime = lastKnownTime
+            lastKnownTime = lastKnownTime,
+            loadedResolvedUrl = loadedResolvedUrl
         ),
         onActiveEngineChanged = { activeEngine = it }
     )
+    WasmTrackSyncEffects(url, state, controller, videoElement, activeEngine, loadedResolvedUrl, lastKnownTime)
+    WasmSubtitleSetupEffect(url, state, controller, subtitleSessionCache) { activeTrackCache = it }
+    WasmSubtitlePrefetchEffect(activeTrackCache, videoElement, lastKnownTime.value)
     WasmPositionAndCueSyncEffect(controller, videoElement, activeTrackCache, lastKnownTime)
 
     UnifiedVideoPlayer(
@@ -155,12 +152,12 @@ private fun WasmTrackSyncEffects(
 private data class WasmEngineConfig(
     val url: String?,
     val audioTrackIndex: Int?,
-    val startPositionSeconds: Int,
     val videoElement: HTMLVideoElement,
     val container: HTMLElement,
     val controller: VideoElementPlaybackController,
     val actions: PlayerActions,
-    val lastKnownTime: MutableState<Double>
+    val lastKnownTime: MutableState<Double>,
+    val loadedResolvedUrl: MutableState<String?>
 )
 
 @Composable
@@ -173,12 +170,20 @@ private fun WasmEngineLifecycleEffect(
     val container = config.container
     val controller = config.controller
     val lastKnownTime = config.lastKnownTime
+    val loadedResolvedUrl = config.loadedResolvedUrl
     DisposableEffect(url) {
         controller.setBuffering(true)
         container.appendChild(videoElement)
         val listeners = createWasmVideoListeners(videoElement, controller, config.actions)
         listeners.forEach { (name, cb) -> videoElement.addEventListener(name, cb) }
-        val engine = startWasmStreamEngine(url, config.audioTrackIndex, videoElement, controller, lastKnownTime)
+        val engine = startWasmStreamEngine(
+            url = url,
+            audioTrackIndex = config.audioTrackIndex,
+            videoElement = videoElement,
+            controller = controller,
+            lastKnownTime = lastKnownTime,
+            loadedResolvedUrl = loadedResolvedUrl
+        )
         val visibility: (Event) -> Unit = { engine?.onVisibilityChanged(isDocumentVisibleWasm()) }
         document.addEventListener("visibilitychange", visibility)
         onActiveEngineChanged(engine)
@@ -187,23 +192,9 @@ private fun WasmEngineLifecycleEffect(
             document.removeEventListener("visibilitychange", visibility)
             listeners.forEach { (name, cb) -> videoElement.removeEventListener(name, cb) }
             engine?.destroy()
+            loadedResolvedUrl.value = null
             onActiveEngineChanged(null)
             cleanupWasmVideoElement(container, videoElement)
-        }
-    }
-
-    val initialStartPos = remember(url) { config.startPositionSeconds }
-    DisposableEffect(url, initialStartPos) {
-        var hasSeeked = false
-        val listener: (Event) -> Unit = {
-            if (!hasSeeked) {
-                videoElement.currentTime = lastKnownTime.value
-                hasSeeked = true
-            }
-        }
-        videoElement.addEventListener("loadedmetadata", listener)
-        onDispose {
-            videoElement.removeEventListener("loadedmetadata", listener)
         }
     }
 }

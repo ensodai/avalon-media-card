@@ -30,21 +30,22 @@ internal fun WasmAudioSelectionEffect(
     controller: VideoElementPlaybackController,
     videoElement: HTMLVideoElement,
     activeEngine: WasmStreamEngine?,
-    currentUrl: MutableState<String?>,
+    loadedResolvedUrl: MutableState<String?>,
     lastKnownTime: MutableState<Double>
 ) {
-    LaunchedEffect(state.selectedAudioTrackIndex, activeEngine) {
+    LaunchedEffect(url, state.selectedAudioTrackIndex, activeEngine) {
         val selectedIdx = state.selectedAudioTrackIndex ?: return@LaunchedEffect
+        val engine = activeEngine ?: return@LaunchedEffect
         if (StreamUrlResolver.isGstStream(url)) {
             val currentSec = videoElement.currentTime.takeIf { it > 0.0 } ?: lastKnownTime.value
             val resolved = StreamUrlResolver.resolve(url, null, "", selectedIdx)
-            if (resolved != null && resolved != currentUrl.value) {
-                currentUrl.value = resolved
+            if (resolved != null && resolved != loadedResolvedUrl.value) {
+                loadedResolvedUrl.value = resolved
                 lastKnownTime.value = currentSec
-                activeEngine?.load(resolved, currentSec, selectedIdx)
+                engine.load(resolved, currentSec, selectedIdx)
             }
         } else {
-            activeEngine?.selectAudioTrack(selectedIdx)
+            engine.selectAudioTrack(selectedIdx)
         }
         val track = controller.audioTracks.find { it.id == selectedIdx.toString() }
         if (track != null && controller.selectedAudioTrack?.id != track.id) {
@@ -179,10 +180,10 @@ private fun isChunkEligibleForPrefetch(
 ): Boolean {
     val inWindow =
         chunk.start <= currentTime + LOOKAHEAD_WINDOW_SEC &&
-            chunk.end >= currentTime - LOOKBEHIND_WINDOW_SEC
+                chunk.end >= currentTime - LOOKBEHIND_WINDOW_SEC
     val notLoaded =
         !trackCache.loadedCues.containsKey(chunk.index) &&
-            !trackCache.inFlight.contains(chunk.index)
+                !trackCache.inFlight.contains(chunk.index)
     val retriesOk = (trackCache.failedAttempts[chunk.index] ?: 0) < MAX_CHUNK_RETRIES
     return inWindow && notLoaded && retriesOk
 }
@@ -221,7 +222,7 @@ internal fun updateActiveSubtitleText(
     val newText = activeTrack.chunks
         .filter { chunk ->
             chunk.start <= curTime + CUE_MATCH_WINDOW_SEC &&
-                chunk.end >= curTime - CUE_MATCH_WINDOW_SEC
+                    chunk.end >= curTime - CUE_MATCH_WINDOW_SEC
         }
         .flatMap { chunk -> activeTrack.loadedCues[chunk.index].orEmpty() }
         .filter { cue -> cue.start <= curTime && curTime <= cue.end }

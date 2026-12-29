@@ -12,8 +12,9 @@ services:
       - PORT=8080
       - DB_URL=jdbc:sqlite:/app/data/avalon.db
       - WEB_DIR=/app/web
-      - ADMIN_USERNAME=admin
-      - ADMIN_PASSWORD=admin
+      # Optional headless bootstrap (otherwise initial admin is created in the web setup wizard):
+      # - ADMIN_USERNAME=admin
+      # - ADMIN_PASSWORD=change_me
       # Lampac Gateway (optional)
       # - LAMPAC_HOST=http://lampac:9118
       # - LAMPAC_UID=avalon

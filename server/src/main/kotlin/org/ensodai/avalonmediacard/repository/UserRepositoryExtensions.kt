@@ -1,13 +1,18 @@
 package org.ensodai.avalonmediacard.repository
 
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.UserInfo
+import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.model.UserStatus
 import org.ensodai.avalonmediacard.database.UserTable
 import org.ensodai.avalonmediacard.database.dbQuery
+import org.ensodai.avalonmediacard.database.dbReadQuery
+import org.ensodai.avalonmediacard.database.dbWriteQuery
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.slf4j.LoggerFactory
 
@@ -19,6 +24,42 @@ suspend fun UserRepository.countTotalUsers(): Long = dbQuery {
 
 suspend fun UserRepository.countActiveUsers(): Long = dbQuery {
     UserTable.selectAll().where { UserTable.status eq UserStatus.ACTIVE }.count()
+}
+
+suspend fun UserRepository.hasAnyAdmin(): Boolean = dbReadQuery {
+    UserTable.selectAll()
+        .where { UserTable.role eq UserRole.ADMIN }
+        .limit(1)
+        .any()
+}
+
+suspend fun UserRepository.createInitialAdminAtomic(
+    username: String,
+    passwordHash: String
+): InitialAdminInsertResult = dbWriteQuery {
+    val adminExists = UserTable.selectAll()
+        .where { UserTable.role eq UserRole.ADMIN }
+        .limit(1)
+        .any()
+    val usernameExists = !adminExists && UserTable.selectAll()
+        .where { UserTable.username eq username }
+        .limit(1)
+        .any()
+    when {
+        adminExists -> InitialAdminInsertResult.AlreadyInitialized
+        usernameExists -> InitialAdminInsertResult.UsernameTaken
+        else -> {
+            val newId = Uuid.random()
+            UserTable.insert {
+                it[id] = newId
+                it[UserTable.username] = username
+                it[UserTable.passwordHash] = passwordHash
+                it[UserTable.role] = UserRole.ADMIN
+                it[UserTable.status] = UserStatus.ACTIVE
+            }
+            InitialAdminInsertResult.Created(newId)
+        }
+    }
 }
 
 internal fun ResultRow.toUserInfo(): UserInfo = UserInfo(

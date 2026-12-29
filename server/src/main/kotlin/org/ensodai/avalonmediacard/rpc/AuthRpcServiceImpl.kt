@@ -1,27 +1,39 @@
 package org.ensodai.avalonmediacard.rpc
 
-import org.ensodai.avalonmediacard.auth.IntegrationProvider
+import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.auth.OAuthProvider
 import org.ensodai.avalonmediacard.contract.auth.AuthResponse
 import org.ensodai.avalonmediacard.contract.auth.AuthState
+import org.ensodai.avalonmediacard.contract.auth.CatalogSetupState
+import org.ensodai.avalonmediacard.contract.auth.InitialAdminRejectionReason
+import org.ensodai.avalonmediacard.contract.auth.InitialAdminSetupOutcome
+import org.ensodai.avalonmediacard.contract.auth.InitialAdminSetupRequest
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
 import org.ensodai.avalonmediacard.contract.auth.RegisterRequest
+import org.ensodai.avalonmediacard.contract.auth.ServerSetupStatus
 import org.ensodai.avalonmediacard.contract.common.UserId
 import org.ensodai.avalonmediacard.contract.model.IntegrationService
 import org.ensodai.avalonmediacard.contract.model.IntegrationStatus
 import org.ensodai.avalonmediacard.contract.model.UserRole
 import org.ensodai.avalonmediacard.contract.rpc.AuthRpcService
+import org.ensodai.avalonmediacard.repository.InitialAdminInsertResult
+import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserExternalAuthRepository
 import org.ensodai.avalonmediacard.repository.UserRepository
 import org.ensodai.avalonmediacard.repository.UserSettingsRepository
+import org.ensodai.avalonmediacard.repository.createInitialAdminAtomic
+import org.ensodai.avalonmediacard.repository.hasAnyAdmin
 import org.ensodai.avalonmediacard.security.JwtProvider
 import org.ensodai.avalonmediacard.security.PasswordHasher
 import org.ensodai.avalonmediacard.security.RpcSessionContext
+import org.ensodai.avalonmediacard.utils.EnvHelper
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.InjectedParam
 
 private const val MIN_USERNAME_LENGTH = 3
 private const val MIN_PASSWORD_LENGTH = 4
+private const val TMDB_READ_TOKEN_KEY = "tmdb_read_token"
+private const val TMDB_READ_TOKEN_ENV = "TMDB_READ_TOKEN"
 
 @Factory
 class AuthRpcServiceImpl(
@@ -29,9 +41,61 @@ class AuthRpcServiceImpl(
     private val userRepository: UserRepository,
     private val userExternalAuthRepository: UserExternalAuthRepository,
     private val userSettingsRepository: UserSettingsRepository,
-    private val oauthProviders: List<OAuthProvider>,
-    @Suppress("UNUSED_PARAMETER") integrationProviders: List<IntegrationProvider>
+    private val systemSettingsRepository: SystemSettingsRepository,
+    private val oauthProviders: List<OAuthProvider>
 ) : AuthRpcService {
+
+    override suspend fun getSetupStatus(): ServerSetupStatus {
+        if (!userRepository.hasAnyAdmin()) {
+            return ServerSetupStatus.NeedsInitialAdmin
+        }
+        val configuredToken = systemSettingsRepository.getSetting(TMDB_READ_TOKEN_KEY)
+            ?.takeIf { it.isNotBlank() }
+            ?: EnvHelper.getEnv(TMDB_READ_TOKEN_ENV)?.takeIf { it.isNotBlank() }
+        val catalogState = if (configuredToken != null) {
+            CatalogSetupState.CONFIGURED
+        } else {
+            CatalogSetupState.MISSING_TMDB_TOKEN
+        }
+        return ServerSetupStatus.Ready(catalogState = catalogState)
+    }
+
+    override suspend fun createInitialAdmin(request: InitialAdminSetupRequest): InitialAdminSetupOutcome {
+        val usernameTrimmed = request.username.trim()
+        val rejectionReason = validateInitialAdminInput(usernameTrimmed, request.password)
+        if (rejectionReason != null) {
+            return InitialAdminSetupOutcome.Rejected(rejectionReason)
+        }
+        val passwordHash = PasswordHasher.hash(request.password)
+        return when (val inserted = userRepository.createInitialAdminAtomic(usernameTrimmed, passwordHash)) {
+            InitialAdminInsertResult.AlreadyInitialized ->
+                InitialAdminSetupOutcome.Rejected(InitialAdminRejectionReason.ALREADY_INITIALIZED)
+            InitialAdminInsertResult.UsernameTaken ->
+                InitialAdminSetupOutcome.Rejected(InitialAdminRejectionReason.USERNAME_TAKEN)
+            is InitialAdminInsertResult.Created -> authorizeCreatedAdmin(inserted.userId, usernameTrimmed)
+        }
+    }
+
+    private fun validateInitialAdminInput(
+        username: String,
+        password: String
+    ): InitialAdminRejectionReason? = when {
+        username.length < MIN_USERNAME_LENGTH -> InitialAdminRejectionReason.USERNAME_TOO_SHORT
+        password.length < MIN_PASSWORD_LENGTH -> InitialAdminRejectionReason.PASSWORD_TOO_SHORT
+        else -> null
+    }
+
+    private fun authorizeCreatedAdmin(userId: Uuid, username: String): InitialAdminSetupOutcome.Created {
+        val token = JwtProvider.generateToken(userId, username, UserRole.ADMIN)
+        val domainUserId = UserId(userId)
+        session.updateState(AuthState.Authorized(userId = domainUserId, username = username, role = UserRole.ADMIN))
+        return InitialAdminSetupOutcome.Created(
+            token = token,
+            userId = domainUserId,
+            username = username,
+            role = UserRole.ADMIN
+        )
+    }
 
     override suspend fun login(request: LoginRequest): AuthResponse {
         val user = userRepository.findByUsername(request.username)

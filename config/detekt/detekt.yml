@@ -45,6 +45,7 @@ complexity:
     ignoreAnnotated:
       - 'Composable'
       - 'Serializable'
+      - 'KoinViewModel'
   NestedBlockDepth:
     active: true
     allowedDepth: 4

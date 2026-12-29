@@ -151,15 +151,17 @@ private fun Application.registerShutdownHooks(
 }
 
 private fun Application.ensureDefaultAdmin(userRepository: UserRepository) {
-    val adminUsername = EnvHelper.getEnv("ADMIN_USERNAME") ?: "admin"
-    val adminPassword = EnvHelper.getEnv("ADMIN_PASSWORD") ?: "admin"
-    if (adminUsername.isNotBlank() && adminPassword.isNotBlank()) {
-        runBlocking {
-            suspendRunCatching {
-                userRepository.createAdminIfNotExists(adminUsername, adminPassword)
-            }.onFailure { e ->
-                log.error("Не удалось инициализировать администратора: ${e.message.orEmpty()}", e)
-            }
+    val adminUsername = EnvHelper.getEnv("ADMIN_USERNAME")?.trim().orEmpty()
+    val adminPassword = EnvHelper.getEnv("ADMIN_PASSWORD").orEmpty()
+    if (adminUsername.isBlank() || adminPassword.isBlank()) {
+        log.info("ADMIN_USERNAME/ADMIN_PASSWORD not set; initial setup wizard will create the first administrator.")
+        return
+    }
+    runBlocking {
+        suspendRunCatching {
+            userRepository.createAdminIfNotExists(adminUsername, adminPassword)
+        }.onFailure { e ->
+            log.error("Failed to bootstrap administrator from environment: ${e.message.orEmpty()}", e)
         }
     }
 }

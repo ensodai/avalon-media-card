@@ -27,8 +27,6 @@ RUN chmod +x /app/docker-entrypoint.sh
 ENV PORT=8080 \
     DB_URL=jdbc:sqlite:/app/data/avalon.db \
     WEB_DIR=/app/web \
-    ADMIN_USERNAME=admin \
-    ADMIN_PASSWORD=admin \
     JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0"
 
 # Expose HTTP / WebSocket port

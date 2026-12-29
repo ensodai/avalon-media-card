@@ -966,4 +966,59 @@
     <string name="custom_list_icon_picker">Выбрать иконку</string>
     <string name="custom_list_icon_none">Иконка по умолчанию</string>
     <string name="custom_list_name_min_length">Минимум 3 символа</string>
+
+    <!-- Initial Server Onboarding -->
+    <string name="onboarding_wizard_title">Первичная настройка сервера</string>
+    <string name="onboarding_step_indicator_fmt">Шаг %1$d из %2$d</string>
+    <string name="onboarding_step_admin_title">Создание администратора</string>
+    <string name="onboarding_step_admin_desc">Задайте логин и пароль главного администратора. Стандартный пароль admin/admin больше не используется.</string>
+    <string name="onboarding_field_confirm_password">Подтвердите пароль</string>
+    <string name="onboarding_btn_create_admin">Создать администратора</string>
+    <string name="onboarding_err_passwords_mismatch">Пароли не совпадают</string>
+    <string name="onboarding_err_already_initialized">Сервер уже настроен. Войдите под существующей учётной записью.</string>
+    <string name="onboarding_err_username_short">Логин должен быть не короче 3 символов</string>
+    <string name="onboarding_err_password_short">Пароль должен быть не короче 4 символов</string>
+    <string name="onboarding_err_username_taken">Это имя пользователя уже занято</string>
+
+    <string name="onboarding_step_tmdb_title">Подключение каталога (TMDB)</string>
+    <string name="onboarding_step_tmdb_desc">TMDB нужен для постеров, описаний, рейтингов и списка серий.</string>
+    <string name="onboarding_tmdb_guide_step1">1. Войдите или зарегистрируйтесь на themoviedb.org.</string>
+    <string name="onboarding_tmdb_guide_step2">2. Откройте Настройки → API и создайте ключ разработчика.</string>
+    <string name="onboarding_tmdb_guide_step3">3. Скопируйте длинный «Ключ доступа к API» (v4, начинается с eyJ...), а не короткий API Key.</string>
+    <string name="onboarding_tmdb_open_portal">Открыть страницу API TMDB</string>
+    <string name="onboarding_tmdb_field_token">Токен доступа TMDB (Read Access Token v4)</string>
+    <string name="onboarding_tmdb_share_label">Общий для всех пользователей сервера</string>
+    <string name="onboarding_tmdb_btn_check">Проверить подключение</string>
+    <string name="onboarding_tmdb_btn_checking">Проверка…</string>
+    <string name="onboarding_tmdb_status_ok">Подключение к TMDB работает</string>
+    <string name="onboarding_tmdb_err_empty">Сначала вставьте токен доступа TMDB</string>
+    <string name="onboarding_tmdb_err_v3_key">Похоже, вставлен короткий API Key (v3). Нужен длинный Read Access Token (начинается с eyJ...).</string>
+    <string name="onboarding_tmdb_err_unauthorized">TMDB отклонил токен. Проверьте, что он скопирован полностью.</string>
+    <string name="onboarding_tmdb_err_network">Не удалось подключиться к TMDB напрямую. Настройте прокси ниже и проверьте ещё раз.</string>
+    <string name="onboarding_tmdb_err_unexpected">Неожиданная ошибка при обращении к TMDB.</string>
+    <string name="onboarding_tmdb_proxy_hint">TMDB недоступен напрямую? Настройте HTTP/SOCKS5 прокси:</string>
+
+    <string name="onboarding_step_sources_title">Источники видео (опционально)</string>
+    <string name="onboarding_step_sources_desc">Встроенные источники (AniLibria, Rutube, VK Video) уже готовы к работе. TorrServer можно подключить сейчас или позже в админке.</string>
+    <string name="onboarding_torrserver_host_label">Адрес TorrServer</string>
+    <string name="onboarding_torrserver_login_label">Логин (опционально)</string>
+    <string name="onboarding_torrserver_password_label">Пароль (опционально)</string>
+    <string name="onboarding_torrserver_btn_check">Проверить связь</string>
+    <string name="onboarding_torrserver_status_ok">TorrServer доступен</string>
+
+    <string name="onboarding_step_done_title">Сервер готов к работе</string>
+    <string name="onboarding_step_done_desc">Подключайтесь с телевизора, ПК или телефона по этому адресу сервера:</string>
+    <string name="onboarding_summary_admin">Администратор</string>
+    <string name="onboarding_summary_tmdb">Каталог фильмов (TMDB)</string>
+    <string name="onboarding_summary_torrserver">TorrServer</string>
+    <string name="onboarding_summary_configured">Настроено</string>
+    <string name="onboarding_summary_skipped">Пропущено (можно включить в админке)</string>
+
+    <string name="onboarding_btn_skip">Пропустить</string>
+    <string name="onboarding_btn_save_continue">Сохранить и продолжить</string>
+    <string name="onboarding_btn_open_catalog">Открыть каталог</string>
+
+    <string name="onboarding_tv_title">Завершите настройку с телефона или ПК</string>
+    <string name="onboarding_tv_desc">Откройте указанный ниже адрес в браузере на телефоне или компьютере, чтобы создать администратора и ввести токен TMDB:</string>
+    <string name="onboarding_tv_btn_recheck">Проверить снова</string>
 </resources>

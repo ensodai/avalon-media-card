@@ -8,6 +8,7 @@ import org.ensodai.avalonmediacard.contract.admin.PluginProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.ServerSystemInfoDto
 import org.ensodai.avalonmediacard.contract.admin.TestPluginProxyRequest
 import org.ensodai.avalonmediacard.contract.admin.TestTmdbProxyRequest
+import org.ensodai.avalonmediacard.contract.admin.TmdbConnectionOutcome
 import org.ensodai.avalonmediacard.contract.admin.TmdbProxySettingDto
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
@@ -196,6 +197,11 @@ class AdminRpcServiceImpl(
     override suspend fun testTmdbConnection(token: String): AdminActionResponse {
         requireAdmin()
         return settingsDelegate.testTmdbConnection(token)
+    }
+
+    override suspend fun diagnoseTmdbConnection(token: String): TmdbConnectionOutcome {
+        requireAdmin()
+        return settingsDelegate.diagnoseTmdbConnection(token)
     }
 
     override suspend fun testTorrServerConnection(

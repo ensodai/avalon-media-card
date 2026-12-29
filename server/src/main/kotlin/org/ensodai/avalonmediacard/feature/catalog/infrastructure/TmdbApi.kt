@@ -2,12 +2,19 @@ package org.ensodai.avalonmediacard.feature.catalog.infrastructure
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.util.network.UnresolvedAddressException
+import java.io.IOException
 import kotlin.coroutines.coroutineContext
+import org.ensodai.avalonmediacard.contract.admin.TmdbConnectionFailureReason
+import org.ensodai.avalonmediacard.contract.admin.TmdbConnectionOutcome
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.i18n.PluginUserElement
 import org.ensodai.avalonmediacard.contract.model.KeywordMetadata
@@ -29,6 +36,7 @@ import org.slf4j.LoggerFactory
 
 private const val VALIDATE_REQUEST_TIMEOUT_MS = 10_000L
 private const val VALIDATE_CONNECT_TIMEOUT_MS = 3_000L
+private val TMDB_V3_API_KEY_REGEX = Regex("^[0-9a-fA-F]{32}$")
 
 @Single
 class TmdbApi(
@@ -67,22 +75,8 @@ class TmdbApi(
         return globalToken.takeIf { canUseGlobal }
     }
 
-    suspend fun validateToken(token: String): Boolean {
-        return suspendRunCatching {
-            val response = resolveHttpClient().get("$TMDB_BASE_URL/authentication") {
-                header("Authorization", "Bearer $token")
-                timeout {
-                    requestTimeoutMillis = VALIDATE_REQUEST_TIMEOUT_MS
-                    connectTimeoutMillis = VALIDATE_CONNECT_TIMEOUT_MS
-                    socketTimeoutMillis = VALIDATE_REQUEST_TIMEOUT_MS
-                }
-            }
-            response.status.value == HTTP_OK_STATUS
-        }.getOrElse { e ->
-            logger.error("TMDB Token validation failed", e)
-            false
-        }
-    }
+    suspend fun validateToken(token: String): Boolean =
+        diagnoseToken(token) is TmdbConnectionOutcome.Connected
 
     internal suspend inline fun <reified T> getTmdbData(
         url: String,
@@ -189,4 +183,44 @@ class TmdbApi(
         }
         return body?.genres.orEmpty()
     }
+}
+
+suspend fun TmdbApi.diagnoseToken(token: String): TmdbConnectionOutcome {
+    val clean = token.trim()
+    if (clean.isBlank()) {
+        return TmdbConnectionOutcome.Failed(TmdbConnectionFailureReason.EMPTY_TOKEN)
+    }
+    if (TMDB_V3_API_KEY_REGEX.matches(clean)) {
+        return TmdbConnectionOutcome.Failed(TmdbConnectionFailureReason.LOOKS_LIKE_V3_API_KEY)
+    }
+    return suspendRunCatching {
+        val response = resolveHttpClient().get("$TMDB_BASE_URL/authentication") {
+            header("Authorization", "Bearer $clean")
+            timeout {
+                requestTimeoutMillis = VALIDATE_REQUEST_TIMEOUT_MS
+                connectTimeoutMillis = VALIDATE_CONNECT_TIMEOUT_MS
+                socketTimeoutMillis = VALIDATE_REQUEST_TIMEOUT_MS
+            }
+        }
+        mapTmdbAuthStatus(response.status.value)
+    }.getOrElse { e ->
+        logger.error("TMDB token diagnosis failed", e)
+        TmdbConnectionOutcome.Failed(classifyTmdbNetworkError(e))
+    }
+}
+
+private fun mapTmdbAuthStatus(statusCode: Int): TmdbConnectionOutcome = when (statusCode) {
+    HTTP_OK_STATUS -> TmdbConnectionOutcome.Connected
+    HTTP_UNAUTHORIZED_STATUS, HTTP_FORBIDDEN_STATUS ->
+        TmdbConnectionOutcome.Failed(TmdbConnectionFailureReason.UNAUTHORIZED)
+    else -> TmdbConnectionOutcome.Failed(TmdbConnectionFailureReason.UNEXPECTED_ERROR)
+}
+
+private fun classifyTmdbNetworkError(error: Throwable): TmdbConnectionFailureReason = when (error) {
+    is HttpRequestTimeoutException,
+    is ConnectTimeoutException,
+    is SocketTimeoutException,
+    is UnresolvedAddressException,
+    is IOException -> TmdbConnectionFailureReason.NETWORK_UNREACHABLE
+    else -> TmdbConnectionFailureReason.UNEXPECTED_ERROR
 }

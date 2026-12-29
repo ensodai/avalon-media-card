@@ -11,6 +11,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.GlobalIntegrationSettingsDto
+import org.ensodai.avalonmediacard.contract.admin.TmdbConnectionOutcome
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
@@ -19,6 +20,7 @@ import org.ensodai.avalonmediacard.contract.admin.UpdateTorrServerSettingsReques
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.MediaDiscoverCacheRepository
 import org.ensodai.avalonmediacard.feature.catalog.infrastructure.TmdbApi
+import org.ensodai.avalonmediacard.feature.catalog.infrastructure.diagnoseToken
 import org.ensodai.avalonmediacard.plugin.PluginManager
 import org.ensodai.avalonmediacard.repository.SystemSettingsRepository
 import org.ensodai.avalonmediacard.repository.UserFeedCacheRepository
@@ -119,6 +121,9 @@ internal class AdminSettingsRpcDelegate(
             }
         }
     }
+
+    suspend fun diagnoseTmdbConnection(token: String): TmdbConnectionOutcome =
+        tmdbApi.diagnoseToken(token)
 
     suspend fun testTorrServerConnection(host: String, login: String?, password: String?): AdminActionResponse {
         val cleanHost = host.trim().trimEnd('/')

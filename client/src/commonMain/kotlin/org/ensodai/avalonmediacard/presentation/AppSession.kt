@@ -26,6 +26,7 @@ import kotlinx.serialization.modules.subclass
 import org.ensodai.avalonmediacard.contract.auth.AuthResponse
 import org.ensodai.avalonmediacard.contract.auth.LoginRequest
 import org.ensodai.avalonmediacard.contract.auth.RegisterRequest
+import org.ensodai.avalonmediacard.contract.auth.ServerSetupStatus
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.contract.model.SidebarItem
 import org.ensodai.avalonmediacard.contract.model.UserRole
@@ -38,12 +39,16 @@ import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.data.repository.GlobalManifestRepository
 import org.ensodai.avalonmediacard.data.rpc.RpcConnectionManager
 import org.ensodai.avalonmediacard.designsystem.components.AvalonCircularProgressIndicator
+import org.ensodai.avalonmediacard.domain.model.ServerHost
+import org.ensodai.avalonmediacard.domain.useCases.onboarding.CheckServerSetupStatusUseCase
 import org.ensodai.avalonmediacard.presentation.components.UpdateBannerOverlay
 import org.ensodai.avalonmediacard.presentation.navigation.ScreenKey
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.DeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.ProvideAdaptiveTvDensity
 import org.ensodai.avalonmediacard.presentation.screens.login.LoginScreen
+import org.ensodai.avalonmediacard.presentation.screens.onboarding.OnboardingTvNoticeScreen
+import org.ensodai.avalonmediacard.presentation.screens.onboarding.OnboardingWizardScreen
 import org.ensodai.avalonmediacard.presentation.telemetry.LocalTelemetryTracker
 import org.ensodai.avalonmediacard.presentation.telemetry.TelemetryTracker
 import org.koin.compose.koinInject
@@ -57,9 +62,19 @@ internal fun AppSessionContent(
     tokenStorage: TokenStorage
 ) {
     val scope = rememberCoroutineScope()
+    var isOnboardingActive by remember { mutableStateOf(false) }
+
     when {
         !isLoaded -> AppLoadingScreen()
-        tokenState == null -> AppLoginHost(tokenStorage = tokenStorage, scope = scope)
+        isOnboardingActive -> OnboardingWizardScreen(
+            onFinishOnboarding = { isOnboardingActive = false }
+        )
+        tokenState == null -> AppLoginHost(
+            tokenStorage = tokenStorage,
+            finalTarget = finalTarget,
+            scope = scope,
+            onStartOnboarding = { isOnboardingActive = true }
+        )
         else -> AppAuthenticatedHost(
             tokenState = tokenState,
             userRoleState = userRoleState,
@@ -82,15 +97,65 @@ private fun AppLoadingScreen() {
     }
 }
 
+private sealed interface SetupProbeState {
+    data object Checking : SetupProbeState
+    data object NeedsInitialAdmin : SetupProbeState
+    data object Ready : SetupProbeState
+}
+
 @Composable
 private fun AppLoginHost(
     tokenStorage: TokenStorage,
-    scope: CoroutineScope
+    finalTarget: DeviceTarget,
+    scope: CoroutineScope,
+    onStartOnboarding: () -> Unit
 ) {
     val authRpcService = koinInject<AuthRpcService>()
     val connectionManager = koinInject<RpcConnectionManager>()
+    val checkSetupStatusUseCase = koinInject<CheckServerSetupStatusUseCase>()
+    val initialServerUrl = tokenStorage.cachedServerUrl ?: platformServerUrl
+    var probeState by remember { mutableStateOf<SetupProbeState>(SetupProbeState.Checking) }
+    var probeTick by remember { mutableStateOf(0) }
+
+    LaunchedEffect(initialServerUrl, probeTick) {
+        probeState = SetupProbeState.Checking
+        val status = checkSetupStatusUseCase(ServerHost(initialServerUrl)).getOrNull()
+        probeState = when (status) {
+            ServerSetupStatus.NeedsInitialAdmin -> {
+                if (!finalTarget.isTv) onStartOnboarding()
+                SetupProbeState.NeedsInitialAdmin
+            }
+            is ServerSetupStatus.Ready, null -> SetupProbeState.Ready
+        }
+    }
+
+    when (probeState) {
+        SetupProbeState.Checking -> AppLoadingScreen()
+        SetupProbeState.NeedsInitialAdmin -> OnboardingTvNoticeScreen(
+            serverUrl = initialServerUrl,
+            isChecking = false,
+            onRecheck = { probeTick += 1 }
+        )
+        SetupProbeState.Ready -> AppLoginForm(
+            initialServerUrl = initialServerUrl,
+            tokenStorage = tokenStorage,
+            connectionManager = connectionManager,
+            authRpcService = authRpcService,
+            scope = scope
+        )
+    }
+}
+
+@Composable
+private fun AppLoginForm(
+    initialServerUrl: String,
+    tokenStorage: TokenStorage,
+    connectionManager: RpcConnectionManager,
+    authRpcService: AuthRpcService,
+    scope: CoroutineScope
+) {
     LoginScreen(
-        initialServerUrl = tokenStorage.cachedServerUrl ?: platformServerUrl,
+        initialServerUrl = initialServerUrl,
         onLoginSuccess = { authResponse -> saveAuthToken(scope, tokenStorage, authResponse) },
         onLoginClick = { username, password, url ->
             authenticateWithServer(tokenStorage, connectionManager, url, "Login failed") {

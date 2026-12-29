@@ -967,4 +967,59 @@
     <string name="custom_list_icon_picker">Choose icon</string>
     <string name="custom_list_icon_none">Default icon</string>
     <string name="custom_list_name_min_length">Minimum 3 characters</string>
+
+    <!-- Initial Server Onboarding -->
+    <string name="onboarding_wizard_title">Initial Server Setup</string>
+    <string name="onboarding_step_indicator_fmt">Step %1$d of %2$d</string>
+    <string name="onboarding_step_admin_title">Create Administrator</string>
+    <string name="onboarding_step_admin_desc">Set up the primary administrator account for this server. Default credentials are no longer used.</string>
+    <string name="onboarding_field_confirm_password">Confirm password</string>
+    <string name="onboarding_btn_create_admin">Create administrator</string>
+    <string name="onboarding_err_passwords_mismatch">Passwords do not match</string>
+    <string name="onboarding_err_already_initialized">Server is already initialized. Sign in with an existing account.</string>
+    <string name="onboarding_err_username_short">Username must be at least 3 characters</string>
+    <string name="onboarding_err_password_short">Password must be at least 4 characters</string>
+    <string name="onboarding_err_username_taken">This username is already taken</string>
+
+    <string name="onboarding_step_tmdb_title">Connect Movie Catalog (TMDB)</string>
+    <string name="onboarding_step_tmdb_desc">TMDB provides posters, descriptions, ratings, and episode guides for your catalog.</string>
+    <string name="onboarding_tmdb_guide_step1">1. Sign in or create a free account on themoviedb.org.</string>
+    <string name="onboarding_tmdb_guide_step2">2. Open Settings → API and create a Developer key.</string>
+    <string name="onboarding_tmdb_guide_step3">3. Copy the long API Read Access Token (v4, starts with eyJ...), not the short API Key.</string>
+    <string name="onboarding_tmdb_open_portal">Open TMDB API page</string>
+    <string name="onboarding_tmdb_field_token">TMDB API Read Access Token (v4)</string>
+    <string name="onboarding_tmdb_share_label">Share with all users on this server</string>
+    <string name="onboarding_tmdb_btn_check">Check connection</string>
+    <string name="onboarding_tmdb_btn_checking">Checking…</string>
+    <string name="onboarding_tmdb_status_ok">Connected to TMDB</string>
+    <string name="onboarding_tmdb_err_empty">Paste your TMDB Read Access Token first</string>
+    <string name="onboarding_tmdb_err_v3_key">This looks like a short v3 API Key. Copy the long API Read Access Token (starts with eyJ...).</string>
+    <string name="onboarding_tmdb_err_unauthorized">TMDB rejected this token. Check that it was copied completely.</string>
+    <string name="onboarding_tmdb_err_network">Could not reach TMDB directly. Configure a proxy below and check again.</string>
+    <string name="onboarding_tmdb_err_unexpected">Unexpected error while contacting TMDB.</string>
+    <string name="onboarding_tmdb_proxy_hint">TMDB unavailable directly? Configure an HTTP/SOCKS5 proxy:</string>
+
+    <string name="onboarding_step_sources_title">Video Sources (Optional)</string>
+    <string name="onboarding_step_sources_desc">Built-in sources (AniLibria, Rutube, VK Video) are ready out of the box. Connect TorrServer now or configure gateways later in Admin.</string>
+    <string name="onboarding_torrserver_host_label">TorrServer URL</string>
+    <string name="onboarding_torrserver_login_label">Login (optional)</string>
+    <string name="onboarding_torrserver_password_label">Password (optional)</string>
+    <string name="onboarding_torrserver_btn_check">Test connection</string>
+    <string name="onboarding_torrserver_status_ok">TorrServer is reachable</string>
+
+    <string name="onboarding_step_done_title">Server is Ready</string>
+    <string name="onboarding_step_done_desc">You can connect from TV, desktop, or mobile apps using this server address:</string>
+    <string name="onboarding_summary_admin">Administrator account</string>
+    <string name="onboarding_summary_tmdb">Movie catalog (TMDB)</string>
+    <string name="onboarding_summary_torrserver">TorrServer</string>
+    <string name="onboarding_summary_configured">Configured</string>
+    <string name="onboarding_summary_skipped">Skipped (can be set in Admin)</string>
+
+    <string name="onboarding_btn_skip">Skip for now</string>
+    <string name="onboarding_btn_save_continue">Save and continue</string>
+    <string name="onboarding_btn_open_catalog">Open catalog</string>
+
+    <string name="onboarding_tv_title">Finish Setup from Phone or PC</string>
+    <string name="onboarding_tv_desc">Open the address below in a browser on your phone or computer to create the administrator account and enter your TMDB token:</string>
+    <string name="onboarding_tv_btn_recheck">Check again</string>
 </resources>

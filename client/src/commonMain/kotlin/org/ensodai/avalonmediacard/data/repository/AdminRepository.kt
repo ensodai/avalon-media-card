@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.data.repository
 
 import org.ensodai.avalonmediacard.contract.admin.AdminActionResponse
 import org.ensodai.avalonmediacard.contract.admin.GlobalIntegrationSettingsDto
+import org.ensodai.avalonmediacard.contract.admin.TmdbConnectionOutcome
 import org.ensodai.avalonmediacard.contract.admin.UpdateGlobalIntegrationSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateJackettSettingsRequest
 import org.ensodai.avalonmediacard.contract.admin.UpdateProwlarrSettingsRequest
@@ -34,6 +35,9 @@ class AdminRepository(private val adminRpcService: AdminRpcService) {
 
     suspend fun testTmdbConnection(token: String): AdminActionResponse =
         adminRpcService.testTmdbConnection(token)
+
+    suspend fun diagnoseTmdbConnection(token: String): TmdbConnectionOutcome =
+        adminRpcService.diagnoseTmdbConnection(token)
 
     suspend fun testTorrServerConnection(
         host: String,

@@ -55,7 +55,7 @@ services:
       - ./plugins:/app/plugins
 ```
 
-Open `http://localhost:8080` (or your server LAN IP). Default admin credentials are `admin` / `admin`. Change the password after first login and create separate user accounts in the admin panel.
+Open `http://localhost:8080` (or your server LAN IP). On first launch, the setup wizard guides you through creating the administrator account, connecting a TMDB Read Access Token (with optional proxy), and adding video sources.
 
 ## Clients
 

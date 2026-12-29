@@ -27,8 +27,12 @@ import org.ensodai.avalonmediacard.contract.common.ExternalApiJson
 
 private const val OKHTTP_CONNECT_TIMEOUT_SECONDS = 15L
 private const val OKHTTP_IO_TIMEOUT_SECONDS = 60L
+private const val OKHTTP_TMDB_API_READ_TIMEOUT_SECONDS = 15L
+private const val OKHTTP_HTTP2_PING_INTERVAL_SECONDS = 15L
 private const val CLIENT_REQUEST_TIMEOUT_MS = 60_000L
 private const val CLIENT_CONNECT_TIMEOUT_MS = 15_000L
+private const val API_PROXY_MAX_IDLE_CONNECTIONS = 5
+private const val API_PROXY_KEEP_ALIVE_SECONDS = 30L
 private const val IMAGE_PROXY_MAX_IDLE_CONNECTIONS = 200
 private const val IMAGE_PROXY_KEEP_ALIVE_MINUTES = 5L
 private const val MIN_PORT_NUMBER = 1
@@ -103,7 +107,7 @@ internal object ScopedProxyAuthenticator : JavaAuthenticator() {
 
     private fun resolveSocksFallback(port: Int): PasswordAuthentication? {
         val isSocks = requestingProtocol?.equals("SOCKS5", ignoreCase = true) == true ||
-            requestingPrompt?.contains("SOCKS", ignoreCase = true) == true
+                requestingPrompt?.contains("SOCKS", ignoreCase = true) == true
         if (!isSocks) return null
 
         val matchingByPort = registrations.values.filter { it.port == port }
@@ -130,8 +134,8 @@ internal object ScopedProxyAuthenticator : JavaAuthenticator() {
             .removePrefix("https://")
             .trimEnd('/')
         val hasSinglePortSuffix = !trimmed.startsWith("[") &&
-            trimmed.count { it == ':' } == 1 &&
-            trimmed.substringAfter(':').all { it.isDigit() }
+                trimmed.count { it == ':' } == 1 &&
+                trimmed.substringAfter(':').all { it.isDigit() }
         return if (hasSinglePortSuffix) trimmed.substringBefore(':') else trimmed
     }
 }
@@ -144,6 +148,7 @@ internal object ProxyHttpClientFactory {
             cleanHost.isBlank() -> "Хост прокси не может быть пустым"
             port !in MIN_PORT_NUMBER..MAX_PORT_NUMBER ->
                 "Недопустимый порт: $port (ожидается $MIN_PORT_NUMBER..$MAX_PORT_NUMBER)"
+
             else -> null
         }
     }
@@ -189,16 +194,16 @@ internal object ProxyHttpClientFactory {
         password: String?,
         profile: ProxyClientProfile
     ) {
-        connectTimeout(OKHTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        readTimeout(OKHTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        writeTimeout(OKHTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        if (profile == ProxyClientProfile.TMDB_IMAGES) {
-            followRedirects(false)
-            followSslRedirects(false)
-            connectionPool(
-                ConnectionPool(IMAGE_PROXY_MAX_IDLE_CONNECTIONS, IMAGE_PROXY_KEEP_ALIVE_MINUTES, TimeUnit.MINUTES)
-            )
+        val readTimeoutSeconds = if (profile == ProxyClientProfile.TMDB_API) {
+            OKHTTP_TMDB_API_READ_TIMEOUT_SECONDS
+        } else {
+            OKHTTP_IO_TIMEOUT_SECONDS
         }
+        connectTimeout(OKHTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+        writeTimeout(OKHTTP_IO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        pingInterval(OKHTTP_HTTP2_PING_INTERVAL_SECONDS, TimeUnit.SECONDS)
+        applyProfilePoolAndRedirects(profile)
         if (proxyType == ProxyType.HTTP && username != null && password != null) {
             proxyAuthenticator(
                 OkHttpAuthenticator { _, response ->
@@ -211,17 +216,38 @@ internal object ProxyHttpClientFactory {
         }
     }
 
+    private fun OkHttpClient.Builder.applyProfilePoolAndRedirects(profile: ProxyClientProfile) {
+        when (profile) {
+            ProxyClientProfile.TMDB_IMAGES -> {
+                followRedirects(false)
+                followSslRedirects(false)
+                connectionPool(
+                    ConnectionPool(IMAGE_PROXY_MAX_IDLE_CONNECTIONS, IMAGE_PROXY_KEEP_ALIVE_MINUTES, TimeUnit.MINUTES)
+                )
+            }
+
+            ProxyClientProfile.TMDB_API,
+            ProxyClientProfile.PLUGIN -> {
+                connectionPool(
+                    ConnectionPool(API_PROXY_MAX_IDLE_CONNECTIONS, API_PROXY_KEEP_ALIVE_SECONDS, TimeUnit.SECONDS)
+                )
+            }
+        }
+    }
+
     private fun HttpClientConfig<*>.applyKtorPlugins(profile: ProxyClientProfile) {
         when (profile) {
             ProxyClientProfile.PLUGIN -> {
                 installStandardTimeout()
                 install(ContentNegotiation) { json(ExternalApiJson) }
             }
+
             ProxyClientProfile.TMDB_API -> {
                 install(HttpCache)
                 installStandardTimeout()
                 install(ContentNegotiation) { json(ExternalApiJson) }
             }
+
             ProxyClientProfile.TMDB_IMAGES -> {
                 followRedirects = false
                 install(HttpTimeout) {

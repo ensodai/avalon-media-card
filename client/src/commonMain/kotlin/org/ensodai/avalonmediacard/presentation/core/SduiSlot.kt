@@ -20,16 +20,28 @@ data class SduiSlot<T>(
 /**
  * Конвертирует сырой [SlotUpdate] с сервера в типизированный [SduiSlot].
  */
-inline fun <reified T : SlotData> SlotUpdate.toSduiSlot(oldData: T? = null): SduiSlot<T> {
+inline fun <reified T : SlotData> SlotUpdate.toSduiSlot(
+    oldData: T? = null,
+    placeholderTitle: String = ""
+): SduiSlot<T> {
     val uiState = when (val state = this.state) {
-        is SlotState.Loading -> SlotUiState(isLoading = true, data = oldData)
+        is SlotState.Loading -> SlotUiState(isLoading = true, data = oldData, placeholderTitle = placeholderTitle)
         is SlotState.Content -> {
             val typedData = state.data as? T
-            if (typedData != null) SlotUiState(data = typedData) else SlotUiState(data = oldData)
+            if (typedData != null) {
+                SlotUiState(data = typedData, placeholderTitle = placeholderTitle)
+            } else {
+                SlotUiState(data = oldData, placeholderTitle = placeholderTitle)
+            }
         }
 
-        is SlotState.Error -> SlotUiState(error = state.message, retryAction = state.retryAction, data = oldData)
-        is SlotState.Empty -> SlotUiState()
+        is SlotState.Error -> SlotUiState(
+            error = state.message,
+            retryAction = state.retryAction,
+            data = oldData,
+            placeholderTitle = placeholderTitle
+        )
+        is SlotState.Empty -> SlotUiState(placeholderTitle = placeholderTitle)
     }
     return SduiSlot(this.nodeId, uiState)
 }
@@ -44,7 +56,7 @@ inline fun <reified T : SlotData> Map<SlotId, Map<String, SlotUpdate>>.extractSl
     return this[id]?.values?.map { update ->
         val oldSlot = oldSlots.find { it.nodeId == update.nodeId }
         val oldData = oldSlot?.state?.data
-        update.toSduiSlot<T>(oldData)
+        update.toSduiSlot<T>(oldData, oldSlot?.state?.placeholderTitle.orEmpty())
     }.orEmpty()
 }
 
@@ -56,5 +68,9 @@ inline fun <reified T : SlotData> Map<SlotId, Map<String, SlotUpdate>>.extractSl
     oldSlot: SduiSlot<T>? = null
 ): SduiSlot<T>? {
     val update = this[id]?.values?.firstOrNull() ?: return null
-    return update.toSduiSlot<T>(if (oldSlot?.nodeId == update.nodeId) oldSlot.state.data else null)
+    val isSameNode = oldSlot?.nodeId == update.nodeId
+    return update.toSduiSlot<T>(
+        oldData = if (isSameNode) oldSlot.state.data else null,
+        placeholderTitle = if (isSameNode) oldSlot.state.placeholderTitle else ""
+    )
 }

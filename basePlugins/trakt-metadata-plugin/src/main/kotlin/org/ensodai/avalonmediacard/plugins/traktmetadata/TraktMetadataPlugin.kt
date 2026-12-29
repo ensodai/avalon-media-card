@@ -69,16 +69,19 @@ class TraktMetadataPlugin : AvalonPlugin {
     override fun onInitialize(context: PluginContext) {
         val repository = TraktMetadataRepositoryImpl(context)
         val getMediaCommentsUseCase = GetMediaCommentsUseCase(repository)
-        val commentsLayout = listOf(LayoutNode(id, SlotId.Comments))
 
-        context.slots.declare<Screen.MovieDetails>(listOf(SlotId.Comments)) { commentsLayout }
+        context.slots.declare<Screen.MovieDetails>(listOf(SlotId.Comments)) {
+            buildCommentsLayout(context)
+        }
         context.slots.onScreen<Screen.MovieDetails> { screen, userId ->
-            buildCommentsSlots(screen.key, userId, getMediaCommentsUseCase, context, commentsLayout)
+            buildCommentsSlots(screen.key, userId, getMediaCommentsUseCase, context, buildCommentsLayout(context))
         }
 
-        context.slots.declare<Screen.TvShowDetails>(listOf(SlotId.Comments)) { commentsLayout }
+        context.slots.declare<Screen.TvShowDetails>(listOf(SlotId.Comments)) {
+            buildCommentsLayout(context)
+        }
         context.slots.onScreen<Screen.TvShowDetails> { screen, userId ->
-            buildCommentsSlots(screen.key, userId, getMediaCommentsUseCase, context, commentsLayout)
+            buildCommentsSlots(screen.key, userId, getMediaCommentsUseCase, context, buildCommentsLayout(context))
         }
 
         context.actions.bind<LoadMoreComments> { cmd, _ ->
@@ -86,6 +89,9 @@ class TraktMetadataPlugin : AvalonPlugin {
             ActionResult.NoOp
         }
     }
+
+    private suspend fun buildCommentsLayout(context: PluginContext): List<LayoutNode> =
+        listOf(LayoutNode(id, SlotId.Comments, title = context.i18n.t("trakt.reviews_title")))
 
     private fun buildCommentsSlots(
         key: MediaKey,

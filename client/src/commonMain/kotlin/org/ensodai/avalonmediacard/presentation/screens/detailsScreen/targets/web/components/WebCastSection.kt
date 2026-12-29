@@ -41,8 +41,9 @@ import org.ensodai.avalonmediacard.contract.slot.CastMemberItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPersonCard
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
+import org.ensodai.avalonmediacard.presentation.components.AvalonSectionHeader
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
@@ -50,10 +51,12 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val WEB_CAST_SKELETON_COUNT = 7
 private const val WEB_CAST_FORWARD_STEP = 3
+private const val WEB_ACTOR_CAPTION_RESERVE_DP = 38
 
 @Composable
 fun WebCastSection(
     castData: SlotData.Cast?,
+    placeholderTitle: String = "",
     isLoading: Boolean = false,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
@@ -66,11 +69,14 @@ fun WebCastSection(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val canScrollForward by remember { derivedStateOf { scrollState.canScrollForward } }
     val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
+    val resolvedTitle = castData?.title.orEmpty()
+        .ifBlank { placeholderTitle }
+        .ifBlank { stringResource(Res.string.details_cast_title) }
 
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-        AvalonText(
-            text = castData?.title.orEmpty().ifBlank { stringResource(Res.string.details_cast_title) },
-            style = AvalonTheme.typography.sectionTitle.copy(color = AvalonTheme.colors.textPrimary),
+        AvalonSectionHeader(
+            title = resolvedTitle,
+            isLoading = isLoading,
             modifier = Modifier.padding(bottom = AvalonTheme.spacing.space16)
         )
         Box(
@@ -97,14 +103,23 @@ private fun WebCastLazyRow(
     onAction: (Action) -> Unit
 ) {
     val members = castData?.members.orEmpty()
-    LazyRow(
-        state = scrollState,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+    AvalonPlaceholderTransition(
+        isLoading = isLoading,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
+            }
+        }
     ) {
-        if (isLoading) {
-            items(WEB_CAST_SKELETON_COUNT) { WebActorSkeletonCard() }
-        } else {
+        LazyRow(
+            state = scrollState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             items(members, key = { it.key.id }) { member ->
                 WebActorCard(member = member, onAction = onAction)
             }
@@ -162,6 +177,7 @@ private fun WebActorCard(
                     model = photo,
                     contentDescription = member.name,
                     contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,
                     errorIcon = Lucide.User,
@@ -183,19 +199,6 @@ private fun WebActorSkeletonCard(avatarSize: Dp = 64.dp) {
             .padding(AvalonTheme.spacing.space8)
     ) {
         Box(modifier = Modifier.size(avatarSize).shimmerPlaceholder(true, CircleShape))
-        Spacer(Modifier.height(AvalonTheme.spacing.space8))
-        Box(
-            modifier = Modifier
-                .width(avatarSize + 16.dp)
-                .height(14.dp)
-                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .width(avatarSize)
-                .height(12.dp)
-                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-        )
+        Spacer(Modifier.height(WEB_ACTOR_CAPTION_RESERVE_DP.dp))
     }
 }

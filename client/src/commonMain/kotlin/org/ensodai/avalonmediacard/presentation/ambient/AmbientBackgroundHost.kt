@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.core.player.StreamUrlResolver
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
+import org.ensodai.avalonmediacard.designsystem.motion.AvalonMotion
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonGradients
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.designsystem.theme.LocalAvalonAmbientTint
@@ -43,7 +44,7 @@ import kotlin.math.max
 
 private const val SAMPLE_SIZE_PX = 24
 private const val FOCUS_DEBOUNCE_MS = 180L
-private const val AMBIENT_TRANSITION_MS = 750
+private const val AMBIENT_TRANSITION_MS = 580
 private const val MAX_CACHE_SIZE = 128
 private const val PRIMARY_GLOW_MAX_ALPHA = 0.30f
 private const val SECONDARY_GLOW_MAX_ALPHA = 0.16f
@@ -102,12 +103,12 @@ fun AmbientBackgroundHost(
 private fun rememberAnimatedAmbientColors(palette: AmbientPalette?): Pair<Color, Color> {
     val primary by animateColorAsState(
         targetValue = palette?.primary ?: Color.Transparent,
-        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
+        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS, easing = AvalonMotion.EaseOut),
         label = "AmbientPrimaryColor"
     )
     val secondary by animateColorAsState(
         targetValue = palette?.secondary ?: Color.Transparent,
-        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS),
+        animationSpec = tween(durationMillis = AMBIENT_TRANSITION_MS, easing = AvalonMotion.EaseOut),
         label = "AmbientSecondaryColor"
     )
     return primary to secondary

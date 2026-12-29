@@ -2,16 +2,12 @@ package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.ContentScale
-import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
+import org.ensodai.avalonmediacard.presentation.components.CinematicBackdropImage
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
-
-private val logger = AppLogging.logger("BackdropImageSlot")
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 
 @Composable
 fun BackdropImageSlot(
@@ -20,7 +16,7 @@ fun BackdropImageSlot(
 ) {
     if (state == null) return
     if (state.hasError && state.error != null) {
-        org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard(
+        SlotErrorCard(
             message = state.error,
             retryAction = state.retryAction,
             onAction = null,
@@ -28,23 +24,12 @@ fun BackdropImageSlot(
         )
         return
     }
-    
-    val imageUrl = state.data?.let { it.backgroundUrl ?: it.posterUrl }
-    if (imageUrl != null) {
-        logger.d {
-            val bg = state.data.backgroundUrl
-            val poster = state.data.posterUrl
-            "[PROFILING] BackdropImageSlot URL: $imageUrl (backgroundUrl: ${bg ?: "none"}, posterUrl: ${poster ?: "none"})"
-        }
-    }
 
-    ShimmerImage(
+    val imageUrl = state.data?.let { it.backgroundUrl ?: it.posterUrl } ?: return
+    CinematicBackdropImage(
         model = imageUrl,
         contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-        shape = RectangleShape,
-        isLoading = state.isInitialLoading,
-        errorBackground = Color.Black
+        alignment = Alignment.Center,
+        modifier = modifier.fillMaxSize()
     )
 }

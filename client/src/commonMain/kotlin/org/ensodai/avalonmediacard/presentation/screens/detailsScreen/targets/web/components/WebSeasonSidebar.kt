@@ -55,6 +55,7 @@ import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRol
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonSurfaceColors
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -163,25 +164,42 @@ internal fun WebSeasonsTabRow(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (tabState.isLoading && tabState.seasons.isEmpty()) {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp)
-        ) {
-            repeat(SKELETON_SEASON_ITEMS) {
-                Box(
-                    Modifier
-                        .width(SKELETON_TAB_WIDTH_DP.dp)
-                        .height(SKELETON_TAB_HEIGHT_DP.dp)
-                        .shimmerPlaceholder(true, AvalonTheme.shapes.control)
-                )
-            }
-        }
-        return
+    val showSkeleton = tabState.isLoading && tabState.seasons.isEmpty()
+    AvalonPlaceholderTransition(
+        isLoading = showSkeleton,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { WebSeasonsTabSkeletonRow() }
+    ) {
+        WebSeasonsTabLazyRow(tabState = tabState, scrollState = scrollState, onAction = onAction)
     }
+}
+
+@Composable
+private fun WebSeasonsTabSkeletonRow() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp)
+    ) {
+        repeat(SKELETON_SEASON_ITEMS) {
+            Box(
+                Modifier
+                    .width(SKELETON_TAB_WIDTH_DP.dp)
+                    .height(SKELETON_TAB_HEIGHT_DP.dp)
+                    .shimmerPlaceholder(true, AvalonTheme.shapes.control)
+            )
+        }
+    }
+}
+
+@Composable
+private fun WebSeasonsTabLazyRow(
+    tabState: WebSeasonsTabState,
+    scrollState: LazyListState,
+    onAction: (Action) -> Unit
+) {
     LazyRow(
         state = scrollState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(TAB_SPACING_DP.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -15,11 +15,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.designsystem.motion.AvalonRevealStep
+import org.ensodai.avalonmediacard.designsystem.motion.avalonReveal
+import org.ensodai.avalonmediacard.designsystem.motion.rememberAvalonReveal
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.backdropImageSlot.BackdropImageSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.carouselsSlot.CarouselsSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.castSlot.CastSlot
@@ -36,12 +45,16 @@ import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.syncStatusSlot.SyncStatusSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.titleSlot.TitleSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.tvSeasonsSlot.TvSeasonsSlot
+import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.resolveSeasonsSlotState
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.viewState.DetailsViewState
 
 private const val HERO_GRADIENT_MID_STOP = 0.4f
 private const val HERO_GRADIENT_MID_ALPHA = 0.3f
 private const val HERO_GRADIENT_DEEP_STOP = 0.75f
-private const val HERO_GRADIENT_DEEP_ALPHA = 0.8f
+private const val HERO_GRADIENT_DEEP_ALPHA = 0.65f
+private const val MOBILE_MASK_SOLID_END = 0.52f
+private const val MOBILE_MASK_SOFT_MID = 0.80f
+private const val MOBILE_MASK_SOFT_ALPHA = 0.42f
 
 private data class MobileLayoutCallbacks(
     val onAction: (Action) -> Unit,
@@ -82,7 +95,7 @@ fun MediaDetailsLayoutMobile(
     val backgroundColor = AvalonTheme.colors.background
     val callbacks = MobileLayoutCallbacks(onAction, onCloseSources, onSelectSource, onRefreshSources)
 
-    Box(modifier = modifier.fillMaxSize().background(backgroundColor)) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -112,8 +125,23 @@ private fun MobileHeroHeader(
     backgroundColor: Color,
     onAction: (Action) -> Unit
 ) {
+    val headerState = state.header?.state
+    val isHeaderReady = headerState != null && !headerState.isInitialLoading && headerState.data != null
     Box(modifier = Modifier.fillMaxWidth().height(340.dp)) {
-        BackdropImageSlot(state = state.header?.state)
+        MobileHeroBackdrop(headerState = headerState, backgroundColor = backgroundColor)
+        if (isHeaderReady) {
+            MobileHeroOverlayText(headerState = headerState, onAction = onAction)
+        }
+    }
+}
+
+@Composable
+private fun MobileHeroBackdrop(
+    headerState: SlotUiState<SlotData.Header>?,
+    backgroundColor: Color
+) {
+    Box(modifier = Modifier.fillMaxSize().mobileBackdropAlphaMask()) {
+        BackdropImageSlot(state = headerState)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -123,42 +151,67 @@ private fun MobileHeroHeader(
                             0.0f to Color.Transparent,
                             HERO_GRADIENT_MID_STOP to backgroundColor.copy(alpha = HERO_GRADIENT_MID_ALPHA),
                             HERO_GRADIENT_DEEP_STOP to backgroundColor.copy(alpha = HERO_GRADIENT_DEEP_ALPHA),
-                            1.0f to backgroundColor
+                            1.0f to backgroundColor.copy(alpha = HERO_GRADIENT_DEEP_ALPHA)
                         )
                     )
                 )
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            contentAlignment = Alignment.BottomStart
+    }
+}
+
+@Composable
+private fun MobileHeroOverlayText(
+    headerState: SlotUiState<SlotData.Header>,
+    onAction: (Action) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            TitleSlot(
+                state = headerState,
+                modifier = Modifier.avalonReveal(rememberAvalonReveal(AvalonRevealStep.Headline))
+            )
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.avalonReveal(rememberAvalonReveal(AvalonRevealStep.Supporting))
             ) {
-                TitleSlot(state = state.header?.state)
-                MetadataSlot(state = state.header?.state, onAction = onAction)
-                CriticsRatingsSlot(state = state.header?.state)
+                MetadataSlot(state = headerState, onAction = onAction)
+                CriticsRatingsSlot(state = headerState)
             }
         }
     }
 }
+
+private fun Modifier.mobileBackdropAlphaMask(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Black,
+                    MOBILE_MASK_SOLID_END to Color.Black,
+                    MOBILE_MASK_SOFT_MID to Color.Black.copy(alpha = MOBILE_MASK_SOFT_ALPHA),
+                    1.0f to Color.Transparent
+                )
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 @Composable
 private fun MobileActionAndBodySections(
     state: DetailsViewState,
     callbacks: MobileLayoutCallbacks
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PlayButtonsSlot(state = state.playButtons?.state, onAction = callbacks.onAction)
-        CollectionButtonsSlot(state = state.collectionButtons?.state, onAction = callbacks.onAction)
-    }
+    MobileActionButtonsRow(state = state, onAction = callbacks.onAction)
     ContinueWatchingSlot(state = state.continueWatching?.state, onAction = callbacks.onAction)
     MediaSourcesSlot(
         isExpanded = state.isSourcesExpanded,
@@ -177,16 +230,44 @@ private fun MobileActionAndBodySections(
         StatusAndRatingSlot(state = state.userActions?.state, onAction = callbacks.onAction)
         SyncStatusSlot(state = state.syncStatus?.state)
     }
+    MobileSecondarySections(state = state, onAction = callbacks.onAction)
+}
+
+@Composable
+private fun MobileActionButtonsRow(
+    state: DetailsViewState,
+    onAction: (Action) -> Unit
+) {
+    val areButtonsReady = state.header?.state?.let { !it.isInitialLoading && it.data != null } == true &&
+        state.playButtons?.state?.isInitialLoading != true
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .avalonReveal(rememberAvalonReveal(AvalonRevealStep.Actions, visible = areButtonsReady)),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PlayButtonsSlot(state = state.playButtons?.state, onAction = onAction)
+        CollectionButtonsSlot(state = state.collectionButtons?.state, onAction = onAction)
+    }
+}
+
+@Composable
+private fun MobileSecondarySections(
+    state: DetailsViewState,
+    onAction: (Action) -> Unit
+) {
     Spacer(modifier = Modifier.height(12.dp))
     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
         MediaDescriptionSlot(state = state.description?.state)
     }
     Spacer(modifier = Modifier.height(16.dp))
-    CastSlot(state = state.cast?.state, onAction = callbacks.onAction)
+    CastSlot(state = state.cast?.state, onAction = onAction)
     Spacer(modifier = Modifier.height(16.dp))
-    TvSeasonsSlot(state = state.tvSeasons?.state, onAction = callbacks.onAction)
+    TvSeasonsSlot(state = state.resolveSeasonsSlotState(), onAction = onAction)
     Spacer(modifier = Modifier.height(16.dp))
-    CommentsSlot(state = state.comments?.state, onAction = callbacks.onAction)
+    CommentsSlot(state = state.comments?.state, onAction = onAction, horizontalPadding = 16.dp)
     Spacer(modifier = Modifier.height(16.dp))
-    CarouselsSlot(state = state.carousels, onAction = callbacks.onAction, horizontalPadding = 16.dp)
+    CarouselsSlot(state = state.carousels, onAction = onAction, horizontalPadding = 16.dp)
 }

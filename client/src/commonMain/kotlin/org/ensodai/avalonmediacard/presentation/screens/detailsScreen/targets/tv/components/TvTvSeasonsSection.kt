@@ -32,6 +32,7 @@ import org.ensodai.avalonmediacard.contract.slot.SeasonItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.SlotErrorCard
 import org.jetbrains.compose.resources.stringResource
@@ -280,40 +281,63 @@ private fun TvEpisodesCarouselRow(
     episodesRowState: LazyListState,
     callbacks: TvEpisodesRowCallbacks
 ) {
-    when {
-        isEpisodesLoading -> LazyRow(
-            contentPadding = PaddingValues(horizontal = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items(EPISODE_SKELETON_COUNT) { TvEpisodeCardSkeleton() }
-        }
-        episodes.isEmpty() -> Box(
-            modifier = Modifier.fillMaxWidth().height(180.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonText(
-                text = stringResource(Res.string.details_seasons_not_available),
-                color = AvalonTheme.colors.textSecondary,
-                style = AvalonTheme.typography.bodyMedium
-            )
-        }
-        else -> LazyRow(
-            state = episodesRowState,
-            contentPadding = PaddingValues(horizontal = 32.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (it.hasFocus) callbacks.onEpisodesFocus?.invoke() }
-        ) {
-            items(items = episodes, key = { it.id.ifBlank { "ep_${it.episodeNumber}" } }) { episode ->
-                TvEpisodeCard(
-                    episode = episode,
-                    isCurrentFocused = focusedEpisodeId == episode.id,
-                    onFocus = { callbacks.onFocusEpisode(episode.id) },
-                    onPlay = { episode.playAction?.let(callbacks.onAction) }
-                )
+    AvalonPlaceholderTransition(
+        isLoading = isEpisodesLoading,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(EPISODE_SKELETON_COUNT) { TvEpisodeCardSkeleton() }
             }
+        }
+    ) {
+        if (episodes.isEmpty()) {
+            TvEpisodesEmptyRow()
+        } else {
+            TvEpisodesLoadedRow(episodes, focusedEpisodeId, episodesRowState, callbacks)
+        }
+    }
+}
+
+@Composable
+private fun TvEpisodesEmptyRow() {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(180.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonText(
+            text = stringResource(Res.string.details_seasons_not_available),
+            color = AvalonTheme.colors.textSecondary,
+            style = AvalonTheme.typography.bodyMedium
+        )
+    }
+}
+
+@Composable
+private fun TvEpisodesLoadedRow(
+    episodes: List<EpisodeItem>,
+    focusedEpisodeId: String?,
+    episodesRowState: LazyListState,
+    callbacks: TvEpisodesRowCallbacks
+) {
+    LazyRow(
+        state = episodesRowState,
+        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { if (it.hasFocus) callbacks.onEpisodesFocus?.invoke() }
+    ) {
+        items(items = episodes, key = { it.id.ifBlank { "ep_${it.episodeNumber}" } }) { episode ->
+            TvEpisodeCard(
+                episode = episode,
+                isCurrentFocused = focusedEpisodeId == episode.id,
+                onFocus = { callbacks.onFocusEpisode(episode.id) },
+                onPlay = { episode.playAction?.let(callbacks.onAction) }
+            )
         }
     }
 }

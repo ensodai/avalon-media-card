@@ -11,13 +11,24 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.delay
+import org.ensodai.avalonmediacard.contract.model.EntityType
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.contract.slot.SlotData
+import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
+import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalRootOverlay
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.carouselsSlot.CarouselsSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.commentsSlot.CommentsSlot
@@ -35,6 +46,7 @@ import org.ensodai.avalonmediacard.presentation.screens.watchParty.WatchPartyScr
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 
 private const val HERO_HEIGHT_SCREEN_RATIO = 0.88f
+private const val HERO_SYNC_GRACE_MS = 300L
 
 private data class WebLayoutCallbacks(
     val onAction: (Action) -> Unit,
@@ -77,10 +89,19 @@ fun MediaDetailsLayoutWeb(
     onCloseWatchParty: (() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
+    val primaryFocusRequester = remember { FocusRequester() }
+    val isPlayerOpen = state.playerState !is DetailsViewState.PlayerState.Idle
+    val isHeroReady = rememberWebHeroVisibility(state)
     val callbacks = WebLayoutCallbacks(
         onAction, onClosePlayer, onRequestOtherSource, onCloseSources,
         onSelectSource, onRefreshSources, onOpenWatchParty, onCloseWatchParty
     )
+
+    LaunchedEffect(isPlayerOpen, isHeroReady) {
+        if (!isPlayerOpen && isHeroReady) {
+            primaryFocusRequester.safeRequestFocus().let { }
+        }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val heroHeight = (maxHeight * HERO_HEIGHT_SCREEN_RATIO).coerceIn(720.dp, 920.dp)
@@ -88,18 +109,48 @@ fun MediaDetailsLayoutWeb(
             state = state,
             callbacks = callbacks,
             scrollState = scrollState,
-            heroHeight = heroHeight
+            heroHeight = heroHeight,
+            isHeroReady = isHeroReady,
+            primaryFocusRequester = primaryFocusRequester
         )
         WebDetailsOverlays(state = state, callbacks = callbacks)
     }
 }
 
 @Composable
+private fun rememberWebHeroVisibility(state: DetailsViewState): Boolean {
+    val isCoreReady = state.header?.state?.isInitialLoading != true &&
+        state.description?.state?.isInitialLoading != true &&
+        !state.header?.state?.data?.title.isNullOrBlank()
+    val areActionsReady = state.playButtons?.state?.isInitialLoading != true &&
+        state.collectionButtons?.state?.isInitialLoading != true &&
+        state.userActions?.state?.isInitialLoading != true
+    var graceElapsed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isCoreReady) {
+        if (isCoreReady) {
+            delay(HERO_SYNC_GRACE_MS)
+            graceElapsed = true
+        }
+    }
+    return isCoreReady && (areActionsReady || graceElapsed)
+}
+
+internal fun DetailsViewState.resolveSeasonsSlotState(): SlotUiState<SlotData.TvSeasons>? =
+    if (mediaKey.type == EntityType.TV) {
+        tvSeasons?.state ?: SlotUiState(isLoading = true)
+    } else {
+        tvSeasons?.state?.takeIf { it.data?.seasons?.isNotEmpty() == true }
+    }
+
+@Composable
 private fun WebDetailsScrollBody(
     state: DetailsViewState,
     callbacks: WebLayoutCallbacks,
     scrollState: ScrollState,
-    heroHeight: Dp
+    heroHeight: Dp,
+    isHeroReady: Boolean,
+    primaryFocusRequester: FocusRequester
 ) {
     Column(
         modifier = Modifier
@@ -115,12 +166,11 @@ private fun WebDetailsScrollBody(
             playButtons = state.playButtons?.state?.data,
             collectionButtons = state.collectionButtons?.state?.data,
             userActions = state.userActions?.state?.data,
-            isHeaderLoading = state.header?.state?.isLoading == true,
-            isDescriptionLoading = state.description?.state?.isLoading == true,
-            isPlayButtonsLoading = state.playButtons?.state?.isLoading == true,
+            isHeroReady = isHeroReady,
             onAction = callbacks.onAction,
             scrollOffset = scrollState.value,
             heroHeight = heroHeight,
+            primaryFocusRequester = primaryFocusRequester,
             onRequestOtherSource = callbacks.onRequestOtherSource,
             onOpenWatchParty = callbacks.onOpenWatchParty?.let { cb -> { cb(WatchPartyStep.SETUP, null) } }
         )
@@ -153,13 +203,18 @@ private fun WebDetailsContentSections(
             onRefreshSources = callbacks.onRefreshSources,
             onAction = callbacks.onAction
         )
-        WebTvSeasonsSection(state = state.tvSeasons?.state, onAction = callbacks.onAction)
+        WebTvSeasonsSection(state = state.resolveSeasonsSlotState(), onAction = callbacks.onAction)
         WebCastSection(
             castData = state.cast?.state?.data,
+            placeholderTitle = state.cast?.state?.placeholderTitle.orEmpty(),
             isLoading = state.cast?.state?.let { it.isLoading || it.isInitialLoading } == true,
             onAction = callbacks.onAction
         )
-        CommentsSlot(state = state.comments?.state, onAction = callbacks.onAction)
+        CommentsSlot(
+            state = state.comments?.state,
+            onAction = callbacks.onAction,
+            horizontalPadding = 0.dp
+        )
         CarouselsSlot(state = state.carousels, onAction = callbacks.onAction)
     }
 }

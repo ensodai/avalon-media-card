@@ -9,6 +9,7 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
+import org.ensodai.avalonmediacard.contract.i18n.PluginI18n
 import org.ensodai.avalonmediacard.contract.model.MediaKey
 import org.ensodai.avalonmediacard.contract.model.resolveTargetLanguage
 import org.ensodai.avalonmediacard.contract.plugins.AvalonPlugin
@@ -87,14 +88,14 @@ class MediaDetailsPlugin : AvalonPlugin {
         val tvDetailsSlots = movieDetailsSlots + SlotId.TvSeasons
 
         context.slots.declare<Screen.MovieDetails>(movieDetailsSlots) { userId ->
-            buildMediaManifestLayout(id, isTvShow = false, userId = userId)
+            buildMediaManifestLayout(id, context.i18n, isTvShow = false, userId = userId)
         }
         context.slots.onScreen<Screen.MovieDetails> { screen, userId ->
             buildDetailScreenSlots(context, slotFactory, userActionsSlotFactory, screen.key, userId, isTvShow = false)
         }
 
         context.slots.declare<Screen.TvShowDetails>(tvDetailsSlots) { userId ->
-            buildMediaManifestLayout(id, isTvShow = true, userId = userId)
+            buildMediaManifestLayout(id, context.i18n, isTvShow = true, userId = userId)
         }
         context.slots.onScreen<Screen.TvShowDetails> { screen, userId ->
             buildDetailScreenSlots(context, slotFactory, userActionsSlotFactory, screen.key, userId, isTvShow = true)
@@ -105,7 +106,7 @@ class MediaDetailsPlugin : AvalonPlugin {
         }
     }
 
-    private fun buildDetailScreenSlots(
+    private suspend fun buildDetailScreenSlots(
         context: PluginContext,
         slotFactory: MediaDetailsSlotFactory,
         userActionsSlotFactory: UserActionsSlotFactory,
@@ -116,21 +117,27 @@ class MediaDetailsPlugin : AvalonPlugin {
         val promises = mutableMapOf<SlotId, Flow<SlotUpdate>>()
         val layout = mutableListOf<LayoutNode>()
 
-        fun add(slotId: SlotId, nodeId: String, flow: Flow<SlotUpdate>) {
+        fun add(slotId: SlotId, nodeId: String, flow: Flow<SlotUpdate>, title: String? = null) {
             promises[slotId] = flow
-            layout.add(LayoutNode(nodeId, slotId))
+            layout.add(LayoutNode(nodeId, slotId, title))
         }
 
         add(SlotId.Header, id, slotFactory.buildHeaderFlow(key, userId, context.userGlobalSettings))
         add(SlotId.Description, id, slotFactory.buildDescriptionFlow(key, userId, context.userGlobalSettings))
-        add(SlotId.Cast, id, slotFactory.buildCastFlow(key, userId, context.userGlobalSettings))
+        add(
+            SlotId.Cast,
+            id,
+            slotFactory.buildCastFlow(key, userId, context.userGlobalSettings),
+            title = context.i18n.t("details.cast_title")
+        )
 
         promises[SlotId.Carousels] = merge(
             slotFactory.buildRecommendationsFlow(key, userId, context.userGlobalSettings),
             slotFactory.buildSimilarFlow(key, userId, context.userGlobalSettings)
         )
-        layout.add(LayoutNode("${id}_recs", SlotId.Carousels))
-        layout.add(LayoutNode("${id}_similar", SlotId.Carousels))
+        val similarKey = if (isTvShow) "details.similar_tv" else "details.similar_movies"
+        layout.add(LayoutNode("${id}_recs", SlotId.Carousels, title = context.i18n.t("details.recommendations")))
+        layout.add(LayoutNode("${id}_similar", SlotId.Carousels, title = context.i18n.t(similarKey)))
 
         if (isTvShow) {
             val seasonsFlow = slotFactory.buildTvSeasonsFlow(
@@ -268,12 +275,18 @@ private fun PolymorphicModuleBuilder<ServerAction>.registerServerActionSubclasse
     subclass(RetryLoadMediaDetailsCommand::class)
 }
 
-private fun buildMediaManifestLayout(pluginId: String, isTvShow: Boolean, userId: Uuid?): List<LayoutNode> = buildList {
+private suspend fun buildMediaManifestLayout(
+    pluginId: String,
+    i18n: PluginI18n,
+    isTvShow: Boolean,
+    userId: Uuid?
+): List<LayoutNode> = buildList {
     add(LayoutNode(pluginId, SlotId.Header))
     add(LayoutNode(pluginId, SlotId.Description))
-    add(LayoutNode(pluginId, SlotId.Cast))
-    add(LayoutNode("${pluginId}_recs", SlotId.Carousels))
-    add(LayoutNode("${pluginId}_similar", SlotId.Carousels))
+    add(LayoutNode(pluginId, SlotId.Cast, title = i18n.t("details.cast_title")))
+    add(LayoutNode("${pluginId}_recs", SlotId.Carousels, title = i18n.t("details.recommendations")))
+    val similarKey = if (isTvShow) "details.similar_tv" else "details.similar_movies"
+    add(LayoutNode("${pluginId}_similar", SlotId.Carousels, title = i18n.t(similarKey)))
     if (isTvShow) add(LayoutNode("${pluginId}_seasons", SlotId.TvSeasons))
     if (userId != null) {
         add(LayoutNode(pluginId, SlotId.CollectionButtons))

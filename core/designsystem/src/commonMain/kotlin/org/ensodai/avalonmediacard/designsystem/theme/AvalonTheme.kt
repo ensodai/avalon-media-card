@@ -254,21 +254,27 @@ private const val AMBIENT_BORDER_SUBTLE_ALPHA = 0.10f
 private const val AMBIENT_BORDER_STRONG_ALPHA = 0.18f
 private const val AMBIENT_BORDER_OVERLAY_ALPHA = 0.12f
 
+/**
+ * Blends ambient light from the current backdrop into surfaces and borders.
+ *
+ * Every token is interpolated from its base value by the tint alpha, so the palette changes continuously:
+ * an ambient tint fading in or out never makes opaque controls drop to a near-transparent state.
+ */
 fun AvalonColors.withAmbientTint(tint: Color): AvalonColors {
     if (tint.alpha <= 0f) return this
     val solidTint = tint.copy(alpha = 1f)
     val factor = tint.alpha.coerceIn(0f, 1f)
     val lightTint = lerp(AvalonPalette.White, solidTint, AMBIENT_TINT_MIX)
     return copy(
-        bgSurface = lightTint.copy(alpha = AMBIENT_SURFACE_ALPHA * factor),
-        bgElevated = lightTint.copy(alpha = AMBIENT_ELEVATED_ALPHA * factor),
-        bgElevatedHover = lightTint.copy(alpha = AMBIENT_HOVER_ALPHA * factor),
-        bgElevatedPressed = lightTint.copy(alpha = AMBIENT_PRESSED_ALPHA * factor),
-        bgOverlay = lerp(bgCanvas, solidTint, AMBIENT_OVERLAY_BLEND * factor),
-        bgSidebar = lerp(bgCanvas, solidTint, AMBIENT_SIDEBAR_BLEND * factor),
-        borderSubtle = lightTint.copy(alpha = AMBIENT_BORDER_SUBTLE_ALPHA * factor),
-        borderStrong = lightTint.copy(alpha = AMBIENT_BORDER_STRONG_ALPHA * factor),
-        borderOverlay = lightTint.copy(alpha = AMBIENT_BORDER_OVERLAY_ALPHA * factor)
+        bgSurface = lerp(bgSurface, lightTint.copy(alpha = AMBIENT_SURFACE_ALPHA), factor),
+        bgElevated = lerp(bgElevated, lightTint.copy(alpha = AMBIENT_ELEVATED_ALPHA), factor),
+        bgElevatedHover = lerp(bgElevatedHover, lightTint.copy(alpha = AMBIENT_HOVER_ALPHA), factor),
+        bgElevatedPressed = lerp(bgElevatedPressed, lightTint.copy(alpha = AMBIENT_PRESSED_ALPHA), factor),
+        bgOverlay = lerp(bgOverlay, lerp(bgCanvas, solidTint, AMBIENT_OVERLAY_BLEND), factor),
+        bgSidebar = lerp(bgSidebar, lerp(bgCanvas, solidTint, AMBIENT_SIDEBAR_BLEND), factor),
+        borderSubtle = lerp(borderSubtle, lightTint.copy(alpha = AMBIENT_BORDER_SUBTLE_ALPHA), factor),
+        borderStrong = lerp(borderStrong, lightTint.copy(alpha = AMBIENT_BORDER_STRONG_ALPHA), factor),
+        borderOverlay = lerp(borderOverlay, lightTint.copy(alpha = AMBIENT_BORDER_OVERLAY_ALPHA), factor)
     )
 }
 

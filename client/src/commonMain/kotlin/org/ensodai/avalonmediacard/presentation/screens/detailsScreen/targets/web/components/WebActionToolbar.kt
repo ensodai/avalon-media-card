@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import avalonmediacard.client.generated.resources.Res
 import avalonmediacard.client.generated.resources.details_btn_watch_online
@@ -31,6 +33,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIconButton
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.ensodai.avalonmediacard.presentation.components.IconManager
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
+import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
 import org.jetbrains.compose.resources.stringResource
 
 private const val TOOLBAR_FADE_MS = 300
@@ -43,6 +46,7 @@ fun WebActionToolbar(
     userActions: SlotData.UserActions?,
     isLoading: Boolean = false,
     onAction: (Action) -> Unit,
+    primaryFocusRequester: FocusRequester? = null,
     onRequestOtherSource: (() -> Unit)? = null,
     onOpenWatchParty: (() -> Unit)? = null
 ) {
@@ -59,6 +63,7 @@ fun WebActionToolbar(
                 collectionButtons = collectionButtons,
                 userActions = userActions,
                 onAction = onAction,
+                primaryFocusRequester = primaryFocusRequester,
                 onRequestOtherSource = onRequestOtherSource,
                 onOpenWatchParty = onOpenWatchParty
             )
@@ -88,6 +93,7 @@ private fun WebActionToolbarRow(
     collectionButtons: SlotData.ButtonGroup?,
     userActions: SlotData.UserActions?,
     onAction: (Action) -> Unit,
+    primaryFocusRequester: FocusRequester?,
     onRequestOtherSource: (() -> Unit)?,
     onOpenWatchParty: (() -> Unit)?
 ) {
@@ -96,8 +102,16 @@ private fun WebActionToolbarRow(
     val favoriteBtn = buttons.find { it.customLists == null && it.createListActionTemplate == null }
     val hasSecondarySection = userActions != null || onOpenWatchParty != null || onRequestOtherSource != null
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PrimaryWatchButton(primaryBtn = playButtons?.buttons?.firstOrNull(), onAction = onAction)
+    Row(
+        modifier = Modifier.focusGroup(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        PrimaryWatchButton(
+            primaryBtn = playButtons?.buttons?.firstOrNull(),
+            focusRequester = primaryFocusRequester,
+            onAction = onAction
+        )
         customListBtn?.let { WebCustomListButton(button = it, onAction = onAction) }
         favoriteBtn?.let { FavoriteToolbarButton(button = it, onAction = onAction) }
         if (hasSecondarySection) {
@@ -116,12 +130,14 @@ private fun WebActionToolbarRow(
 @Composable
 private fun PrimaryWatchButton(
     primaryBtn: ButtonItem?,
+    focusRequester: FocusRequester?,
     onAction: (Action) -> Unit
 ) {
     val playLabel = primaryBtn?.label?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.details_btn_watch_online)
     AvalonButton(
         text = playLabel,
         onClick = { primaryBtn?.action?.let(onAction) },
+        modifier = Modifier.initialFocus(focusRequester),
         variant = AvalonButtonVariant.Primary,
         size = AvalonButtonSize.Hero,
         leadingIcon = { AvalonIcon(Lucide.Play, contentDescription = null, modifier = Modifier.size(18.dp)) }

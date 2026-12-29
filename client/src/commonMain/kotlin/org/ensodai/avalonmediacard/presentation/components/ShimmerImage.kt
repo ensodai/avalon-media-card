@@ -1,15 +1,13 @@
 package org.ensodai.avalonmediacard.presentation.components
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -33,10 +32,11 @@ import org.ensodai.avalonmediacard.core.player.StreamUrlResolver
 import org.ensodai.avalonmediacard.data.TokenStorage
 import org.ensodai.avalonmediacard.data.platformServerUrl
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
+import org.ensodai.avalonmediacard.designsystem.motion.AvalonMotion
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
 import org.koin.compose.koinInject
 
-private const val IMAGE_TRANSITION_MS = 400
+private const val IMAGE_DISSOLVE_MS = 180
 private const val ERROR_ICON_SIZE_DP = 32
 
 @Composable
@@ -62,7 +62,6 @@ fun ShimmerImage(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .clip(shape)
                 .shimmerPlaceholder(isLoading = true, shape = shape)
         )
         return
@@ -71,6 +70,11 @@ fun ShimmerImage(
     val resolvedModel = remember(model, serverUrlState) {
         resolveImageModel(model, serverUrlState)
     }
+    if (resolvedModel == null) {
+        ShimmerImageErrorBox(modifier, shape, errorIcon, actualErrorTint, actualErrorBg)
+        return
+    }
+
     ShimmerAsyncImageBody(
         resolvedModel = resolvedModel,
         contentDescription = contentDescription,
@@ -85,7 +89,7 @@ fun ShimmerImage(
     )
 }
 
-private fun resolveImageModel(model: Any?, serverUrlState: String?): Any? =
+internal fun resolveImageModel(model: Any?, serverUrlState: String?): Any? =
     if (model is String && model.startsWith("/")) {
         val base = serverUrlState?.takeIf { it.isNotBlank() } ?: platformServerUrl
         StreamUrlResolver.resolveAbsoluteUrl(model, base)
@@ -95,7 +99,7 @@ private fun resolveImageModel(model: Any?, serverUrlState: String?): Any? =
 
 @Composable
 private fun ShimmerAsyncImageBody(
-    resolvedModel: Any?,
+    resolvedModel: Any,
     contentDescription: String?,
     modifier: Modifier,
     contentScale: ContentScale,
@@ -114,43 +118,69 @@ private fun ShimmerAsyncImageBody(
         alignment = alignment
     ) {
         val state by painter.state.collectAsState()
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                fadeIn(tween(IMAGE_TRANSITION_MS)).togetherWith(fadeOut(tween(IMAGE_TRANSITION_MS)))
-            },
-            label = "ImageLoadTransition"
-        ) { targetState ->
-            ShimmerAsyncImageStateContent(targetState, shape, errorIcon, errorIconTint, errorBackground, colorFilter)
-        }
+        ShimmerAsyncImageOverlay(
+            resolvedModel = resolvedModel,
+            state = state,
+            shape = shape,
+            errorIcon = errorIcon,
+            errorIconTint = errorIconTint,
+            errorBackground = errorBackground,
+            colorFilter = colorFilter
+        )
     }
 }
 
 @Composable
-private fun SubcomposeAsyncImageScope.ShimmerAsyncImageStateContent(
-    targetState: AsyncImagePainter.State,
+private fun SubcomposeAsyncImageScope.ShimmerAsyncImageOverlay(
+    resolvedModel: Any,
+    state: AsyncImagePainter.State,
     shape: Shape,
     errorIcon: ImageVector,
     errorIconTint: Color,
     errorBackground: Color,
-    colorFilter: ColorFilter? = null
+    colorFilter: ColorFilter?
 ) {
-    when (targetState) {
-        is AsyncImagePainter.State.Loading -> Box(
-            modifier = Modifier.fillMaxSize().shimmerPlaceholder(isLoading = true, shape = shape)
-        )
-        is AsyncImagePainter.State.Error -> Box(
-            modifier = Modifier.fillMaxSize().background(errorBackground),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonIcon(
-                imageVector = errorIcon,
-                contentDescription = null,
-                tint = errorIconTint,
-                modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp)
-            )
+    if (state is AsyncImagePainter.State.Error) {
+        ShimmerImageErrorBox(Modifier.fillMaxSize(), shape, errorIcon, errorIconTint, errorBackground)
+        return
+    }
+    val isSuccess = state is AsyncImagePainter.State.Success
+    val imageAlpha = remember(resolvedModel) { Animatable(if (isSuccess) 1f else 0f) }
+
+    LaunchedEffect(isSuccess, imageAlpha) {
+        if (isSuccess && imageAlpha.value < 1f) {
+            imageAlpha.animateTo(1f, tween(durationMillis = IMAGE_DISSOLVE_MS, easing = AvalonMotion.EaseOut))
         }
-        is AsyncImagePainter.State.Success,
-        AsyncImagePainter.State.Empty -> SubcomposeAsyncImageContent(colorFilter = colorFilter)
+    }
+
+    if (!isSuccess || imageAlpha.value < 1f) {
+        Box(modifier = Modifier.fillMaxSize().shimmerPlaceholder(isLoading = true, shape = shape))
+    }
+    if (isSuccess) {
+        SubcomposeAsyncImageContent(
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha.value },
+            colorFilter = colorFilter
+        )
+    }
+}
+
+@Composable
+private fun ShimmerImageErrorBox(
+    modifier: Modifier,
+    shape: Shape,
+    errorIcon: ImageVector,
+    errorIconTint: Color,
+    errorBackground: Color
+) {
+    Box(
+        modifier = modifier.clip(shape).background(errorBackground),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonIcon(
+            imageVector = errorIcon,
+            contentDescription = null,
+            tint = errorIconTint,
+            modifier = Modifier.size(ERROR_ICON_SIZE_DP.dp)
+        )
     }
 }

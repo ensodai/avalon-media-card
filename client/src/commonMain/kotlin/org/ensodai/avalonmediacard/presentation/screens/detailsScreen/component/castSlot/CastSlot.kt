@@ -26,10 +26,10 @@ fun CastSlot(
         )
         return
     }
-    val defaultTitle = stringResource(Res.string.details_cast_title)
-    val data = state.data ?: SlotData.Cast(title = defaultTitle, members = emptyList())
+    val fallbackTitle = state.placeholderTitle.ifBlank { stringResource(Res.string.details_cast_title) }
+    val data = state.data ?: SlotData.Cast(title = fallbackTitle, members = emptyList())
     CastSlotContent(
-        component = data,
+        component = data.copy(title = data.title.ifBlank { fallbackTitle }),
         isLoading = state.isInitialLoading,
         onAction = onAction,
         modifier = modifier

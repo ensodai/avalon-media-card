@@ -7,6 +7,7 @@ import io.ktor.server.application.log
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.uri
 import io.ktor.server.response.respondText
+import kotlinx.coroutines.CancellationException
 
 
 /**
@@ -36,6 +37,9 @@ fun Application.configureStatusPages() {
         }
         exception<SecurityException> { call, cause ->
             call.respondText(text = cause.message ?: "Forbidden", status = HttpStatusCode.Forbidden)
+        }
+        exception<CancellationException> { _, cause ->
+            throw cause
         }
         exception<Throwable> { call, cause ->
             call.application.log.error("Unhandled HTTP error on {}", call.request.uri, cause)

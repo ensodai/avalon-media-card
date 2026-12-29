@@ -27,11 +27,15 @@ internal object DetailsSlotMapper {
     fun createInitialMirageState(mediaKey: MediaKey, layout: List<LayoutNode>): DetailsViewState {
         fun <T : SlotData> singleSlot(id: SlotId): SduiSlot<T>? =
             layout.firstOrNull { it.slotId == id }
-                ?.let { node -> SduiSlot(node.nodeId, SlotUiState(isLoading = true)) }
+                ?.let { node ->
+                    SduiSlot(node.nodeId, SlotUiState(isLoading = true, placeholderTitle = node.title.orEmpty()))
+                }
 
         fun <T : SlotData> multiSlots(id: SlotId): List<SduiSlot<T>> =
             layout.filter { it.slotId == id }
-                .map { node -> SduiSlot(node.nodeId, SlotUiState(isLoading = true)) }
+                .map { node ->
+                    SduiSlot(node.nodeId, SlotUiState(isLoading = true, placeholderTitle = node.title.orEmpty()))
+                }
 
         return DetailsViewState(
             mediaKey = mediaKey,

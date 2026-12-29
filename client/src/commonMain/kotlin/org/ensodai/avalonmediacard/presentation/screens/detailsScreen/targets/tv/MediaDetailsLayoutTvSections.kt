@@ -1,11 +1,7 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -45,6 +41,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import kotlin.uuid.Uuid
 import org.ensodai.avalonmediacard.contract.slot.Action
+import org.ensodai.avalonmediacard.designsystem.motion.AvalonRevealStep
+import org.ensodai.avalonmediacard.designsystem.motion.avalonReveal
+import org.ensodai.avalonmediacard.designsystem.motion.rememberAvalonReveal
 import org.ensodai.avalonmediacard.presentation.LocalSidebarInset
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.initialFocus
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.logFocus
@@ -65,6 +64,7 @@ import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.component.titleSlot.TitleSlot
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components.MediaDetailsSettingsDrawerScreen
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.tv.components.TvTvSeasonsSection
+import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.resolveSeasonsSlotState
 import org.ensodai.avalonmediacard.presentation.screens.detailsScreen.viewState.DetailsViewState
 import org.ensodai.avalonmediacard.presentation.screens.watchParty.viewState.WatchPartyStep
 import org.jetbrains.compose.resources.stringResource
@@ -84,8 +84,6 @@ private const val TV_LEFT_SCRIM_END = 0.22f
 private const val TV_HERO_HEIGHT_RATIO = 0.7f
 private const val TV_COLUMN_WEIGHT = 0.5f
 private const val TV_DESCRIPTION_FADE_MS = 300
-private const val TV_HERO_FADE_IN_MS = 340
-private const val TV_HERO_FADE_OUT_MS = 150
 
 internal data class TvLayoutCallbacks(
     val onAction: (Action) -> Unit,
@@ -225,22 +223,25 @@ private fun TvDetailsHeroTitleBox(
             .padding(start = 32.dp, end = 32.dp, bottom = 16.dp),
         contentAlignment = Alignment.BottomStart
     ) {
-        val isHeaderReady = state.header?.state?.let { !it.isInitialLoading && it.data != null } == true
-        AnimatedVisibility(
-            visible = isHeaderReady,
-            enter = fadeIn(tween(TV_HERO_FADE_IN_MS, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(TV_HERO_FADE_OUT_MS)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (it.hasFocus) onFocusZoneHeader() }
-                .focusGroup()
-        ) {
+        val headerState = state.header?.state
+        val isHeaderReady = headerState != null && !headerState.isInitialLoading && headerState.data != null
+        if (isHeaderReady) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.hasFocus) onFocusZoneHeader() }
+                    .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TitleSlot(state = state.header?.state)
-                MetadataSlot(state = state.header?.state, onAction = onAction)
+                TitleSlot(
+                    state = headerState,
+                    modifier = Modifier.avalonReveal(rememberAvalonReveal(AvalonRevealStep.Headline))
+                )
+                MetadataSlot(
+                    state = headerState,
+                    onAction = onAction,
+                    modifier = Modifier.avalonReveal(rememberAvalonReveal(AvalonRevealStep.Supporting))
+                )
             }
         }
     }
@@ -285,7 +286,8 @@ private fun TvDetailsButtonsRow(
     buttonsFocusRequester: FocusRequester,
     onHeaderFocus: () -> Unit
 ) {
-    val drawerNavigator = LocalTvDrawerNavigator.current
+    val areButtonsReady = state.header?.state?.let { !it.isInitialLoading && it.data != null } == true &&
+        state.playButtons?.state?.isInitialLoading != true
     Row(
         modifier = Modifier
             .initialFocus(buttonsFocusRequester)
@@ -294,36 +296,42 @@ private fun TvDetailsButtonsRow(
             .focusGroup()
             .onFocusChanged { if (it.hasFocus) onHeaderFocus() }
             .logFocus("DetailsButtonsRow")
-            .padding(start = 32.dp, bottom = 16.dp),
+            .padding(start = 32.dp, bottom = 16.dp)
+            .avalonReveal(rememberAvalonReveal(AvalonRevealStep.Actions, visible = areButtonsReady)),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PlayButtonsSlot(state = state.playButtons?.state, onAction = callbacks.onAction)
         CollectionButtonsSlot(state = state.collectionButtons?.state, onAction = callbacks.onAction)
-
         if (callbacks.onOpenWatchParty != null || callbacks.onRequestOtherSource != null) {
-            val settingsFocusRequester = remember { FocusRequester() }
-            val settingsDrawerTitle = stringResource(Res.string.settings_title)
-            SecondaryActionButton(
-                icon = Lucide.Settings,
-                tint = Color.White,
-                modifier = Modifier.focusRequester(settingsFocusRequester),
-                onClick = {
-                    drawerNavigator.open(
-                        screen = MediaDetailsSettingsDrawerScreen(
-                            title = settingsDrawerTitle,
-                            callerFocusRequester = settingsFocusRequester,
-                            onOpenWatchParty = callbacks.onOpenWatchParty?.let { openWp ->
-                                { openWp(WatchPartyStep.SETUP, null) }
-                            },
-                            onRequestOtherSource = callbacks.onRequestOtherSource
-                        ),
-                        caller = settingsFocusRequester
-                    )
-                }
-            )
+            TvDetailsSettingsButton(callbacks = callbacks)
         }
     }
+}
+
+@Composable
+private fun TvDetailsSettingsButton(callbacks: TvLayoutCallbacks) {
+    val drawerNavigator = LocalTvDrawerNavigator.current
+    val settingsFocusRequester = remember { FocusRequester() }
+    val settingsDrawerTitle = stringResource(Res.string.settings_title)
+    SecondaryActionButton(
+        icon = Lucide.Settings,
+        tint = Color.White,
+        modifier = Modifier.focusRequester(settingsFocusRequester),
+        onClick = {
+            drawerNavigator.open(
+                screen = MediaDetailsSettingsDrawerScreen(
+                    title = settingsDrawerTitle,
+                    callerFocusRequester = settingsFocusRequester,
+                    onOpenWatchParty = callbacks.onOpenWatchParty?.let { openWp ->
+                        { openWp(WatchPartyStep.SETUP, null) }
+                    },
+                    onRequestOtherSource = callbacks.onRequestOtherSource
+                ),
+                caller = settingsFocusRequester
+            )
+        }
+    )
 }
 
 @Composable
@@ -412,7 +420,7 @@ private fun TvDetailsSecondarySections(
     Spacer(modifier = Modifier.height(24.dp))
     Box(modifier = Modifier.focusGroup()) {
         TvTvSeasonsSection(
-            state = state.tvSeasons?.state,
+            state = state.resolveSeasonsSlotState(),
             onAction = onAction,
             onHeaderFocus = { onFocusZoneChange(TvFocusZone.SEASONS_HEADER) },
             onBannerFocus = { onFocusZoneChange(TvFocusZone.SEASONS_BANNER) },
@@ -425,7 +433,7 @@ private fun TvDetailsSecondarySections(
             .focusGroup()
             .onFocusChanged { if (it.hasFocus) onFocusZoneChange(TvFocusZone.BOTTOM) }
     ) {
-        CommentsSlot(state = state.comments?.state, onAction = onAction)
+        CommentsSlot(state = state.comments?.state, onAction = onAction, horizontalPadding = 32.dp)
     }
     Spacer(modifier = Modifier.height(24.dp))
     Box(

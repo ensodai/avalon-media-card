@@ -24,10 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
@@ -40,8 +38,9 @@ import org.ensodai.avalonmediacard.contract.slot.CastMemberItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.contract.ui.navigation.Screen
 import org.ensodai.avalonmediacard.designsystem.components.AvalonPersonCard
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
+import org.ensodai.avalonmediacard.presentation.components.AvalonSectionHeader
 import org.ensodai.avalonmediacard.presentation.components.ShimmerImage
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
@@ -52,6 +51,7 @@ private const val CAST_SKELETON_COUNT = 6
 private const val CAST_HORIZONTAL_PADDING_DP = 40
 private const val CAST_ITEM_SPACING_DP = 16
 private const val CAST_TV_ITEM_SPACING_DP = 20
+private const val ACTOR_CAPTION_RESERVE_DP = 38
 
 @Composable
 fun CastSlotContent(
@@ -72,14 +72,10 @@ fun CastSlotContent(
             .fillMaxWidth()
             .padding(vertical = 24.dp)
     ) {
-        AvalonText(
-            text = component.title,
-            style = AvalonTheme.typography.sectionTitle,
-            fontWeight = FontWeight.SemiBold,
-            color = if (isLoading) Color.Transparent else AvalonTheme.colors.onSurface,
-            modifier = Modifier
-                .padding(horizontal = 40.dp, vertical = 4.dp)
-                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
+        AvalonSectionHeader(
+            title = component.title,
+            isLoading = isLoading,
+            modifier = Modifier.padding(horizontal = CAST_HORIZONTAL_PADDING_DP.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -107,18 +103,27 @@ private fun CastCarouselRow(
     onAction: (Action) -> Unit
 ) {
     val isTv = LocalDeviceTarget.current.isTv
+    val itemSpacing = if (isTv) CAST_TV_ITEM_SPACING_DP.dp else CAST_ITEM_SPACING_DP.dp
     val lazyRowContent: @Composable () -> Unit = {
-        LazyRow(
-            state = scrollState,
-            horizontalArrangement = Arrangement.spacedBy(
-                if (isTv) CAST_TV_ITEM_SPACING_DP.dp else CAST_ITEM_SPACING_DP.dp
-            ),
-            contentPadding = PaddingValues(horizontal = CAST_HORIZONTAL_PADDING_DP.dp),
-            modifier = Modifier.fillMaxWidth()
+        AvalonPlaceholderTransition(
+            isLoading = isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                    contentPadding = PaddingValues(horizontal = CAST_HORIZONTAL_PADDING_DP.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(CAST_SKELETON_COUNT) { ActorSkeletonCard() }
+                }
+            }
         ) {
-            if (isLoading) {
-                items(CAST_SKELETON_COUNT) { ActorSkeletonCard() }
-            } else {
+            LazyRow(
+                state = scrollState,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                contentPadding = PaddingValues(horizontal = CAST_HORIZONTAL_PADDING_DP.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 items(component.members, key = { it.key.id }) { member ->
                     ActorCard(member = member, onAction = onAction)
                 }
@@ -197,6 +202,7 @@ private fun ActorCard(
                     model = photo,
                     contentDescription = member.name,
                     contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,
                     errorIcon = Lucide.User,
@@ -222,19 +228,6 @@ private fun ActorSkeletonCard(avatarSize: Dp = 64.dp) {
                 .size(avatarSize)
                 .shimmerPlaceholder(true, CircleShape)
         )
-        Spacer(Modifier.height(AvalonTheme.spacing.space8))
-        Box(
-            modifier = Modifier
-                .width(avatarSize + 16.dp)
-                .height(14.dp)
-                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .width(avatarSize)
-                .height(12.dp)
-                .shimmerPlaceholder(true, AvalonTheme.shapes.micro)
-        )
+        Spacer(Modifier.height(ACTOR_CAPTION_RESERVE_DP.dp))
     }
 }

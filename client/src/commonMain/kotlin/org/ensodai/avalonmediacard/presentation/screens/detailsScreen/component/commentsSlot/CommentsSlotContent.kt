@@ -23,29 +23,33 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.slot.Action
 import org.ensodai.avalonmediacard.contract.slot.SlotData
-import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
+import org.ensodai.avalonmediacard.presentation.components.AvalonSectionHeader
 import org.ensodai.avalonmediacard.presentation.components.shimmerPlaceholder
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 
 private const val MIN_ITEMS_FOR_LOAD_MORE = 5
 private const val LOAD_MORE_PREFETCH_OFFSET = 3
-private const val COMMENT_SKELETON_COUNT = 3
+private const val COMMENT_SKELETON_COUNT = 4
+private const val DEFAULT_COMMENTS_PADDING_DP = 40
+private const val COMMENT_CARD_WIDTH_DP = 300
+private const val COMMENT_CARD_HEIGHT_DP = 200
 
 @Composable
 fun CommentsSlotContent(
     component: SlotData.Comments,
     isLoading: Boolean,
     onAction: (Action) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = DEFAULT_COMMENTS_PADDING_DP.dp
 ) {
     if (component.comments.isEmpty() && !isLoading) return
 
@@ -58,20 +62,17 @@ fun CommentsSlotContent(
             .fillMaxWidth()
             .padding(vertical = 16.dp)
     ) {
-        AvalonText(
-            text = component.title,
-            style = AvalonTheme.typography.sectionTitle,
-            fontWeight = FontWeight.SemiBold,
-            color = if (isLoading) Color.Transparent else AvalonTheme.colors.onSurface,
-            modifier = Modifier
-                .padding(horizontal = 40.dp, vertical = 4.dp)
-                .shimmerPlaceholder(isLoading, AvalonTheme.shapes.micro)
+        AvalonSectionHeader(
+            title = component.title,
+            isLoading = isLoading,
+            modifier = Modifier.padding(horizontal = horizontalPadding)
         )
         Spacer(modifier = Modifier.height(16.dp))
         CommentsCarouselSection(
             component = component,
             isLoading = isLoading,
             scrollState = scrollState,
+            horizontalPadding = horizontalPadding,
             loadMore = loadMore,
             onAction = onAction
         )
@@ -105,6 +106,7 @@ private fun CommentsCarouselSection(
     component: SlotData.Comments,
     isLoading: Boolean,
     scrollState: LazyListState,
+    horizontalPadding: Dp,
     loadMore: Action?,
     onAction: (Action) -> Unit
 ) {
@@ -113,24 +115,23 @@ private fun CommentsCarouselSection(
     val canScrollBackward by remember { derivedStateOf { scrollState.canScrollBackward } }
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (isLoading) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(horizontal = 40.dp)
-            ) {
-                items(COMMENT_SKELETON_COUNT) { CommentSkeletonCard() }
-            }
-        } else {
+        AvalonPlaceholderTransition(
+            isLoading = isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { CommentsSkeletonRow(horizontalPadding = horizontalPadding) }
+        ) {
             LazyRow(
                 state = scrollState,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(horizontal = 40.dp),
+                contentPadding = PaddingValues(horizontal = horizontalPadding),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(component.comments, key = { it.id }) { comment ->
                     CommentCard(comment = comment)
                 }
             }
+        }
+        if (!isLoading) {
             CommentsCarouselNavArrows(
                 canScrollBackward = canScrollBackward,
                 showForwardButton = canScrollForward || loadMore != null,
@@ -140,6 +141,17 @@ private fun CommentsCarouselSection(
                 onAction = onAction
             )
         }
+    }
+}
+
+@Composable
+private fun CommentsSkeletonRow(horizontalPadding: Dp) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        items(COMMENT_SKELETON_COUNT) { CommentSkeletonCard() }
     }
 }
 
@@ -202,8 +214,8 @@ private suspend fun scrollCommentsForward(
 private fun CommentSkeletonCard() {
     Box(
         modifier = Modifier
-            .width(300.dp)
-            .height(200.dp)
+            .width(COMMENT_CARD_WIDTH_DP.dp)
+            .height(COMMENT_CARD_HEIGHT_DP.dp)
             .shimmerPlaceholder(true, AvalonTheme.shapes.media)
     )
 }

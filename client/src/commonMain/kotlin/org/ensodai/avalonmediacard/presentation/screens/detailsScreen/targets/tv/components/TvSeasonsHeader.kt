@@ -34,6 +34,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.interaction.AvalonInteractiveRole
 import org.ensodai.avalonmediacard.designsystem.interaction.avalonInteractive
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonSectionHeader
 import org.jetbrains.compose.resources.stringResource
 
 private const val WATCHED_BORDER_ALPHA = 0.4f
@@ -72,10 +73,9 @@ internal fun TvSeasonsHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AvalonText(
-                text = stringResource(Res.string.details_seasons_header),
-                style = AvalonTheme.typography.sectionTitle,
-                color = AvalonTheme.colors.textPrimary
+            AvalonSectionHeader(
+                title = stringResource(Res.string.details_seasons_header),
+                isLoading = isLoading && !stats.hasSeasons
             )
             if (!isLoading && stats.hasSeasons) {
                 SeasonCountBadge(stats = stats)

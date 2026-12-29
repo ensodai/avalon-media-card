@@ -83,9 +83,13 @@ fun MovieCarousel(
         return
     }
 
-    val component = state.data ?: SlotData.Carousel(id = "skeleton", title = "", items = emptyList())
+    val component = state.data ?: SlotData.Carousel(
+        id = "skeleton",
+        title = state.placeholderTitle,
+        items = emptyList()
+    )
     MovieCarouselInternal(
-        component = component,
+        component = component.copy(title = component.title.ifBlank { state.placeholderTitle }),
         isLoading = state.isInitialLoading,
         onAction = onAction,
         modifier = modifier,
@@ -247,19 +251,34 @@ private fun CarouselLazyRowContent(
     onFocusItemChange: (MovieCarouselItem, Boolean) -> Unit
 ) {
     val isTv = LocalDeviceTarget.current.isTv
+    val itemSpacing = if (isTv) TV_CARD_SPACING_DP.dp else CARD_SPACING_DP.dp
     val row: @Composable () -> Unit = {
-        LazyRow(
-            state = scrollState,
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) TV_CARD_SPACING_DP.dp else CARD_SPACING_DP.dp),
-            contentPadding = PaddingValues(horizontal = horizontalPadding),
-            modifier = Modifier.fillMaxWidth()
+        AvalonPlaceholderTransition(
+            isLoading = isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                    contentPadding = PaddingValues(horizontal = horizontalPadding),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(SKELETON_COUNT) { MovieSkeletonCard(cardWidth = cardWidth) }
+                }
+            }
         ) {
-            renderCarouselItems(
-                component = component,
-                config = CarouselRenderConfig(isLoading, context, cardWidth, !isTv),
-                onAction = onAction,
-                onFocusItemChange = onFocusItemChange
-            )
+            LazyRow(
+                state = scrollState,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                renderCarouselItems(
+                    component = component,
+                    config = CarouselRenderConfig(false, context, cardWidth, !isTv),
+                    onAction = onAction,
+                    onFocusItemChange = onFocusItemChange
+                )
+            }
         }
     }
 

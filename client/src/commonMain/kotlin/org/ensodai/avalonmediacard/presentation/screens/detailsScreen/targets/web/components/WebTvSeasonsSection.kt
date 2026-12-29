@@ -1,7 +1,5 @@
 package org.ensodai.avalonmediacard.presentation.screens.detailsScreen.targets.web.components
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -41,6 +39,8 @@ import org.ensodai.avalonmediacard.contract.slot.SeasonItem
 import org.ensodai.avalonmediacard.contract.slot.SlotData
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.components.AvalonPlaceholderTransition
+import org.ensodai.avalonmediacard.presentation.components.AvalonSectionHeader
 import org.ensodai.avalonmediacard.presentation.core.SlotUiState
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.CarouselNavigationZone
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
@@ -52,7 +52,6 @@ private const val VISIBLE_GAP_COUNT = 3
 private const val EPISODE_CARD_SPACING_DP = 18
 private const val MIN_EPISODE_CARD_WIDTH_DP = 240
 private const val MAX_EPISODE_CARD_WIDTH_DP = 360
-private const val CROSSFADE_DURATION_MS = 200
 private const val HEADER_TABS_GAP_DP = 12
 private const val TABS_SHELF_GAP_DP = 18
 private const val SECTION_PADDING_V_DP = 16
@@ -189,18 +188,18 @@ private fun WebTvSeasonsHeader(
     selectedSeason: SeasonItem?,
     onAction: (Action) -> Unit
 ) {
+    val isInitialLoading = isLoading && !hasSeasons
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AvalonText(
-                text = stringResource(Res.string.details_seasons_header),
-                style = AvalonTheme.typography.sectionTitle,
-                color = AvalonTheme.colors.textPrimary
+            AvalonSectionHeader(
+                title = stringResource(Res.string.details_seasons_header),
+                isLoading = isInitialLoading
             )
-            if (!isLoading && hasSeasons) {
+            if (!isInitialLoading && hasSeasons) {
                 WebSeasonsMetadataBadge(summary.seasonsCount, summary.totalEpisodes, summary.showSpecialsTag)
             }
         }
@@ -232,16 +231,15 @@ private fun WebEpisodesShelfPane(shelfState: WebEpisodesShelfState) {
         val rawWidth = (maxWidth - EPISODE_CARD_SPACING_DP.dp * VISIBLE_GAP_COUNT) / TARGET_VISIBLE_EPISODES
         val cardWidth = rawWidth.coerceIn(MIN_EPISODE_CARD_WIDTH_DP.dp, MAX_EPISODE_CARD_WIDTH_DP.dp)
 
-        Crossfade(
-            targetState = shelfState.content.isLoading,
-            animationSpec = tween(durationMillis = CROSSFADE_DURATION_MS),
-            label = "WebEpisodesShelfCrossfade",
-            modifier = Modifier.fillMaxWidth()
-        ) { loading ->
-            when {
-                loading -> WebEpisodesShelfSkeleton(cardWidth = cardWidth)
-                shelfState.content.episodes.isEmpty() -> WebEpisodesEmptyState()
-                else -> WebEpisodesShelfRow(shelfState = shelfState, cardWidth = cardWidth, isTouch = isTouch)
+        AvalonPlaceholderTransition(
+            isLoading = shelfState.content.isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { WebEpisodesShelfSkeleton(cardWidth = cardWidth) }
+        ) {
+            if (shelfState.content.episodes.isEmpty()) {
+                WebEpisodesEmptyState()
+            } else {
+                WebEpisodesShelfRow(shelfState = shelfState, cardWidth = cardWidth, isTouch = isTouch)
             }
         }
         if (!shelfState.content.isLoading && shelfState.content.episodes.isNotEmpty()) {

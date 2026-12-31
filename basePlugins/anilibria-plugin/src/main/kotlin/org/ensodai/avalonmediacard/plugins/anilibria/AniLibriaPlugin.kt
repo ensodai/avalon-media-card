@@ -35,7 +35,7 @@ class AniLibriaPlugin : AvalonPlugin {
 
     override val id: String = "anilibria-plugin"
     override val name: String = "AniLibria"
-    override val version: String = "1.2.3"
+    override val version: String = "1.2.4"
     override val author: String = "Avalon Media Card"
 
     private lateinit var logger: PluginLogger

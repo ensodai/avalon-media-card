@@ -31,7 +31,7 @@ class LampacPlugin : AvalonPlugin {
 
     override val id: String = "lampac-adapter-plugin"
     override val name: String = "Адаптер Lampac"
-    override val version: String = "1.2.3"
+    override val version: String = "1.2.4"
     override val author: String = "Avalon Media Card"
 
     private lateinit var logger: PluginLogger

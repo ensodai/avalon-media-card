@@ -304,10 +304,13 @@ val downloadMpvTask = tasks.register("downloadMpv") {
 
     val clientDir = file("client/src/jvmMain/resources/win32-x86-64")
     val desktopDir = file("desktopApp/src/jvmMain/resources/win32-x86-64")
+    val linuxClientLib = file("client/src/jvmMain/resources/linux-x86-64/libmpv.so.2")
     val dllFilesExist = file("$clientDir/libmpv-2.dll").exists()
+    val linuxLibExists = linuxClientLib.exists()
 
     doLast {
-        val isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows
+        val currentOs = org.gradle.internal.os.OperatingSystem.current()
+        val isWindows = currentOs.isWindows
         if (isWindows) {
             if (!dllFilesExist) {
                 logger.error(
@@ -340,6 +343,16 @@ val downloadMpvTask = tasks.register("downloadMpv") {
                 ProcessBuilder("bash", "scripts/download_mpv.sh").inheritIO().start().waitFor()
             } else {
                 println("[MPV] Файлы DLL уже скачаны, пропускаем.")
+            }
+            if (currentOs.isLinux && !linuxLibExists) {
+                println("[MPV] Скачивание Linux libmpv.so.2 через bash скрипт...")
+                val exitCode = ProcessBuilder("bash", "scripts/download_mpv_linux.sh")
+                    .inheritIO()
+                    .start()
+                    .waitFor()
+                if (exitCode != 0) {
+                    throw GradleException("Не удалось скачать Linux libmpv.so.2 (код $exitCode).")
+                }
             }
         }
     }

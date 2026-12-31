@@ -57,6 +57,9 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x gradlew
 
+      - name: Download Linux libmpv
+        run: bash scripts/download_mpv_linux.sh
+
       - name: Build All Targets (Parallel)
         run: |
           ./gradlew compileAll \

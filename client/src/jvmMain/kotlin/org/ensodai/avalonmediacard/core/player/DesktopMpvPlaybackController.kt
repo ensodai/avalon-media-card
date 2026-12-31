@@ -21,6 +21,7 @@ class DesktopMpvPlaybackController(
 
     private val mpv: MpvNative = MpvNative.INSTANCE
     private var mpvHandle: Pointer? = null
+    private var isCurrentStreamGst: Boolean = false
     private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
     private val renderer = DesktopMpvRenderer(mpv, scope)
     private val dispatcher = DesktopMpvEventDispatcher(
@@ -29,9 +30,15 @@ class DesktopMpvPlaybackController(
         state = state,
         handleProvider = { mpvHandle },
         renderer = renderer,
-        onSetBuffering = ::setBuffering,
-        onUpdateTime = ::updateTime,
-        onSetTracks = ::setTracks
+        callbacks = DesktopMpvCallbacks(
+            onSetBuffering = ::setBuffering,
+            onUpdateTime = ::updateTime,
+            onSetTracks = { audio, subs ->
+                if (!isCurrentStreamGst) {
+                    setTracks(audio, subs)
+                }
+            }
+        )
     )
 
     val bufferPool: TripleBufferPool?
@@ -98,26 +105,19 @@ class DesktopMpvPlaybackController(
 
     fun loadMedia(url: String, startPositionSeconds: Double = 0.0) {
         val handle = mpvHandle ?: return
+        val nextIsGst = StreamUrlResolver.isGstStream(url)
+        isCurrentStreamGst = nextIsGst
         state.currentTime = startPositionSeconds
         state.duration = 0.0
         state.isBuffering = true
         state.bufferAheadSeconds = 0.0
         state.playbackError = null
-        clearAllTracks()
+        if (!nextIsGst) {
+            clearAllTracks()
+        }
 
         mpvLogger.d { "[MPV] loadMedia: url=$url, startPositionSeconds=$startPositionSeconds" }
-        val isAvi =
-            url.contains(".avi", ignoreCase = true) ||
-                url.contains("format=avi", ignoreCase = true)
-        val isHttp =
-            url.startsWith("http://", ignoreCase = true) ||
-                url.startsWith("https://", ignoreCase = true)
-        val lavfOpts = when {
-            isAvi -> "fflags=+ignidx+genpts"
-            isHttp -> "fflags=+discardcorrupt+genpts"
-            else -> ""
-        }
-        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
+        DesktopMpvResources.applyStreamDemuxerOptions(mpv, handle, url)
 
         if (startPositionSeconds > 0.0) {
             val startSecondsInt = startPositionSeconds.toLong()
@@ -152,7 +152,7 @@ class DesktopMpvPlaybackController(
         setBuffering(true)
         updateTime(time)
         val handle = mpvHandle ?: return
-        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
+        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+keyframes"))
     }
 
     override fun setVolume(volume: Double) {
@@ -177,6 +177,7 @@ class DesktopMpvPlaybackController(
 
     override fun selectAudioTrack(track: AudioTrack) {
         super.selectAudioTrack(track)
+        if (isCurrentStreamGst) return
         val handle = mpvHandle ?: return
         val trackId = track.id.toIntOrNull() ?: return
         val _ = mpv.mpv_set_property_string(handle, "aid", trackId.toString())
@@ -188,8 +189,9 @@ class DesktopMpvPlaybackController(
         if (track == null) {
             val _ = mpv.mpv_set_property_string(handle, "sid", "no")
         } else {
-            val trackId = track.id.toIntOrNull() ?: return
-            val _ = mpv.mpv_set_property_string(handle, "sid", trackId.toString())
+            val rawId = track.id.toIntOrNull() ?: return
+            val mpvSid = if (isCurrentStreamGst) rawId + 1 else rawId
+            val _ = mpv.mpv_set_property_string(handle, "sid", mpvSid.toString())
         }
     }
 

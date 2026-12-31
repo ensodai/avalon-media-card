@@ -13,15 +13,19 @@ import org.ensodai.avalonmediacard.core.PlaybackState
 
 private val mpvLogger = AppLogging.logger("DesktopMpvEventDispatcher")
 
+internal class DesktopMpvCallbacks(
+    val onSetBuffering: (Boolean) -> Unit,
+    val onUpdateTime: (Double) -> Unit,
+    val onSetTracks: (List<AudioTrack>, List<SubtitleTrack>) -> Unit
+)
+
 internal class DesktopMpvEventDispatcher(
     private val mpv: MpvNative,
     private val scope: CoroutineScope,
     private val state: PlaybackState,
     private val handleProvider: () -> Pointer?,
     private val renderer: DesktopMpvRenderer,
-    private val onSetBuffering: (Boolean) -> Unit,
-    private val onUpdateTime: (Double) -> Unit,
-    private val onSetTracks: (List<AudioTrack>, List<SubtitleTrack>) -> Unit
+    private val callbacks: DesktopMpvCallbacks
 ) {
     private var eventJob: Job? = null
     private var isDisposed = false
@@ -52,9 +56,8 @@ internal class DesktopMpvEventDispatcher(
             MpvNative.MPV_EVENT_LOG_MESSAGE -> logDesktopMpvMessage(event.data)
             MpvNative.MPV_EVENT_FILE_LOADED -> {
                 mpvLogger.d { "[MPV Event] FILE_LOADED" }
-                state.isBuffering = false
                 state.isPlaying = true
-                handleProvider()?.let { extractAndApplyTracks(mpv, it, onSetTracks) }
+                handleProvider()?.let { extractAndApplyTracks(mpv, it, callbacks.onSetTracks) }
                 renderer.requestImmediateRedraw()
             }
             MpvNative.MPV_EVENT_PLAYBACK_RESTART -> {
@@ -76,8 +79,14 @@ internal class DesktopMpvEventDispatcher(
                 mpvLogger.d { "[MPV Filter Change] Active vf: '${getMpvPropertyString(mpv, handle, "vf") ?: "none"}'" }
             "glsl-shaders" ->
                 mpvLogger.d { "[MPV Shaders Change] '${getMpvPropertyString(mpv, handle, "glsl-shaders") ?: "none"}'" }
-            "track-list/count" -> extractAndApplyTracks(mpv, handle, onSetTracks)
-            else -> applyTypedPropertyValue(prop, state, renderer, onSetBuffering, onUpdateTime)
+            "track-list/count" -> extractAndApplyTracks(mpv, handle, callbacks.onSetTracks)
+            else -> applyTypedPropertyValue(
+                prop,
+                state,
+                renderer,
+                callbacks.onSetBuffering,
+                callbacks.onUpdateTime
+            )
         }
     }
 

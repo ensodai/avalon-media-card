@@ -28,23 +28,21 @@ internal fun DesktopPlayerSideEffects(
         onDispose { actions.onDetachController() }
     }
 
-    LaunchedEffect(state.audioTracks, state.subtitleTracks) {
-        if (state.audioTracks.isNotEmpty() && controller.audioTracks.isEmpty()) {
+    LaunchedEffect(state.audioTracks, state.subtitleTracks, resolvedUrl) {
+        val isGst = StreamUrlResolver.isGstStream(resolvedUrl)
+        val hasMetadataTracks = state.audioTracks.isNotEmpty() || state.subtitleTracks.isNotEmpty()
+        if (hasMetadataTracks && (isGst || controller.audioTracks.isEmpty())) {
             controller.setTracks(state.audioTracks, state.subtitleTracks)
         }
     }
 
-    LaunchedEffect(state.selectedAudioTrackIndex) {
+    LaunchedEffect(state.selectedAudioTrackIndex, state.audioTracks) {
         val selectedIdx = state.selectedAudioTrackIndex ?: return@LaunchedEffect
-        if (!StreamUrlResolver.isGstStream(resolvedUrl)) {
-            syncDesktopAudioTrack(controller, selectedIdx)
-        }
+        syncDesktopAudioTrack(controller, selectedIdx)
     }
 
     LaunchedEffect(state.selectedSubtitleTrack) {
-        if (!StreamUrlResolver.isGstStream(resolvedUrl)) {
-            controller.selectSubtitleTrack(state.selectedSubtitleTrack)
-        }
+        controller.selectSubtitleTrack(state.selectedSubtitleTrack)
     }
 
     var lastLoadedUrl by remember { mutableStateOf<String?>(null) }

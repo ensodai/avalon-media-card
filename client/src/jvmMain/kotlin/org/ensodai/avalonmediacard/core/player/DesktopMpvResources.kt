@@ -16,6 +16,43 @@ internal object DesktopMpvResources {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
+    private const val BASE_HTTP_LAVF_OPTIONS =
+        "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
+            "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
+            "seekable=1,tcp_nodelay=1"
+    private const val HLS_LAVF_OPTIONS =
+        "http_multiple=0,http_seekable=0,http_persistent=0,seg_max_retry=2," +
+            "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
+            "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
+            "tcp_nodelay=1"
+    private const val DEFAULT_LAVF_PROBESIZE = "32768000"
+    private const val DEFAULT_LAVF_ANALYZE_DURATION = "5.0"
+    private const val HLS_LAVF_PROBESIZE = "1048576"
+    private const val HLS_LAVF_ANALYZE_DURATION = "1.0"
+
+    fun applyStreamDemuxerOptions(mpv: MpvNative, handle: Pointer, url: String) {
+        val isHlsOrGst = StreamUrlResolver.isGstStream(url) || url.contains(".m3u8", ignoreCase = true)
+        val lavfOpts = resolveLavfOptions(url, isHlsOrGst)
+        val probeSize = if (isHlsOrGst) HLS_LAVF_PROBESIZE else DEFAULT_LAVF_PROBESIZE
+        val analyzeDuration = if (isHlsOrGst) HLS_LAVF_ANALYZE_DURATION else DEFAULT_LAVF_ANALYZE_DURATION
+
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-probesize", probeSize)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-analyzeduration", analyzeDuration)
+    }
+
+    private fun resolveLavfOptions(url: String, isHlsOrGst: Boolean): String {
+        if (isHlsOrGst) return HLS_LAVF_OPTIONS
+        val isAvi = url.contains(".avi", ignoreCase = true) || url.contains("format=avi", ignoreCase = true)
+        val isHttp = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
+        return when {
+            isAvi && isHttp -> "$BASE_HTTP_LAVF_OPTIONS,fflags=+ignidx+genpts"
+            isAvi -> "fflags=+ignidx+genpts"
+            isHttp -> "$BASE_HTTP_LAVF_OPTIONS,fflags=+discardcorrupt+genpts"
+            else -> ""
+        }
+    }
+
     fun applyDefaultOptions(mpv: MpvNative, handle: Pointer): File {
         cacheAndDemuxerOptions(mpv, handle)
         videoAudioAndSubtitleOptions(mpv, handle)
@@ -44,14 +81,11 @@ internal object DesktopMpvResources {
             "demuxer-mkv-subtitle-preroll" to "no",
             "demuxer-mkv-subtitle-preroll-secs" to "0.0",
             "demuxer-lavf-buffersize" to "4194304",
-            "demuxer-lavf-probesize" to "32768000",
-            "demuxer-lavf-analyzeduration" to "5.0",
+            "demuxer-lavf-probesize" to DEFAULT_LAVF_PROBESIZE,
+            "demuxer-lavf-analyzeduration" to DEFAULT_LAVF_ANALYZE_DURATION,
             "demuxer-lavf-linearize-timestamps" to "no",
             "demuxer-mkv-probe-start-time" to "no",
-            "demuxer-lavf-o" to
-                "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
-                "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
-                "seekable=1,tcp_nodelay=1",
+            "demuxer-lavf-o" to BASE_HTTP_LAVF_OPTIONS,
             "vd-lavc-o" to "err_detect=ignore_err",
             "ad-lavc-o" to "err_detect=ignore_err",
             "hr-seek" to "no",

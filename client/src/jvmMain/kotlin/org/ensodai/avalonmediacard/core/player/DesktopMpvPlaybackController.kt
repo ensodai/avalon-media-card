@@ -24,6 +24,13 @@ class DesktopMpvPlaybackController(
     private var isCurrentStreamGst: Boolean = false
     private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
     private val renderer = DesktopMpvRenderer(mpv, scope)
+    private val subtitleLoader = DesktopMpvSubtitleLoader(
+        mpv = mpv,
+        scope = scope,
+        handleProvider = { mpvHandle },
+        currentTimeProvider = { state.currentTime },
+        onSubtitleTextChanged = { state.currentSubtitleText = it }
+    )
     private val dispatcher = DesktopMpvEventDispatcher(
         mpv = mpv,
         scope = scope,
@@ -32,12 +39,17 @@ class DesktopMpvPlaybackController(
         renderer = renderer,
         callbacks = DesktopMpvCallbacks(
             onSetBuffering = ::setBuffering,
-            onUpdateTime = ::updateTime,
+            onUpdateTime = { timeSec ->
+                updateTime(timeSec)
+                subtitleLoader.onTimeUpdate(timeSec)
+            },
             onSetTracks = { audio, subs ->
                 if (!isCurrentStreamGst) {
-                    setTracks(audio, subs)
+                    val effectiveSubs = subs.ifEmpty { subtitleTracks }
+                    setTracks(audio, effectiveSubs)
                 }
-            }
+            },
+            onFileLoaded = { subtitleLoader.reapplySelectedIfNeeded() }
         )
     )
 
@@ -52,6 +64,7 @@ class DesktopMpvPlaybackController(
 
     override val stopHandler: (() -> Unit)
         get() = {
+            subtitleLoader.reset("")
             mpvHandle?.let { handle -> val _ = mpv.mpv_command(handle, arrayOf("stop")) }
             state.isPlaying = false
             state.isBuffering = true
@@ -107,6 +120,7 @@ class DesktopMpvPlaybackController(
         val handle = mpvHandle ?: return
         val nextIsGst = StreamUrlResolver.isGstStream(url)
         isCurrentStreamGst = nextIsGst
+        subtitleLoader.reset(url)
         state.currentTime = startPositionSeconds
         state.duration = 0.0
         state.isBuffering = true
@@ -151,6 +165,7 @@ class DesktopMpvPlaybackController(
     override fun seek(time: Double) {
         setBuffering(true)
         updateTime(time)
+        subtitleLoader.onTimeUpdate(time)
         val handle = mpvHandle ?: return
         val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
     }
@@ -184,18 +199,12 @@ class DesktopMpvPlaybackController(
     }
 
     override fun selectSubtitleTrack(track: SubtitleTrack?) {
-        super.selectSubtitleTrack(track)
-        val handle = mpvHandle ?: return
-        if (track == null) {
-            val _ = mpv.mpv_set_property_string(handle, "sid", "no")
-        } else {
-            val rawId = track.id.toIntOrNull() ?: return
-            val mpvSid = if (isCurrentStreamGst) rawId + 1 else rawId
-            val _ = mpv.mpv_set_property_string(handle, "sid", mpvSid.toString())
-        }
+        setSelectedSubtitleTrackOnly(track)
+        subtitleLoader.select(track)
     }
 
     override fun release() {
+        subtitleLoader.release()
         dispatcher.release()
         scope.cancel()
         super.release()

@@ -16,7 +16,8 @@ private val mpvLogger = AppLogging.logger("DesktopMpvEventDispatcher")
 internal class DesktopMpvCallbacks(
     val onSetBuffering: (Boolean) -> Unit,
     val onUpdateTime: (Double) -> Unit,
-    val onSetTracks: (List<AudioTrack>, List<SubtitleTrack>) -> Unit
+    val onSetTracks: (List<AudioTrack>, List<SubtitleTrack>) -> Unit,
+    val onFileLoaded: () -> Unit
 )
 
 internal class DesktopMpvEventDispatcher(
@@ -58,6 +59,7 @@ internal class DesktopMpvEventDispatcher(
                 mpvLogger.d { "[MPV Event] FILE_LOADED" }
                 state.isPlaying = true
                 handleProvider()?.let { extractAndApplyTracks(mpv, it, callbacks.onSetTracks) }
+                callbacks.onFileLoaded()
                 renderer.requestImmediateRedraw()
             }
             MpvNative.MPV_EVENT_PLAYBACK_RESTART -> {

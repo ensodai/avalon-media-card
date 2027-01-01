@@ -70,6 +70,12 @@ abstract class CommonPlaybackController(
         if (subtitle != null) selectedSubtitleTrackState = subtitle
     }
 
+    protected fun setSelectedSubtitleTrackOnly(track: SubtitleTrack?) {
+        selectedSubtitleTrackState = track
+        activeSubtitleCues = emptyList()
+        state.currentSubtitleText = null
+    }
+
     protected fun clearAllTracks() {
         audioTracksState = emptyList()
         subtitleTracksState = emptyList()

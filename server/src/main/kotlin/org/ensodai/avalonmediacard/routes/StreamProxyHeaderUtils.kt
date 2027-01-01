@@ -1,9 +1,9 @@
 package org.ensodai.avalonmediacard.routes
 
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.util.cio.ChannelWriteException
-import java.io.IOException
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.CancellationException
 
@@ -62,9 +62,9 @@ internal fun isDashResponse(contentTypeStr: String, requestedSubPath: String?, t
 }
 
 internal fun isClientDisconnectException(e: Throwable): Boolean {
+    if (e is HttpRequestTimeoutException) return false
     val cause = e.cause
     return e is ChannelWriteException ||
         e is CancellationException ||
-        e is IOException ||
         cause?.let { it::class.simpleName == "StacklessClosedChannelException" } == true
 }

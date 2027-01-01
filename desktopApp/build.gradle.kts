@@ -59,7 +59,8 @@ compose.desktop {
                 "java.instrument",
                 "jdk.unsupported",
                 "jdk.unsupported.desktop",
-                "jdk.crypto.ec"
+                "jdk.crypto.ec",
+                "jdk.security.auth"
             )
             packageName = "AvalonMediaCard"
             packageVersion = desktopVersionName

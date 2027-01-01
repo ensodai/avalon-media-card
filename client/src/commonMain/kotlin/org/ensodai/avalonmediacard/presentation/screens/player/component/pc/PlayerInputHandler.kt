@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -41,9 +41,7 @@ fun PlayerInputHandler(
 
     Box(
         modifier = modifier
-            .focusRequester(focusRequester)
-            .focusable()
-            .onKeyEvent { event ->
+            .onPreviewKeyEvent { event ->
                 handlePlayerInputKeyEvent(
                     event,
                     controller,
@@ -53,6 +51,8 @@ fun PlayerInputHandler(
                     onFullscreenToggle
                 )
             }
+            .focusRequester(focusRequester)
+            .focusable()
             .playerPointerTracker(focusRequester = focusRequester, onMouseMoved = onMouseMoved)
     ) {
         content()

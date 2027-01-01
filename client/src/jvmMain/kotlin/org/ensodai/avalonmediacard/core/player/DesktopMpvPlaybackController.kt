@@ -152,7 +152,7 @@ class DesktopMpvPlaybackController(
         setBuffering(true)
         updateTime(time)
         val handle = mpvHandle ?: return
-        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+keyframes"))
+        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
     }
 
     override fun setVolume(volume: Double) {

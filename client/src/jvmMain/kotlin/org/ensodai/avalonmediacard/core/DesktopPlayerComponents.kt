@@ -6,14 +6,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import java.awt.Frame
 import java.awt.GraphicsDevice
 import java.awt.KeyboardFocusManager
 import java.awt.Window
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.ensodai.avalonmediacard.core.player.DesktopMpvPlaybackController
 import org.ensodai.avalonmediacard.core.player.StreamUrlResolver
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 
 @Composable
@@ -57,8 +61,73 @@ internal fun DesktopPlayerSideEffects(
         onDispose {}
     }
 
+    DesktopPlaybackStatusSyncEffect(controller, actions, resolvedUrl)
+    DesktopProgressReportEffect(controller, state.duration, actions, resolvedUrl)
+
     DisposableEffect(Unit) {
         onDispose { controller.release() }
+    }
+}
+
+@Composable
+private fun DesktopPlaybackStatusSyncEffect(
+    controller: DesktopMpvPlaybackController,
+    actions: PlayerActions,
+    resolvedUrl: String?
+) {
+    val latestActions by rememberUpdatedState(actions)
+
+    LaunchedEffect(controller, resolvedUrl) {
+        if (resolvedUrl.isNullOrBlank()) return@LaunchedEffect
+        snapshotFlow { resolveDesktopPlaybackStatus(controller) }
+            .distinctUntilChanged()
+            .collect { status ->
+                if (status == PlaybackStatus.ERROR) {
+                    latestActions.onError(controller.state.playbackError.orEmpty())
+                } else {
+                    latestActions.onPlaybackStateChanged(status)
+                }
+            }
+    }
+}
+
+@Composable
+private fun DesktopProgressReportEffect(
+    controller: DesktopMpvPlaybackController,
+    fallbackDuration: Double,
+    actions: PlayerActions,
+    resolvedUrl: String?
+) {
+    val latestActions by rememberUpdatedState(actions)
+    val latestFallbackDuration by rememberUpdatedState(fallbackDuration)
+
+    LaunchedEffect(controller, resolvedUrl) {
+        if (resolvedUrl.isNullOrBlank()) return@LaunchedEffect
+        var lastReportedSec = -1L
+        var lastReportedDuration = 0.0
+        snapshotFlow { controller.state.currentTime to controller.state.duration }
+            .collect { (currentTime, duration) ->
+                val effectiveDuration = if (duration > 0.0) duration else latestFallbackDuration
+                val currentSec = currentTime.toLong()
+                val shouldReport = currentTime > 0.0 &&
+                    effectiveDuration > 0.0 &&
+                    (currentSec != lastReportedSec || effectiveDuration != lastReportedDuration)
+                if (shouldReport) {
+                    lastReportedSec = currentSec
+                    lastReportedDuration = effectiveDuration
+                    latestActions.onProgressUpdate(currentTime, effectiveDuration)
+                }
+            }
+    }
+}
+
+private fun resolveDesktopPlaybackStatus(controller: DesktopMpvPlaybackController): PlaybackStatus {
+    val ctrlState = controller.state
+    return when {
+        ctrlState.playbackError != null -> PlaybackStatus.ERROR
+        ctrlState.isBuffering -> PlaybackStatus.BUFFERING
+        ctrlState.isPlaying -> PlaybackStatus.PLAYING
+        else -> PlaybackStatus.PAUSED
     }
 }
 

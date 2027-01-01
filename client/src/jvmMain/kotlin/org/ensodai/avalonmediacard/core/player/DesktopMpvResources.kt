@@ -29,16 +29,21 @@ internal object DesktopMpvResources {
     private const val DEFAULT_LAVF_ANALYZE_DURATION = "5.0"
     private const val HLS_LAVF_PROBESIZE = "1048576"
     private const val HLS_LAVF_ANALYZE_DURATION = "1.0"
+    private const val DEFAULT_NETWORK_TIMEOUT = "30"
+    private const val GST_NETWORK_TIMEOUT = "120"
 
     fun applyStreamDemuxerOptions(mpv: MpvNative, handle: Pointer, url: String) {
-        val isHlsOrGst = StreamUrlResolver.isGstStream(url) || url.contains(".m3u8", ignoreCase = true)
+        val isGst = StreamUrlResolver.isGstStream(url)
+        val isHlsOrGst = isGst || url.contains(".m3u8", ignoreCase = true)
         val lavfOpts = resolveLavfOptions(url, isHlsOrGst)
         val probeSize = if (isHlsOrGst) HLS_LAVF_PROBESIZE else DEFAULT_LAVF_PROBESIZE
         val analyzeDuration = if (isHlsOrGst) HLS_LAVF_ANALYZE_DURATION else DEFAULT_LAVF_ANALYZE_DURATION
+        val networkTimeout = if (isGst) GST_NETWORK_TIMEOUT else DEFAULT_NETWORK_TIMEOUT
 
         val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
         val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-probesize", probeSize)
         val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-analyzeduration", analyzeDuration)
+        val _ = mpv.mpv_set_option_string(handle, "network-timeout", networkTimeout)
     }
 
     private fun resolveLavfOptions(url: String, isHlsOrGst: Boolean): String {
@@ -108,22 +113,25 @@ internal object DesktopMpvResources {
             "framedrop" to "vo",
             "autosync" to "30",
             "audio-client-name" to "AvalonMediaCard",
-            "ao" to "pulse,pipewire,alsa,wasapi,auto",
+            "ao" to "pipewire,pulse,alsa,wasapi,auto",
             "audio-stream-silence" to "yes",
             "audio-buffer" to "0.5",
-            "audio-resample-async" to "1",
             "audio-pitch-correction" to "yes",
             "sub-font-provider" to "auto",
             "embeddedfonts" to "yes",
             "sub-ass-shaper" to "simple",
             "sub-ass-scale-with-window" to "yes",
             "user-agent" to MPV_USER_AGENT,
-            "network-timeout" to "30",
+            "network-timeout" to DEFAULT_NETWORK_TIMEOUT,
             "keep-open" to "yes",
             "idle" to "yes",
             "ytdl" to "no",
             "terminal" to "no"
         ).forEach { (k, v) -> val _ = mpv.mpv_set_option_string(handle, k, v) }
+        if (Platform.isLinux()) {
+            val _ = mpv.mpv_set_option_string(handle, "pulse-buffer", "200")
+            val _ = mpv.mpv_set_option_string(handle, "pulse-latency-hacks", "no")
+        }
     }
 
     private fun extractMpvResourcesIfNeeded(): File {

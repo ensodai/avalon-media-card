@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 
 fun PlayerViewModel.onEpisodeSelected(stream: MediaStream, isRemoteSync: Boolean = false) {
@@ -28,17 +29,22 @@ fun PlayerViewModel.onEpisodeSelected(stream: MediaStream, isRemoteSync: Boolean
     activeController?.pause()
     activeController?.state?.isBuffering = true
 
+    val resolvedTitle = stream.episodeName ?: stream.title
+    val resolvedAudio = stream.audioTracks.map { it.copy(url = it.url?.let(::resolveAbsoluteUrl)) }
+    val resolvedSubs = stream.subtitleTracks.map { it.copy(url = it.url?.let(::resolveAbsoluteUrl)) }
+
     updateViewState { state ->
         state.copy(
-            title = stream.episodeName ?: stream.title,
+            title = resolvedTitle,
             currentStreamId = stream.canonicalId,
             currentStreamUrl = null,
             currentTime = startPos,
             bufferedTime = 0.0,
 
             status = PlaybackStatus.BUFFERING,
-            audioTracks = stream.audioTracks,
-            subtitleTracks = stream.subtitleTracks,
+            bufferingReason = PlayerBufferingReason.LoadingEpisode(resolvedTitle),
+            audioTracks = resolvedAudio,
+            subtitleTracks = resolvedSubs,
             qualityVariants = emptyList(),
             selectedQuality = null,
             selectedAudioTrackIndex = null,

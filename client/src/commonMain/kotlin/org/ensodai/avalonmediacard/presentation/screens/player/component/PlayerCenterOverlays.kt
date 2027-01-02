@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.presentation.screens.commonComponents.LocalDeviceTarget
+import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -38,9 +39,8 @@ private enum class SeekDirection {
 fun PlayerCenterOverlays(
     modifier: Modifier = Modifier,
     controller: PlaybackController,
-    url: String?,
-    title: String,
-    errorOverride: String?,
+    state: PlayerViewState,
+    areControlsVisible: Boolean = true,
     onTap: (() -> Unit)? = null,
 ) {
     val isTouch = LocalDeviceTarget.current.isTouch
@@ -66,40 +66,54 @@ fun PlayerCenterOverlays(
         modifier = modifier,
         isTouch = isTouch,
         controller = controller,
-        url = url,
-        title = title,
-        errorOverride = errorOverride,
-        seekDirection = seekDirection,
-        accumulatedSeconds = accumulatedSeconds,
-        onTriggerSeek = ::triggerSeek,
+        state = state,
+        areControlsVisible = areControlsVisible,
+        seekOverlay = SeekOverlayState(seekDirection, accumulatedSeconds, ::triggerSeek),
         onTap = onTap
     )
 }
+
+private data class SeekOverlayState(
+    val direction: SeekDirection?,
+    val accumulatedSeconds: Int,
+    val onTriggerSeek: (SeekDirection) -> Unit
+)
 
 @Composable
 private fun PlayerCenterOverlaysContent(
     modifier: Modifier,
     isTouch: Boolean,
     controller: PlaybackController,
-    url: String?,
-    title: String,
-    errorOverride: String?,
-    seekDirection: SeekDirection?,
-    accumulatedSeconds: Int,
-    onTriggerSeek: (SeekDirection) -> Unit,
+    state: PlayerViewState,
+    areControlsVisible: Boolean,
+    seekOverlay: SeekOverlayState,
     onTap: (() -> Unit)?
 ) {
-    val playbackError = errorOverride ?: controller.state.playbackError
+    val url = state.currentStreamUrl
+    val playbackError = state.errorMessage ?: controller.state.playbackError
     val isBuffering = controller.state.isBuffering || url.isNullOrBlank()
     Box(modifier = modifier.fillMaxSize()) {
-        if (isTouch && seekDirection != null) SeekSideGradient(isBackward = seekDirection == SeekDirection.BACKWARD)
-        CenterTapLayer(isTouch, controller, seekDirection, onTriggerSeek, onTap)
-        SeekFeedbackBadge(true, isTouch && seekDirection == SeekDirection.BACKWARD, accumulatedSeconds)
-        SeekFeedbackBadge(false, isTouch && seekDirection == SeekDirection.FORWARD, accumulatedSeconds)
-        if (playbackError != null) PlaybackErrorOverlay(playbackError, url, title)
-        else if (isBuffering) PlaybackBufferingOverlay(isUrlBlank = url.isNullOrBlank())
+        if (isTouch && seekOverlay.direction != null) {
+            SeekSideGradient(isBackward = seekOverlay.direction == SeekDirection.BACKWARD)
+        }
+        CenterTapLayer(isTouch, controller, seekOverlay.direction, seekOverlay.onTriggerSeek, onTap)
+        SeekFeedbackBadge(
+            isBackward = true,
+            visible = isTouch && seekOverlay.direction == SeekDirection.BACKWARD,
+            accumulatedSeconds = seekOverlay.accumulatedSeconds
+        )
+        SeekFeedbackBadge(
+            isBackward = false,
+            visible = isTouch && seekOverlay.direction == SeekDirection.FORWARD,
+            accumulatedSeconds = seekOverlay.accumulatedSeconds
+        )
+        if (playbackError != null) PlaybackErrorOverlay(playbackError, url, state.title)
+        else if (isBuffering) PlaybackBufferingOverlay(url.isNullOrBlank(), state.bufferingReason)
+        PlayerOsdToastOverlay(toast = state.osdToast)
         val currentSubtitleText = controller.state.currentSubtitleText.orEmpty()
-        if (currentSubtitleText.isNotBlank()) PlayerSubtitleOverlay(subtitleText = currentSubtitleText)
+        if (currentSubtitleText.isNotBlank()) {
+            PlayerSubtitleOverlay(subtitleText = currentSubtitleText, areControlsVisible = areControlsVisible)
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import org.ensodai.avalonmediacard.core.sendKeyPress
 import org.ensodai.avalonmediacard.core.stepBackward
 import org.ensodai.avalonmediacard.core.stepForward
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
+import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 
 private const val SEEK_STEP_SECONDS = 5.0
 private const val VOLUME_STEP = 0.05
@@ -37,21 +38,24 @@ private val NEXT_EPISODE_CHARS = setOf('n', 'N', 'т', 'Т')
 private val PREV_EPISODE_CHARS = setOf('p', 'P', 'з', 'З')
 private val STEP_BACK_CHARS = setOf('<', ',', 'б', 'Б')
 private val STEP_FORWARD_CHARS = setOf('>', '.', 'ю', 'Ю')
+private val MUTE_CHARS = setOf('m', 'M', 'ь', 'Ь')
+private val FULLSCREEN_CHARS = setOf('f', 'F', 'а', 'А')
+private val AUDIO_CYCLE_CHARS = setOf('a', 'A', 'ф', 'Ф')
+private val SUBTITLE_CYCLE_CHARS = setOf('v', 'V', 'м', 'М')
 
-@Suppress("LongParameterList")
 internal fun handlePlayerInputKeyEvent(
     event: KeyEvent,
+    state: PlayerViewState,
     controller: PlaybackController,
     actions: PlayerActions,
-    isFullscreen: Boolean,
-    isChatInputFocused: Boolean,
     onFullscreenToggle: () -> Unit
 ): Boolean {
-    if (isChatInputFocused || event.type != KeyEventType.KeyDown) return false
+    if (state.chatState.isInputFocused || event.type != KeyEventType.KeyDown) return false
     return handleModifierDigitShortcut(event, controller) ||
         handleSeekShortcut(event, controller, actions) ||
         handlePlaybackAndEpisodeShortcut(event, actions) ||
-        handleAudioAndWindowShortcut(event, controller, isFullscreen, onFullscreenToggle) ||
+        handleTrackCycleShortcut(event, state, controller, actions) ||
+        handleAudioAndWindowShortcut(event, controller, state.isFullscreen, onFullscreenToggle) ||
         handleFrameStepShortcut(event, controller)
 }
 
@@ -108,6 +112,51 @@ private fun handlePlaybackAndEpisodeShortcut(event: KeyEvent, actions: PlayerAct
     else -> false
 }
 
+private fun handleTrackCycleShortcut(
+    event: KeyEvent,
+    state: PlayerViewState,
+    controller: PlaybackController,
+    actions: PlayerActions
+): Boolean = when {
+    matchesKeyOrChars(event, Key.A, AUDIO_CYCLE_CHARS) -> {
+        cycleAudioTrack(state, controller, actions)
+        true
+    }
+    matchesKeyOrChars(event, Key.V, SUBTITLE_CYCLE_CHARS) -> {
+        cycleSubtitleTrack(state, controller, actions)
+        true
+    }
+    else -> false
+}
+
+private fun cycleAudioTrack(
+    state: PlayerViewState,
+    controller: PlaybackController,
+    actions: PlayerActions
+) {
+    val tracks = controller.audioTracks.ifEmpty { state.audioTracks }
+    if (tracks.size < 2) return
+    val currentId = controller.selectedAudioTrack?.id ?: state.selectedAudioTrackIndex?.toString()
+    val currentIndex = tracks.indexOfFirst { it.id == currentId }
+    val nextTrack = tracks[(currentIndex + 1) % tracks.size]
+    controller.selectAudioTrack(nextTrack)
+    actions.onAudioTrackSelected(nextTrack)
+}
+
+private fun cycleSubtitleTrack(
+    state: PlayerViewState,
+    controller: PlaybackController,
+    actions: PlayerActions
+) {
+    val tracks = controller.subtitleTracks.ifEmpty { state.subtitleTracks }
+    if (tracks.isEmpty()) return
+    val currentSub = controller.selectedSubtitleTrack ?: state.selectedSubtitleTrack
+    val currentIndex = if (currentSub == null) -1 else tracks.indexOfFirst { it.id == currentSub.id }
+    val nextSub = if (currentIndex + 1 < tracks.size) tracks[currentIndex + 1] else null
+    controller.selectSubtitleTrack(nextSub)
+    actions.onSubtitleTrackSelected(nextSub)
+}
+
 private fun matchesKeyOrChars(event: KeyEvent, targetKey: Key, chars: Set<Char>): Boolean =
     event.key == targetKey || chars.any { it.code == event.utf16CodePoint }
 
@@ -116,26 +165,26 @@ private fun handleAudioAndWindowShortcut(
     controller: PlaybackController,
     isFullscreen: Boolean,
     onFullscreenToggle: () -> Unit
-): Boolean = when (event.key) {
-    Key.DirectionUp -> {
+): Boolean = when {
+    event.key == Key.DirectionUp -> {
         val newVol = (controller.state.volume + VOLUME_STEP).coerceIn(0.0, 1.0)
         if (controller.state.isMuted) controller.setMuted(false)
         controller.setVolume(newVol)
         true
     }
-    Key.DirectionDown -> {
+    event.key == Key.DirectionDown -> {
         controller.setVolume((controller.state.volume - VOLUME_STEP).coerceIn(0.0, 1.0))
         true
     }
-    Key.M -> {
+    matchesKeyOrChars(event, Key.M, MUTE_CHARS) -> {
         toggleControllerMute(controller)
         true
     }
-    Key.F, Key.F11 -> {
+    event.key == Key.F11 || matchesKeyOrChars(event, Key.F, FULLSCREEN_CHARS) -> {
         onFullscreenToggle()
         true
     }
-    Key.Escape -> if (isFullscreen) {
+    event.key == Key.Escape -> if (isFullscreen) {
         onFullscreenToggle()
         true
     } else {

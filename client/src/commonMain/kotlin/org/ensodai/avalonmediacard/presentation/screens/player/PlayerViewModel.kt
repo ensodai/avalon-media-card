@@ -83,6 +83,7 @@ class PlayerViewModel(
     private var playbackJob: Job? = null
     internal var controllerBufferingJob: Job? = null
     private var reactionCounter: Long = 0L
+    private var osdToastCounter: Long = 0L
 
     var activeController: PlaybackController? = null
         internal set
@@ -108,6 +109,8 @@ class PlayerViewModel(
     }
 
     internal fun nextReactionId(): Long = ++reactionCounter
+
+    internal fun nextOsdToastId(): Long = ++osdToastCounter
 
     fun updateStream(newParams: PlayerInitParams) {
         currentParams = newParams

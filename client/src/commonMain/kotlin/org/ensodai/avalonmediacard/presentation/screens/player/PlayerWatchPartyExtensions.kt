@@ -14,6 +14,7 @@ import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.core.player.watchparty.ClientSyncController
 import org.ensodai.avalonmediacard.presentation.screens.player.action.onEpisodeSelected
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.model.WatchPartyReaction
 import kotlin.uuid.Uuid
@@ -64,14 +65,17 @@ fun PlayerViewModel.onToggleParticipantsPanel() {
 }
 
 fun PlayerViewModel.onQualitySelected(variant: VideoQuality) {
-    val currentSec = viewState.value.currentTime
+    val currentSec = activeController?.state?.currentTime?.takeIf { it > 0.0 }
+        ?: viewState.value.currentTime
     val fullUrl = resolveAbsoluteUrl(variant.url)
+    activeController?.state?.isBuffering = true
     updateViewState {
         it.copy(
             currentStreamUrl = fullUrl,
             currentTime = currentSec,
             selectedQuality = variant.label,
-            status = PlaybackStatus.BUFFERING
+            status = PlaybackStatus.BUFFERING,
+            bufferingReason = PlayerBufferingReason.SwitchingQuality(variant.label)
         )
     }
 }

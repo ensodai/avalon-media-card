@@ -2,6 +2,7 @@ package org.ensodai.avalonmediacard.presentation.screens.player.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import avalonmediacard.client.generated.resources.Res
+import avalonmediacard.client.generated.resources.player_buffering_loading_episode
+import avalonmediacard.client.generated.resources.player_buffering_switching_audio
+import avalonmediacard.client.generated.resources.player_buffering_switching_quality
 import avalonmediacard.client.generated.resources.player_open_external
 import avalonmediacard.client.generated.resources.player_seconds_short_fmt
 import com.composables.icons.lucide.ChevronLeft
@@ -53,6 +58,7 @@ import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
 import org.ensodai.avalonmediacard.designsystem.components.AvalonText
 import org.ensodai.avalonmediacard.designsystem.components.CardDefaults
 import org.ensodai.avalonmediacard.designsystem.theme.AvalonTheme
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEEK_GRADIENT_WIDTH_FRACTION = 0.42f
@@ -65,6 +71,8 @@ private const val ERROR_CARD_BG_ALPHA = 0.2f
 private const val SUBTITLE_BG_ALPHA = 0.65f
 private const val SUBTITLE_SHADOW_OFFSET = 2f
 private const val SUBTITLE_SHADOW_BLUR = 4f
+private const val SUBTITLE_BOTTOM_WITH_CONTROLS_DP = 116
+private const val SUBTITLE_BOTTOM_IDLE_DP = 44
 
 @Composable
 internal fun BoxScope.SeekSideGradient(isBackward: Boolean) {
@@ -201,29 +209,70 @@ internal fun BoxScope.PlaybackErrorOverlay(
 }
 
 @Composable
-internal fun PlaybackBufferingOverlay(isUrlBlank: Boolean) {
+internal fun PlaybackBufferingOverlay(
+    isUrlBlank: Boolean,
+    bufferingReason: PlayerBufferingReason = PlayerBufferingReason.Default
+) {
+    val colors = AvalonTheme.colors
+    val shapes = AvalonTheme.shapes
     val bgAlpha = if (isUrlBlank) BUFFERING_ALPHA_EMPTY_URL else BUFFERING_ALPHA_ACTIVE_URL
+    val statusText = resolveBufferingReasonText(bufferingReason)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = bgAlpha)),
+            .background(colors.bgPureCinema.copy(alpha = bgAlpha)),
         contentAlignment = Alignment.Center
     ) {
-        AvalonCircularProgressIndicator(
-            color = AvalonTheme.colors.accentPrimary,
-            modifier = Modifier.size(64.dp)
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AvalonCircularProgressIndicator(
+                color = colors.accentPrimary,
+                modifier = Modifier.size(64.dp)
+            )
+            if (statusText != null) {
+                AvalonText(
+                    text = statusText,
+                    color = colors.textPrimary,
+                    style = AvalonTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .background(colors.bgOverlay, shapes.control)
+                        .border(1.dp, colors.borderStrong, shapes.control)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        }
     }
 }
 
 @Composable
-internal fun BoxScope.PlayerSubtitleOverlay(subtitleText: String) {
+private fun resolveBufferingReasonText(reason: PlayerBufferingReason): String? = when (reason) {
+    PlayerBufferingReason.Default -> null
+    is PlayerBufferingReason.SwitchingAudio ->
+        stringResource(Res.string.player_buffering_switching_audio, reason.trackName)
+    is PlayerBufferingReason.SwitchingQuality ->
+        stringResource(Res.string.player_buffering_switching_quality, reason.qualityLabel)
+    is PlayerBufferingReason.LoadingEpisode ->
+        stringResource(Res.string.player_buffering_loading_episode, reason.episodeTitle)
+}
+
+@Composable
+internal fun BoxScope.PlayerSubtitleOverlay(
+    subtitleText: String,
+    areControlsVisible: Boolean = true
+) {
     val colors = AvalonTheme.colors
     val shapes = AvalonTheme.shapes
+    val bottomPadding by animateDpAsState(
+        targetValue = if (areControlsVisible) SUBTITLE_BOTTOM_WITH_CONTROLS_DP.dp else SUBTITLE_BOTTOM_IDLE_DP.dp,
+        label = "subtitleBottomPadding"
+    )
     Box(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = 72.dp)
+            .padding(horizontal = 32.dp)
+            .padding(bottom = bottomPadding)
             .background(colors.bgPureCinema.copy(alpha = SUBTITLE_BG_ALPHA), shapes.control)
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
@@ -235,7 +284,7 @@ internal fun BoxScope.PlayerSubtitleOverlay(subtitleText: String) {
             textAlign = TextAlign.Center,
             style = TextStyle(
                 shadow = Shadow(
-                    color = Color.Black,
+                    color = colors.bgPureCinema,
                     offset = Offset(SUBTITLE_SHADOW_OFFSET, SUBTITLE_SHADOW_OFFSET),
                     blurRadius = SUBTITLE_SHADOW_BLUR
                 )

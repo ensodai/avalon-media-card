@@ -15,26 +15,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
 import avalonmediacard.client.generated.resources.Res
-import avalonmediacard.client.generated.resources.player_audio_loading
-import avalonmediacard.client.generated.resources.player_audio_tracks
 import avalonmediacard.client.generated.resources.player_btn_select_other_source
 import avalonmediacard.client.generated.resources.player_settings_title
-import avalonmediacard.client.generated.resources.player_subtitles
-import avalonmediacard.client.generated.resources.player_subtitles_off
-import avalonmediacard.client.generated.resources.player_subtitles_searching
 import avalonmediacard.client.generated.resources.watch_party_btn_return_to_lobby
-import com.composables.icons.lucide.Captions
-import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCcw
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Users
-import com.composables.icons.lucide.Volume2
-import com.composables.icons.lucide.VolumeX
-import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
-import org.ensodai.avalonmediacard.core.PlaybackController
+import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenu
 import org.ensodai.avalonmediacard.designsystem.components.AvalonDropdownMenuItem
 import org.ensodai.avalonmediacard.designsystem.components.AvalonIcon
@@ -48,196 +40,38 @@ import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import org.jetbrains.compose.resources.stringResource
 
-
-@Composable
-internal fun AudioTrackSelectorButton(
-    state: PlayerViewState,
-    actions: PlayerActions,
-    controller: PlaybackController
-) {
-    val colors = AvalonTheme.colors
-    var showAudioMenu by remember { mutableStateOf(false) }
-    val audioTracks = controller.audioTracks.ifEmpty { state.audioTracks }
-
-    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-        BottomBarCircleIcon(
-            icon = Lucide.Languages,
-            contentDescription = stringResource(Res.string.player_audio_tracks),
-            tint = if (controller.selectedAudioTrack != null) colors.statusLive else colors.textPrimary,
-            onClick = { showAudioMenu = true }
-        )
-        if (showAudioMenu) {
-            AudioTrackDropdownMenu(
-                audioTracks = audioTracks,
-                selectedTrack = controller.selectedAudioTrack,
-                selectedTrackIndex = state.selectedAudioTrackIndex,
-                onDismiss = { showAudioMenu = false },
-                onSelect = { track ->
-                    showAudioMenu = false
-                    controller.selectAudioTrack(track)
-                    actions.onAudioTrackSelected(track)
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun AudioTrackDropdownMenu(
-    audioTracks: List<AudioTrack>,
-    selectedTrack: AudioTrack?,
-    selectedTrackIndex: Int?,
-    onDismiss: () -> Unit,
-    onSelect: (AudioTrack) -> Unit
-) {
-    AvalonDropdownMenu(
-        expanded = true,
-        onDismissRequest = onDismiss
-    ) {
-        if (audioTracks.isEmpty()) {
-            AvalonDropdownMenuItem(
-                text = stringResource(Res.string.player_audio_loading),
-                icon = Lucide.Volume2,
-                onClick = onDismiss
-            )
-        } else {
-            audioTracks.forEach { track ->
-                val isSelected = isAudioTrackSelected(track, selectedTrack, selectedTrackIndex)
-                AudioTrackMenuItem(track = track, isSelected = isSelected, onDismiss = onDismiss, onSelect = onSelect)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AudioTrackMenuItem(
-    track: AudioTrack,
-    isSelected: Boolean,
-    onDismiss: () -> Unit,
-    onSelect: (AudioTrack) -> Unit
-) {
-    val suffix = if (isSelected) "  ✓" else ""
-    val action = if (isSelected) onDismiss else ({ onSelect(track) })
-    AvalonDropdownMenuItem(text = track.name + suffix, icon = Lucide.Volume2, onClick = action)
-}
-
-private fun isAudioTrackSelected(
-    track: AudioTrack,
-    selectedTrack: AudioTrack?,
-    selectedTrackIndex: Int?
-): Boolean = when {
-    selectedTrack != null -> track.id == selectedTrack.id
-    selectedTrackIndex != null -> track.id == selectedTrackIndex.toString()
-    else -> track.isDefault
-}
-
-@Composable
-internal fun SubtitleTrackSelectorButton(
-    state: PlayerViewState,
-    actions: PlayerActions,
-    controller: PlaybackController
-) {
-    val colors = AvalonTheme.colors
-    var showSubMenu by remember { mutableStateOf(false) }
-    val selectedSub = controller.selectedSubtitleTrack ?: state.selectedSubtitleTrack
-
-    Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-        BottomBarCircleIcon(
-            icon = Lucide.Captions,
-            contentDescription = stringResource(Res.string.player_subtitles),
-            tint = if (selectedSub != null) colors.statusLive else colors.textPrimary,
-            onClick = { showSubMenu = true }
-        )
-        if (showSubMenu) {
-            SubtitleTrackDropdownMenu(
-                state = state,
-                controller = controller,
-                actions = actions,
-                onDismiss = { showSubMenu = false }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SubtitleTrackDropdownMenu(
-    state: PlayerViewState,
-    controller: PlaybackController,
-    actions: PlayerActions,
-    onDismiss: () -> Unit
-) {
-    val subtitleTracks = controller.subtitleTracks.ifEmpty { state.subtitleTracks }
-    val selectedSub = controller.selectedSubtitleTrack ?: state.selectedSubtitleTrack
-    val subtitlesOff = stringResource(Res.string.player_subtitles_off)
-
-    AvalonDropdownMenu(
-        expanded = true,
-        onDismissRequest = onDismiss
-    ) {
-        AvalonDropdownMenuItem(
-            text = subtitlesOff + if (selectedSub == null) "  ✓" else "",
-            icon = Lucide.VolumeX,
-            onClick = { onDismiss(); controller.selectSubtitleTrack(null); actions.onSubtitleTrackSelected(null) }
-        )
-        if (subtitleTracks.isEmpty()) {
-            AvalonDropdownMenuItem(
-                text = stringResource(Res.string.player_subtitles_searching),
-                icon = Lucide.Captions,
-                onClick = onDismiss
-            )
-        } else {
-            subtitleTracks.forEach { track ->
-                val isSelected = selectedSub?.id == track.id
-                AvalonDropdownMenuItem(
-                    text = track.name + if (isSelected) "  ✓" else "",
-                    icon = Lucide.Captions,
-                    onClick = {
-                        onDismiss()
-                        controller.selectSubtitleTrack(track)
-                        actions.onSubtitleTrackSelected(track)
-                    }
-                )
-            }
-        }
-    }
-}
+private const val QUALITY_CHIP_HEIGHT_DP = 36
+private const val QUALITY_CHIP_PADDING_DP = 8
+private const val QUALITY_MENU_WIDTH_DP = 160
+private const val CIRCLE_ICON_SIZE_DP = 36
+private const val DEFAULT_ICON_SIZE_DP = 22
 
 @Composable
 internal fun QualitySelectorButton(
     state: PlayerViewState,
-    actions: PlayerActions
+    actions: PlayerActions,
+    onMenuOpenChanged: (Boolean) -> Unit = {}
 ) {
     if (state.qualityVariants.isEmpty()) return
-    val colors = AvalonTheme.colors
     var showQualityMenu by remember { mutableStateOf(false) }
+    val setMenuOpen: (Boolean) -> Unit = { open ->
+        showQualityMenu = open
+        onMenuOpenChanged(open)
+    }
     val activeQuality = state.selectedQuality
         ?: state.currentQuality
         ?: state.qualityVariants.firstOrNull()?.label
         ?: "HD"
 
     Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
-        Box(
-            modifier = Modifier
-                .height(36.dp)
-                .avalonInteractive(
-                    role = AvalonInteractiveRole.Control,
-                    shape = CircleShape,
-                    surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover),
-                    onClick = { showQualityMenu = true }
-                )
-                .clip(CircleShape)
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            AvalonText(text = activeQuality, color = colors.statusLive, style = AvalonTheme.typography.labelSmall)
-        }
+        QualityTriggerChip(activeQuality = activeQuality, onClick = { setMenuOpen(true) })
         if (showQualityMenu) {
             QualityDropdownMenu(
                 variants = state.qualityVariants,
                 activeQuality = activeQuality,
-                onDismiss = { showQualityMenu = false },
+                onDismiss = { setMenuOpen(false) },
                 onSelect = { variant ->
-                    showQualityMenu = false
+                    setMenuOpen(false)
                     if (variant.label != activeQuality) actions.onQualitySelected(variant)
                 }
             )
@@ -246,16 +80,39 @@ internal fun QualitySelectorButton(
 }
 
 @Composable
+private fun QualityTriggerChip(
+    activeQuality: String,
+    onClick: () -> Unit
+) {
+    val colors = AvalonTheme.colors
+    Box(
+        modifier = Modifier
+            .height(QUALITY_CHIP_HEIGHT_DP.dp)
+            .avalonInteractive(
+                role = AvalonInteractiveRole.Control,
+                shape = CircleShape,
+                surfaceColors = AvalonSurfaceColors(hover = colors.stateLayerHover),
+                onClick = onClick
+            )
+            .clip(CircleShape)
+            .padding(horizontal = QUALITY_CHIP_PADDING_DP.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AvalonText(text = activeQuality, color = colors.statusLive, style = AvalonTheme.typography.labelSmall)
+    }
+}
+
+@Composable
 private fun QualityDropdownMenu(
-    variants: List<org.ensodai.avalonmediacard.contract.plugins.VideoQuality>,
+    variants: List<VideoQuality>,
     activeQuality: String,
     onDismiss: () -> Unit,
-    onSelect: (org.ensodai.avalonmediacard.contract.plugins.VideoQuality) -> Unit
+    onSelect: (VideoQuality) -> Unit
 ) {
     val colors = AvalonTheme.colors
     AvalonDropdownMenu(
         expanded = true,
-        width = 160.dp,
+        width = QUALITY_MENU_WIDTH_DP.dp,
         onDismissRequest = onDismiss
     ) {
         variants.forEach { variant ->
@@ -273,22 +130,27 @@ private fun QualityDropdownMenu(
 @Composable
 internal fun SettingsMenuButton(
     state: PlayerViewState,
-    actions: PlayerActions
+    actions: PlayerActions,
+    onMenuOpenChanged: (Boolean) -> Unit = {}
 ) {
     val isWatchParty = state.mode == PlayerMode.WATCH_PARTY
     if (isWatchParty && !state.isEffectiveHost) return
     val colors = AvalonTheme.colors
     var showSettings by remember { mutableStateOf(false) }
+    val setMenuOpen: (Boolean) -> Unit = { open ->
+        showSettings = open
+        onMenuOpenChanged(open)
+    }
 
     Box(modifier = Modifier.wrapContentSize(Alignment.BottomEnd)) {
         BottomBarCircleIcon(
             icon = Lucide.Settings,
             contentDescription = stringResource(Res.string.player_settings_title),
             tint = colors.textPrimary,
-            onClick = { showSettings = true }
+            onClick = { setMenuOpen(true) }
         )
         if (showSettings) {
-            SettingsDropdownMenu(isWatchParty, actions) { showSettings = false }
+            SettingsDropdownMenu(isWatchParty, actions) { setMenuOpen(false) }
         }
     }
 }
@@ -321,15 +183,15 @@ private fun SettingsDropdownMenu(
 
 @Composable
 internal fun BottomBarCircleIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     contentDescription: String,
     tint: Color,
-    iconSize: androidx.compose.ui.unit.Dp = 22.dp,
+    iconSize: Dp = DEFAULT_ICON_SIZE_DP.dp,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(CIRCLE_ICON_SIZE_DP.dp)
             .avalonInteractive(
                 role = AvalonInteractiveRole.Control,
                 shape = CircleShape,

@@ -50,7 +50,8 @@ fun PlayerBottomBar(
     state: PlayerViewState,
     actions: PlayerActions,
     controller: PlaybackController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMenuOpenChanged: (Boolean) -> Unit = {}
 ) {
     val ctrlState = controller.state
     val currentTime = ctrlState.currentTime
@@ -81,7 +82,8 @@ fun PlayerBottomBar(
             BottomBarRightControls(
                 state = state,
                 actions = actions,
-                controller = controller
+                controller = controller,
+                onMenuOpenChanged = onMenuOpenChanged
             )
         }
     }
@@ -256,7 +258,8 @@ private fun BottomBarVolumeControl(controller: PlaybackController) {
 private fun BottomBarRightControls(
     state: PlayerViewState,
     actions: PlayerActions,
-    controller: PlaybackController
+    controller: PlaybackController,
+    onMenuOpenChanged: (Boolean) -> Unit
 ) {
     val colors = AvalonTheme.colors
     Row(
@@ -267,10 +270,10 @@ private fun BottomBarRightControls(
             .border(1.dp, colors.borderOverlay, CircleShape)
             .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-        AudioTrackSelectorButton(state = state, actions = actions, controller = controller)
-        SubtitleTrackSelectorButton(state = state, actions = actions, controller = controller)
-        QualitySelectorButton(state = state, actions = actions)
-        SettingsMenuButton(state = state, actions = actions)
+        AudioTrackSelectorButton(state, actions, controller, onMenuOpenChanged)
+        SubtitleTrackSelectorButton(state, actions, controller, onMenuOpenChanged)
+        QualitySelectorButton(state, actions, onMenuOpenChanged)
+        SettingsMenuButton(state, actions, onMenuOpenChanged)
         BottomBarCircleIcon(
             icon = if (state.isFullscreen) Lucide.Minimize else Lucide.Maximize,
             contentDescription = stringResource(Res.string.player_fullscreen),

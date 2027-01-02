@@ -100,7 +100,14 @@
     <string name="player_subtitles">Subtitles</string>
     <string name="player_subtitles_off">Off</string>
     <string name="player_subtitles_searching">Searching subtitles...</string>
+    <string name="player_subtitles_empty">No subtitles available</string>
     <string name="player_subtitles_select">Select Subtitles</string>
+    <string name="player_buffering_switching_audio">Switching audio: %1$s…</string>
+    <string name="player_buffering_switching_quality">Switching quality: %1$s…</string>
+    <string name="player_buffering_loading_episode">Loading episode: %1$s…</string>
+    <string name="player_osd_audio_fmt">Audio: %1$s</string>
+    <string name="player_osd_subtitles_fmt">Subtitles: %1$s</string>
+    <string name="player_osd_subtitles_off">Subtitles off</string>
     <string name="player_engine_select">Select Player</string>
     <string name="player_engine_media3_title">Media3 (ExoPlayer)</string>
     <string name="player_engine_media3_desc">Standard. Fast and smooth.</string>

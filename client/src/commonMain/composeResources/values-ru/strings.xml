@@ -100,7 +100,14 @@
     <string name="player_subtitles">Субтитры</string>
     <string name="player_subtitles_off">Выключены</string>
     <string name="player_subtitles_searching">Поиск субтитров...</string>
+    <string name="player_subtitles_empty">Нет доступных субтитров</string>
     <string name="player_subtitles_select">Выбор субтитров</string>
+    <string name="player_buffering_switching_audio">Переключение озвучки: %1$s…</string>
+    <string name="player_buffering_switching_quality">Смена качества: %1$s…</string>
+    <string name="player_buffering_loading_episode">Загрузка серии: %1$s…</string>
+    <string name="player_osd_audio_fmt">Озвучка: %1$s</string>
+    <string name="player_osd_subtitles_fmt">Субтитры: %1$s</string>
+    <string name="player_osd_subtitles_off">Субтитры выключены</string>
     <string name="player_engine_select">Выбор плеера</string>
     <string name="player_engine_media3_title">Media3 (ExoPlayer)</string>
     <string name="player_engine_media3_desc">Стандартный. Быстрый и плавный.</string>

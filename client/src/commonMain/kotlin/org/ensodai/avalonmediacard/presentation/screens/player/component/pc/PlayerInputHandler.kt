@@ -16,23 +16,24 @@ import androidx.compose.ui.input.pointer.pointerInput
 import org.ensodai.avalonmediacard.core.PlaybackController
 import org.ensodai.avalonmediacard.designsystem.interaction.safeRequestFocus
 import org.ensodai.avalonmediacard.presentation.screens.player.action.PlayerActions
+import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 import kotlin.math.abs
 
 private const val MIN_POINTER_MOVE_DELTA_PX = 1f
 
 @Composable
 fun PlayerInputHandler(
+    state: PlayerViewState,
     actions: PlayerActions,
     controller: PlaybackController,
-    isFullscreen: Boolean,
     showUiOverlay: Boolean = true,
-    isChatInputFocused: Boolean = false,
     onFullscreenToggle: () -> Unit,
     onMouseMoved: (x: Float, y: Float) -> Unit,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val isChatInputFocused = state.chatState.isInputFocused
     LaunchedEffect(Unit, showUiOverlay) {
         if (!isChatInputFocused) {
             focusRequester.safeRequestFocus().let { }
@@ -43,12 +44,11 @@ fun PlayerInputHandler(
         modifier = modifier
             .onPreviewKeyEvent { event ->
                 handlePlayerInputKeyEvent(
-                    event,
-                    controller,
-                    actions,
-                    isFullscreen,
-                    isChatInputFocused,
-                    onFullscreenToggle
+                    event = event,
+                    state = state,
+                    controller = controller,
+                    actions = actions,
+                    onFullscreenToggle = onFullscreenToggle
                 )
             }
             .focusRequester(focusRequester)

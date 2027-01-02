@@ -3,6 +3,7 @@ package org.ensodai.avalonmediacard.presentation.screens.player
 import org.ensodai.avalonmediacard.contract.rpc.PlaybackMetadataResult
 import org.ensodai.avalonmediacard.contract.rpc.StreamPlaybackResult
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerInitParams
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
 
@@ -10,6 +11,8 @@ internal fun PlayerViewModel.resetPlaybackStateForLoad() {
     updateViewState {
         it.copy(
             status = PlaybackStatus.BUFFERING,
+            bufferingReason = PlayerBufferingReason.Default,
+            osdToast = null,
             currentStreamUrl = null,
             errorMessage = null,
             audioTracks = emptyList(),

@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import org.ensodai.avalonmediacard.core.togglePlatformFullscreen
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 
 private const val SEEK_DEBOUNCE_MS = 250L
 
@@ -47,7 +48,12 @@ fun PlayerViewModel.onSeek(targetSeconds: Double) {
 
 fun PlayerViewModel.onPlaybackStateChanged(status: PlaybackStatus) {
     updateViewState { state ->
-        state.copy(status = status)
+        val nextReason = if (status == PlaybackStatus.BUFFERING || status == PlaybackStatus.RECOVERING) {
+            state.bufferingReason
+        } else {
+            PlayerBufferingReason.Default
+        }
+        state.copy(status = status, bufferingReason = nextReason)
     }
     checkAndStartSyncLoop()
 }

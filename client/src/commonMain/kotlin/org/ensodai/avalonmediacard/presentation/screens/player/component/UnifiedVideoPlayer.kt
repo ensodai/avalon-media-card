@@ -87,29 +87,36 @@ private fun DesktopVideoPlayer(
 ) {
     var mouseActivityTrigger by remember { mutableIntStateOf(0) }
     var isMouseActive by remember { mutableStateOf(true) }
+    var isMenuOpen by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(mouseActivityTrigger, state.chatState.isInputFocused) {
+    LaunchedEffect(mouseActivityTrigger, state.chatState.isInputFocused, isMenuOpen) {
         isMouseActive = true
-        if (!state.chatState.isInputFocused) {
+        if (!state.chatState.isInputFocused && !isMenuOpen) {
             delay(MOUSE_IDLE_HIDE_MS.milliseconds)
             isMouseActive = false
         }
     }
 
-    val showUiOverlay = isMouseActive || state.chatState.isInputFocused
+    val showUiOverlay = isMouseActive || state.chatState.isInputFocused || isMenuOpen
     PlayerInputHandler(
+        state = state,
         actions = actions,
         controller = controller,
-        isFullscreen = state.isFullscreen,
         showUiOverlay = showUiOverlay,
-        isChatInputFocused = state.chatState.isInputFocused,
         onFullscreenToggle = { actions.onToggleFullscreen() },
         onMouseMoved = { _, _ -> mouseActivityTrigger++ },
         focusRequester = focusRequester,
         modifier = modifier.fillMaxSize().background(Color.Black)
     ) {
-        DesktopPlayerLayoutContent(state, actions, controller, showUiOverlay, videoSurface)
+        DesktopPlayerLayoutContent(
+            state = state,
+            actions = actions,
+            controller = controller,
+            showUiOverlay = showUiOverlay,
+            onMenuOpenChanged = { isMenuOpen = it },
+            videoSurface = videoSurface
+        )
     }
 }
 
@@ -119,6 +126,7 @@ private fun DesktopPlayerLayoutContent(
     actions: PlayerActions,
     controller: PlaybackController,
     showUiOverlay: Boolean,
+    onMenuOpenChanged: (Boolean) -> Unit,
     videoSurface: @Composable () -> Unit
 ) {
     val episodesListState = rememberLazyListState()
@@ -133,15 +141,14 @@ private fun DesktopPlayerLayoutContent(
         centerOverlays = {
             PlayerCenterOverlays(
                 controller = controller,
-                url = state.currentStreamUrl,
-                title = state.title,
-                errorOverride = state.errorMessage,
+                state = state,
+                areControlsVisible = showUiOverlay,
                 onTap = { actions.onPlayPauseClicked() },
                 modifier = Modifier.fillMaxSize()
             )
         },
         topBar = { PlayerTopBar(state, actions, rightPadding) },
-        bottomBar = { PlayerBottomBar(state, actions, controller) },
+        bottomBar = { PlayerBottomBar(state, actions, controller, onMenuOpenChanged = onMenuOpenChanged) },
         reactionOverlay = {
             if (state.mode == PlayerMode.WATCH_PARTY) {
                 WatchPartyReactionOverlay(state.lastReaction, Modifier.fillMaxSize())

@@ -10,8 +10,10 @@ import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import org.ensodai.avalonmediacard.contract.plugins.VideoQuality
 import org.ensodai.avalonmediacard.presentation.core.mvi.BaseViewState
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerEngine
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerMode
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerOsdToast
 import org.ensodai.avalonmediacard.presentation.screens.player.model.WatchPartyReaction
 import kotlin.uuid.Uuid
 
@@ -49,7 +51,9 @@ data class PlayerViewState(
     val chatState: WatchPartyChatViewState = WatchPartyChatViewState(),
     val lastReaction: WatchPartyReaction? = null,
     val qualityVariants: List<VideoQuality> = emptyList(),
-    val selectedQuality: String? = null
+    val selectedQuality: String? = null,
+    val bufferingReason: PlayerBufferingReason = PlayerBufferingReason.Default,
+    val osdToast: PlayerOsdToast? = null
 ) : BaseViewState {
     val isEffectiveHost: Boolean
         get() = isHost || currentUserId?.let { uid ->

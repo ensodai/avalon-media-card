@@ -171,9 +171,8 @@ private fun TvPlayerStageContent(
         videoSurface()
         PlayerCenterOverlays(
             controller = controller,
-            url = state.currentStreamUrl,
-            title = state.title,
-            errorOverride = state.errorMessage,
+            state = state,
+            areControlsVisible = uiState.isUiVisible,
             onTap = { uiState.isUiVisible = !uiState.isUiVisible },
             modifier = Modifier.fillMaxSize()
         )

@@ -3,31 +3,43 @@ package org.ensodai.avalonmediacard.presentation.screens.player.action
 import org.ensodai.avalonmediacard.contract.plugins.MediaStream
 import org.ensodai.avalonmediacard.presentation.screens.player.PlayerViewModel
 import org.ensodai.avalonmediacard.presentation.screens.player.model.PlaybackStatus
+import org.ensodai.avalonmediacard.presentation.screens.player.model.PlayerBufferingReason
 import org.ensodai.avalonmediacard.presentation.screens.player.viewState.PlayerViewState
 
 private const val WATCHED_PROGRESS_THRESHOLD = 0.9
 
 fun PlayerViewModel.onProgressUpdate(current: Double, duration: Double) {
     if (viewState.value.currentStreamUrl.isNullOrBlank()) return
-    updateViewState { state ->
-        if (state.currentStreamUrl.isNullOrBlank()) return@updateViewState state
-
-        val updatedPlaylist = state.playlist.map { ep ->
-            updateEpisodeProgress(ep, state, current, duration)
-        }
-        val newStatus = if (state.status == PlaybackStatus.BUFFERING && current > 0.0) {
-            PlaybackStatus.PLAYING
-        } else {
-            state.status
-        }
-        state.copy(
-            currentTime = current,
-            duration = if (duration > 0) duration else state.duration,
-            status = newStatus,
-            playlist = updatedPlaylist
-        )
-    }
+    updateViewState { state -> applyProgressToState(state, current, duration) }
     checkAndStartSyncLoop()
+}
+
+private fun applyProgressToState(
+    state: PlayerViewState,
+    current: Double,
+    duration: Double
+): PlayerViewState {
+    if (state.currentStreamUrl.isNullOrBlank()) return state
+    val updatedPlaylist = state.playlist.map { ep ->
+        updateEpisodeProgress(ep, state, current, duration)
+    }
+    val newStatus = if (state.status == PlaybackStatus.BUFFERING && current > 0.0) {
+        PlaybackStatus.PLAYING
+    } else {
+        state.status
+    }
+    val nextReason = if (newStatus == PlaybackStatus.PLAYING) {
+        PlayerBufferingReason.Default
+    } else {
+        state.bufferingReason
+    }
+    return state.copy(
+        currentTime = current,
+        duration = if (duration > 0) duration else state.duration,
+        status = newStatus,
+        bufferingReason = nextReason,
+        playlist = updatedPlaylist
+    )
 }
 
 private fun updateEpisodeProgress(

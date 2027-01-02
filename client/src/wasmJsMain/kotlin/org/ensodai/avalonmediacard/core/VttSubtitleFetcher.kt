@@ -5,6 +5,7 @@ import kotlinx.coroutines.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import kotlin.time.Duration.Companion.milliseconds
+import org.ensodai.avalonmediacard.core.player.HlsSubtitleCore
 import org.ensodai.avalonmediacard.core.player.SubtitleSanitizer
 
 data class SubtitleCue(
@@ -53,7 +54,6 @@ object VttSubtitleFetcher {
     private const val HMS_PARTS_COUNT = 3
     private const val MS_PARTS_COUNT = 2
     private const val TIME_RANGE_PARTS = 2
-    private const val SCHEME_SEPARATOR_LENGTH = 3
     private const val PLAYLIST_FETCH_TIMEOUT_MS = 7000L
     private const val VTT_FETCH_TIMEOUT_MS = 6500L
     private const val UNSET_TIMESTAMP = -1.0
@@ -73,29 +73,6 @@ object VttSubtitleFetcher {
         }
     }
 
-    private fun resolveChunkUrl(
-        baseUrl: String,
-        m3u8Url: String,
-        nextLine: String,
-        queryStr: String
-    ): String {
-        return when {
-            nextLine.startsWith("http://") || nextLine.startsWith("https://") -> nextLine
-            nextLine.startsWith("/") -> extractOrigin(m3u8Url) + nextLine
-            else -> {
-                val query = if (queryStr.isNotEmpty() && !nextLine.contains("?")) queryStr else ""
-                baseUrl + nextLine + query
-            }
-        }
-    }
-
-    private fun extractOrigin(url: String): String {
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return ""
-        val schemeEnd = url.indexOf("://") + SCHEME_SEPARATOR_LENGTH
-        val slashIndex = url.indexOf('/', schemeEnd)
-        return if (slashIndex != -1) url.substring(0, slashIndex) else url
-    }
-
     @OptIn(ExperimentalWasmJsInterop::class)
     suspend fun fetchSubtitleChunks(m3u8Url: String): List<SubtitleChunk> =
         suspendRunCatching {
@@ -103,39 +80,13 @@ object VttSubtitleFetcher {
                 val response = window.fetch(m3u8Url).await()
                 if (!response.ok) return@withTimeoutOrNull emptyList()
                 val text = response.text().await().toString()
-                parsePlaylistChunks(text, m3u8Url)
-            } ?: emptyList()
+                HlsSubtitleCore.parsePlaylistChunks(text, m3u8Url).map { chunk ->
+                    SubtitleChunk(chunk.index, chunk.url, chunk.startSec, chunk.endSec)
+                }
+            }.orEmpty()
         }.onFailure { e ->
             println("Failed to fetch M3U8 subtitle playlist: ${e.message}")
         }.getOrElse { emptyList() }
-
-    private fun parsePlaylistChunks(text: String, m3u8Url: String): List<SubtitleChunk> {
-        val baseUrl = m3u8Url.substringBeforeLast("/") + "/"
-        val queryStr = if (m3u8Url.contains("?")) "?" + m3u8Url.substringAfter("?") else ""
-        val chunks = mutableListOf<SubtitleChunk>()
-        var timeAccumulator = 0.0
-        val lines = text.lines().map { it.trim() }
-
-        for (i in lines.indices) {
-            val line = lines[i]
-            if (!line.startsWith("#EXTINF:")) continue
-            val duration = line.substringAfter(":").substringBefore(",").toDoubleOrNull() ?: 0.0
-            val nextLine = lines.getOrNull(i + 1).orEmpty()
-            if (nextLine.isNotEmpty() && !nextLine.startsWith("#")) {
-                val chunkUrl = resolveChunkUrl(baseUrl, m3u8Url, nextLine, queryStr)
-                chunks.add(
-                    SubtitleChunk(
-                        index = chunks.size,
-                        url = chunkUrl,
-                        start = timeAccumulator,
-                        end = timeAccumulator + duration
-                    )
-                )
-                timeAccumulator += duration
-            }
-        }
-        return chunks
-    }
 
     @OptIn(ExperimentalWasmJsInterop::class)
     suspend fun fetchAndParseVtt(url: String): List<SubtitleCue>? =

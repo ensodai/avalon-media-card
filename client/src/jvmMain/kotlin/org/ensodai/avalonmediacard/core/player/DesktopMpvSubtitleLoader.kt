@@ -8,24 +8,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private val mpvSubLogger = AppLogging.logger("DesktopMpvSubtitleLoader")
 
-private const val LOOKBEHIND_SEC = 10.0
-private const val LOOKAHEAD_SEC = 30.0
-private const val CUE_MATCH_WINDOW_SEC = 4.0
-private const val PAST_CHUNK_PENALTY_SEC = 1000.0
 private const val MAX_CONCURRENT_CHUNK_FETCHES = 2
-private const val MAX_CHUNK_RETRIES = 3
 private const val PREFETCH_POLL_INTERVAL_MS = 200L
-private const val MILLIS_PER_SECOND = 1000L
+private const val SEEK_JUMP_THRESHOLD_SEC = 2.0
 
 private class SegmentedSubtitleCache(
     val resolvedUrl: String
@@ -45,7 +42,7 @@ private class SegmentedSubtitleCache(
  * - встроенные дорожки контейнера (MKV/MP4) -> нативный `sid` в MPV;
  * - одиночные внешние файлы (`.vtt`/`.srt`/`.ass`) -> нативный `sub-add` в MPV (1 раз, без reload);
  * - сегментированные HLS-субтитры (TorrServer GST `subs.m3u8`) -> приоритетная оконная подгрузка
- *   с кэшированием в памяти и мгновенным отображением в `PlayerSubtitleOverlay` без `sub-reload`.
+ *   через общее ядро [HlsSubtitleCore] с мгновенным пробуждением при перемотке.
  */
 internal class DesktopMpvSubtitleLoader(
     private val mpv: MpvNative,
@@ -59,6 +56,7 @@ internal class DesktopMpvSubtitleLoader(
     private val loadedSidByUrl = ConcurrentHashMap<String, Int>()
     private val inFlightUrls = ConcurrentHashMap.newKeySet<String>()
     private val segmentedCaches = ConcurrentHashMap<String, SegmentedSubtitleCache>()
+    private val prefetchWakeup = Channel<Unit>(Channel.CONFLATED)
 
     @Volatile
     private var currentMediaUrl: String = ""
@@ -73,22 +71,32 @@ internal class DesktopMpvSubtitleLoader(
     private var lastEmittedText: String? = null
 
     @Volatile
+    private var lastObservedTimeSec: Double = 0.0
+
+    @Volatile
     private var prefetchJob: Job? = null
 
     fun reset(mediaUrl: String) {
+        val previousBase = currentMediaUrl.substringBefore("?")
+        val nextBase = mediaUrl.substringBefore("?")
+        val isSameBaseMedia = previousBase.isNotBlank() && previousBase == nextBase
         mediaGeneration.incrementAndGet()
         prefetchJob?.cancel()
         prefetchJob = null
         activeSegmentedCache = null
+        lastObservedTimeSec = 0.0
         emitSubtitleText(null)
         currentMediaUrl = mediaUrl
         loadedSidByUrl.clear()
         inFlightUrls.clear()
-        segmentedCaches.clear()
+        if (!isSameBaseMedia) {
+            segmentedCaches.clear()
+        }
     }
 
     fun release() {
         reset("")
+        prefetchWakeup.close()
         httpClient.close()
     }
 
@@ -111,9 +119,18 @@ internal class DesktopMpvSubtitleLoader(
     }
 
     fun onTimeUpdate(currentTimeSec: Double) {
+        val prevTime = lastObservedTimeSec
+        lastObservedTimeSec = currentTimeSec
         val cache = activeSegmentedCache ?: return
         if (!cache.isInitialized) return
-        val text = resolveActiveCueText(cache, currentTimeSec)
+        if (abs(currentTimeSec - prevTime) >= SEEK_JUMP_THRESHOLD_SEC) {
+            prefetchWakeup.trySend(Unit)
+        }
+        val text = HlsSubtitleCore.resolveActiveCueText(
+            chunks = cache.chunks,
+            cuesForChunk = { idx -> cache.loadedCues[idx].orEmpty() },
+            currentTimeSec = currentTimeSec
+        )
         emitSubtitleText(text)
     }
 
@@ -154,7 +171,9 @@ internal class DesktopMpvSubtitleLoader(
             if (fetched) {
                 onTimeUpdate(currentTimeProvider())
             } else {
-                delay(PREFETCH_POLL_INTERVAL_MS.milliseconds)
+                withTimeoutOrNull(PREFETCH_POLL_INTERVAL_MS.milliseconds) {
+                    prefetchWakeup.receive()
+                }
             }
         }
     }
@@ -251,7 +270,12 @@ private suspend fun fetchNextChunks(
     cache: SegmentedSubtitleCache,
     currentTime: Double
 ): Boolean {
-    val eligible = selectEligibleChunks(cache, currentTime)
+    val eligible = HlsSubtitleCore.selectEligibleChunks(
+        chunks = cache.chunks,
+        loadedIndices = cache.loadedCues.keys,
+        failedAttempts = cache.failedAttempts,
+        currentTimeSec = currentTime
+    )
     if (eligible.isEmpty()) return false
     val isCurrentChunkMissing = eligible.first().let { it.startSec <= currentTime && it.endSec >= currentTime }
     val batchSize = if (isCurrentChunkMissing) 1 else MAX_CONCURRENT_CHUNK_FETCHES
@@ -270,42 +294,6 @@ private suspend fun fetchNextChunks(
     }
     return true
 }
-
-private fun resolveActiveCueText(cache: SegmentedSubtitleCache, currentTimeSec: Double): String? {
-    val currentTimeMs = (currentTimeSec * MILLIS_PER_SECOND).toLong()
-    val lines = cache.chunks
-        .asSequence()
-        .filter { chunk ->
-            chunk.startSec <= currentTimeSec + CUE_MATCH_WINDOW_SEC &&
-                chunk.endSec >= currentTimeSec - CUE_MATCH_WINDOW_SEC
-        }
-        .flatMap { chunk -> cache.loadedCues[chunk.index].orEmpty().asSequence() }
-        .filter { cue -> cue.startMs <= currentTimeMs && currentTimeMs <= cue.endMs }
-        .map { it.text.trim() }
-        .filter { it.isNotBlank() }
-        .distinct()
-        .toList()
-    return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")
-}
-
-private fun selectEligibleChunks(
-    cache: SegmentedSubtitleCache,
-    currentTime: Double
-): List<HlsSubtitleChunk> = cache.chunks
-    .filter { chunk ->
-        val inWindow = chunk.startSec <= currentTime + LOOKAHEAD_SEC &&
-            chunk.endSec >= currentTime - LOOKBEHIND_SEC
-        val notLoaded = !cache.loadedCues.containsKey(chunk.index)
-        val retriesOk = (cache.failedAttempts[chunk.index] ?: 0) < MAX_CHUNK_RETRIES
-        inWindow && notLoaded && retriesOk
-    }
-    .sortedBy { chunk ->
-        when {
-            chunk.startSec <= currentTime && chunk.endSec >= currentTime -> 0.0
-            chunk.startSec > currentTime -> chunk.startSec - currentTime
-            else -> PAST_CHUNK_PENALTY_SEC + (currentTime - chunk.endSec)
-        }
-    }
 
 private fun readMpvSid(mpv: MpvNative, handle: Pointer): Int? {
     val ptr = mpv.mpv_get_property_string(handle, "sid") ?: return null

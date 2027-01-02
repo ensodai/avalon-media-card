@@ -15,7 +15,6 @@ import io.ktor.http.isSuccess
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.header
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
@@ -25,9 +24,7 @@ import java.net.URI
 import java.net.URISyntaxException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.withContext
 import org.ensodai.avalonmediacard.contract.common.suspendRunCatching
 import org.ensodai.avalonmediacard.security.StreamTokenService
 import org.slf4j.Logger
@@ -39,9 +36,6 @@ private const val REDIRECT_STATUS_MAX = 308
 private const val EXPOSE_HEADERS_BASIC = "Content-Length, Content-Range, Accept-Ranges"
 private const val EXPOSE_HEADERS_FULL =
     "Content-Length, Content-Range, Accept-Ranges, Content-Type, ETag, Last-Modified"
-private const val GST_PATH_SEGMENT = "/gst/"
-private const val MAX_BUFFERED_GST_SEGMENT_BYTES = 33_554_432L
-private val BUFFERED_GST_FILENAMES = setOf("segment.m4s", "segment.ts", "meta", "subtitles.vtt")
 
 internal data class ProxyRequestSpec(
     val call: ApplicationCall,
@@ -117,8 +111,6 @@ private suspend fun dispatchBodyResponse(
             respondRewrittenM3u8(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService, logger)
         isDashResponse(contentTypeStr, spec.requestedSubPath, targetUrl) ->
             respondRewrittenM3u8OrMpd(spec, targetUrl, effectiveHeaders, proxyResponse, tokenService)
-        isBufferedGstSegment(targetUrl, spec.requestedSubPath, proxyResponse.contentLength()) ->
-            respondBufferedGstSegment(spec.call, proxyResponse, logger)
         else -> streamMediaBody(spec.call, proxyResponse, logger)
     }
 }
@@ -260,47 +252,6 @@ private suspend fun streamMediaBody(call: ApplicationCall, proxyResponse: HttpRe
     ) {
         copyUpstreamToClient(proxyResponse, this, logger)
     }
-}
-
-private fun isBufferedGstSegment(
-    targetUrl: String,
-    requestedSubPath: String?,
-    contentLength: Long?
-): Boolean {
-    if (!targetUrl.contains(GST_PATH_SEGMENT)) return false
-    val isKnownSegment = requestedSubPath in BUFFERED_GST_FILENAMES ||
-        targetUrl.contains("/seg/") ||
-        targetUrl.contains("/subs/")
-    val withinLimit = contentLength == null || contentLength <= MAX_BUFFERED_GST_SEGMENT_BYTES
-    return isKnownSegment && withinLimit
-}
-
-private suspend fun respondBufferedGstSegment(
-    call: ApplicationCall,
-    proxyResponse: HttpResponse,
-    logger: Logger
-) {
-    val bodyBytes = withContext(NonCancellable) {
-        suspendRunCatching { proxyResponse.bodyAsBytes() }.getOrNull()
-    }
-    if (bodyBytes == null) {
-        logger.warn("[STREAM_PROXY] Failed to buffer GST segment response body")
-        val _ = suspendRunCatching {
-            call.respond(HttpStatusCode.BadGateway, "Stream proxy upstream error")
-        }
-        return
-    }
-    copySafeResponseHeaders(proxyResponse.headers, excludeTypeAndLength = true) { name, value ->
-        call.response.headers.append(name, value)
-    }
-    call.response.headers.append(HttpHeaders.AcceptRanges, "bytes")
-    call.response.headers.append("Access-Control-Expose-Headers", EXPOSE_HEADERS_FULL)
-    val effectiveStatus = resolveMediaStatus(call, proxyResponse, bodyBytes.size.toLong())
-    call.respondBytes(
-        bytes = bodyBytes,
-        contentType = proxyResponse.contentType(),
-        status = effectiveStatus
-    )
 }
 
 private fun resolveMediaStatus(

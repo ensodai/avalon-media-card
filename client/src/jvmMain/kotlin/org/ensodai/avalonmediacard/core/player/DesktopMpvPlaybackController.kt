@@ -1,13 +1,12 @@
 package org.ensodai.avalonmediacard.core.player
 
-import org.ensodai.avalonmediacard.contract.logging.AppLogging
-
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import org.ensodai.avalonmediacard.contract.plugins.AudioTrack
 import org.ensodai.avalonmediacard.contract.plugins.SubtitleTrack
 import java.io.File
@@ -22,6 +21,7 @@ class DesktopMpvPlaybackController(
     private val mpv: MpvNative = MpvNative.INSTANCE
     private var mpvHandle: Pointer? = null
     private var isCurrentStreamGst: Boolean = false
+    private var isCurrentStreamHls: Boolean = false
     private val scope = CoroutineScope(ioDispatcher + SupervisorJob())
     private val renderer = DesktopMpvRenderer(mpv, scope)
     private val subtitleLoader = DesktopMpvSubtitleLoader(
@@ -30,6 +30,11 @@ class DesktopMpvPlaybackController(
         handleProvider = { mpvHandle },
         currentTimeProvider = { state.currentTime },
         onSubtitleTextChanged = { state.currentSubtitleText = it }
+    )
+    private val streamRecovery = DesktopMpvStreamRecovery(
+        scope = scope,
+        retryDelayMs = DesktopMpvStreamRecovery.DEFAULT_RECOVERY_RETRY_DELAY_MS,
+        onReloadStream = ::executeLoadFile
     )
     private val dispatcher = DesktopMpvEventDispatcher(
         mpv = mpv,
@@ -42,6 +47,7 @@ class DesktopMpvPlaybackController(
             onUpdateTime = { timeSec ->
                 updateTime(timeSec)
                 subtitleLoader.onTimeUpdate(timeSec)
+                streamRecovery.onPlaybackProgress(timeSec)
             },
             onSetTracks = { audio, subs ->
                 if (!isCurrentStreamGst) {
@@ -49,7 +55,10 @@ class DesktopMpvPlaybackController(
                     setTracks(audio, effectiveSubs)
                 }
             },
-            onFileLoaded = { subtitleLoader.reapplySelectedIfNeeded() }
+            onFileLoaded = { subtitleLoader.reapplySelectedIfNeeded() },
+            onPlaybackError = { httpCode ->
+                streamRecovery.tryRecoverAfterError(state.currentTime, httpCode)
+            }
         )
     )
 
@@ -64,10 +73,12 @@ class DesktopMpvPlaybackController(
 
     override val stopHandler: (() -> Unit)
         get() = {
+            streamRecovery.cancel()
+            dispatcher.onNewLoad()
             subtitleLoader.reset("")
             mpvHandle?.let { handle -> val _ = mpv.mpv_command(handle, arrayOf("stop")) }
             state.isPlaying = false
-            state.isBuffering = true
+            setBuffering(true)
             state.currentTime = 0.0
         }
 
@@ -117,18 +128,25 @@ class DesktopMpvPlaybackController(
     }
 
     fun loadMedia(url: String, startPositionSeconds: Double = 0.0) {
-        val handle = mpvHandle ?: return
         val nextIsGst = StreamUrlResolver.isGstStream(url)
         isCurrentStreamGst = nextIsGst
+        isCurrentStreamHls = nextIsGst || url.contains(".m3u8", ignoreCase = true)
+        streamRecovery.onNewStream(url)
         subtitleLoader.reset(url)
-        state.currentTime = startPositionSeconds
-        state.duration = 0.0
-        state.isBuffering = true
-        state.bufferAheadSeconds = 0.0
-        state.playbackError = null
         if (!nextIsGst) {
             clearAllTracks()
         }
+        executeLoadFile(url, startPositionSeconds)
+    }
+
+    private fun executeLoadFile(url: String, startPositionSeconds: Double) {
+        val handle = mpvHandle ?: return
+        dispatcher.onNewLoad()
+        state.currentTime = startPositionSeconds
+        state.duration = 0.0
+        setBuffering(true)
+        state.bufferAheadSeconds = 0.0
+        state.playbackError = null
 
         mpvLogger.d { "[MPV] loadMedia: url=$url, startPositionSeconds=$startPositionSeconds" }
         DesktopMpvResources.applyStreamDemuxerOptions(mpv, handle, url)
@@ -163,11 +181,16 @@ class DesktopMpvPlaybackController(
     }
 
     override fun seek(time: Double) {
-        setBuffering(true)
+        val isWithinBuffer =
+            time >= state.currentTime && time <= (state.currentTime + state.bufferAheadSeconds)
+        if (!isWithinBuffer) {
+            setBuffering(true)
+        }
         updateTime(time)
         subtitleLoader.onTimeUpdate(time)
         val handle = mpvHandle ?: return
-        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), "absolute+exact"))
+        val seekMode = if (isCurrentStreamHls) "absolute+keyframes" else "absolute+exact"
+        val _ = mpv.mpv_command(handle, arrayOf("seek", time.toString(), seekMode))
     }
 
     override fun setVolume(volume: Double) {
@@ -204,6 +227,7 @@ class DesktopMpvPlaybackController(
     }
 
     override fun release() {
+        streamRecovery.cancel()
         subtitleLoader.release()
         dispatcher.release()
         scope.cancel()

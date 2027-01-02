@@ -52,8 +52,9 @@ internal fun DesktopPlayerSideEffects(
     var lastLoadedUrl by remember { mutableStateOf<String?>(null) }
     DisposableEffect(resolvedUrl) {
         if (!resolvedUrl.isNullOrBlank() && lastLoadedUrl != resolvedUrl) {
+            val startPos = resolveDesktopStartPosition(lastLoadedUrl, resolvedUrl, controller, state)
             lastLoadedUrl = resolvedUrl
-            controller.loadMedia(resolvedUrl, state.currentTime.coerceAtLeast(0.0))
+            controller.loadMedia(resolvedUrl, startPos)
         } else if (resolvedUrl.isNullOrBlank()) {
             lastLoadedUrl = null
             controller.stop()
@@ -129,6 +130,21 @@ private fun resolveDesktopPlaybackStatus(controller: DesktopMpvPlaybackControlle
         ctrlState.isPlaying -> PlaybackStatus.PLAYING
         else -> PlaybackStatus.PAUSED
     }
+}
+
+private fun resolveDesktopStartPosition(
+    lastLoadedUrl: String?,
+    resolvedUrl: String,
+    controller: DesktopMpvPlaybackController,
+    state: PlayerViewState
+): Double {
+    val isSameBase = lastLoadedUrl?.substringBefore("?") == resolvedUrl.substringBefore("?")
+    val rawPos = if (isSameBase) {
+        controller.state.currentTime.takeIf { it > 0.0 } ?: state.currentTime
+    } else {
+        state.currentTime
+    }
+    return rawPos.coerceAtLeast(0.0)
 }
 
 private fun syncDesktopAudioTrack(

@@ -120,21 +120,20 @@ class TrueSyncStressTestSuite {
 
                 val current = latestSyncState
                 assertTrue(current != null, "SyncState должен быть получен")
-                "RTT: ${rtt}ms, ClockOffset: ${clockOffset.inWholeMilliseconds}ms, InitialPos: ${current?.anchorPositionMs}ms, Playing: ${current?.isPlaying}"
+                "RTT: ${rtt}ms, ClockOffset: ${clockOffset.inWholeMilliseconds}ms, InitialPos: ${current.anchorPositionMs}ms, Playing: ${current.isPlaying}"
             }
 
             // -------------------------------------------------------------
             // СЦЕНАРИЙ 2: Равномерный ход воспроизведения (Steady State, 5s)
             // -------------------------------------------------------------
             runScenario("2. Steady-State Playback Drift Monitor (5s)") {
-                val startPos = latestSyncState?.anchorPositionMs ?: 0L
                 val startTime = Clock.System.now()
                 delay(5000)
                 val elapsedWallMs = (Clock.System.now() - startTime).inWholeMilliseconds
                 val currentSync = latestSyncState
                 val isPlaying = currentSync?.isPlaying == true
                 assertTrue(isPlaying, "Воспроизведение должно продолжаться в Steady-State")
-                "WallTime: ${elapsedWallMs}ms, CurrentSyncState: isPlaying=$isPlaying, AnchorPos=${currentSync?.anchorPositionMs}ms"
+                "WallTime: ${elapsedWallMs}ms, CurrentSyncState: isPlaying=$isPlaying, AnchorPos=${currentSync.anchorPositionMs}ms"
             }
 
             // -------------------------------------------------------------
@@ -291,7 +290,7 @@ class TrueSyncStressTestSuite {
             // -------------------------------------------------------------
             runScenario("10. Final Stability & TrueSync Sync Verification") {
                 val ping1 = Clock.System.now()
-                val pong = watchPartyService.syncClock(ClockSyncPing(ping1))
+                watchPartyService.syncClock(ClockSyncPing(ping1))
                 val finalRtt = (Clock.System.now() - ping1).inWholeMilliseconds
                 val totalEvents = receivedEvents.size
                 assertTrue(totalEvents >= 10, "Должно быть получено минимум 10 событий за время стресс-теста")

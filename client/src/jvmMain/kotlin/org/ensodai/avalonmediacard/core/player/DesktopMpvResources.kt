@@ -1,9 +1,8 @@
 package org.ensodai.avalonmediacard.core.player
 
-import org.ensodai.avalonmediacard.contract.logging.AppLogging
-
 import com.sun.jna.Platform
 import com.sun.jna.Pointer
+import org.ensodai.avalonmediacard.contract.logging.AppLogging
 import java.io.File
 import java.io.IOException
 import java.net.JarURLConnection
@@ -14,17 +13,20 @@ internal object DesktopMpvResources {
 
     private const val MPV_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
     private const val BASE_HTTP_LAVF_OPTIONS =
         "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
-            "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
-            "seekable=1,tcp_nodelay=1"
+                "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
+                "seekable=1,tcp_nodelay=1"
     private const val HLS_LAVF_OPTIONS =
-        "http_multiple=0,http_seekable=0,http_persistent=0,seg_max_retry=2," +
-            "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5," +
-            "reconnect_on_network_error=1,reconnect_on_http_error=5xx," +
-            "tcp_nodelay=1"
+        "http_multiple=0,http_seekable=0,http_persistent=0,seg_max_retry=3,tcp_nodelay=1"
+    private const val DEFAULT_CACHE_SECS = "300.0"
+    private const val DEFAULT_DEMUXER_MAX_BYTES = "536870912"
+    private const val DEFAULT_DEMUXER_MAX_BACK_BYTES = "268435456"
+    private const val HLS_CACHE_SECS = "120.0"
+    private const val HLS_DEMUXER_MAX_BYTES = "125829120"
+    private const val HLS_DEMUXER_MAX_BACK_BYTES = "94371840"
     private const val DEFAULT_LAVF_PROBESIZE = "32768000"
     private const val DEFAULT_LAVF_ANALYZE_DURATION = "5.0"
     private const val HLS_LAVF_PROBESIZE = "1048576"
@@ -32,18 +34,45 @@ internal object DesktopMpvResources {
     private const val DEFAULT_NETWORK_TIMEOUT = "30"
     private const val GST_NETWORK_TIMEOUT = "120"
 
-    fun applyStreamDemuxerOptions(mpv: MpvNative, handle: Pointer, url: String) {
-        val isGst = StreamUrlResolver.isGstStream(url)
-        val isHlsOrGst = isGst || url.contains(".m3u8", ignoreCase = true)
-        val lavfOpts = resolveLavfOptions(url, isHlsOrGst)
-        val probeSize = if (isHlsOrGst) HLS_LAVF_PROBESIZE else DEFAULT_LAVF_PROBESIZE
-        val analyzeDuration = if (isHlsOrGst) HLS_LAVF_ANALYZE_DURATION else DEFAULT_LAVF_ANALYZE_DURATION
-        val networkTimeout = if (isGst) GST_NETWORK_TIMEOUT else DEFAULT_NETWORK_TIMEOUT
+    private data class StreamDemuxerProfile(
+        val cacheSecs: String,
+        val maxBytes: String,
+        val maxBackBytes: String,
+        val probeSize: String,
+        val analyzeDuration: String,
+        val networkTimeout: String
+    )
 
+    private val defaultDemuxerProfile = StreamDemuxerProfile(
+        cacheSecs = DEFAULT_CACHE_SECS,
+        maxBytes = DEFAULT_DEMUXER_MAX_BYTES,
+        maxBackBytes = DEFAULT_DEMUXER_MAX_BACK_BYTES,
+        probeSize = DEFAULT_LAVF_PROBESIZE,
+        analyzeDuration = DEFAULT_LAVF_ANALYZE_DURATION,
+        networkTimeout = DEFAULT_NETWORK_TIMEOUT
+    )
+
+    private val hlsDemuxerProfile = StreamDemuxerProfile(
+        cacheSecs = HLS_CACHE_SECS,
+        maxBytes = HLS_DEMUXER_MAX_BYTES,
+        maxBackBytes = HLS_DEMUXER_MAX_BACK_BYTES,
+        probeSize = HLS_LAVF_PROBESIZE,
+        analyzeDuration = HLS_LAVF_ANALYZE_DURATION,
+        networkTimeout = GST_NETWORK_TIMEOUT
+    )
+
+    fun applyStreamDemuxerOptions(mpv: MpvNative, handle: Pointer, url: String) {
+        val isHlsOrGst = StreamUrlResolver.isGstStream(url) || url.contains(".m3u8", ignoreCase = true)
+        val profile = if (isHlsOrGst) hlsDemuxerProfile else defaultDemuxerProfile
+        val lavfOpts = resolveLavfOptions(url, isHlsOrGst)
+
+        val _ = mpv.mpv_set_option_string(handle, "cache-secs", profile.cacheSecs)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-max-bytes", profile.maxBytes)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-max-back-bytes", profile.maxBackBytes)
         val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-o", lavfOpts)
-        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-probesize", probeSize)
-        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-analyzeduration", analyzeDuration)
-        val _ = mpv.mpv_set_option_string(handle, "network-timeout", networkTimeout)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-probesize", profile.probeSize)
+        val _ = mpv.mpv_set_option_string(handle, "demuxer-lavf-analyzeduration", profile.analyzeDuration)
+        val _ = mpv.mpv_set_option_string(handle, "network-timeout", profile.networkTimeout)
     }
 
     private fun resolveLavfOptions(url: String, isHlsOrGst: Boolean): String {
@@ -77,12 +106,12 @@ internal object DesktopMpvResources {
     private fun cacheAndDemuxerOptions(mpv: MpvNative, handle: Pointer) {
         listOf(
             "cache" to "yes",
-            "cache-secs" to "300.0",
-            "demuxer-max-bytes" to "536870912",
-            "demuxer-max-back-bytes" to "268435456",
+            "cache-secs" to DEFAULT_CACHE_SECS,
+            "demuxer-max-bytes" to DEFAULT_DEMUXER_MAX_BYTES,
+            "demuxer-max-back-bytes" to DEFAULT_DEMUXER_MAX_BACK_BYTES,
             "demuxer-seekable-cache" to "yes",
             "demuxer-readahead-secs" to "30.0",
-            "stream-buffer-size" to "8388608",
+            "stream-buffer-size" to "4194304",
             "demuxer-mkv-subtitle-preroll" to "no",
             "demuxer-mkv-subtitle-preroll-secs" to "0.0",
             "demuxer-lavf-buffersize" to "4194304",
